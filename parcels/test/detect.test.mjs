@@ -20,7 +20,11 @@ const MUST_DETECT = [
   ['FedEx tracking number: 986578788855', 'fedex:986578788855'],
   ['Your FedEx Ground tracking number is 612999988208210', 'fedex:612999988208210'],
   ['USPS Tracking Number: 9205590164917312751089', 'usps:9205590164917312751089'],
+  // 26-digit commercial IMpb (9-digit Mailer ID), e.g. Shopify Ground Advantage
+  ['USPS tracking number: 92001902673388001162206086', 'usps:92001902673388001162206086'],
   ['Tracking 420221539101026837331000039521 (USPS)', 'usps:9101026837331000039521'],
+  // Same 26-digit PIC behind a 420 + 5-digit ZIP routing prefix
+  ['Tracking 4209131192001902673388001162206086 (USPS)', 'usps:92001902673388001162206086'],
   ['Royal Mail tracking: EE123456785GB', 'royalmail:EE123456785GB'],
   ['PostNL Track & Trace: 3SABCD1234567', 'postnl:3SABCD1234567'],
   ['Zending CP123456785NL is onderweg', 'postnl:CP123456785NL'],
