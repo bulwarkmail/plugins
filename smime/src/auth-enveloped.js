@@ -18,6 +18,7 @@
 import * as pkijs from 'pkijs';
 import * as asn1js from 'asn1js';
 import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { gcm } from '@noble/ciphers/aes.js';
 import { getLinerCrypto } from './crypto-engine.js';
 
 export const OID_AUTH_ENVELOPED_DATA = '1.2.840.113549.1.9.16.1.23';
@@ -36,7 +37,6 @@ const HASHES = {
 
 // Names for the error message when a message uses something we can't read.
 const ALGORITHM_NAMES = {
-  '2.16.840.1.101.3.4.1.26': 'AES-192-GCM', // no AES-192 in Chrome's WebCrypto
   '2.16.840.1.101.3.4.1.7': 'AES-128-CCM',
   '2.16.840.1.101.3.4.1.27': 'AES-192-CCM',
   '2.16.840.1.101.3.4.1.47': 'AES-256-CCM',
@@ -98,6 +98,10 @@ async function aesGcmDecrypt(cek, params, ciphertext, mac, aad) {
   const nonce = fields[0].getValue();
   const icvLen = fields[1] instanceof asn1js.Integer ? fields[1].valueBlock.valueDec : 12;
   if (mac.byteLength !== icvLen) throw new Error('AES-GCM tag length does not match its parameters');
+  // Chrome's WebCrypto has no AES-192, which Stalwart lists among the ciphers it reads.
+  if (cek.byteLength === 24) {
+    return gcm(new Uint8Array(cek), new Uint8Array(nonce), aad).decrypt(concat(ciphertext, mac));
+  }
   const key = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['decrypt']);
   return crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: nonce, tagLength: icvLen * 8, ...(aad ? { additionalData: aad } : {}) },
@@ -117,6 +121,7 @@ async function chacha20Poly1305Decrypt(cek, params, ciphertext, mac, aad) {
 
 const CIPHERS = {
   '2.16.840.1.101.3.4.1.6': { keyLength: 16, decrypt: aesGcmDecrypt },
+  '2.16.840.1.101.3.4.1.26': { keyLength: 24, decrypt: aesGcmDecrypt },
   '2.16.840.1.101.3.4.1.46': { keyLength: 32, decrypt: aesGcmDecrypt },
   '1.2.840.113549.1.9.16.3.18': { keyLength: 32, decrypt: chacha20Poly1305Decrypt },
 };

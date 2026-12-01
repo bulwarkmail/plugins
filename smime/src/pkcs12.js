@@ -12,6 +12,7 @@ import { generateUUID } from './util.js';
 import { extractCertificateInfo, classifyCapabilities } from './certificate-utils.js';
 import { withLinerEngine } from './crypto-engine.js';
 import { sealPkcs8 } from './session-keys.js';
+import { OID_ED25519, RAW_SIGNERS, isRawKeyAlgorithm, pkcs8Algorithm, rawPrivateKey } from './raw-keys.js';
 
 const KDF_ITERATIONS = 600_000;
 const AES_KEY_LENGTH = 256;
@@ -179,6 +180,20 @@ export async function unlockPrivateKey(record, passphrase) {
     pkcs8Bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: record.iv }, wrappingKey, record.encryptedPrivateKey);
   } catch {
     throw new Error('Incorrect passphrase');
+  }
+
+  const keyOid = pkcs8Algorithm(pkcs8Bytes);
+  if (isRawKeyAlgorithm(keyOid)) {
+    // X25519, X448, ML-KEM decrypt; Ed448 and ML-DSA sign. The session keeps the sealed
+    // PKCS#8 and this marker, which session-keys.js turns into the raw key when needed.
+    rawPrivateKey(pkcs8Bytes);
+    const marker = { raw: true, oid: keyOid };
+    const decryptionKey = keyOid in RAW_SIGNERS ? undefined : marker;
+    return { signingKey: marker, decryptionKey, sealedPkcs8: await sealPkcs8(pkcs8Bytes) };
+  }
+  if (keyOid === OID_ED25519) {
+    const signingKey = await crypto.subtle.importKey('pkcs8', pkcs8Bytes, { name: 'Ed25519' }, false, ['sign']);
+    return { signingKey };
   }
 
   const isEcdsa = record.algorithm.startsWith('ECDSA');

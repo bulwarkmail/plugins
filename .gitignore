@@ -29,3 +29,7 @@ test-env/.secrets/
 test-results/
 playwright-report/
 __pycache__/
+
+# Stalwart interop harness (interop/stalwart/build.sh)
+interop/.stalwart
+interop/stalwart/target

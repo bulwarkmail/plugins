@@ -3,6 +3,7 @@
  * Ported from lib/smime/mime-builder.ts. All line endings are CRLF.
  */
 
+import * as asn1js from 'asn1js';
 import { generateUUID } from './util.js';
 
 const CRLF = '\r\n';
@@ -287,6 +288,23 @@ export function wrapCmsAsSmimeMessage(cmsBlob, input) {
   return new Blob([headerBytes, cmsToBase64Blob(cmsBlob)], { type: 'message/rfc822' });
 }
 
+// RFC 8551 s3.5.3.2 and RFC 8702: micalg names the digest the signature used,
+// SHA-512 for Ed25519 and ML-DSA, SHAKE256 for Ed448.
+const MICALG = {
+  '2.16.840.1.101.3.4.2.1': 'sha-256',
+  '2.16.840.1.101.3.4.2.2': 'sha-384',
+  '2.16.840.1.101.3.4.2.3': 'sha-512',
+  '2.16.840.1.101.3.4.2.12': 'shake256',
+  '2.16.840.1.101.3.4.2.18': 'shake256',
+};
+
+function micalg(signatureDer) {
+  const contentInfo = asn1js.fromBER(signatureDer).result;
+  const signedData = contentInfo.valueBlock.value[1].valueBlock.value[0];
+  const digest = signedData.valueBlock.value[1].valueBlock.value[0];
+  return MICALG[digest.valueBlock.value[0].valueBlock.toString()];
+}
+
 /**
  * Wrap a signed entity and its detached signature as multipart/signed (RFC 8551 §3.5.3).
  * Returns a Blob of type message/rfc822.
@@ -296,7 +314,7 @@ export function wrapDetachedSignedMessage(entityBytes, signatureDer, input) {
   const lines = messageHeaderLines(input);
   lines.push('MIME-Version: 1.0');
   lines.push('Content-Type: multipart/signed; protocol="application/pkcs7-signature";');
-  lines.push(` micalg=sha-256; boundary="${boundary}"`);
+  lines.push(` micalg=${micalg(signatureDer)}; boundary="${boundary}"`);
   lines.push('');
   lines.push('This is a cryptographically signed message in MIME format.');
   lines.push('');

@@ -120,8 +120,22 @@ function extractAlgorithm(cert) {
     }
     return 'ECDSA';
   }
-  return algOid;
+  return OTHER_KEY_ALGORITHMS[algOid] ?? algOid;
 }
+
+const OTHER_KEY_ALGORITHMS = {
+  '1.2.840.113549.1.1.7': 'RSAES-OAEP',
+  '1.3.101.110': 'X25519',
+  '1.3.101.111': 'X448',
+  '1.3.101.112': 'Ed25519',
+  '1.3.101.113': 'Ed448',
+  '2.16.840.1.101.3.4.4.1': 'ML-KEM-512',
+  '2.16.840.1.101.3.4.4.2': 'ML-KEM-768',
+  '2.16.840.1.101.3.4.4.3': 'ML-KEM-1024',
+  '2.16.840.1.101.3.4.3.17': 'ML-DSA-44',
+  '2.16.840.1.101.3.4.3.18': 'ML-DSA-65',
+  '2.16.840.1.101.3.4.3.19': 'ML-DSA-87',
+};
 
 // In the order of the KeyUsage BIT STRING (RFC 5280 §4.2.1.3). pkijs hands the
 // extension over as that BitString, with no flags of its own.
@@ -170,6 +184,18 @@ function extractEmailAddresses(cert) {
       for (const name of names) {
         if (name.type === 1 && typeof name.value === 'string' && !emails.includes(name.value)) {
           emails.push(name.value);
+        }
+        if (name.type === 0) {
+          const parts = name.value?.valueBlock?.value;
+          const oid = parts?.[0];
+          const explicit = parts?.[1];
+          const mailbox = explicit?.valueBlock?.value?.[0];
+          // RFC 8398 otherName: type-id followed by an explicit [0] UTF8String.
+          if (parts?.length === 2 && oid instanceof asn1js.ObjectIdentifier
+            && oid.valueBlock.toString() === '1.3.6.1.5.5.7.8.9'
+            && explicit.idBlock.tagClass === 3 && explicit.idBlock.tagNumber === 0
+            && explicit.valueBlock.value.length === 1 && mailbox instanceof asn1js.Utf8String
+            && !emails.includes(mailbox.valueBlock.value)) emails.push(mailbox.valueBlock.value);
         }
       }
     }

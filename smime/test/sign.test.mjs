@@ -61,11 +61,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('smimeSign', () => {
-  it('adds contentType, messageDigest, signingTime and smimeCapabilities as signed attributes', async () => {
+  it('adds contentType, messageDigest, signingTime, capabilities and encryption key preference as signed attributes', async () => {
     const { signer } = signerInfoOf(await opaque(MESSAGE, rsa.privateKey, rsa.der));
     const attrs = signer.signedAttrs.attributes;
     expect(attrs.map((a) => a.type).sort()).toEqual([
-      '1.2.840.113549.1.9.15', '1.2.840.113549.1.9.3', '1.2.840.113549.1.9.4', '1.2.840.113549.1.9.5',
+      '1.2.840.113549.1.9.15', '1.2.840.113549.1.9.16.2.11',
+      '1.2.840.113549.1.9.3', '1.2.840.113549.1.9.4', '1.2.840.113549.1.9.5',
     ]);
     const digest = attrs.find((a) => a.type === '1.2.840.113549.1.9.4').values[0].valueBlock.valueHexView;
     expect(Array.from(digest)).toEqual(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', MESSAGE))));
@@ -110,7 +111,7 @@ describe('smimeSignDetached', () => {
   it('produces signatures its own verifier accepts, with the same signed attributes', async () => {
     const sig = await smimeSignDetached(MESSAGE, rsa.privateKey, rsa.der);
     const { signer } = signerInfoOf(sig);
-    expect(signer.signedAttrs.attributes).toHaveLength(4);
+    expect(signer.signedAttrs.attributes).toHaveLength(5);
     const { status } = await smimeVerifyDetached(sig, MESSAGE, FROM);
     expect(status.cryptoValid).toBe(true);
   });

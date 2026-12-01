@@ -9,11 +9,11 @@ material ever leaves the device.
 
 | Capability | How |
 |---|---|
-| **Sign** outgoing mail | `onComposeSend` builds the MIME and signs it with CMS `SignedData`, then submits via `api.jmap.sendRaw`. The *Signature format* setting picks detached (`multipart/signed`, readable without S/MIME; the default) or opaque (`application/pkcs7-mime`). |
-| **Encrypt** outgoing mail | `onComposeSend` builds CMS `EnvelopedData` to every recipient (AES-256-CBC by default, AES-128-CBC optional; the content key wrapped with RSAES-PKCS1-v1_5 for an RSA certificate, ECDH-ES for an EC one) plus the sender, then submits raw. Sign + Encrypt does proper sign-then-encrypt. Which certificate a recipient gets: see *Recipient certificates* below. |
-| **Verify** incoming signatures | `onRenderEmailBody` fetches the raw message (`api.jmap.fetchBlob`), so the signed part is checked byte-for-byte, checks the signature and the certificate's validity dates, and renders the inner body. The banner names the signer as verified (green, "Valid signature by …") only when the certificate chains to a trusted issuer or is a certificate the user trusts, may sign mail, the digest is not SHA-1 or MD5, and the From address is one of the certificate's addresses (see *Trust* below). Any other intact signature reads "Signature matches, signer not verified", with the reason in the details. Only a message signed as a whole counts: its own top-level type is `multipart/signed` (with exactly the signed part and the signature) or `application/pkcs7-mime`, in a header every parser reads the same way (one Content-Type field, each parameter once), with the boundary only on its delimiter lines, and the mail server has to read the parts the plugin verifies: the same tree of parts with the same names and sizes, and no attachment outside the signed part. Anything else reads as a damaged signed message. A signed part inside another message is not verified; the banner says that part of the message is signed. |
-| **Decrypt** incoming mail | `onRenderEmailBody` decrypts with your unlocked key: `EnvelopedData` with AES-CBC (128/192/256), 3DES or DES (and AES-GCM, as this plugin sent it up to 1.5.0), and `AuthEnvelopedData` with AES-GCM (128/256) or ChaCha20-Poly1305. That covers Thunderbird, Outlook and all four modes of Stalwart's encryption at rest. The content key can be wrapped with RSAES-PKCS1-v1_5, RSA-OAEP (SHA-256 in `EnvelopedData`, or any of these with an OS key; SHA-1, SHA-256, SHA-384 or SHA-512 in `AuthEnvelopedData`), or ECDH-ES on P-256, P-384 or P-521 with AES key wrap. Mail in anything else, such as RC2, gets a banner that names the algorithm. |
-| **Key management** | `settings-section` slot: import PKCS#12 (`.p12`/`.pfx`), unlock/lock, delete, import recipient certificates and trusted issuers, set sign/encrypt defaults. |
+| **Sign** outgoing mail | `onComposeSend` builds the MIME and signs it with CMS `SignedData`, then submits via `api.jmap.sendRaw`, with an RSA, ECDSA (P-256/384/521), Ed25519 or Ed448 key (RFC 8419) or an ML-DSA-44/65/87 key (RFC 9882); `micalg` names the digest the signature used. The *Signature format* setting picks detached (`multipart/signed`, readable without S/MIME; the default) or opaque (`application/pkcs7-mime`). |
+| **Encrypt** outgoing mail | `onComposeSend` encrypts to every recipient plus the sender, then submits raw. When every certificate is known to read AES-GCM (the SMIMECapabilities of the recipient's signed mail, or of the certificate itself, RFC 4262), the content goes into `AuthEnvelopedData` with AES-GCM (RFC 5083/5084), which can't be reshaped (EFAIL); otherwise into `EnvelopedData` with AES-CBC, which every client reads (AES-256 by default, AES-128 optional), the same choice Stalwart makes. The content key goes to each certificate the way its key calls for: RSAES-PKCS1-v1_5 for an RSA key, RSAES-OAEP for an RSA-OAEP key (RFC 4055, with the hash its parameters name) or for a recipient that advertised OAEP in GCM mode, ECDH with the X9.63 KDF on P-256/384/521 (RFC 5753), ECDH with HKDF-SHA256 on X25519 and X448 (RFC 8418), and ML-KEM-512/768/1024 in a `KEMRecipientInfo` (RFC 9629, RFC 9936). Sign + Encrypt does proper sign-then-encrypt. Which certificate a recipient gets: see *Recipient certificates* below. |
+| **Verify** incoming signatures | `onRenderEmailBody` fetches the raw message (`api.jmap.fetchBlob`), so the signed part is checked byte-for-byte, checks the signature and the certificate's validity dates, and renders the inner body. The banner names the signer as verified (green, "Valid signature by …") only when the certificate chains to a trusted issuer or is a certificate the user trusts, may sign mail, the digest is not SHA-1 or MD5, and the From address is one of the certificate's addresses (see *Trust* below). Any other intact signature reads "Signature matches, signer not verified", with the reason in the details. Only a message signed as a whole counts: its own top-level type is `multipart/signed` (with exactly the signed part and the signature) or `application/pkcs7-mime`, in a header every parser reads the same way (one Content-Type field, each parameter once), with the boundary only on its delimiter lines, and the mail server has to read the parts the plugin verifies: the same tree of parts with the same names and sizes, and no attachment outside the signed part. Anything else reads as a damaged signed message. A signed part inside another message is not verified; the banner says that part of the message is signed. Signatures verify with RSA PKCS#1 v1.5, RSA-PSS (SHA-256/384/512, RFC 4056), ECDSA, Ed25519 and Ed448 (RFC 8419) and ML-DSA-44/65/87 (RFC 9882), on the signer and on every issuer in the chain. The SMIMECapabilities and encryption key preference (RFC 8551, including Microsoft's attribute) of a verified signer are kept with their certificate, so replies use the key and the content encryption the signer asked for. Mail with protected headers (RFC 9788) shows the protected Subject, From, To, Cc and Date, flags outer headers that differ, and hides the legacy-display part. |
+| **Decrypt** incoming mail | `onRenderEmailBody` decrypts with your unlocked key: `EnvelopedData` with AES-CBC (128/192/256), 3DES or DES (and AES-GCM, as this plugin sent it up to 1.5.0), and `AuthEnvelopedData` with AES-GCM (128/256) or ChaCha20-Poly1305. That covers Thunderbird, Outlook and all four modes of Stalwart's encryption at rest. The content key can be wrapped with RSAES-PKCS1-v1_5, RSA-OAEP (SHA-256 in `EnvelopedData`, or any of these with an OS key; SHA-1, SHA-256, SHA-384 or SHA-512 in `AuthEnvelopedData`), ECDH-ES on P-256, P-384 or P-521 (X9.63 KDF), ECDH on X25519 or X448 (RFC 8418, with the X9.63 KDF or HKDF-SHA256/384/512, the UKM as its salt), each with AES key wrap, or ML-KEM-512/768/1024 in a `KEMRecipientInfo` with HKDF (RFC 9629, RFC 9936). `AuthEnvelopedData` also opens with AES-192-GCM. That covers everything Stalwart writes. Mail in anything else, such as RC2, gets a banner that names the algorithm. |
+| **Key management** | `settings-section` slot: import PKCS#12 (`.p12`/`.pfx`) with an RSA, P-256/384/521, Ed25519, Ed448, ML-DSA, X25519, X448 or ML-KEM key (an ML-KEM or ML-DSA key as seed, expanded key or both, RFC 9935, RFC 9881), unlock/lock, delete, import recipient certificates and trusted issuers, set sign/encrypt defaults. |
 | **Keys in the OS** | In the desktop app, certificates from the Windows store, the macOS keychain and smart cards show up next to imported keys, marked as from the system store. They sign and decrypt without an import, through the optional `keystore` permission. Without it, everything runs on the PKCS#12 import as before. |
 | **Status** | `email-banner` slot shows signature / encryption state as reader info bars; Sign and Encrypt are check items in the composer's Options menu, per message, starting from the defaults in Settings. |
 
@@ -125,14 +125,37 @@ material ever leaves the device.
 
 ```bash
 cd repos/plugins/smime
-npm install          # pulls pkijs / asn1js / pvtsutils / webcrypto-liner / @noble/ciphers + esbuild
-npm run build        # → dist/index.js  (~1.7 MB, under the privileged cap)
+npm install          # pulls pkijs / asn1js / pvtsutils / webcrypto-liner / @noble/{ciphers,curves,hashes,post-quantum} + esbuild
+npm run build        # → dist/index.js  (~2 MB; the host takes up to 20 MB unpacked)
 npm run package      # → smime.zip (manifest.json + index.js) for admin upload
 ```
 
 The build aliases the Node `crypto` builtin (referenced by a dead
 `typeof process` branch in `asmcrypto.js`) to a browser shim so the bundle is
 self-contained.
+
+## Testing against Stalwart
+
+`npm test` (from the repository root) runs everything, checking the plugin's output
+with OpenSSL 3.5+ where OpenSSL can read it and with `node:crypto` where it can't
+(X25519, X448, Ed448, ML-DSA). `npm run test:stalwart` also builds
+`interop/stalwart`, a small program on Stalwart's own `crypto` crate (the code the
+server runs; set `STALWART_DIR` to use a checkout, otherwise the pinned revision is
+cloned), and runs `test/stalwart-interop.test.mjs` with it:
+
+- Stalwart encrypts to RSA, P-256, X25519, X448 and ML-KEM-512/768/1024 keys, in the
+  Compatible, Modern and Post-Quantum profiles, with header protection off, Full and
+  Baseline, with and without NULL key wrap parameters; the plugin opens each through
+  its render hook.
+- The plugin signs through its send hook with RSA, ECDSA, Ed25519, Ed448 and ML-DSA
+  keys, and Stalwart's harvest has to verify the signature and read the certificate,
+  SMIMECapabilities and encryption key preference from it.
+
+One gap is Stalwart's: RFC 8419 makes SHAKE256 the digest of an Ed448 signature, and
+Stalwart only accepts SHA-2 digests, so it can't verify RFC 8419 Ed448 signatures,
+from this plugin or anyone else. The test pins that, and Node verifies them instead.
+Without the harness built, `npm test` skips those tests; `STALWART_INTEROP=required`
+makes that a failure.
 
 ## Layout
 
@@ -148,7 +171,9 @@ src/
   smime-encrypt.js    CMS EnvelopedData
   smime-decrypt.js    CMS decrypt + blob normalisation + recipient matching
   auth-enveloped.js   AuthEnvelopedData: parse, key unwrap, AES-GCM / ChaCha20-Poly1305
-  key-agree.js        ECDH recipients: X9.63 KDF + AES key wrap
+  key-agree.js        ECDH recipients (NIST curves, X25519, X448): X9.63 KDF or HKDF + AES key wrap
+  kem-recipient.js    ML-KEM recipients: KEMRecipientInfo, HKDF + AES key wrap
+  raw-keys.js         X25519 / X448 / ML-KEM / Ed448 / ML-DSA private keys from PKCS#8: agreement, decapsulation, signing
   os-keys.js          keys in the OS store: virtual key records, handles for api.keystore
   smime-verify.js     CMS signature verification + signer status
   trust.js            whose signature counts as verified: trusted issuers, paths, usage, From

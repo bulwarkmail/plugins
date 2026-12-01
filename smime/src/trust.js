@@ -24,6 +24,7 @@ import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import { classifyCapabilities, issuerCapabilities, parseCertificateDer } from './certificate-utils.js';
 import { nativeEngine } from './crypto-engine.js';
+import { pureSignatureAlgorithm, verifyPureSignature } from './signature-algorithms.js';
 
 // Digest algorithms: MD2, MD4, MD5, SHA-1.
 const WEAK_DIGESTS = new Set(['1.2.840.113549.2.2', '1.2.840.113549.2.4', '1.2.840.113549.2.5', '1.3.14.3.2.26']);
@@ -89,7 +90,7 @@ export function weakKey(cert) {
       ? spki.algorithm.algorithmParams.valueBlock.toString() : '';
     return !(CURVE_BITS[curve] >= MIN_CURVE_BITS);
   }
-  return !(algorithm === '1.3.101.112' || algorithm === '1.3.101.113');
+  return !pureSignatureAlgorithm(algorithm);
 }
 // Extensions a path may mark critical: the ones read here, the policy ones (no policy is
 // required, so they restrict nothing), and name constraints (a CA that carries them, critical
@@ -176,7 +177,18 @@ async function signedBy(search, cert, group) {
   if (search.checks >= MAX_CHECKS) return undefined;
   search.checks++;
   let signed = false;
-  try { signed = await cert.verify(group[0], nativeEngine()); } catch { signed = false; }
+  try {
+    const issuer = group[0];
+    // The inner and outer AlgorithmIdentifiers must describe the same signature.
+    if (!cert.signature.isEqual(cert.signatureAlgorithm)) signed = false;
+    else if (pureSignatureAlgorithm(cert.signatureAlgorithm.algorithmId)
+      || pureSignatureAlgorithm(issuer.subjectPublicKeyInfo.algorithm.algorithmId)) {
+      signed = verifyPureSignature({
+        algorithm: cert.signatureAlgorithm, spki: issuer.subjectPublicKeyInfo,
+        signature: cert.signatureValue.valueBlock.valueHexView,
+      }, cert.tbsView);
+    } else signed = await cert.verify(issuer, nativeEngine());
+  } catch { signed = false; }
   known.set(group, signed);
   return signed;
 }

@@ -65,6 +65,8 @@
   },
   "locales": {
     "en": {
+      "banner.protectedHeaders": "Protected headers",
+      "banner.headerDifferences": "Outer headers differ: {fields}",
       "compose.sign": "Sign (S/MIME)",
       "compose.encrypt": "Encrypt (S/MIME)",
       "compose.noKey": "Import your S/MIME key under Settings → Add-ons → S/MIME first.",
@@ -269,6 +271,8 @@
       "settings.lockOnLogoutHelp": "Wipe all unlocked private keys from memory when you sign out or switch accounts. Leave on unless you have a specific reason not to."
     },
     "de": {
+      "banner.protectedHeaders": "Geschützte Kopfzeilen",
+      "banner.headerDifferences": "Äußere Kopfzeilen weichen ab: {fields}",
       "compose.sign": "Signieren (S/MIME)",
       "compose.encrypt": "Verschlüsseln (S/MIME)",
       "compose.noKey": "Importieren Sie zuerst Ihren S/MIME-Schlüssel unter Einstellungen → Erweiterungen → S/MIME.",
@@ -473,6 +477,8 @@
       "settings.lockOnLogoutHelp": "Alle entsperrten privaten Schlüssel aus dem Speicher löschen, wenn Sie sich abmelden oder das Konto wechseln. Lassen Sie das an, sofern Sie keinen besonderen Grund haben."
     },
     "fr": {
+      "banner.protectedHeaders": "En-têtes protégés",
+      "banner.headerDifferences": "Les en-têtes externes diffèrent : {fields}",
       "compose.sign": "Signer (S/MIME)",
       "compose.encrypt": "Chiffrer (S/MIME)",
       "compose.noKey": "Importez d'abord votre clé S/MIME dans Paramètres → Extensions → S/MIME.",
@@ -677,6 +683,8 @@
       "settings.lockOnLogoutHelp": "Efface de la mémoire toutes les clés privées déverrouillées lorsque vous vous déconnectez ou changez de compte. Laissez activé sauf raison particulière."
     },
     "es": {
+      "banner.protectedHeaders": "Cabeceras protegidas",
+      "banner.headerDifferences": "Las cabeceras externas difieren: {fields}",
       "compose.sign": "Firmar (S/MIME)",
       "compose.encrypt": "Cifrar (S/MIME)",
       "compose.noKey": "Primero importa tu clave S/MIME en Configuración → Complementos → S/MIME.",
@@ -881,6 +889,8 @@
       "settings.lockOnLogoutHelp": "Borra de la memoria todas las claves privadas desbloqueadas al cerrar sesión o cambiar de cuenta. Déjalo activado salvo que tengas un motivo concreto."
     },
     "it": {
+      "banner.protectedHeaders": "Intestazioni protette",
+      "banner.headerDifferences": "Le intestazioni esterne differiscono: {fields}",
       "compose.sign": "Firma (S/MIME)",
       "compose.encrypt": "Cifra (S/MIME)",
       "compose.noKey": "Importa prima la tua chiave S/MIME in Impostazioni → Componenti aggiuntivi → S/MIME.",
@@ -1085,6 +1095,8 @@
       "settings.lockOnLogoutHelp": "Cancella dalla memoria tutte le chiavi private sbloccate quando esci o cambi account. Lascia attivo, a meno che tu non abbia un motivo preciso."
     },
     "pt": {
+      "banner.protectedHeaders": "Cabeçalhos protegidos",
+      "banner.headerDifferences": "Os cabeçalhos externos diferem: {fields}",
       "compose.sign": "Assinar (S/MIME)",
       "compose.encrypt": "Criptografar (S/MIME)",
       "compose.noKey": "Primeiro importe sua chave S/MIME em Configurações → Extras → S/MIME.",
@@ -1289,6 +1301,8 @@
       "settings.lockOnLogoutHelp": "Apaga da memória todas as chaves privadas desbloqueadas quando você sai ou troca de conta. Deixe ativado, a menos que tenha um motivo específico."
     },
     "nl": {
+      "banner.protectedHeaders": "Beschermde berichtkoppen",
+      "banner.headerDifferences": "Buitenste berichtkoppen wijken af: {fields}",
       "compose.sign": "Ondertekenen (S/MIME)",
       "compose.encrypt": "Versleutelen (S/MIME)",
       "compose.noKey": "Importeer eerst je S/MIME-sleutel via Instellingen → Add-ons → S/MIME.",
@@ -1493,6 +1507,8 @@
       "settings.lockOnLogoutHelp": "Alle ontgrendelde privésleutels uit het geheugen wissen als je je afmeldt of van account wisselt. Laat dit aan staan, tenzij je een goede reden hebt."
     },
     "ca": {
+      "banner.protectedHeaders": "Capçaleres protegides",
+      "banner.headerDifferences": "Les capçaleres externes difereixen: {fields}",
       "compose.sign": "Signa (S/MIME)",
       "compose.encrypt": "Xifra (S/MIME)",
       "compose.noKey": "Primer importeu la vostra clau S/MIME a Configuració → Complements → S/MIME.",
@@ -1697,6 +1713,8 @@
       "settings.lockOnLogoutHelp": "Esborra de la memòria totes les claus privades desbloquejades quan tanqueu la sessió o canvieu de compte. Deixeu-ho activat tret que tingueu un motiu concret."
     },
     "cs": {
+      "banner.protectedHeaders": "Chráněné hlavičky",
+      "banner.headerDifferences": "Vnější hlavičky se liší: {fields}",
       "compose.sign": "Podepsat (S/MIME)",
       "compose.encrypt": "Šifrovat (S/MIME)",
       "compose.noKey": "Nejprve importujte svůj klíč S/MIME v Nastavení → Doplňky → S/MIME.",
@@ -1901,6 +1919,8 @@
       "settings.lockOnLogoutHelp": "Při odhlášení nebo přepnutí účtu vymaže z paměti všechny odemčené soukromé klíče. Nechte zapnuté, pokud nemáte konkrétní důvod to vypnout."
     },
     "da": {
+      "banner.protectedHeaders": "Beskyttede brevhoveder",
+      "banner.headerDifferences": "Ydre brevhoveder er forskellige: {fields}",
       "compose.sign": "Signér (S/MIME)",
       "compose.encrypt": "Kryptér (S/MIME)",
       "compose.noKey": "Importér først din S/MIME-nøgle under Indstillinger → Tilføjelser → S/MIME.",
@@ -2105,6 +2125,8 @@
       "settings.lockOnLogoutHelp": "Slet alle oplåste private nøgler fra hukommelsen, når du logger ud eller skifter konto. Lad det være slået til, medmindre du har en særlig grund."
     },
     "nb": {
+      "banner.protectedHeaders": "Beskyttede meldingshoder",
+      "banner.headerDifferences": "Ytre meldingshoder er forskjellige: {fields}",
       "compose.sign": "Signer (S/MIME)",
       "compose.encrypt": "Krypter (S/MIME)",
       "compose.noKey": "Importer først S/MIME-nøkkelen din under Innstillinger → Tillegg → S/MIME.",
@@ -2309,6 +2331,8 @@
       "settings.lockOnLogoutHelp": "Fjern alle opplåste private nøkler fra minnet når du logger av eller bytter konto. La dette være på med mindre du har en spesiell grunn."
     },
     "pl": {
+      "banner.protectedHeaders": "Chronione nagłówki",
+      "banner.headerDifferences": "Zewnętrzne nagłówki różnią się: {fields}",
       "compose.sign": "Podpisz (S/MIME)",
       "compose.encrypt": "Szyfruj (S/MIME)",
       "compose.noKey": "Najpierw zaimportuj swój klucz S/MIME w Ustawienia → Dodatki → S/MIME.",
@@ -2513,6 +2537,8 @@
       "settings.lockOnLogoutHelp": "Usuwa z pamięci wszystkie odblokowane klucze prywatne, gdy się wylogujesz lub przełączysz konto. Pozostaw włączone, chyba że masz konkretny powód, by to wyłączyć."
     },
     "sk": {
+      "banner.protectedHeaders": "Chránené hlavičky",
+      "banner.headerDifferences": "Vonkajšie hlavičky sa líšia: {fields}",
       "compose.sign": "Podpísať (S/MIME)",
       "compose.encrypt": "Šifrovať (S/MIME)",
       "compose.noKey": "Najprv importujte svoj kľúč S/MIME v Nastavenia → Doplnky → S/MIME.",
@@ -2717,6 +2743,8 @@
       "settings.lockOnLogoutHelp": "Pri odhlásení alebo prepnutí účtu vymaže z pamäte všetky odomknuté súkromné kľúče. Nechajte zapnuté, ak nemáte konkrétny dôvod to vypnúť."
     },
     "hu": {
+      "banner.protectedHeaders": "Védett fejlécek",
+      "banner.headerDifferences": "A külső fejlécek eltérnek: {fields}",
       "compose.sign": "Aláírás (S/MIME)",
       "compose.encrypt": "Titkosítás (S/MIME)",
       "compose.noKey": "Először importáld az S/MIME kulcsodat itt: Beállítások → Bővítmények → S/MIME.",
@@ -2921,6 +2949,8 @@
       "settings.lockOnLogoutHelp": "Kijelentkezéskor vagy fiókváltáskor minden feloldott privát kulcsot töröl a memóriából. Hagyd bekapcsolva, hacsak nincs rá konkrét okod."
     },
     "ro": {
+      "banner.protectedHeaders": "Antete protejate",
+      "banner.headerDifferences": "Antetele exterioare diferă: {fields}",
       "compose.sign": "Semnează (S/MIME)",
       "compose.encrypt": "Criptează (S/MIME)",
       "compose.noKey": "Importați mai întâi cheia S/MIME din Setări → Suplimente → S/MIME.",
@@ -3125,6 +3155,8 @@
       "settings.lockOnLogoutHelp": "Șterge din memorie toate cheile private deblocate când vă deconectați sau schimbați contul. Lăsați activat, dacă nu aveți un motiv anume."
     },
     "tr": {
+      "banner.protectedHeaders": "Korunan üstbilgiler",
+      "banner.headerDifferences": "Dış üstbilgiler farklı: {fields}",
       "compose.sign": "İmzala (S/MIME)",
       "compose.encrypt": "Şifrele (S/MIME)",
       "compose.noKey": "Önce S/MIME anahtarınızı Ayarlar → Eklentiler → S/MIME altında içe aktarın.",
@@ -3329,6 +3361,8 @@
       "settings.lockOnLogoutHelp": "Oturumu kapattığınızda veya hesap değiştirdiğinizde kilidi açık tüm özel anahtarları bellekten sil. Özel bir nedeniniz yoksa açık bırakın."
     },
     "lv": {
+      "banner.protectedHeaders": "Aizsargātas galvenes",
+      "banner.headerDifferences": "Ārējās galvenes atšķiras: {fields}",
       "compose.sign": "Parakstīt (S/MIME)",
       "compose.encrypt": "Šifrēt (S/MIME)",
       "compose.noKey": "Vispirms importējiet savu S/MIME atslēgu sadaļā Iestatījumi → Papildinājumi → S/MIME.",
@@ -3533,6 +3567,8 @@
       "settings.lockOnLogoutHelp": "Izrakstoties vai pārslēdzot kontu, izdzēst no atmiņas visas atbloķētās privātās atslēgas. Atstājiet ieslēgtu, ja vien jums nav konkrēta iemesla to izslēgt."
     },
     "ru": {
+      "banner.protectedHeaders": "Защищённые заголовки",
+      "banner.headerDifferences": "Внешние заголовки отличаются: {fields}",
       "compose.sign": "Подписать (S/MIME)",
       "compose.encrypt": "Зашифровать (S/MIME)",
       "compose.noKey": "Сначала импортируйте ключ S/MIME в разделе Настройки → Дополнения → S/MIME.",
@@ -3737,6 +3773,8 @@
       "settings.lockOnLogoutHelp": "Удалять все разблокированные закрытые ключи из памяти при выходе или смене аккаунта. Не отключайте без особой причины."
     },
     "uk": {
+      "banner.protectedHeaders": "Захищені заголовки",
+      "banner.headerDifferences": "Зовнішні заголовки відрізняються: {fields}",
       "compose.sign": "Підписати (S/MIME)",
       "compose.encrypt": "Зашифрувати (S/MIME)",
       "compose.noKey": "Спершу імпортуйте ключ S/MIME у розділі Налаштування → Додатки → S/MIME.",
@@ -3941,6 +3979,8 @@
       "settings.lockOnLogoutHelp": "Видаляти всі розблоковані закриті ключі з пам'яті, коли ви виходите або перемикаєте обліковий запис. Не вимикайте без особливої причини."
     },
     "mn": {
+      "banner.protectedHeaders": "Хамгаалагдсан толгой мэдээлэл",
+      "banner.headerDifferences": "Гаднах толгой мэдээлэл ялгаатай: {fields}",
       "compose.sign": "Гарын үсэг зурах (S/MIME)",
       "compose.encrypt": "Шифрлэх (S/MIME)",
       "compose.noKey": "Эхлээд Тохиргоо → Нэмэлтүүд → S/MIME хэсэгт S/MIME түлхүүрээ импортлоно уу.",
@@ -4145,6 +4185,8 @@
       "settings.lockOnLogoutHelp": "Гарах эсвэл бүртгэл солих үед түгжээ тайлсан бүх хувийн түлхүүрийг санах ойгоос арилгана. Тусгай шалтгаангүй бол асаалттай үлдээнэ үү."
     },
     "ar": {
+      "banner.protectedHeaders": "ترويسات محمية",
+      "banner.headerDifferences": "تختلف الترويسات الخارجية: {fields}",
       "compose.sign": "توقيع (S/MIME)",
       "compose.encrypt": "تشفير (S/MIME)",
       "compose.noKey": "استورد مفتاح S/MIME أولًا من الإعدادات → الإضافات → S/MIME.",
@@ -4349,6 +4391,8 @@
       "settings.lockOnLogoutHelp": "مسح كل المفاتيح الخاصة المفتوحة من الذاكرة عند تسجيل الخروج أو تبديل الحساب. اترك هذا الخيار مفعّلًا ما لم يكن لديك سبب محدد."
     },
     "fa": {
+      "banner.protectedHeaders": "سرآیندهای محافظت‌شده",
+      "banner.headerDifferences": "سرآیندهای بیرونی متفاوت‌اند: {fields}",
       "compose.sign": "امضا (S/MIME)",
       "compose.encrypt": "رمزنگاری (S/MIME)",
       "compose.noKey": "ابتدا کلید S/MIME خود را در تنظیمات → افزونه‌ها → S/MIME وارد کنید.",
@@ -4553,6 +4597,8 @@
       "settings.lockOnLogoutHelp": "هنگام خروج یا تعویض حساب، همه کلیدهای خصوصی بازشده از حافظه پاک شوند. مگر دلیل مشخصی دارید، این گزینه را روشن نگه دارید."
     },
     "he": {
+      "banner.protectedHeaders": "כותרות מוגנות",
+      "banner.headerDifferences": "הכותרות החיצוניות שונות: {fields}",
       "compose.sign": "חתימה (S/MIME)",
       "compose.encrypt": "הצפנה (S/MIME)",
       "compose.noKey": "ייבא קודם את מפתח ה-S/MIME שלך בהגדרות → תוספים → S/MIME.",
@@ -4757,6 +4803,8 @@
       "settings.lockOnLogoutHelp": "מחק מהזיכרון את כל המפתחות הפרטיים שהנעילה שלהם בוטלה כשאתה יוצא או מחליף חשבון. השאר מופעל אלא אם יש לך סיבה מסוימת."
     },
     "ja": {
+      "banner.protectedHeaders": "保護されたヘッダー",
+      "banner.headerDifferences": "外側のヘッダーが異なります: {fields}",
       "compose.sign": "署名 (S/MIME)",
       "compose.encrypt": "暗号化 (S/MIME)",
       "compose.noKey": "先に 設定 → アドオン → S/MIME で S/MIME の鍵をインポートしてください。",
@@ -4961,6 +5009,8 @@
       "settings.lockOnLogoutHelp": "サインアウトやアカウント切り替えの際に、ロック解除済みの秘密鍵をすべてメモリから消去します。特別な理由がない限りオンのままにしてください。"
     },
     "ko": {
+      "banner.protectedHeaders": "보호된 헤더",
+      "banner.headerDifferences": "외부 헤더가 다릅니다: {fields}",
       "compose.sign": "서명 (S/MIME)",
       "compose.encrypt": "암호화 (S/MIME)",
       "compose.noKey": "먼저 설정 → 추가 기능 → S/MIME에서 S/MIME 키를 가져오세요.",
@@ -5165,6 +5215,8 @@
       "settings.lockOnLogoutHelp": "로그아웃하거나 계정을 전환할 때 잠금 해제된 개인 키를 모두 메모리에서 지웁니다. 특별한 이유가 없다면 켜 두세요."
     },
     "zh": {
+      "banner.protectedHeaders": "受保护的邮件头",
+      "banner.headerDifferences": "外层邮件头不同：{fields}",
       "compose.sign": "签名 (S/MIME)",
       "compose.encrypt": "加密 (S/MIME)",
       "compose.noKey": "请先在 设置 → 附加组件 → S/MIME 中导入您的 S/MIME 密钥。",
@@ -5369,6 +5421,8 @@
       "settings.lockOnLogoutHelp": "退出登录或切换账户时，从内存中清除所有已解锁的私钥。除非有特殊原因，否则请保持开启。"
     },
     "zh-TW": {
+      "banner.protectedHeaders": "受保護的郵件標頭",
+      "banner.headerDifferences": "外層郵件標頭不同：{fields}",
       "compose.sign": "簽章 (S/MIME)",
       "compose.encrypt": "加密 (S/MIME)",
       "compose.noKey": "請先在 設定 → 附加元件 → S/MIME 中匯入您的 S/MIME 金鑰。",

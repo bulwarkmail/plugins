@@ -1,0 +1,11 @@
+[package]
+name = "stalwart-smime-harness"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+crypto = { path = "../.stalwart/crates/crypto" }
+mail-parser = { version = "1.0", features = ["full_encoding"] }
