@@ -16,6 +16,7 @@
 import { listKeyRecords, getSessionKeys } from './key-storage.js';
 import { getLinerCrypto } from './crypto-engine.js';
 import { toHex } from './util.js';
+import { rawPrivateKey } from './raw-keys.js';
 
 /** Seal PKCS#8 bytes under an AES-GCM key that exists only for this session. */
 export async function sealPkcs8(pkcs8Bytes) {
@@ -60,6 +61,11 @@ function rsaOaepKey(entry, hash) {
   ));
 }
 
+/** The raw Ed448 or ML-DSA key behind a session entry's signing marker (pkcs12.js). */
+export function rawSigningKey(entry) {
+  return fromSeal(entry, 'raw', (pkcs8) => ({ raw: true, ...rawPrivateKey(pkcs8) }));
+}
+
 /** Drop the keys this iframe rebuilt (with the session store on lock-all). */
 export function forgetRebuiltKeys() {
   rebuiltKeys.clear();
@@ -78,6 +84,13 @@ export async function unlockedDecryptMaps() {
       continue;
     }
     entries.set(r.id, s);
+    if (s.decryptionKey?.raw) {
+      // X25519, X448, ML-KEM (pkcs12.js): the raw key, opened from the seal.
+      try {
+        unlockedKeys.set(r.id, await fromSeal(s, 'raw', (pkcs8) => ({ raw: true, ...rawPrivateKey(pkcs8) })));
+      } catch { /* a damaged seal: the key reads as locked */ }
+      continue;
+    }
     if (s.decryptionKey) unlockedKeys.set(r.id, s.decryptionKey);
     try {
       const legacy = await legacyDecryptionKey(s);

@@ -195,6 +195,12 @@ export function bannerRows(status, { t } = {}) {
       rows.push({ icon: 'signature', eyebrow, text: t('banner.signed'), tone: 'info' });
     }
   }
+  // The protected headers themselves stand above the body; only a disagreement is a notice,
+  // after the verdicts so it can't push them out of the three the reader draws.
+  const differing = status.headerProtection?.differences.join(', ');
+  if (differing) {
+    rows.push({ icon: 'alert-triangle', eyebrow: t('banner.protectedHeaders'), text: t('banner.headerDifferences', { fields: differing }), tone: 'warning' });
+  }
   // Only a part below the top level is signed: unverified, and the rest of the message is outside it.
   if (status.partlySigned) rows.push({ icon: 'alert-triangle', eyebrow: t('banner.signature'), text: t('banner.partlySigned'), tone: 'warning' });
   if (status.unsupportedReason) rows.push({ icon: 'info-circle', eyebrow: 'S/MIME', text: errorText(t, status.unsupportedReason), tone: 'info' });
