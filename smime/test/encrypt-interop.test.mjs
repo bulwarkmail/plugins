@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as asn1js from 'asn1js';
 import { smimeEncrypt } from '../src/smime-encrypt.js';
-import { getLinerCryptoEngine } from '../src/crypto-engine.js';
+import { getLinerCrypto } from '../src/crypto-engine.js';
 
 const OID_ENVELOPED_DATA = '1.2.840.113549.1.7.3';
 const OID_RSA_ENCRYPTION = '1.2.840.113549.1.1.1';
@@ -93,14 +93,65 @@ describe('smimeEncrypt interoperability', () => {
 
 describe('a recipient whose key could not be wrapped', () => {
   it('stops the send instead of leaving that recipient without a key', async () => {
-    const engine = getLinerCryptoEngine();
-    const encrypt = engine.encrypt.bind(engine);
-    const spy = vi.spyOn(engine, 'encrypt').mockImplementation((algorithm, ...rest) => (
+    const { subtle } = getLinerCrypto();
+    const encrypt = subtle.encrypt.bind(subtle);
+    const spy = vi.spyOn(subtle, 'encrypt').mockImplementation((algorithm, ...rest) => (
       algorithm?.name === 'RSAES-PKCS1-v1_5' ? Promise.reject(new Error('no RSA here')) : encrypt(algorithm, ...rest)));
     try {
-      await expect(encrypted()).rejects.toThrow('Could not encrypt the message key for every recipient');
+      await expect(encrypted()).rejects.toThrow('no RSA here');
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+const OID_AUTH_ENVELOPED_DATA = '1.2.840.113549.1.9.16.1.23';
+const OID_AES_256_GCM = '2.16.840.1.101.3.4.1.46';
+const OID_ORI_KEM = '1.2.840.113549.1.9.16.13.3';
+const fixture = (name) => new URL(`./fixtures/${name}`, import.meta.url).pathname;
+const fixtureDer = (name) => new Uint8Array(der(fixture(name)));
+
+function opensslDecrypt(bytes, cert, key) {
+  const file = join(dir, 'modern.der');
+  const out = join(dir, 'modern.eml');
+  writeFileSync(file, bytes);
+  rmSync(out, { force: true });
+  execFileSync('openssl', ['cms', '-decrypt', '-binary', '-inform', 'DER', '-in', file, '-out', out,
+    '-recip', cert, '-inkey', key], { stdio: ['ignore', 'ignore', 'pipe'] });
+  return readFileSync(out, 'utf8');
+}
+
+// What Stalwart writes to these keys, checked against OpenSSL 3.5+, which reads ML-KEM
+// (RFC 9629, RFC 9936) and AuthEnvelopedData (RFC 5083).
+describe('post-quantum and authenticated encryption', () => {
+  it('wraps the content key for an ML-KEM certificate in a KEMRecipientInfo OpenSSL opens', async () => {
+    for (const kem of ['mlkem512', 'mlkem768', 'mlkem1024']) {
+      const bytes = await encrypted({ recipients: [fixtureDer(`${kem}-cert.pem`)] });
+      const present = oids(bytes);
+      expect(present[0]).toBe(OID_ENVELOPED_DATA);
+      expect(present).toContain(OID_ORI_KEM);
+      expect(opensslDecrypt(bytes, fixture(`${kem}-cert.pem`), fixture(`${kem}-key.pem`))).toBe(MESSAGE);
+    }
+  });
+
+  it('uses AuthEnvelopedData with AES-GCM when every certificate advertises it', async () => {
+    const gcm = [OID_AES_256_GCM, '2.16.840.1.101.3.4.1.42'];
+    const blob = await smimeEncrypt(new TextEncoder().encode(MESSAGE), [
+      { certificate: recipientDer, smimeCapabilities: gcm },
+      { certificate: fixtureDer('mlkem768-cert.pem'), smimeCapabilities: gcm },
+    ], senderDer, false);
+    // The sender's certificate advertises nothing, so this one stays CBC.
+    expect(blob.smimeType).toBe('enveloped-data');
+
+    const all = await smimeEncrypt(new TextEncoder().encode(MESSAGE), [
+      { certificate: fixtureDer('mlkem768-cert.pem'), smimeCapabilities: gcm },
+      { certificate: senderDer, smimeCapabilities: gcm },
+    ], senderDer, false);
+    expect(all.smimeType).toBe('authEnveloped-data');
+    const bytes = new Uint8Array(await all.arrayBuffer());
+    expect(oids(bytes)[0]).toBe(OID_AUTH_ENVELOPED_DATA);
+    expect(oids(bytes)).toContain(OID_AES_256_GCM);
+    expect(opensslDecrypt(bytes, fixture('mlkem768-cert.pem'), fixture('mlkem768-key.pem'))).toBe(MESSAGE);
+    expect(opensslDecrypt(bytes, join(dir, 'sender.cer'), join(dir, 'sender.key'))).toBe(MESSAGE);
   });
 });

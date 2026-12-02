@@ -7,21 +7,45 @@
 
 const decoder = new TextDecoder('utf-8', { fatal: false });
 
-/** Parse raw inner MIME bytes into { html, text, attachments }. */
-export function parseMime(bytes) {
+/** Parse inner MIME; only a recovered cryptographic payload can supply protected headers. */
+export function parseMime(bytes, layer = {}) {
   const text = binaryString(bytes);
   const node = parseEntity(text);
   const out = { html: '', text: '', attachments: [] };
+  const mode = node.params.hp;
+  if (readsOneWay(node, true) && ((mode === 'cipher' && layer.decrypted === true) ||
+    (mode === 'clear' && layer.verified === true))) {
+    const headers = {};
+    const outerHeaders = {};
+    for (const [name, value] of headerFields(node.headerText)) {
+      if (PROTECTED_FIELDS.has(name)) addHeader(headers, name, wordsText(value));
+      if (name === 'hp-outer' && layer.decrypted === true) {
+        const colon = value.indexOf(':');
+        const field = value.slice(0, colon).trim().toLowerCase();
+        if (colon > 0 && PROTECTED_FIELDS.has(field)) addHeader(outerHeaders, field, wordsText(value.slice(colon + 1).trim()));
+      }
+    }
+    out.headerProtection = { mode, headers, outerHeaders };
+  }
   collect(node, out);
   // Fallback for non-MIME inner content (e.g. messages signed/encrypted by
   // OpenSSL or older clients where the protected payload is raw text with no
   // Content-Type). If structured parsing produced no renderable body, surface
   // the decoded bytes as plain text so the message is never shown blank.
-  if (!out.html && !out.text) {
+  if (!out.html && !out.text && !node.headerText) {
     const raw = decoder.decode(bytes).trim();
     if (raw) out.text = raw;
   }
   return out;
+}
+
+const PROTECTED_FIELDS = new Set([
+  'subject', 'from', 'to', 'cc', 'date', 'message-id', 'in-reply-to', 'references',
+  'reply-to', 'sender', 'comments', 'keywords',
+]);
+
+function addHeader(headers, name, value) {
+  headers[name] = Object.hasOwn(headers, name) ? `${headers[name]}, ${value}` : value;
 }
 
 const PKCS7_SIGNATURE = /^application\/(x-)?pkcs7-signature$/;
@@ -172,7 +196,8 @@ function wordsText(raw) {
     if (m.index > 0 && m.index !== wordEnd && raw[m.index - 1] !== ' ' && raw[m.index - 1] !== '\t') continue;
     const word = wordText(m[1].split('*')[0], m[2].toLowerCase(), m[3]);
     if (word === null) continue;
-    out += textOf(latin1Bytes(raw.slice(last, m.index))) + word;
+    const between = raw.slice(last, m.index);
+    out += (wordEnd >= 0 && /^[ \t]*$/.test(between) ? '' : textOf(latin1Bytes(between))) + word;
     last = wordEnd = m.index + m[0].length;
   }
   return out + textOf(latin1Bytes(raw.slice(last)));
@@ -389,21 +414,27 @@ function splitHeader(raw) {
   return sep ? [raw.slice(0, sep.index), raw.slice(sep.index + sep[0].length)] : [raw, ''];
 }
 
-function parseHeaders(headerText) {
+function headerFields(headerText) {
   const unfolded = headerText.replace(/\r?\n[ \t]+/g, ' ');
-  const headers = {};
+  const fields = [];
   for (const line of unfolded.split(/\r?\n/)) {
     const idx = line.indexOf(':');
     if (idx <= 0) continue;
     const name = line.slice(0, idx).trim().toLowerCase();
     const value = line.slice(idx + 1).trim();
-    headers[name] = headers[name] ? `${headers[name]}, ${value}` : value;
+    fields.push([name, value]);
   }
+  return fields;
+}
+
+function parseHeaders(headerText) {
+  const headers = {};
+  for (const [name, value] of headerFields(headerText)) addHeader(headers, name, value);
   return headers;
 }
 
 function parseContentType(value) {
-  const parts = value.split(';');
+  const parts = splitParams(value) || [value];
   const type = parts[0].trim().toLowerCase();
   const params = {};
   for (let i = 1; i < parts.length; i++) {
@@ -411,8 +442,7 @@ function parseContentType(value) {
     if (eq < 0) continue;
     const k = parts[i].slice(0, eq).trim().toLowerCase();
     let v = parts[i].slice(eq + 1).trim();
-    if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1);
-    params[k] = v;
+    params[k] = unquote(v);
   }
   return { type, params };
 }
@@ -523,6 +553,20 @@ function filenameFor(node) {
   return listedName(node).trim() || 'attachment';
 }
 
+// RFC 9788 s4.5: a part marked hp-legacy-display="1" starts with a Legacy Display
+// Element, a copy of the protected headers for clients that can't show them. Where the
+// protected headers are shown, that copy goes: header lines and a blank line in
+// text/plain, the header-protection-legacy-display div in text/html. The rest of the
+// part is the message body.
+const LEGACY_TEXT = /^(?:[!-9;-~]+: [^\r\n]*\r?\n)+\r?\n/;
+const LEGACY_HTML = /<div\b[^>]*\bclass\s*=\s*["']?header-protection-legacy-display\b[^>]*>[\s\S]*?<\/div>/i;
+
+function bodyText(node, out) {
+  const text = decodeText(node);
+  if (node.params['hp-legacy-display'] !== '1' || !out.headerProtection) return text;
+  return text.replace(node.type === 'text/html' ? LEGACY_HTML : LEGACY_TEXT, '');
+}
+
 function collect(node, out) {
   const { type, disposition } = node;
   const isAttachment = disposition.includes('attachment') ||
@@ -533,7 +577,7 @@ function collect(node, out) {
       // One body in several forms: of each kind the last form counts.
       const body = { html: '', text: '' };
       for (const child of node.children) {
-        const form = { html: '', text: '', attachments: out.attachments };
+        const form = { html: '', text: '', attachments: out.attachments, headerProtection: out.headerProtection };
         collect(child, form);
         if (form.html) body.html = form.html;
         if (form.text) body.text = form.text;
@@ -549,11 +593,11 @@ function collect(node, out) {
   // Outside multipart/alternative every text part is body: a message can carry text
   // before and after an attachment, or a footer a list added as a part of its own.
   if (type === 'text/html' && !isAttachment) {
-    out.html = appended(out.html, decodeText(node));
+    out.html = appended(out.html, bodyText(node, out));
     return;
   }
   if (type === 'text/plain' && !isAttachment) {
-    out.text = appended(out.text, decodeText(node));
+    out.text = appended(out.text, bodyText(node, out));
     return;
   }
 

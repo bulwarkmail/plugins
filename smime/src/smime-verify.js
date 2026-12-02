@@ -5,10 +5,12 @@
 
 import * as pkijs from 'pkijs';
 import * as asn1js from 'asn1js';
-import { extractCertificateInfo, rdnToString } from './certificate-utils.js';
+import { rdnToString } from './certificate-utils.js';
 import { nativeEngine } from './crypto-engine.js';
 import { evaluateSigner } from './trust.js';
 import { arraysEqual, toArrayBuffer, toHex } from './util.js';
+import { pureSignatureAlgorithm, verifyPureCms } from './signature-algorithms.js';
+import { publicCertificate, recipientHints } from './signed-attributes.js';
 
 /**
  * Verify a CMS SignedData structure and extract the encapsulated content.
@@ -84,7 +86,11 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
     // checkChain:false: this checks the signature and digest against the certificate in
     // the message. Who vouches for that certificate is trust.js's question, answered
     // below, so an unknown issuer reads as "signer not verified", not as a broken signature.
-    signatureValid = await signedData.verify(verifyParams, nativeEngine());
+    const si = signedData.signerInfos[0];
+    signatureValid = pureSignatureAlgorithm(si.signatureAlgorithm.algorithmId)
+      || pureSignatureAlgorithm(signerCert.subjectPublicKeyInfo.algorithm.algorithmId)
+      ? await verifyPureCms(signedData, signerCert, verifyParams.data)
+      : await signedData.verify(verifyParams, nativeEngine());
   } catch (err) {
     signatureError = err instanceof Error ? err.message : 'Signature verification failed';
     verifyError = signatureError;
@@ -93,12 +99,11 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
     signedData.certificates = messageCertificates;
   }
 
-  const certDer = signerCert.toSchema(true).toBER(false);
-  const certInfo = await extractCertificateInfo(signerCert, certDer);
+  const signerPublicCert = await publicCertificate(signerCert);
 
   const now = new Date();
-  const notBefore = new Date(certInfo.notBefore);
-  const notAfter = new Date(certInfo.notAfter);
+  const notBefore = new Date(signerPublicCert.notBefore);
+  const notAfter = new Date(signerPublicCert.notAfter);
   const certExpired = now > notAfter;
   const certNotYetValid = now < notBefore;
 
@@ -108,23 +113,7 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
   if (certNotYetValid && !signatureError) signatureError = 'Signer certificate is not yet valid';
 
   // Every address the certificate names (subject and alternative names), in lower case.
-  const addresses = [...new Set(certInfo.emailAddresses.map((e) => String(e).toLowerCase()))];
-  const signerEmail = addresses[0] ?? '';
-  const signerPublicCert = {
-    id: `signer-${certInfo.fingerprint}`,
-    email: signerEmail,
-    emails: addresses,
-    certificate: certDer,
-    issuer: certInfo.issuer,
-    subject: certInfo.subject,
-    notBefore: certInfo.notBefore,
-    notAfter: certInfo.notAfter,
-    fingerprint: certInfo.fingerprint,
-    serialNumber: certInfo.serialNumber,
-    algorithm: certInfo.algorithm,
-    canEncrypt: certInfo.capabilities.canEncrypt,
-    source: 'signed-email',
-  };
+  const addresses = signerPublicCert.emails;
 
   // A certificate without an address matches no From.
   let signerEmailMatch;
@@ -136,7 +125,7 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
 
   const intact = signatureValid && !certExpired && !certNotYetValid;
   const trusted = intact
-    ? await evaluateSigner({ signedData, signerCert, fingerprint: certInfo.fingerprint, addresses, fromEmail: fromHeader, trust })
+    ? await evaluateSigner({ signedData, signerCert, fingerprint: signerPublicCert.fingerprint, addresses, fromEmail: fromHeader, trust })
     : { verified: false, reasons: [] };
 
   return {
@@ -145,6 +134,7 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
     signatureValid: intact,
     signatureError,
     signerCert: signerPublicCert,
+    ...(intact ? await recipientHints(signedData, signerPublicCert) : {}),
     signerEmailMatch,
     selfSigned,
     // Only a signer trust.js verified gets the trusted verdict; the rest reads "signer not verified".
