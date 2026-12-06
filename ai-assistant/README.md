@@ -357,6 +357,16 @@ unread mail), they ask first whatever the mode, so a to-do that a mail
 asks for is shown to you before it becomes a task. With only the open
 message in front of it, Automatic adds without asking and offers Undo.
 
+Wherever an answer shows tasks you have (what the lookup found, the tasks
+an action added or changed, a to-do you added with the button, Catch me
+up's open tasks), they are live. The checkbox ticks the task off or opens
+it again, and the title opens the task in Bulwark's task view. A card
+shows each task as it is now, also when you come back to an older chat:
+one you completed elsewhere is ticked, one you renamed has its new title,
+and one you deleted is marked as no longer in your tasks. The assistant
+is not asked again for this. Opening a task from the mail view needs a
+webmail newer than 1.22.2; an older one shows the task view instead.
+
 Settings > AI Assistant > Tasks has a switch for looking at your tasks
 and one for adding, changing and ticking them off.
 
@@ -551,7 +561,7 @@ assistant works there without setting it up again.
 | Mention a message or contact with @ | The message's sender, date and subject (its text when the model reads it), or the contact's name, addresses and company |
 | Ask about your files, or mention a file with @ (Files on) | The names, folder paths, kinds, sizes and dates of the files and folders a search or a folder list finds, and for a file someone shared with you, whose drive it is in; the same for the files and folders you mention with @; the contents of a file it reads (the same limits as attachments); a picture, made smaller, when the model can see images and you left Read attachments and Look at images on; its date and place only with your switch Send a photo's date and place |
 | Let it save, create, move or rename a file | The file and folder names it used and the folder the file ended up in |
-| Click Add to tasks on a to-do | Nothing: the task is made in Bulwark, the AI service doesn't hear of it |
+| Click Add to tasks on a to-do, tick a task's checkbox or open a task | Nothing: it happens in Bulwark, the AI service doesn't hear of it |
 | Ask about your tasks (lookups on, Look at your tasks on) | The tasks the lookup finds, up to 100: title, notes (first 200 characters), due date, priority, whether it is done, its id, and the names of your task lists |
 | Let it add, change, tick off or delete tasks | The titles and ids of the tasks it changed, the names of your task lists when it names one that doesn't exist, and what could not be done |
 | Let it do something (actions on) | What the action did, and the names of your folders when it files a message |
@@ -603,7 +613,7 @@ composer closes).
 | `contacts:read` | The contact lookup |
 | `email:write` | Actions: archive, move, mark and tag messages, one or many at once |
 | `calendar:write` | Actions: add, change and delete an event (and undo it) |
-| `tasks:write` | Add a task with the Add to tasks button; as actions add, change, tick off, reopen and delete tasks (and undo that) |
+| `tasks:write` | Add a task with the Add to tasks button, tick a task off or reopen it with its checkbox; as actions add, change, tick off, reopen and delete tasks (and undo that) |
 | `contacts:write` | Actions: add or change a contact (and undo it) |
 | `identity:read` | Your name, addresses and signature, so the model knows who writes |
 | `account:read` | Your account's name and address when there is no identity, and the mail server it is on |
@@ -612,7 +622,7 @@ composer closes).
 | `files:write` | Save attachments to Files, create text files and folders, replace a text file, move and rename, in your own files only |
 | `ui:side-panel` | The panel next to Calendar, Contacts, Files and Settings (`app-side-panel`; asked for as an optional permission, so older webmails install the plugin without it) |
 | `ui:keyboard` | Alt+A outside the composer: the panel of the view you are in |
-| `tasks:read` | The tasks lookup, the task a change or delete is about, and Catch me up's open tasks due today or earlier |
+| `tasks:read` | The tasks lookup, the task a change or delete is about, the current state of the tasks a card shows, opening a task in the task view, and Catch me up's open tasks due today or earlier |
 | `templates:read` | Your message templates, for the templates lookup and to put one into the draft |
 | `templates:write` | Save a written reply as a template when you agree (and delete it again on Undo) |
 | `calendar:respond` | Actions: answer an invitation (optional; newer webmails) |

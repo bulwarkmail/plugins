@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "L'assistente legge il tuo elenco di attività per dire cosa è aperto o in scadenza. Titoli, note, scadenze e nomi degli elenchi vengono quindi inviati al servizio di IA.",
   "todo.settings.write": "Aggiungere, modificare e spuntare attività",
   "todo.settings.write_hint": "Come azioni, nel modo scelto in Azioni. L'eliminazione di un'attività chiede sempre prima. Il pulsante «Aggiungi alle attività» funziona anche senza.",
-  "todo.privacy": "Quando consulta le tue attività, invia anche i titoli, le note, le scadenze, la priorità e i nomi dei tuoi elenchi di attività."
+  "todo.privacy": "Quando consulta le tue attività, invia anche i titoli, le note, le scadenze, la priorità e i nomi dei tuoi elenchi di attività.",
+  "todo.gone": "Non è più tra le tue attività",
+  "todo.toggle_failed": "Impossibile modificare l'attività",
+  "todo.open_label": "Apri l'attività «{title}»",
+  "todo.open_failed": "Impossibile aprire l'attività",
+  "todo.from": "Da: {subject}",
+  "todo.brief_tasked": "Già tra le tue attività"
 }

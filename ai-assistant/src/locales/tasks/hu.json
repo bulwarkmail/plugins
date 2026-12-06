@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Az asszisztens elolvassa a feladatlistáját, hogy megmondja, mi nyitott vagy esedékes. A címek, a jegyzetek, a határidők és a listák nevei ekkor az AI-szolgáltatáshoz kerülnek.",
   "todo.settings.write": "Feladatok hozzáadása, módosítása és kipipálása",
   "todo.settings.write_hint": "Műveletként, ahogy a Műveletek alatt beállította. Feladat törlése előtt mindig rákérdez. A „Hozzáadás a feladatokhoz” gomb e nélkül is működik.",
-  "todo.privacy": "Amikor megnézi a feladatait, elküldi azok címét, jegyzeteit, határidejét, prioritását és a feladatlistái nevét is."
+  "todo.privacy": "Amikor megnézi a feladatait, elküldi azok címét, jegyzeteit, határidejét, prioritását és a feladatlistái nevét is.",
+  "todo.gone": "Már nincs a feladatai között",
+  "todo.toggle_failed": "Nem sikerült módosítani a feladatot",
+  "todo.open_label": "„{title}” feladat megnyitása",
+  "todo.open_failed": "Nem sikerült megnyitni a feladatot",
+  "todo.from": "Forrás: {subject}",
+  "todo.brief_tasked": "Már a feladatai között"
 }

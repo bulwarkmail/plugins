@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "The assistant reads your task list to answer what is open or due. Titles, notes, due dates and list names then go to the AI service.",
   "todo.settings.write": "Add, change and tick off tasks",
   "todo.settings.write_hint": "As actions, the way you chose under Actions. Deleting a task always asks first. The Add to tasks button on a to-do works without this.",
-  "todo.privacy": "When it looks at your tasks, it also sends their titles, notes, due dates, priority and the names of your task lists."
+  "todo.privacy": "When it looks at your tasks, it also sends their titles, notes, due dates, priority and the names of your task lists.",
+  "todo.gone": "No longer in your tasks",
+  "todo.toggle_failed": "Couldn't change the task",
+  "todo.open_label": "Open the task “{title}”",
+  "todo.open_failed": "Couldn't open the task",
+  "todo.from": "From: {subject}",
+  "todo.brief_tasked": "Already on your tasks"
 }

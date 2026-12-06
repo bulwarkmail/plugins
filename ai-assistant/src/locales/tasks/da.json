@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Assistenten læser din opgaveliste for at svare på, hvad der er åbent eller forfalder. Titler, noter, forfaldsdatoer og listenavne sendes så til AI-tjenesten.",
   "todo.settings.write": "Tilføj, ændr og afkryds opgaver",
   "todo.settings.write_hint": "Som handlinger, sådan som du har valgt under Handlinger. Sletning af en opgave spørger altid først. Knappen \"Føj til opgaver\" virker uden dette.",
-  "todo.privacy": "Når den ser på dine opgaver, sender den også deres titler, noter, forfaldsdatoer, prioritet og navnene på dine opgavelister."
+  "todo.privacy": "Når den ser på dine opgaver, sender den også deres titler, noter, forfaldsdatoer, prioritet og navnene på dine opgavelister.",
+  "todo.gone": "Ikke længere i dine opgaver",
+  "todo.toggle_failed": "Opgaven kunne ikke ændres",
+  "todo.open_label": "Åbn opgaven \"{title}\"",
+  "todo.open_failed": "Opgaven kunne ikke åbnes",
+  "todo.from": "Fra: {subject}",
+  "todo.brief_tasked": "Allerede i dine opgaver"
 }

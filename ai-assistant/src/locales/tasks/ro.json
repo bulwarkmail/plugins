@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Asistentul citește lista ta de sarcini pentru a spune ce este deschis sau scadent. Titlurile, notele, termenele și numele listelor ajung atunci la serviciul de IA.",
   "todo.settings.write": "Adaugă, modifică și bifează sarcini",
   "todo.settings.write_hint": "Ca acțiuni, așa cum ai ales la Acțiuni. Ștergerea unei sarcini întreabă întotdeauna înainte. Butonul „Adaugă la sarcini” funcționează și fără aceasta.",
-  "todo.privacy": "Când consultă sarcinile tale, trimite și titlurile, notele, termenele, prioritatea lor și numele listelor tale de sarcini."
+  "todo.privacy": "Când consultă sarcinile tale, trimite și titlurile, notele, termenele, prioritatea lor și numele listelor tale de sarcini.",
+  "todo.gone": "Nu mai este în sarcinile tale",
+  "todo.toggle_failed": "Sarcina nu a putut fi modificată",
+  "todo.open_label": "Deschide sarcina „{title}”",
+  "todo.open_failed": "Sarcina nu a putut fi deschisă",
+  "todo.from": "Din: {subject}",
+  "todo.brief_tasked": "Deja în sarcinile tale"
 }

@@ -307,6 +307,9 @@ const listTasks = {
 
 // ─── Actions ──────────────────────────────────────────────────
 
+/** The card of the tasks an action worked on: the panel reads their state itself. */
+const tasksCard = (tasks) => normalizeWidget({ type: 'tasks', items: tasks.map((x) => ({ id: x.id, title: x.title || '…', due: x.due ?? '' })) });
+
 const TASK_ID = { type: 'string', description: 'The task id from list_tasks' };
 const DUE = 'YYYY-MM-DD, or YYYY-MM-DDTHH:MM for a time of day (the user\'s local time)';
 
@@ -432,6 +435,8 @@ const addTasks = {
     return {
       text: `Done: added ${made.length} task${made.length === 1 ? '' : 's'} to the user's list: ${made.map((x) => `"${x.title}" (id ${x.id})`).join(', ')}.${failed.length ? ` NOT added, tell the user: ${failed.join('; ')}.` : ''}`,
       undo: { ids: made.map((x) => x.id) },
+      // The new tasks under the card, with their checkboxes.
+      widget: tasksCard(made),
     };
   },
   async undo(api, undo) {
@@ -512,7 +517,11 @@ const updateTask = {
   },
   async perform(api, plan) {
     await api.tasks.update(plan.id, plan.patch);
-    return { text: `Done: the task "${plan.title}" is changed (${Object.keys(plan.patch).join(', ')}).`, undo: plan.before ? { id: plan.id, patch: plan.before } : null };
+    return {
+      text: `Done: the task "${plan.title}" is changed (${Object.keys(plan.patch).join(', ')}).`,
+      undo: plan.before ? { id: plan.id, patch: plan.before } : null,
+      widget: tasksCard([{ id: plan.id, title: plan.title }]),
+    };
   },
   async undo(api, undo) {
     await api.tasks.update(undo.id, undo.patch);
@@ -564,6 +573,7 @@ function tickAction(name, done) {
       return {
         text: `Done: ${changed.map((x) => `"${x.title}"`).join(', ')} ${changed.length === 1 ? 'is' : 'are'} marked as ${plan.done ? 'done' : 'not done'}.${failed.length ? ` NOT changed, tell the user: ${failed.join('; ')}.` : ''}`,
         undo: { ids: changed.map((x) => x.id), done: !plan.done },
+        widget: tasksCard(changed),
       };
     },
     async undo(api, undo) {
@@ -623,7 +633,10 @@ const deleteTask = {
 export function tasksRule({ canAct = false, canRead = false } = {}) {
   const parts = ['The user\'s task list (their to-dos in this mail app):'];
   if (canRead) {
-    parts.push('list_tasks reads the real tasks. Use it when the user asks what is on their list, what is due or what is open, instead of guessing from the conversation.');
+    parts.push(
+      'list_tasks reads the real tasks. Use it when the user asks what is on their list, what is due or what is open, instead of guessing from the conversation.',
+      'To show tasks of the list in your answer, write the card <widget>{"type":"tasks","items":[{"id":"the id from list_tasks"}]}</widget> on its own line: the panel fills in each task\'s title and due date, and the user ticks them off right there. Say in a sentence what matters (how many, what is overdue) and do not repeat the tasks of the card as text. A checklist card is only for to-dos that are not on the list yet.',
+    );
   }
   if (canAct) {
     parts.push(

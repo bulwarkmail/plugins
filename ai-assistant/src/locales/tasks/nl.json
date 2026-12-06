@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "De assistent leest je takenlijst om te zeggen wat openstaat of vervalt. Titels, notities, vervaldatums en lijstnamen gaan dan naar de AI-dienst.",
   "todo.settings.write": "Taken toevoegen, wijzigen en afvinken",
   "todo.settings.write_hint": "Als acties, op de manier die je bij Acties hebt gekozen. Een taak verwijderen vraagt altijd eerst. De knop 'Aan taken toevoegen' werkt ook zonder dit.",
-  "todo.privacy": "Wanneer hij je taken bekijkt, stuurt hij ook de titels, notities, vervaldatums, prioriteit en de namen van je takenlijsten mee."
+  "todo.privacy": "Wanneer hij je taken bekijkt, stuurt hij ook de titels, notities, vervaldatums, prioriteit en de namen van je takenlijsten mee.",
+  "todo.gone": "Staat niet meer in je taken",
+  "todo.toggle_failed": "Kon de taak niet wijzigen",
+  "todo.open_label": "Taak '{title}' openen",
+  "todo.open_failed": "Kon de taak niet openen",
+  "todo.from": "Uit: {subject}",
+  "todo.brief_tasked": "Staat al in je taken"
 }

@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Assistenten leser oppgavelisten din for å svare på hva som er åpent eller forfaller. Titler, notater, frister og listenavn sendes da til AI-tjenesten.",
   "todo.settings.write": "Legg til, endre og kryss av oppgaver",
   "todo.settings.write_hint": "Som handlinger, slik du valgte under Handlinger. Sletting av en oppgave spør alltid først. Knappen «Legg til i oppgaver» virker uten dette.",
-  "todo.privacy": "Når den ser på oppgavene dine, sender den også titler, notater, frister, prioritet og navnene på oppgavelistene dine."
+  "todo.privacy": "Når den ser på oppgavene dine, sender den også titler, notater, frister, prioritet og navnene på oppgavelistene dine.",
+  "todo.gone": "Ikke lenger i oppgavene dine",
+  "todo.toggle_failed": "Kunne ikke endre oppgaven",
+  "todo.open_label": "Åpne oppgaven «{title}»",
+  "todo.open_failed": "Kunne ikke åpne oppgaven",
+  "todo.from": "Fra: {subject}",
+  "todo.brief_tasked": "Allerede i oppgavene dine"
 }
