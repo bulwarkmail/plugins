@@ -8,5 +8,6 @@ import files from './files/index.js';
 import chat from './chat/index.js';
 import everywhere from './everywhere/index.js';
 import key from './key/index.js';
+import tasks from './tasks/index.js';
 
-export const AREAS = { core, context, actions, files, chat, everywhere, key };
+export const AREAS = { core, context, actions, files, chat, everywhere, tasks, key };

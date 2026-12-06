@@ -5,7 +5,8 @@
 //
 // Kinds:
 //   choices    { items: [string] }                       quick replies
-//   checklist  { title?, items: [{ text, due? }] }       to-dos with a copy button
+//   checklist  { title?, items: [{ text, due? }] }       to-dos to add to the user's tasks, with a copy button
+//   tasks      { items: [{ id, title?, due? }] }         tasks the user already has (the model never writes this one's titles)
 //   times      { items: [{ start, end?, label? }] }      time slots to use in the message
 //   contacts   { items: [{ name?, email }] }             people, address to copy or insert
 //   emails     { items: [{ id, subject, from?, date? }] } messages to summarise
@@ -14,7 +15,7 @@
 
 import { dateIn } from './clock.js';
 
-export const WIDGET_KINDS = ['choices', 'checklist', 'times', 'contacts', 'emails', 'calendar', 'table'];
+export const WIDGET_KINDS = ['choices', 'checklist', 'tasks', 'times', 'contacts', 'emails', 'calendar', 'table'];
 const MAX_ITEMS = 30;
 const MAX_TEXT = 300;
 
@@ -34,6 +35,10 @@ export function normalizeWidget(raw) {
     case 'checklist': {
       const items = list(raw.items).map((i) => (typeof i === 'string' ? { text: str(i), due: '' } : { text: str(i?.text), due: date(i?.due) })).filter((i) => i.text);
       return items.length ? { type: 'checklist', title: str(raw.title, 80), items } : null;
+    }
+    case 'tasks': {
+      const items = list(raw.items).map((i) => ({ id: str(i?.id, 200), title: str(i?.title), due: date(i?.due) })).filter((i) => i.id);
+      return items.length ? { type: 'tasks', items } : null;
     }
     case 'times': {
       const items = list(raw.items).map((i) => ({ start: date(i?.start), end: date(i?.end), label: str(i?.label, 120) })).filter((i) => i.start || i.label);

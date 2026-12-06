@@ -11,9 +11,11 @@ import { calendarWidget, contactParts, contactsWidget, emailsWidget } from './wi
 import { areaTool, areaTools, offered } from './areas/index.js';
 import { accountOfId, findAccount, foldersOf, inOtherAccount, mailAccounts, messageRef, parseMessageRef } from './accounts.js';
 import { findFolder } from './actions.js';
+import { noteMail } from './spam.js';
+import { isUnread, withoutLeftOut } from './areas/context-search.js';
 
-/** Longest tool result handed to the model, in characters. */
-export const MAX_TOOL_RESULT = 8000;
+/** Longest tool result handed to the model, in characters (a long message whole; lib/budget.js keeps the conversation in bounds). */
+export const MAX_TOOL_RESULT = 30_000;
 /** Longest stretch of days one calendar lookup covers. */
 export const MAX_CALENDAR_DAYS = 31;
 /** Most messages one mail search returns. */
@@ -100,7 +102,9 @@ export function toolsFor(ctx = {}) {
   names.push('find_setting');
   // The 2.2 areas' lookups (src/lib/areas), where they are offered.
   const extra = areaTools().filter((tool) => offered(tool, ctx)).map(({ name, description, parameters }) => ({ name, description, parameters }));
-  return [...names.map((name) => ({ name, ...DEFINITIONS[name] })), ...extra];
+  // An area's lookup with the name of one of these takes its place (the mail search on webmails with api.email.query).
+  const own = names.map((name) => extra.find((tool) => tool.name === name) ?? { name, ...DEFINITIONS[name] });
+  return [...own, ...extra.filter((tool) => !names.includes(tool.name))];
 }
 
 function person(p) {
@@ -167,7 +171,7 @@ export function formatMessages(messages, query, zone, where = '') {
   const what = Object.entries(query).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ');
   const scope = where ? ` in ${where}` : '';
   if (!messages.length) return `No messages${scope} match (${what}).`;
-  const lines = messages.map((m) => `- id ${m.id} | ${zone && m.receivedAt ? whenIn(zone, m.receivedAt) : (m.receivedAt ?? '')} | from ${m.from?.map(person).join(', ') || '?'} | ${m.subject || '(no subject)'}${m.preview ? ` | ${String(m.preview).slice(0, 120)}` : ''}`);
+  const lines = messages.map((m) => `- id ${m.id} | ${zone && m.receivedAt ? whenIn(zone, m.receivedAt) : (m.receivedAt ?? '')}${Array.isArray(m.keywords) ? (isUnread(m) ? ' | unread' : ' | read') : ''} | from ${m.from?.map(person).join(', ') || '?'} | ${m.subject || '(no subject)'}${m.preview ? ` | ${String(m.preview).slice(0, 120)}` : ''}`);
   return `Messages${scope} matching (${what}), newest first:\n${lines.join('\n')}`;
 }
 
@@ -244,7 +248,8 @@ function zoneOf(api, ctx) {
 
 export async function runTool(api, name, args = {}, ctx = {}) {
   const area = areaTool(name);
-  if (area) {
+  // An area's lookup that takes the place of one below runs where it is offered; elsewhere the one below does.
+  if (area && (offered(area, ctx) || !(name in DEFINITIONS))) {
     if (!offered(area, ctx)) throw new Error(`${name} is not available here`);
     return area.run(api, args, ctx);
   }
@@ -290,9 +295,13 @@ export async function runTool(api, name, args = {}, ctx = {}) {
       if (!Object.keys(query).length) throw new Error('give at least one of text, from, subject, after or before');
       const limit = Math.min(MAX_SEARCH_RESULTS, Math.max(1, Number(args.limit) || 5));
       const where = await searchScope(api, args);
-      const messages = (await api.email.search({ ...query, ...(where.mailboxId ? { mailboxId: where.mailboxId } : {}), limit })) ?? [];
+      const found = (await api.email.search({ ...query, ...(where.mailboxId ? { mailboxId: where.mailboxId } : {}), limit })) ?? [];
+      // A search of every folder leaves out what is only in Junk or Trash (the user names the folder to search those).
+      const messages = where.mailboxId ? found : await withoutLeftOut(api, found);
       // Another account's messages go to the model with their account in front.
       const listed = where.accountId ? messages.map((m) => ({ ...m, id: messageRef(m.id, where.accountId) })) : messages;
+      // What this answer was given: only these can be named as spam (lib/spam.js).
+      noteMail(ctx, messages, where.accountId);
       return { text: clip(formatMessages(listed, query, zoneOf(api, ctx), where.label), MAX_TOOL_RESULT), widget: emailsWidget(messages) };
     }
     case 'find_setting': {

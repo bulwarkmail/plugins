@@ -1,0 +1,9 @@
+{
+  "todo.add": "加入待辦事項",
+  "todo.add_short": "加入",
+  "todo.add_label": "將「{title}」加入待辦事項",
+  "todo.add_all": "全部加入",
+  "todo.added": "已加入待辦事項",
+  "todo.undo_label": "復原：從待辦事項移除「{title}」",
+  "todo.add_failed": "無法新增待辦事項"
+}

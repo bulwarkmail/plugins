@@ -4,6 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { AREAS } from '../src/lib/areas/index.js';
 import { caps, has } from '../src/lib/caps.js';
@@ -192,7 +193,28 @@ describe('an area\'s parts of the panel', () => {
     const box = await mount(api);
     await type(box, 'hi');
     await enter(box);
-    expect((await screen.findByText(/sends your request to Anthropic/)).textContent).toContain('the names of your folders');
+    expect(await fullNotice()).toContain('the names of your folders');
+  });
+
+  it('get one list item per sentence in the unfolded notice, each once, and none while it is folded', async () => {
+    const parts = ['chat.privacy.notes', 'files.privacy', 'brief.privacy', 'files.privacy'];
+    panelArea.value = { privacyParts: parts };
+    const api = makeApi({ prefs: { actions: 'off', lookups: false } });
+    await api.storage.remove('consent:v2:anthropic:http://localhost:18099');
+    const box = await mount(api);
+    await type(box, 'hi');
+    await enter(box);
+    const en = allStrings().en;
+    await screen.findByRole('button', { name: 'Read more' });
+    for (const key of parts) expect(document.body.textContent, key).not.toContain(en[key]);
+    // An area's sentence makes the short text name the lookups too.
+    expect(document.querySelector('[data-privacy-notice="short"]').textContent).toContain(en['privacy.short']);
+    await fullNotice();
+    const items = [...document.querySelectorAll('[data-privacy-notice="full"] li')].map((li) => li.textContent);
+    expect(items[0]).toBe(en['privacy.always']);
+    for (const key of new Set(parts)) expect(items.filter((text) => text === en[key]), key).toHaveLength(1);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show less' })); });
+    for (const key of parts) expect(document.body.textContent, key).not.toContain(en[key]);
   });
 
   it('show their own view in place of the transcript', async () => {

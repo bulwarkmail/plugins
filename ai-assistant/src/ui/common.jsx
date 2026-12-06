@@ -1,8 +1,8 @@
 // Shared pieces of the assistant's UI, drawn with the app's UI kit.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, BarButton, Button, Row, Stack, Text } from '@plugin-host/ui';
-import { privacyMessage, runTask } from '../lib/assistant.js';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Alert, BarButton, Button, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
+import { privacyLines, privacySummary, runTask } from '../lib/assistant.js';
 import { AiError, messageFor } from '../lib/errors.js';
 import { withStrings } from '../lib/i18n.js';
 
@@ -99,15 +99,40 @@ export function useTask(api, { inlineConsent = false } = {}) {
   return { ...state, consent, run, cancel: () => { stopConsent(); cancel(); }, reset: () => { stopConsent(); reset(); } };
 }
 
-/** The privacy notice before the first request to a service, in a dialog body. */
+/**
+ * The privacy notice before the first request to a service, in the panel
+ * and in a dialog body. Folded, it says where the request goes and in one
+ * sentence what goes along; "Read more" unfolds every sentence of the
+ * notice, one list item per thing that can be sent.
+ */
 export function ConsentNotice({ api, consent }) {
+  const [open, setOpen] = useState(false);
+  const textId = useId();
   if (!consent) return null;
   const t = api.i18n.t;
+  const lines = open ? privacyLines(t, consent.endpoint, consent.scope) : [];
   return (
     <Alert tone="info" icon="shield">
       <Stack gap={1}>
         <Text weight="medium">{t('privacy.title')}</Text>
-        <Text>{privacyMessage(t, consent.endpoint, consent.scope)}</Text>
+        <div id={textId} data-privacy-notice={open ? 'full' : 'short'}>
+          {open ? (
+            <Stack gap={1}>
+              <Text>{lines[0]}</Text>
+              <ul style={{ margin: 0, paddingInlineStart: 18, listStyleType: 'disc', listStylePosition: 'outside', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {lines.slice(1, -1).map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+              <Text>{lines[lines.length - 1]}</Text>
+            </Stack>
+          ) : (
+            <Text>{privacySummary(t, consent.endpoint, consent.scope).join(' ')}</Text>
+          )}
+        </div>
+        <Row>
+          <LinkButton icon={open ? 'chevron-up' : 'chevron-down'} aria-expanded={open} aria-controls={textId} onClick={() => setOpen((was) => !was)}>
+            {t(open ? 'privacy.less' : 'privacy.more')}
+          </LinkButton>
+        </Row>
       </Stack>
     </Alert>
   );

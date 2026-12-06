@@ -7,8 +7,9 @@ import actions from './actions.js';
 import files from './files.js';
 import chat from './chat.js';
 import everywhere from './everywhere.js';
+import tasks from './tasks.js';
 
-export const AREAS = { context, actions, files, chat, everywhere };
+export const AREAS = { context, actions, files, chat, everywhere, tasks };
 
 const all = (kind) => Object.entries(AREAS).flatMap(([area, def]) => (def[kind] ?? []).map((entry) => ({ ...entry, area })));
 

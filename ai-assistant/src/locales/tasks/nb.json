@@ -1,0 +1,9 @@
+{
+  "todo.add": "Legg til i oppgaver",
+  "todo.add_short": "Legg til",
+  "todo.add_label": "Legg til «{title}» i oppgaver",
+  "todo.add_all": "Legg til alle",
+  "todo.added": "Lagt til i oppgaver",
+  "todo.undo_label": "Angre: fjern «{title}» fra oppgaver",
+  "todo.add_failed": "Kunne ikke legge til oppgaven"
+}

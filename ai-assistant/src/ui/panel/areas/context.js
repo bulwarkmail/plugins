@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attachmentLines, contextFlags, isImage, oneLine } from '../../../lib/areas/context.js';
+import { hasMailQuery } from '../../../lib/areas/context-search.js';
 import { contactParts } from '../../../lib/widgets.js';
 import { effectiveActionMode } from '../../../lib/actions.js';
 import { excerpt } from '../model.js';
@@ -206,6 +207,8 @@ export function useArea(chat, props = {}) {
     ownEmails: me?.emails ?? [],
     // The chat sends images only when this says the model can see them.
     images: flags.images === true,
+    // What this webmail offers the lookups: the mail search with totals (context-search.js).
+    host: { mailQuery: hasMailQuery(api) },
   };
 
   // ─── Quick actions for the selection ───

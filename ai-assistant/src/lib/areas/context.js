@@ -16,6 +16,8 @@ import { has } from '../caps.js';
 import { areaAllowed, imagesAllowed, isOfficialOpenAI } from '../config.js';
 import { ownText } from '../draft.js';
 import { whenIn } from '../clock.js';
+import { noteMail } from '../spam.js';
+import { searchTools } from './context-search.js';
 
 /** Characters of attachments, conversations and messages one request may read. */
 export const CONTEXT_BUDGET = 60_000;
@@ -85,7 +87,17 @@ export function budgetOf(ctx) {
   return budget;
 }
 
-export const SPENT = 'The context budget of this request is used up: answer with what you have, and tell the user to ask again (for example about one attachment at a time) for more.';
+export const SPENT = 'Nothing more can be read in this round of lookups: its reading budget is used up. Ask for this again in your next turn.';
+
+/**
+ * A new round of lookups reads within a full budget again: what earlier
+ * rounds read is in the conversation, which lib/budget.js keeps in bounds.
+ * The images of one answer stay counted.
+ */
+export function newRound(ctx) {
+  const budget = budgets.get(ctx);
+  if (budget) budget.chars = CONTEXT_BUDGET;
+}
 
 /** Characters a read may take: what was asked (or READ_CHARS), within what is left. */
 function allowance(budget, asked) {
@@ -160,12 +172,23 @@ export function statusSentence(status, name) {
 async function readAttachmentText(api, email, att, args, budget) {
   if (budget.chars <= 0) return SPENT;
   const maxChars = allowance(budget, args.maxChars);
-  const read = await api.email.getAttachmentText(email.id, att.blobId, { maxChars, ...accountArg(email.accountId) });
+  // Taken before the read, so reads that run at the same time share the budget; what wasn't needed comes back.
+  budget.chars -= maxChars;
+  let read;
+  try {
+    read = await api.email.getAttachmentText(email.id, att.blobId, { maxChars, ...accountArg(email.accountId) });
+  } catch (err) {
+    budget.chars += maxChars;
+    throw err;
+  }
   const name = oneLine(read?.name || att.name) || 'The attachment';
-  if (!read || read.status !== 'ok') return statusSentence(read?.status, name);
+  if (!read || read.status !== 'ok') {
+    budget.chars += maxChars;
+    return statusSentence(read?.status, name);
+  }
   const { text: raw, cut: clipped } = cut(read.text ?? '', maxChars);
   const text = defuse(raw);
-  budget.chars -= text.length;
+  budget.chars += Math.max(0, maxChars - text.length);
   const more = [
     read.pages ? `pages="${read.pages}"` : '',
     Array.isArray(read.sheets) && read.sheets.length ? `sheets="${attr(read.sheets.join(', '))}"` : '',
@@ -341,6 +364,8 @@ const tools = [
       const emails = await getEmails(api, wanted);
       if (!emails.length) throw new Error('the messages could not be read');
       emails.sort((a, b) => String(a.receivedAt ?? '').localeCompare(String(b.receivedAt ?? '')));
+      // What this answer was given: only these can be named as spam (lib/spam.js).
+      noteMail(ctx, emails);
       const sel = ctx.context?.selection;
       const note = sel && sel.total > (sel.emails?.length ?? 0) ? ` The user selected ${sel.total}; only the first ${sel.emails.length} are offered.` : '';
       return messagesText(emails, budgetOf(ctx), ctx.zone, `${emails.length} messages, oldest first (data):${note}`);
@@ -349,6 +374,8 @@ const tools = [
     kind: 'ctx.kind.messages',
     icon: 'mail',
   },
+  // The mail search with totals, on webmails that have it (context-search.js).
+  ...searchTools,
 ];
 
 // ─── The actions ───

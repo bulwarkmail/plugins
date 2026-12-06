@@ -1,0 +1,9 @@
+{
+  "todo.add": "Afegeix a les tasques",
+  "todo.add_short": "Afegeix",
+  "todo.add_label": "Afegeix «{title}» a les tasques",
+  "todo.add_all": "Afegeix-les totes",
+  "todo.added": "Afegida a les tasques",
+  "todo.undo_label": "Desfés: treu «{title}» de les tasques",
+  "todo.add_failed": "No s'ha pogut afegir la tasca"
+}

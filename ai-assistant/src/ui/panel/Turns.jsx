@@ -14,6 +14,7 @@ import { acceptAll, applySuggestions, pendingSuggestions, reviewParts, reviewSte
 import { diffWords, plainParts } from '../../lib/diff.js';
 import { partsOf } from './model.js';
 import { ActionCard, StepsGroup } from './Steps.jsx';
+import { SpamLine } from './SpamLine.jsx';
 
 /** "Ctrl+Z takes it back", with the Mac's key on a Mac. */
 export function undoHint(t, platform = typeof navigator !== 'undefined' ? (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '') : '') {
@@ -47,7 +48,7 @@ export function UserTurn({ turn, onEdit, editLabel }) {
 }
 
 /** The model's answer: what it says, what it proposes, what it looked up. */
-export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, keyHelp }) {
+export function AssistantTurn({ api, mode, turn, email, waiting = false, config, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, tasks, onPatch, onSpam, keyHelp }) {
   const t = api.i18n.t;
   const running = turn.status === 'running';
   const parts = useMemo(() => partsOf(turn), [turn]);
@@ -55,6 +56,12 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
   const actionSteps = (turn.steps ?? []).filter((s) => isActionTool(s.name) && (s.action || s.status === 'failed'));
   // In the reader with no message behind the answer there is nothing to reply to.
   const replying = !(mode === 'reader' && turn.replyTo === null);
+  // The to-dos of part `i` and the user's task list (the tasks area): which ones were added stays with the answer.
+  const todoFor = (i) => (tasks && onPatch ? {
+    on: tasks.usable === true,
+    state: turn.todo?.[i],
+    onState: (next) => onPatch(turn.id, (cur) => ({ todo: { ...(cur.todo ?? {}), [i]: next } })),
+  } : undefined);
   return (
     <div data-turn="assistant" data-status={turn.status}>
     <Stack gap={2}>
@@ -70,9 +77,9 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
           part.kind === 'say'
             ? <SayPart key={i} api={api} mode={mode} turn={turn} text={part.text} onApply={onApply} />
             : part.kind === 'widget'
-              ? (part.widget ? <Widget key={i} api={api} mode={mode} replying={replying} widget={part.widget} onSend={onSend} onInsert={onInsert} /> : null)
+              ? (part.widget ? <Widget key={i} api={api} mode={mode} replying={replying} widget={part.widget} onSend={onSend} onInsert={onInsert} todo={todoFor(i)} /> : null)
             : part.kind === 'actions'
-              ? <ActionItems key={i} api={api} answer={part.text} />
+              ? <ActionItems key={i} api={api} answer={part.text} todo={todoFor(i)} />
               : part.kind === 'replies'
                 ? <Replies key={i} api={api} answer={part.text} email={email} onReply={onReply ? (text) => onReply(turn, text) : undefined} />
                 : (
@@ -90,6 +97,10 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
                   />
                 )
         ))}
+      {/* The spam an overview left out: one quiet line, with the move to Junk. */}
+      {turn.status === 'done' && turn.spam && onSpam && <SpamLine api={api} spam={turn.spam} config={config} onChange={onSpam} />}
+      {/* The answer came from what was found until the limit of lookups: the panel says so, not the model. */}
+      {turn.limited && turn.status === 'done' && <div data-limit><Text tone="muted" size="xs">{t('panel.limit')}</Text></div>}
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}
       {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} keyHelp={keyHelp?.forTurn(turn) ?? null} />}
       {turn.applyFailed && <Alert tone="danger">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Alert>}

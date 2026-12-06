@@ -1,0 +1,9 @@
+{
+  "todo.add": "Hozzáadás a feladatokhoz",
+  "todo.add_short": "Hozzáadás",
+  "todo.add_label": "„{title}” hozzáadása a feladatokhoz",
+  "todo.add_all": "Összes hozzáadása",
+  "todo.added": "Hozzáadva a feladatokhoz",
+  "todo.undo_label": "Visszavonás: „{title}” eltávolítása a feladatok közül",
+  "todo.add_failed": "Nem sikerült hozzáadni a feladatot"
+}

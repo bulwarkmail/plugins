@@ -10,10 +10,12 @@ import { AssistantTurn, ContextMarker, UserTurn } from './Turns.jsx';
 export function Transcript({ chat, onExample }) {
   const { api, t, mode, turns, consent, source, email, lookups } = chat;
   const scrollRef = useRef(null);
+  const asking = !!consent;
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns]);
+    // The notice comes in below the newest turn: bring it and its buttons into view.
+  }, [turns, asking]);
   return (
     <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px' }} data-assistant-transcript>
       {turns.length === 0 && !consent && (
@@ -50,6 +52,8 @@ export function Transcript({ chat, onExample }) {
                 turn={turn}
                 email={email}
                 waiting={!!consent}
+                config={chat.setup?.config}
+                onSpam={(spam) => chat.patchTurn(turn.id, { spam })}
                 onApply={chat.apply}
                 onReply={chat.replyFor}
                 onRetry={chat.retry}
@@ -60,6 +64,8 @@ export function Transcript({ chat, onExample }) {
                 onUndo={chat.undoStep}
                 keyHelp={chat.keyHelp}
                 onRegenerate={turn.id === chat.editable?.answerId ? () => chat.retry(turn) : undefined}
+                tasks={chat.areas.toolsCtx.todo}
+                onPatch={chat.patchTurn}
               />
             )
         ))}
