@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '../common.jsx';
 import { actionLabel } from './ActionsMenu.jsx';
 import { useAreas } from './areas/index.js';
+import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
 import { keepEdges } from '../AssistantDialog.jsx';
 import { ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
@@ -69,6 +70,9 @@ export function useAssistantChat(props) {
   const underlineRequests = useRef(new Map());
   const turnsRef = useRef(turns);
   turnsRef.current = turns;
+  // The setup as of the latest load (applySetup), for a request sent before React has rendered with it.
+  const setupRef = useRef(setup);
+  setupRef.current = setup;
 
   // Contexts the user took out with the chip's x, until another message or
   // another selection brings a new one.
@@ -220,7 +224,9 @@ export function useAssistantChat(props) {
    * input (not a quick action, a saved prompt or a card's text).
    */
   const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data, again, mail }) => {
-    const endpoint = setup?.endpoint;
+    // As of the latest load: retry() reads the setup fresh and asks again before React has rendered with it.
+    const using = setupRef.current ?? setup;
+    const endpoint = using?.endpoint;
     if (!endpoint) return;
     // Any other request ends an edit (submit() used it already).
     setEditing(null);
@@ -267,7 +273,11 @@ export function useAssistantChat(props) {
       let limited;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
-      const extra = data ? `${extraContext()}\n\n${data}` : extraContext();
+      // What the areas read for this one question of the chat (the mailbox overview): read now, and
+      // the same text in every round of the answer.
+      const prepared = task ? [] : (await Promise.all(areasRef.current.prepare.map((read) => Promise.resolve().then(read).catch(() => '')))).filter(Boolean);
+      if (abort.signal.aborted) throw new AiError('cancelled');
+      const extra = [extraContext(), ...prepared, ...(data ? [data] : [])].join('\n\n');
       const now = clock(userZone(api, person?.timeZone));
       if (task) {
         const prompt = buildPrompt(task, { language: locale, extra, ...taskInput, ...(task === 'actions' ? { now } : {}) });
@@ -279,7 +289,7 @@ export function useAssistantChat(props) {
         // message a question is about, a highlighted passage), quick actions,
         // saved prompts and cards' texts never count.
         const userText = [...previous, userTurn].filter((x) => x.role === 'user' && x.typed === true).map((x) => x.label ?? '').join(' ');
-        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: setup?.config ?? {}, prefs,
+        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: using?.config ?? {}, prefs,
           // What the user typed and who takes part in the open message: the
           // recipients they chose (draft_email, create_contact). A Reply-To
           // counts only as the sender or a recipient: a reply would go there
@@ -367,7 +377,7 @@ export function useAssistantChat(props) {
       } else if (error.code === 'cancelled') {
         patchTurn(turn.id, (cur) => ({ status: 'stopped', content: error.partial || cur.content }));
       } else {
-        patchTurn(turn.id, (cur) => ({ status: 'error', content: error.partial || cur.content, error: { code: error.code, detail: error.detail, retryAfter: error.retryAfter } }));
+        patchTurn(turn.id, (cur) => ({ status: 'error', content: error.partial || cur.content, error: { code: error.code, detail: error.detail, retryAfter: error.retryAfter, own: endpoint.own === true } }));
       }
     } finally {
       if (controller.current === abort) controller.current = null;
@@ -595,10 +605,31 @@ export function useAssistantChat(props) {
     if (key) void api.storage.remove(key).catch(() => {});
   }, [api, key, stop, mode, setup, t]);
 
-  const retry = useCallback((turn) => {
-    const i = turnsRef.current.findIndex((x) => x.id === turn.id);
-    const userTurn = i > 0 ? turnsRef.current[i - 1] : null;
-    if (!userTurn || userTurn.role !== 'user') return;
+  /** Take a freshly loaded setup (the service and the user's choices). */
+  const applySetup = useCallback((next) => {
+    setupRef.current = next;
+    setSetup(next);
+    setPrefs(next.prefs ?? {});
+  }, []);
+
+  const retry = useCallback(async (turn) => {
+    const find = () => {
+      const at = turnsRef.current.findIndex((x) => x.id === turn.id);
+      const ask = at > 0 ? turnsRef.current[at - 1] : null;
+      return ask && ask.role === 'user' ? ask : null;
+    };
+    if (!find()) return;
+    // The service as it is set up now: the key, the model or the address may
+    // have changed since the panel loaded (the admin's page, "Change key").
+    const fresh = await loadSetup(api).catch(() => null);
+    if (fresh) {
+      applySetup(fresh);
+      // Nothing is set up any more: the panel says so.
+      if (!fresh.endpoint) return;
+    }
+    // Gone meanwhile (a second click, a cleared chat): nothing to ask again.
+    const userTurn = find();
+    if (!userTurn) return;
     // send() starts from turnsRef: drop the failed exchange there too, before React re-renders.
     const rest = turnsRef.current.filter((x) => x.id !== turn.id && x.id !== userTurn.id);
     turnsRef.current = rest;
@@ -628,7 +659,10 @@ export function useAssistantChat(props) {
     } else {
       void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: turn.scope, src: turn.source });
     }
-  }, [send, askAgain, api, mode, contextEmail, person]);
+  }, [send, askAgain, api, mode, contextEmail, person, applySetup]);
+
+  // "Change key" on the card of an answer the service refused the key for.
+  const keyHelp = useKeyHelp({ api, t, setup, turns, applySetup, retry, inDialog: typeof props.onResult === 'function' });
 
   /** A grammar suggestion decided in the card; a decided one loses its underline. */
   const reviewTurn = useCallback((turnId, review) => {
@@ -644,6 +678,6 @@ export function useAssistantChat(props) {
     api, t, locale, mode, view, email, setup, loaded, turns, consent, source, input, setInput, inputRef,
     target, setTarget, languages, running, translating, setTranslating, lookups,
     removeContext, restoreContext, quick, submit, stop, apply, replyFor, sendText, insertText, clear, retry,
-    patchTurn, reviewTurn, answerAction, undoStep, editing, editable, edit, cancelEdit,
+    patchTurn, reviewTurn, answerAction, undoStep, editing, editable, edit, cancelEdit, keyHelp,
   };
 }

@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { cleanup(); clearFileMentions(); });
 
 const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
-const CONSENT = 'consent:v2:anthropic:http://localhost:18099';
+const CONSENT = 'consent:v3:anthropic:http://localhost:18099';
 const FEATURES = { files: true };
 const NOTES = { id: 'n1', name: 'Quarter notes.md', path: '/Documents', parentId: 'docs', kind: 'file', mimeType: 'text/markdown', size: 120, modified: '2026-10-30T10:00:00Z' };
 const EMAIL = { id: 'M1', subject: 'Plan', from: [{ email: 'carol@example.org' }], text: 'Hello', attachments: [] };

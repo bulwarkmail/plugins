@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "Modellen min kan se bilder",
   "ctx.settings.own_images_hint": "Din egen modell følger denne bryteren, ikke innstillingen til administratoren din. Slå den på bare hvis modellen tar imot bilder; ellers mislykkes forespørsler med bilder.",
   "ctx.settings.thread": "Les hele samtalen",
-  "ctx.settings.thread_hint": "Den leser alle meldingene i den åpne samtalen når spørsmålet trenger det."
+  "ctx.settings.thread_hint": "Den leser alle meldingene i den åpne samtalen når spørsmålet trenger det.",
+  "ctx.step.folders": "Listet opp mappene dine",
+  "ctx.kind.folders": "Mapper",
+  "ctx.privacy.overview": "Med hver forespørsel sender den også navnene på mappene dine og hvor mange meldinger og uleste meldinger hver har, navnene på etikettene dine og navn og mapper for team- og delte postkasser.",
+  "ctx.settings.overview": "Kjenn mappene og etikettene mine",
+  "ctx.settings.overview_hint": "Hver forespørsel inneholder navnene på mappene dine med antall meldinger, etikettene dine og team- og delte postkasser. Av: de sendes bare med når et oppslag eller en handling trenger dem."
 }

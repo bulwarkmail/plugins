@@ -62,6 +62,7 @@ export function Transcript({ chat, onExample }) {
                 onInsert={chat.insertText}
                 onAnswerAction={chat.answerAction}
                 onUndo={chat.undoStep}
+                keyHelp={chat.keyHelp}
                 onRegenerate={turn.id === chat.editable?.answerId ? () => chat.retry(turn) : undefined}
                 tasks={chat.areas.toolsCtx.todo}
                 onPatch={chat.patchTurn}

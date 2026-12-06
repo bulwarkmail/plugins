@@ -1,0 +1,16 @@
+{
+  "key.change": "Schimbă cheia",
+  "key.set_up": "Configurează o cheie",
+  "key.whose.own": "Aceasta este propria cheie.",
+  "key.whose.admin": "Aceasta este cheia configurată de administrator.",
+  "key.ask_admin": "Cere administratorului să schimbe cheia.",
+  "key.title": "Schimbă cheia API",
+  "key.title_set_up": "Configurează o cheie API",
+  "key.own.title": "Doar pentru mine",
+  "key.own.enter": "Introdu cheia",
+  "key.own.next": "Scrii cheia la pasul următor. Ajunge la serverul de webmail, iar asistentul nu o vede niciodată.",
+  "key.all.title": "Pentru toți",
+  "key.all.hint": "Schimbă cheia în setările de administrare ale pluginului. Se aplică tuturor utilizatorilor.",
+  "key.all.open": "Deschide setările de administrare",
+  "key.all.failed": "Setările de administrare nu au putut fi deschise."
+}

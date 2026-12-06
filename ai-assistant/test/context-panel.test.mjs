@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
 
 const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
-const CONSENT = 'consent:v2:anthropic:http://localhost:18099';
+const CONSENT = 'consent:v3:anthropic:http://localhost:18099';
 const FEATURES = { attachmentText: true, attachmentImages: true, threads: true, listSelection: true };
 const ATT = (blobId, name, type = 'application/pdf', extra = {}) => ({ blobId, name, type, size: 20480, inline: false, ...extra });
 const EMAIL = {
@@ -304,8 +304,11 @@ describe('the settings', () => {
     expect(screen.getByText('This model can\'t see images. The assistant only gets the file name.')).toBeTruthy();
   });
 
-  it('is not there on a webmail without the calls', async () => {
+  it('has only the folders and tags switch on a webmail without the calls', async () => {
     await show(CONFIG, null);
-    expect(screen.queryByText('More context')).toBeNull();
+    expect(screen.getByText('More context')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Know my folders and tags' })).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Read attachments' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Read the whole conversation' })).toBeNull();
   });
 });

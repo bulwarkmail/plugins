@@ -1,0 +1,16 @@
+{
+  "key.change": "Change key",
+  "key.set_up": "Set up a key",
+  "key.whose.own": "This is your own key.",
+  "key.whose.admin": "This is the key your administrator set up.",
+  "key.ask_admin": "Ask your administrator to change the key.",
+  "key.title": "Change the API key",
+  "key.title_set_up": "Set up an API key",
+  "key.own.title": "Only for me",
+  "key.own.enter": "Enter key",
+  "key.own.next": "You type the key in the next step. It goes to the webmail server, and the assistant never sees it.",
+  "key.all.title": "For everyone",
+  "key.all.hint": "Change the key in the plugin's admin settings. It applies to all users.",
+  "key.all.open": "Open admin settings",
+  "key.all.failed": "Could not open the admin settings."
+}
