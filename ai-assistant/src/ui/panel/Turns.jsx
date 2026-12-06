@@ -59,6 +59,8 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
   // The to-dos of part `i` and the user's task list (the tasks area): which ones were added stays with the answer.
   const todoFor = (i) => (tasks && onPatch ? {
     on: tasks.usable === true,
+    // The message the answer was about: a to-do taken from it links back to it.
+    openMail: turn.replyTo ?? undefined,
     state: turn.todo?.[i],
     onState: (next) => onPatch(turn.id, (cur) => ({ todo: { ...(cur.todo ?? {}), [i]: next } })),
   } : undefined);

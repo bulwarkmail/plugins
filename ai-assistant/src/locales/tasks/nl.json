@@ -32,5 +32,6 @@
   "todo.open_label": "Taak '{title}' openen",
   "todo.open_failed": "Kon de taak niet openen",
   "todo.from": "Uit: {subject}",
-  "todo.brief_tasked": "Staat al in je taken"
+  "todo.brief_tasked": "Staat al in je taken",
+  "todo.mail_failed": "Kon het bericht niet openen"
 }

@@ -32,5 +32,6 @@
   "todo.open_label": "할 일 \"{title}\" 열기",
   "todo.open_failed": "할 일을 열지 못했습니다",
   "todo.from": "출처: {subject}",
-  "todo.brief_tasked": "이미 할 일에 있음"
+  "todo.brief_tasked": "이미 할 일에 있음",
+  "todo.mail_failed": "메시지를 열지 못했습니다"
 }

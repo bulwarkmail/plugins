@@ -32,5 +32,6 @@
   "todo.open_label": "Ouvrir la tâche « {title} »",
   "todo.open_failed": "Impossible d'ouvrir la tâche",
   "todo.from": "De : {subject}",
-  "todo.brief_tasked": "Déjà dans vos tâches"
+  "todo.brief_tasked": "Déjà dans vos tâches",
+  "todo.mail_failed": "Impossible d'ouvrir le message"
 }

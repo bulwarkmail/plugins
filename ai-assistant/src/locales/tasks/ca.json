@@ -32,5 +32,6 @@
   "todo.open_label": "Obre la tasca «{title}»",
   "todo.open_failed": "No s'ha pogut obrir la tasca",
   "todo.from": "De: {subject}",
-  "todo.brief_tasked": "Ja són a les teves tasques"
+  "todo.brief_tasked": "Ja són a les teves tasques",
+  "todo.mail_failed": "No s'ha pogut obrir el missatge"
 }

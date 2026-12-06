@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Icon, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
-import { addTask, dueOfTask, dueWords, removeTask } from '../lib/areas/tasks.js';
+import { addTask, dueOfTask, dueWords, mailOfTask, removeTask } from '../lib/areas/tasks.js';
 import { has } from '../lib/caps.js';
 
 const card = { border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 10px' };
@@ -145,6 +145,17 @@ export function TaskRow({ api, id, task, fallback = {}, onChange, children }) {
     }
   };
 
+  // The message the task came from (its link), to open it.
+  const mail = task ? mailOfTask(task) : null;
+  const openMail = async () => {
+    try {
+      await api.ui.openEmail({ id: mail.id, ...(mail.accountId ? { accountId: mail.accountId } : {}) });
+    } catch (err) {
+      api.log?.warn?.('could not open the message', err?.message ?? err);
+      api.toast?.error?.(t('todo.mail_failed'));
+    }
+  };
+
   const done = task?.isComplete === true;
   const titleStyle = { textDecoration: done || task === null ? 'line-through' : 'none', overflowWrap: 'anywhere' };
   return (
@@ -156,6 +167,9 @@ export function TaskRow({ api, id, task, fallback = {}, onChange, children }) {
           : <Text tone={task === null ? 'muted' : 'default'}><span style={titleStyle}>{canTick || task === null ? '' : '☐ '}{title}</span></Text>}
         {due && <Text size="xs" tone="muted">{dueText(api, due)}</Text>}
         {task === null && <Text size="xs" tone="muted">{t('todo.gone')}</Text>}
+        {mail && (typeof api.ui?.openEmail === 'function'
+          ? <div data-task-mail={mail.id}><LinkButton icon="mail" onClick={() => void openMail()}>{t('todo.from', { subject: mail.subject || '…' })}</LinkButton></div>
+          : <Text size="xs" tone="muted">{t('todo.from', { subject: mail.subject || '…' })}</Text>)}
         {children}
       </div>
     </div>
@@ -228,7 +242,7 @@ export function TodoList({ api, title, items, todo, children, name = 'checklist'
     if (!on || working.current.has(i) || stateRef.current[i]?.id) return;
     mark(i, true);
     try {
-      const task = await addTask(api, { title: items[i].text, due: items[i].due }, { zone: todo.zone });
+      const task = await addTask(api, { title: items[i].text, due: items[i].due, mail: items[i].mail }, { zone: todo.zone });
       forgetTasks(api);
       live.set(task.id, task);
       save({ ...stateRef.current, [i]: { id: task.id } });

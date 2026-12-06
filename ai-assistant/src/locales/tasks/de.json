@@ -32,5 +32,6 @@
   "todo.open_label": "Aufgabe „{title}“ öffnen",
   "todo.open_failed": "Die Aufgabe konnte nicht geöffnet werden",
   "todo.from": "Aus: {subject}",
-  "todo.brief_tasked": "Schon in Ihren Aufgaben"
+  "todo.brief_tasked": "Schon in Ihren Aufgaben",
+  "todo.mail_failed": "Die Nachricht konnte nicht geöffnet werden"
 }

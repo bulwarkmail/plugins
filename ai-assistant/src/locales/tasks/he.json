@@ -32,5 +32,6 @@
   "todo.open_label": "פתיחת המשימה \"{title}\"",
   "todo.open_failed": "לא ניתן היה לפתוח את המשימה",
   "todo.from": "מתוך: {subject}",
-  "todo.brief_tasked": "כבר במשימות שלך"
+  "todo.brief_tasked": "כבר במשימות שלך",
+  "todo.mail_failed": "לא ניתן היה לפתוח את ההודעה"
 }

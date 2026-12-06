@@ -32,5 +32,6 @@
   "todo.open_label": "«{title}» даалгаврыг нээх",
   "todo.open_failed": "Даалгаврыг нээж чадсангүй",
   "todo.from": "Эх: {subject}",
-  "todo.brief_tasked": "Аль хэдийн таны даалгаварт байгаа"
+  "todo.brief_tasked": "Аль хэдийн таны даалгаварт байгаа",
+  "todo.mail_failed": "Зурвасыг нээж чадсангүй"
 }

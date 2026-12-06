@@ -32,5 +32,6 @@
   "todo.open_label": "Apri l'attività «{title}»",
   "todo.open_failed": "Impossibile aprire l'attività",
   "todo.from": "Da: {subject}",
-  "todo.brief_tasked": "Già tra le tue attività"
+  "todo.brief_tasked": "Già tra le tue attività",
+  "todo.mail_failed": "Impossibile aprire il messaggio"
 }

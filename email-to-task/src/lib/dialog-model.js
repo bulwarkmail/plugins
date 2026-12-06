@@ -156,6 +156,7 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
         priority: item.priority || 'none',
         containerId: form.containerId || null,
         link: item.link || null,
+        subject: item.subject || '',
       });
       created.push({
         emailId: item.emailId,

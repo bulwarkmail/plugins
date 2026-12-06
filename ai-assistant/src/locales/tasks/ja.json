@@ -32,5 +32,6 @@
   "todo.open_label": "タスク「{title}」を開く",
   "todo.open_failed": "タスクを開けませんでした",
   "todo.from": "元のメール: {subject}",
-  "todo.brief_tasked": "タスクに登録済み"
+  "todo.brief_tasked": "タスクに登録済み",
+  "todo.mail_failed": "メッセージを開けませんでした"
 }

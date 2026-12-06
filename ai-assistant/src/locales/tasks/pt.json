@@ -32,5 +32,6 @@
   "todo.open_label": "Abrir a tarefa «{title}»",
   "todo.open_failed": "Não foi possível abrir a tarefa",
   "todo.from": "De: {subject}",
-  "todo.brief_tasked": "Já nas suas tarefas"
+  "todo.brief_tasked": "Já nas suas tarefas",
+  "todo.mail_failed": "Não foi possível abrir a mensagem"
 }

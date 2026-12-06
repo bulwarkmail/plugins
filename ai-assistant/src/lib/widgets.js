@@ -5,7 +5,7 @@
 //
 // Kinds:
 //   choices    { items: [string] }                       quick replies
-//   checklist  { title?, items: [{ text, due? }] }       to-dos to add to the user's tasks, with a copy button
+//   checklist  { title?, mail?, items: [{ text, due?, mail? }] }  to-dos to add to the user's tasks, with a copy button (mail: the message they came from)
 //   tasks      { items: [{ id, title?, due? }] }         tasks the user already has (the model never writes this one's titles)
 //   times      { items: [{ start, end?, label? }] }      time slots to use in the message
 //   contacts   { items: [{ name?, email }] }             people, address to copy or insert
@@ -33,8 +33,10 @@ export function normalizeWidget(raw) {
       return items.length ? { type: 'choices', items } : null;
     }
     case 'checklist': {
-      const items = list(raw.items).map((i) => (typeof i === 'string' ? { text: str(i), due: '' } : { text: str(i?.text), due: date(i?.due) })).filter((i) => i.text);
-      return items.length ? { type: 'checklist', title: str(raw.title, 80), items } : null;
+      // `mail`: the message the to-dos came from ("open", or a message id), for the card or one item.
+      const mail = (v) => (str(v, 300) ? { mail: str(v, 300) } : {});
+      const items = list(raw.items).map((i) => (typeof i === 'string' ? { text: str(i), due: '' } : { text: str(i?.text), due: date(i?.due), ...mail(i?.mail) })).filter((i) => i.text);
+      return items.length ? { type: 'checklist', title: str(raw.title, 80), items, ...mail(raw.mail) } : null;
     }
     case 'tasks': {
       const items = list(raw.items).map((i) => ({ id: str(i?.id, 200), title: str(i?.title), due: date(i?.due) })).filter((i) => i.id);

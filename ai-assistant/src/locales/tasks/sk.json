@@ -32,5 +32,6 @@
   "todo.open_label": "Otvoriť úlohu „{title}“",
   "todo.open_failed": "Úlohu sa nepodarilo otvoriť",
   "todo.from": "Z: {subject}",
-  "todo.brief_tasked": "Už vo vašich úlohách"
+  "todo.brief_tasked": "Už vo vašich úlohách",
+  "todo.mail_failed": "Správu sa nepodarilo otvoriť"
 }
