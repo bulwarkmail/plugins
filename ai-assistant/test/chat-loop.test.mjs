@@ -960,6 +960,9 @@ describe('Stop in the panel', () => {
     });
     await ask(await mount(api));
     await waitFor(() => expect(n).toBe(1));
+    // The box counts along while the lookups run.
+    expect(document.querySelector('[data-steps]').dataset.stepsLive).toBe('true');
+    expect(document.querySelector('[data-steps-title]').textContent).toBe('Step 2');
     await stop();
     const turn = document.querySelector('[data-turn="assistant"]');
     await waitFor(() => expect(turn.dataset.status).toBe('stopped'));
@@ -985,6 +988,9 @@ describe('Stop in the panel', () => {
     const api = panelApi({ handlers: { 'proxy.fetch': async () => (i++ === 0 ? streamResponse(anthropicCalls([call('search_mail', { text: 'invoice' })])) : hanging) } });
     await ask(await mount(api));
     await waitFor(() => expect(screen.getByText('Two invoices are open, and')).toBeTruthy());
+    // Once the answer comes in, the box is the finished one.
+    expect(document.querySelector('[data-steps]').dataset.stepsLive).toBeUndefined();
+    expect(document.querySelector('[data-steps-title]').textContent).toBe('Looked up');
     await stop();
     const turn = document.querySelector('[data-turn="assistant"]');
     await waitFor(() => expect(turn.dataset.status).toBe('stopped'));
