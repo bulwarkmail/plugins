@@ -1,0 +1,9 @@
+{
+  "todo.add": "Додати до завдань",
+  "todo.add_short": "Додати",
+  "todo.add_label": "Додати «{title}» до завдань",
+  "todo.add_all": "Додати всі",
+  "todo.added": "Додано до завдань",
+  "todo.undo_label": "Скасувати: прибрати «{title}» із завдань",
+  "todo.add_failed": "Не вдалося додати завдання"
+}

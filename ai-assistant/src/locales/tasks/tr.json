@@ -1,0 +1,9 @@
+{
+  "todo.add": "Görevlere ekle",
+  "todo.add_short": "Ekle",
+  "todo.add_label": "\"{title}\" öğesini görevlere ekle",
+  "todo.add_all": "Tümünü ekle",
+  "todo.added": "Görevlere eklendi",
+  "todo.undo_label": "Geri al: \"{title}\" öğesini görevlerden kaldır",
+  "todo.add_failed": "Görev eklenemedi"
+}

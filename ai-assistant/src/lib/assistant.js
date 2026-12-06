@@ -77,26 +77,42 @@ export function consentKey(endpoint) {
   return `consent:v${CONSENT_VERSION}:${endpoint.provider}:${endpoint.origin}`;
 }
 
+/** Where the request goes and who set that up: the notice's first sentence. */
+function privacyService(t, endpoint) {
+  return t(endpoint.own ? 'privacy.message_own' : 'privacy.message', {
+    provider: PROVIDER_LABELS[endpoint.provider],
+    host: hostOf(endpoint.baseUrl),
+    model: endpoint.model,
+  });
+}
+
 /**
- * The privacy notice: which service, server and model, what goes with every
- * request, and what else goes with what is switched on. `parts`: keys of
- * further sentences (one per feature that sends more).
+ * The privacy notice, sentence by sentence: which service, server and model,
+ * what goes with every request, and what else goes with what is switched on.
+ * `parts`: keys of further sentences (one per feature that sends more).
  */
-export function privacyMessage(t, endpoint, { lookups = false, actions = false, parts = [] } = {}) {
-  const lines = [
-    t(endpoint.own ? 'privacy.message_own' : 'privacy.message', {
-      provider: PROVIDER_LABELS[endpoint.provider],
-      host: hostOf(endpoint.baseUrl),
-      model: endpoint.model,
-    }),
-    t('privacy.always'),
-  ];
+export function privacyLines(t, endpoint, { lookups = false, actions = false, parts = [] } = {}) {
+  const lines = [privacyService(t, endpoint), t('privacy.always')];
   if (lookups) lines.push(t('privacy.lookups'));
   if (actions) lines.push(t('privacy.actions'));
   // Two areas may name the same sentence (pictures from attachments and from Files): once is enough.
   for (const key of new Set(parts)) lines.push(t(key));
   lines.push(t('privacy.until_asked'));
-  return lines.join(' ');
+  return lines;
+}
+
+/** The whole notice as one text (the host's confirm takes nothing else). */
+export function privacyMessage(t, endpoint, scope) {
+  return privacyLines(t, endpoint, scope).join(' ');
+}
+
+/**
+ * The notice in short, for the panel and the dialog: where the request goes,
+ * and in one sentence what goes along. The rest is behind "Read more".
+ */
+export function privacySummary(t, endpoint, { lookups = false, actions = false, parts = [] } = {}) {
+  const more = lookups || actions || parts.length > 0;
+  return [privacyService(t, endpoint), t(more ? 'privacy.short' : 'privacy.short_plain')];
 }
 
 /** Ask with the host's confirm dialog (not usable from inside a plugin dialog). `scope`: what privacyMessage names. */
