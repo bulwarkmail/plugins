@@ -62,6 +62,16 @@ export function isOfficialOpenAI(baseUrl) {
   }
 }
 
+/** Whether an address is Anthropic's own service (https://api.anthropic.com). */
+export function isOfficialAnthropic(baseUrl) {
+  try {
+    const url = new URL(baseUrl);
+    return url.protocol === 'https:' && url.hostname === 'api.anthropic.com';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Which OpenAI API to speak, 'responses' or 'chat': the admin's choice
  * (openaiApi), else Responses for OpenAI's own service, whose newer models

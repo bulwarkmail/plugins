@@ -149,6 +149,18 @@ request too long, the assistant shortens it and tries once more before
 the error shows, and keeps to that size for this service and model until
 the page is reloaded.
 
+Every round sends the conversation so far again. With Anthropic the
+assistant turns on prompt caching for the chat, so each round reads the
+rounds before it from the cache at a fraction of the input price (the
+cache lasts five minutes and is renewed by every request). OpenAI and
+most OpenAI-compatible services cache a repeated beginning by
+themselves; the assistant keeps that beginning the same from round to
+round. A gateway in front of Anthropic that refuses the caching fields
+gets the request again with the marks written another way, then without
+caching, and is asked the way it accepted until the page is reloaded.
+The browser console (level Verbose) shows per request how many tokens
+were read from the cache.
+
 The assistant also knows the app itself: its name and version, the
 account and mail server you use, what the app can do, and where each
 setting is. Asked "how do I set up an automatic reply?", it looks the
