@@ -138,6 +138,7 @@ export function errorFromStream(error, partial) {
   if (/overloaded/.test(type)) return new AiError('busy', { detail, partial });
   if (/authentication|invalid_api_key/.test(type)) return new AiError('bad_key', { detail, partial });
   if (/insufficient_quota/.test(type)) return new AiError('quota', { detail, partial });
+  if (/context_length|context_window|too_long|request_too_large/.test(type) || /context (?:length|window)|prompt is too long|too many tokens|maximum.*tokens/i.test(String(error?.message ?? ''))) return new AiError('too_long', { detail, partial });
   return new AiError('server', { detail, partial });
 }
 

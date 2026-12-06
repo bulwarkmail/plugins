@@ -23,6 +23,7 @@ import { diffSuggestions } from '../../lib/grammar.js';
 import { checkText, showUnderlines } from '../../lib/underlines.js';
 import { COMPOSER_CONTEXT_KEY, DRAFT_KEY, READER_CHAT_KEY, chatKey, pendingKey } from '../../lib/background.js';
 import { viewOf } from '../../lib/areas/everywhere.js';
+import { newRound } from '../../lib/areas/context.js';
 import { areaAllowed, toolRounds } from '../../lib/config.js';
 import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
 import { mailSeen, takeSpam } from '../../lib/spam.js';
@@ -293,11 +294,14 @@ export function useAssistantChat(props) {
           people: mode === 'reader' && contextEmail ? ['from', 'to', 'cc'].flatMap((k) => (contextEmail[k] ?? []).filter((p) => p?.email).map((p) => ({ email: p.email, name: p.name ?? '' }))) : [] };
         const tools = [...toolsFor(ctx), ...actionToolsFor(ctx)];
         let autoActions = 0;
+        let round = 0;
         // Lookups run straight away; an action is shown first, then waits for
         // the user's OK (ask-first mode, or past the automatic limit) or runs.
         const callTool = async (name, args, call) => {
           // Once the service refused images, lookups hand over names only.
           if (call?.imagesRefused) ctx.imagesRefused = true;
+          // Each round of lookups reads within a full budget again (the conversation has its own, lib/budget.js).
+          if (Number.isInteger(call?.round) && call.round !== round) { round = call.round; newRound(ctx); }
           if (!isActionTool(name)) return runTool(api, name, args, ctx);
           const { summary, plan, alwaysAsk } = await describeAction(api, name, args, ctx);
           // Some actions always ask first, whatever the user's mode.

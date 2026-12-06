@@ -140,6 +140,15 @@ change the number). At the limit the assistant answers from what it found
 so far, and a line under the answer says that it stopped looking: ask it
 to continue if something is missing.
 
+A lookup hands the model up to 30,000 characters (a long message whole;
+an attachment or file up to 100,000 when the model asks for more), and
+every round sends what was looked up so far again. When that passes about
+240,000 characters, the oldest results are replaced by a line that says
+so, and the assistant can look again. If the AI service still finds a
+request too long, the assistant shortens it and tries once more before
+the error shows, and keeps to that size for this service and model until
+the page is reloaded.
+
 The assistant also knows the app itself: its name and version, the
 account and mail server you use, what the app can do, and where each
 setting is. Asked "how do I set up an automatic reply?", it looks the
