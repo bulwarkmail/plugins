@@ -7,6 +7,7 @@ import { anthropicSse, streamResponse } from './helpers.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 import { tasksRule } from '../src/lib/areas/tasks.js';
+import { consentKey } from '../src/lib/assistant.js';
 
 // The user's real tasks in an answer: the checkbox is live, the title opens
 // the task, and what shows is the task as it is now, also when the answer
@@ -51,7 +52,7 @@ function makeApi({ turns, answers = [], prefs, handlers = {}, hostFeatures = {} 
     },
   });
   api.tasksNow = tasks;
-  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
+  void api.storage.set(consentKey({ provider: 'anthropic', origin: 'http://localhost:18099' }), true);
   if (prefs) void api.storage.set('prefs', prefs);
   if (turns) void api.storage.set('chat:reader', { turns, at: Date.now() });
   return api;
