@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Fiecare solicitare conține numele dosarelor dvs. cu numărul de mesaje, etichetele dvs. și căsuțele de echipă și partajate. Dezactivat: sunt trimise doar când o căutare sau o acțiune are nevoie de ele.",
   "ctx.step.person": "Căutat: {name}",
   "ctx.kind.person": "Persoană",
-  "ctx.privacy.person": "Când caută o persoană, trimite fișa ei de contact, datele și subiectele ultimelor dvs. mesaje cu ea, câte mesaje v-a trimis, evenimentele pe care le aveți cu ea și sarcinile dvs. deschise care o menționează."
+  "ctx.privacy.person": "Când caută o persoană, trimite fișa ei de contact, datele și subiectele ultimelor dvs. mesaje cu ea, câte mesaje v-a trimis, evenimentele pe care le aveți cu ea și sarcinile dvs. deschise care o menționează.",
+  "ctx.privacy.view_thread": "Cu un mesaj deschis trimite și celelalte mesaje ale conversației: expeditorul, destinatarii, data, subiectul și textul, cele mai noi întâi când nu încap toate.",
+  "ctx.privacy.view_list": "Trimite și lista de mesaje pe care o aveți deschisă: dosarul, căutarea sau filtrul dvs., precum și expeditorul, subiectul, data și starea de citire a primelor rânduri și a mesajelor pe care le selectați. Când întrebați despre mesajele selectate, trimite textul lor.",
+  "ctx.privacy.view_draft": "Într-un mesaj pe care îl scrieți trimite și destinatarii, numele atașamentelor și toată ciorna dvs.",
+  "ctx.settings.view": "Vede la ce mă uit",
+  "ctx.settings.view_hint": "Fiecare solicitare conține conversația deschisă, lista de mesaje așa cum o vedeți, mesajele selectate și destinatarii ciornei pe care o scrieți. Dezactivat: primește doar mesajul deschis și citește restul când întrebarea dvs. o cere."
 }

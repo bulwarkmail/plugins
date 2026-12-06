@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
 
 const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
-const CONSENT = 'consent:v3:anthropic:http://localhost:18099';
+const CONSENT = 'consent:v4:anthropic:http://localhost:18099';
 const FEATURES = { attachmentText: true, attachmentImages: true, threads: true, listSelection: true };
 const ATT = (blobId, name, type = 'application/pdf', extra = {}) => ({ blobId, name, type, size: 20480, inline: false, ...extra });
 const EMAIL = {
@@ -128,8 +128,10 @@ describe('a message of a login this webmail can\'t read', () => {
 });
 
 describe('the conversation', () => {
-  it('shows "This conversation" with its size and offers read_thread', async () => {
+  it('shows "This conversation" with its size and offers read_thread; with "See what I am looking at" off it only counts it', async () => {
     const api = makeApi();
+    // Off: as before, the conversation is counted and read on request (on: context-view.test.mjs).
+    await api.storage.set('prefs', { ctxView: false });
     await mount(api, { email: EMAIL });
     await waitFor(() => expect(chip('This conversation, 3 messages')).toBeTruthy());
     // Only counted: no message of it is read until the model asks.
@@ -249,6 +251,8 @@ describe('the @ menu', () => {
 describe('what the notice says about it', () => {
   it('names attachments, pictures, conversations, the selection and mentions when they are on', async () => {
     const api = makeApi({ consent: false });
+    // With "See what I am looking at" off: the conversation and the selection go on request, and the notice says so.
+    await api.storage.set('prefs', { ctxView: false });
     await mount(api, { email: EMAIL });
     await type('hi');
     await key('Enter');

@@ -118,7 +118,7 @@ function makeApi({ answers = [LABELLED] } = {}) {
       'email.get': async () => EMAIL,
     },
   });
-  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v4:anthropic:http://localhost:18099', true);
   return api;
 }
 async function mount(api) {

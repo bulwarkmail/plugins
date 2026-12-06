@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Her istek, klasörlerinizin adlarını ileti sayılarıyla birlikte, etiketlerinizi ve ekip posta kutularınız ile paylaşılan posta kutularınızı taşır. Kapalı: yalnızca bir arama veya eylem gerektirdiğinde gönderilir.",
   "ctx.step.person": "{name} arandı",
   "ctx.kind.person": "Kişi",
-  "ctx.privacy.person": "Bir kişiyi aradığında o kişinin kişi kartını, onunla son iletilerinizin tarihlerini ve konularını, size kaç ileti gönderdiğini, onunla olan etkinliklerinizi ve ondan söz eden açık görevlerinizi gönderir."
+  "ctx.privacy.person": "Bir kişiyi aradığında o kişinin kişi kartını, onunla son iletilerinizin tarihlerini ve konularını, size kaç ileti gönderdiğini, onunla olan etkinliklerinizi ve ondan söz eden açık görevlerinizi gönderir.",
+  "ctx.privacy.view_thread": "Açık bir iletiyle birlikte konuşmasındaki diğer iletileri de gönderir: gönderen, alıcılar, tarih, konu ve metin; hepsi sığmadığında önce en yeniler.",
+  "ctx.privacy.view_list": "Açık olan ileti listenizi de gönderir: klasörü, aramanızı veya filtrenizi ve ilk satırların ve seçtiğiniz iletilerin gönderenini, konusunu, tarihini ve okunma durumunu. Seçili iletiler hakkında soru sorduğunuzda metinlerini gönderir.",
+  "ctx.privacy.view_draft": "Yazdığınız bir iletide alıcıları, eklerin adlarını ve taslağınızın tamamını da gönderir.",
+  "ctx.settings.view": "Baktığım şeyi gör",
+  "ctx.settings.view_hint": "Her istek açık konuşmayı, gördüğünüz haliyle ileti listesini, seçtiğiniz iletileri ve yazdığınız taslağın alıcılarını taşır. Kapalı: yalnızca açık iletiyi alır ve gerisini sorunuz gerektirdiğinde okur."
 }

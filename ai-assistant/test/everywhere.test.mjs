@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
-const CONSENT = 'consent:v3:anthropic:http://localhost:18099';
+const CONSENT = 'consent:v4:anthropic:http://localhost:18099';
 const ZONE = 'Europe/Berlin';
 // Monday 2 November 2026, 09:30 in Berlin.
 const NOW = new Date('2026-11-02T08:30:00Z');

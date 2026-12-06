@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Hver forespørsel inneholder navnene på mappene dine med antall meldinger, etikettene dine og team- og delte postkasser. Av: de sendes bare med når et oppslag eller en handling trenger dem.",
   "ctx.step.person": "Slo opp {name}",
   "ctx.kind.person": "Person",
-  "ctx.privacy.person": "Når den slår opp en person, sender den personens kontaktkort, datoer og emner for de siste meldingene dere har utvekslet, hvor mange meldinger personen har sendt deg, hendelsene dere har sammen og de åpne oppgavene dine som nevner personen."
+  "ctx.privacy.person": "Når den slår opp en person, sender den personens kontaktkort, datoer og emner for de siste meldingene dere har utvekslet, hvor mange meldinger personen har sendt deg, hendelsene dere har sammen og de åpne oppgavene dine som nevner personen.",
+  "ctx.privacy.view_thread": "Med en åpen melding sender den også de andre meldingene i samtalen: avsender, mottakere, dato, emne og tekst, de nyeste først når ikke alle får plass.",
+  "ctx.privacy.view_list": "Den sender også meldingslisten du har åpen: mappen, søket eller filteret ditt, og avsender, emne, dato og lesestatus for de første radene og for meldingene du velger. Når du spør om de valgte meldingene, sender den teksten deres.",
+  "ctx.privacy.view_draft": "I en melding du skriver, sender den også mottakerne, navnene på vedleggene og hele utkastet ditt.",
+  "ctx.settings.view": "Se det jeg ser på",
+  "ctx.settings.view_hint": "Hver forespørsel inneholder den åpne samtalen, meldingslisten slik du ser den, meldingene du har valgt, og mottakerne av utkastet du skriver. Av: den får bare den åpne meldingen og leser resten når spørsmålet ditt trenger det."
 }

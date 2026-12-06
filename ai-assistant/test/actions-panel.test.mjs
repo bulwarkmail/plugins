@@ -47,7 +47,7 @@ function makeApi({ turns = [], prefs, config = CONFIG, hostFeatures = FEATURES, 
       ...handlers,
     },
   });
-  if (consent) void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
+  if (consent) void api.storage.set('consent:v4:anthropic:http://localhost:18099', true);
   if (prefs) void api.storage.set('prefs', prefs);
   return api;
 }

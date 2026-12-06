@@ -106,7 +106,7 @@ describe('in the panel, in automatic mode', () => {
       'email.get': async () => OPEN,
       'mailboxes.list': async () => [{ id: 'inbox', name: 'Inbox', role: 'inbox' }],
     });
-    void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
+    void api.storage.set('consent:v4:anthropic:http://localhost:18099', true);
     void api.storage.set('prefs', { actions: 'auto' });
     await act(async () => { render(React.createElement(AssistantPanel, { api, email: OPEN, selection: { text: '' }, focusRequest: 0 })); });
     const box = await screen.findByRole('textbox', { name: 'Message to the assistant' });

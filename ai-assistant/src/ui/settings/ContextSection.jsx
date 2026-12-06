@@ -46,6 +46,9 @@ export function ContextSection({ api, setup, prefs = {}, savePrefs }) {
         <SettingRow label={t('ctx.settings.overview')} description={t('ctx.settings.overview_hint')} htmlFor="ai-ctx-overview">
           <Switch id="ai-ctx-overview" label={t('ctx.settings.overview')} checked={prefs.ctxOverview !== false} onChange={(on) => save({ ctxOverview: on })} />
         </SettingRow>
+        <SettingRow label={t('ctx.settings.view')} description={t('ctx.settings.view_hint')} htmlFor="ai-ctx-view">
+          <Switch id="ai-ctx-view" label={t('ctx.settings.view')} checked={prefs.ctxView !== false} onChange={(on) => save({ ctxView: on })} />
+        </SettingRow>
         {thread && (
           <SettingRow label={t('ctx.settings.thread')} description={t('ctx.settings.thread_hint')} htmlFor="ai-ctx-thread">
             <Switch id="ai-ctx-thread" label={t('ctx.settings.thread')} checked={prefs.ctxThread !== false} onChange={(on) => save({ ctxThread: on })} />
