@@ -594,12 +594,23 @@ export function useAssistantChat(props) {
       return;
     }
     if (turn.task && turn.task !== 'chat' && turn.input) {
-      // The quick action again, with what it was asked the first time.
-      void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: turn.input, show: turn.show, scope: turn.scope, src: turn.source });
+      // The quick action again, with what it was asked the first time. A
+      // saved reader chat keeps only the start of a long message (model.js):
+      // while that message is the one open, its whole text goes again.
+      let taskInput = turn.input;
+      let src = turn.source;
+      if (mode === 'reader' && contextEmail && turn.replyTo?.id === contextEmail.id) {
+        const whole = contextEmail.text ?? '';
+        const kept = (text) => typeof text === 'string' && text.length < whole.length && whole.startsWith(text);
+        if (taskInput.email) taskInput = { ...taskInput, email: emailForPrompt(contextEmail, userZone(api, person?.timeZone)) };
+        if (turn.scope === 'message' && kept(taskInput.text)) taskInput = { ...taskInput, text: whole };
+        if (turn.scope === 'message' && kept(src)) src = whole;
+      }
+      void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: taskInput, show: turn.show, scope: turn.scope, src });
     } else {
       void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: turn.scope, src: turn.source });
     }
-  }, [send, askAgain]);
+  }, [send, askAgain, api, mode, contextEmail, person]);
 
   /** A grammar suggestion decided in the card; a decided one loses its underline. */
   const reviewTurn = useCallback((turnId, review) => {
