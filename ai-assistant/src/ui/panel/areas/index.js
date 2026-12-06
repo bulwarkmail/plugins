@@ -6,6 +6,7 @@ import { useArea as useActionsArea } from './actions.js';
 import { useArea as useFilesArea } from './files.js';
 import { useArea as useChatArea } from './chat.js';
 import { useArea as useEverywhereArea } from './everywhere.js';
+import { useArea as useTasksArea } from './tasks.js';
 
 /** Everything the areas add, as one object with every field present. */
 export function mergeAreas(parts) {
@@ -29,5 +30,6 @@ export function useAreas(chat, props) {
     useFilesArea(chat, props),
     useChatArea(chat, props),
     useEverywhereArea(chat, props),
+    useTasksArea(chat, props),
   ]);
 }

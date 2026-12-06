@@ -1,0 +1,9 @@
+{
+  "todo.add": "Adaugă la sarcini",
+  "todo.add_short": "Adaugă",
+  "todo.add_label": "Adaugă „{title}” la sarcini",
+  "todo.add_all": "Adaugă toate",
+  "todo.added": "Adăugată la sarcini",
+  "todo.undo_label": "Anulează: elimină „{title}” din sarcini",
+  "todo.add_failed": "Sarcina nu a putut fi adăugată"
+}

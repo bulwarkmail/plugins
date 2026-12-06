@@ -1,0 +1,9 @@
+{
+  "todo.add": "Føj til opgaver",
+  "todo.add_short": "Tilføj",
+  "todo.add_label": "Føj \"{title}\" til opgaver",
+  "todo.add_all": "Tilføj alle",
+  "todo.added": "Føjet til opgaver",
+  "todo.undo_label": "Fortryd: fjern \"{title}\" fra opgaver",
+  "todo.add_failed": "Opgaven kunne ikke tilføjes"
+}

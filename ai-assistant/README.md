@@ -234,6 +234,24 @@ on except settings changes, which stay off until you turn them on (and
 greyed out unless the administrator allows them). Switches for what your
 webmail doesn't offer are hidden.
 
+## Tasks
+
+Every to-do the assistant suggests has an **Add to tasks** button: the
+items of a checklist card in an answer, and the To-dos of a message. One
+click puts the item on your task list in Bulwark, with the due date the
+assistant gave it; **Add all** adds the ones that are still open. An added
+item shows as added and offers Undo, which removes the task again, and it
+stays marked when you open the chat later.
+
+The click is your own, so the button works whatever you chose under
+Actions, also while actions are off. Then the assistant doesn't add tasks
+by itself: ask it to "put the backup on my to-do list" and it answers with
+the card for you to click.
+
+The button is there when Bulwark keeps tasks for you (Tasks is on in
+Settings > Calendar and the server has a calendar to put them in) and the
+administrator left **Tasks** on.
+
 ## Files
 
 Where the webmail has Files, the assistant can look in them when your
@@ -352,6 +370,7 @@ settings. Set up one or both services:
 | Prompts for everyone | Saved prompts all users get, one per line: `Name: what to ask` |
 | Remember notes | Users can have the assistant keep short notes about them. On by default |
 | Every view | The assistant in Calendar, Contacts, Files and Settings, and Catch me up. On by default |
+| Tasks | The Add to tasks button on the to-dos the assistant suggests. It works whatever the action mode is, also with actions off. On by default |
 
 What each switch does in detail, and what it sends to the AI service, is
 in "What is sent where". A webmail older than the one these features need
@@ -414,6 +433,7 @@ assistant works there without setting it up again.
 | Mention a message or contact with @ | The message's sender, date and subject (its text when the model reads it), or the contact's name, addresses and company |
 | Ask about your files, or mention a file with @ (Files on) | The names, folder paths, kinds, sizes and dates of the files and folders a search or a folder list finds, and for a file someone shared with you, whose drive it is in; the same for the files and folders you mention with @; the contents of a file it reads (the same limits as attachments); a picture, made smaller, when the model can see images and you left Read attachments and Look at images on; its date and place only with your switch Send a photo's date and place |
 | Let it save, create, move or rename a file | The file and folder names it used and the folder the file ended up in |
+| Click Add to tasks on a to-do | Nothing: the task is made in Bulwark, the AI service doesn't hear of it |
 | Let it do something (actions on) | What the action did, and the names of your folders when it files a message |
 | Ask in Calendar, Contacts, Files or Settings | What you have open there: the event (title, time, place, participants, description), the contact (name, addresses, phones, company, dates, notes) and how many contacts are ticked, the names, types, sizes and dates of up to 20 selected files and the folder's path, or the settings page's name |
 | Use Catch me up | Your unread inbox mail since your last visit (sender, recipients, date, subject, preview, message id), today's events (time, title, place), your open tasks (title, due date) due today or earlier, and the sent mail of the last week that is waiting for a reply (same fields as the unread mail). They go with that one request as data; the chat keeps only the answer and its cards |
@@ -462,7 +482,7 @@ composer closes).
 | `contacts:read` | The contact lookup |
 | `email:write` | Actions: archive, move, mark and tag messages, one or many at once |
 | `calendar:write` | Actions: add, change and delete an event (and undo it) |
-| `tasks:write` | Actions: add a task (and delete it again on Undo) |
+| `tasks:write` | Add a task with the Add to tasks button or as an action (and delete it again on Undo) |
 | `contacts:write` | Actions: add or change a contact (and undo it) |
 | `identity:read` | Your name, addresses and signature, so the model knows who writes |
 | `account:read` | Your account's name and address when there is no identity, and the mail server it is on |

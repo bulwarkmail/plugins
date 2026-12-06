@@ -1,0 +1,9 @@
+{
+  "todo.add": "Pievienot uzdevumiem",
+  "todo.add_short": "Pievienot",
+  "todo.add_label": "Pievienot “{title}” uzdevumiem",
+  "todo.add_all": "Pievienot visus",
+  "todo.added": "Pievienots uzdevumiem",
+  "todo.undo_label": "Atsaukt: noņemt “{title}” no uzdevumiem",
+  "todo.add_failed": "Neizdevās pievienot uzdevumu"
+}

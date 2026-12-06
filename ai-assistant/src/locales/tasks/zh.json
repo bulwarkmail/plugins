@@ -1,0 +1,9 @@
+{
+  "todo.add": "添加到任务",
+  "todo.add_short": "添加",
+  "todo.add_label": "将“{title}”添加到任务",
+  "todo.add_all": "全部添加",
+  "todo.added": "已添加到任务",
+  "todo.undo_label": "撤销：从任务中移除“{title}”",
+  "todo.add_failed": "无法添加任务"
+}

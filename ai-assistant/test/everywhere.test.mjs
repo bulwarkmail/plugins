@@ -160,10 +160,11 @@ describe('Catch me up', () => {
     const t = api.i18n.t;
     const parts = parseAnswer(answer + briefParts(brief, answer, { t, zone: ZONE, locale: 'en' }));
     const widgets = parts.filter((p) => p.kind === 'widget').map((p) => p.widget);
-    expect(widgets.map((w) => w.type)).toEqual(['emails', 'emails', 'calendar', 'checklist']);
+    expect(widgets.map((w) => w.type)).toEqual(['emails', 'emails', 'calendar', 'tasks']);
     expect(widgets[1].items.map((m) => m.id)).toEqual(['u3']);
     expect(widgets[2].days[0].events.map((e) => e.title)).toEqual(['Team offsite', 'Late call']);
-    expect(widgets[3].items.map((x) => x.text)).toEqual(['Pay invoice', 'Call Bob']);
+    // The user's own tasks, by their ids: a card of tasks, not of to-dos to add.
+    expect(widgets[3].items.map((x) => [x.id, x.title])).toEqual([['k1', 'Pay invoice'], ['k4', 'Call Bob']]);
     const said = parts.filter((p) => p.kind === 'say').map((p) => p.text).join('\n');
     expect(said).toMatch(/\*\*Unread since Nov 1, 0?9:00\sPM\*\*/);
     expect(said).toContain('**Today**');
@@ -313,7 +314,9 @@ describe('the panel next to a view', () => {
     const calendar = turn.querySelector('[data-widget="calendar"]');
     expect(within(calendar).getByText(/Team offsite/)).toBeTruthy();
     expect(within(turn).getByText('Today')).toBeTruthy();
-    expect(turn.querySelector('[data-widget="checklist"]').textContent).toContain('Pay invoice');
+    expect(turn.querySelector('[data-widget="tasks"]').textContent).toContain('Pay invoice');
+    // They are tasks already: nothing offers to add them again.
+    expect(within(turn).queryByRole('button', { name: /Add/ })).toBeNull();
     expect(within(turn).queryByText('Waiting for a reply')).toBeNull();
   });
 
