@@ -403,7 +403,7 @@ describe('the panel next to a view', () => {
       const turns = document.querySelectorAll('[data-turn="assistant"]');
       expect(turns).toHaveLength(1);
       expect(turns[0].textContent).toContain('Second.');
-      expect(turns[0].querySelector('[data-widget="checklist"]').textContent).toContain('Pay invoice');
+      expect(turns[0].querySelector('[data-widget="tasks"]').textContent).toContain('Pay invoice');
     });
 
     it('reads it again when the request is edited and sent as it was', async () => {
