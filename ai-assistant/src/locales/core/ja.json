@@ -202,6 +202,7 @@
   "panel.steps.hide": "詳細を隠す",
   "panel.steps.title": "参照済み",
   "panel.steps.running": "参照中…",
+  "panel.limit": "1 回の回答の上限に達したため、参照を止めました。足りない点があれば、続けるよう依頼してください。",
   "panel.steps.kind.search_mail": "メール",
   "panel.steps.kind.check_calendar": "カレンダー",
   "panel.steps.kind.find_contact": "連絡先",

@@ -90,6 +90,8 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
                   />
                 )
         ))}
+      {/* The answer came from what was found until the limit of lookups: the panel says so, not the model. */}
+      {turn.limited && turn.status === 'done' && <div data-limit><Text tone="muted" size="xs">{t('panel.limit')}</Text></div>}
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}
       {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} />}
       {turn.applyFailed && <Alert tone="danger">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Alert>}

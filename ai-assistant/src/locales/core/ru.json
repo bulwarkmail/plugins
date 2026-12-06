@@ -202,6 +202,7 @@
   "panel.steps.hide": "Скрыть подробности",
   "panel.steps.title": "Проверено",
   "panel.steps.running": "Проверяет…",
+  "panel.limit": "Проверка остановлена на лимите для одного ответа. Попросите продолжить, если чего-то не хватает.",
   "panel.steps.kind.search_mail": "Почта",
   "panel.steps.kind.check_calendar": "Календарь",
   "panel.steps.kind.find_contact": "Контакты",

@@ -202,6 +202,7 @@
   "panel.steps.hide": "Details verbergen",
   "panel.steps.title": "Opgezocht",
   "panel.steps.running": "Zoekt op…",
+  "panel.limit": "Het opzoeken is gestopt bij de limiet voor één antwoord. Vraag om verder te gaan als er iets ontbreekt.",
   "panel.steps.kind.search_mail": "E-mail",
   "panel.steps.kind.check_calendar": "Agenda",
   "panel.steps.kind.find_contact": "Contacten",

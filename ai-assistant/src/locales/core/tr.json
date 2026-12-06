@@ -202,6 +202,7 @@
   "panel.steps.hide": "Ayrıntıları gizle",
   "panel.steps.title": "Bakıldı",
   "panel.steps.running": "Bakılıyor…",
+  "panel.limit": "Bakma işlemi tek bir yanıt için sınıra ulaşınca durdu. Eksik bir şey varsa devam etmesini isteyin.",
   "panel.steps.kind.search_mail": "Posta",
   "panel.steps.kind.check_calendar": "Takvim",
   "panel.steps.kind.find_contact": "Kişiler",

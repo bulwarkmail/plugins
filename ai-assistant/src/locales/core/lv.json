@@ -202,6 +202,7 @@
   "panel.steps.hide": "Slēpt detaļas",
   "panel.steps.title": "Pārbaudīts",
   "panel.steps.running": "Pārbauda…",
+  "panel.limit": "Pārbaude apstājās pie vienas atbildes limita. Ja kaut kā trūkst, lūdziet turpināt.",
   "panel.steps.kind.search_mail": "Pasts",
   "panel.steps.kind.check_calendar": "Kalendārs",
   "panel.steps.kind.find_contact": "Kontakti",

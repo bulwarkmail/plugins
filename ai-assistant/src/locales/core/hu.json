@@ -202,6 +202,7 @@
   "panel.steps.hide": "Részletek elrejtése",
   "panel.steps.title": "Kikeresve",
   "panel.steps.running": "Keresés…",
+  "panel.limit": "A keresés egy válasz korlátjánál megállt. Kérje a folytatást, ha valami hiányzik.",
   "panel.steps.kind.search_mail": "Levelek",
   "panel.steps.kind.check_calendar": "Naptár",
   "panel.steps.kind.find_contact": "Névjegyek",

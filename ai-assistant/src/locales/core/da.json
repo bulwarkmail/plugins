@@ -202,6 +202,7 @@
   "panel.steps.hide": "Skjul detaljer",
   "panel.steps.title": "Slået op",
   "panel.steps.running": "Slår op…",
+  "panel.limit": "Opslagene stoppede ved grænsen for ét svar. Bed om at fortsætte, hvis der mangler noget.",
   "panel.steps.kind.search_mail": "Mail",
   "panel.steps.kind.check_calendar": "Kalender",
   "panel.steps.kind.find_contact": "Kontakter",

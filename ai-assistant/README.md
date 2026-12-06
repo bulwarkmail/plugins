@@ -100,6 +100,11 @@ mailbox whose folder is open, or in the one you name ("what came into
 info@ today?"). There it searches one folder at a time, the inbox unless
 you name another. The calendar lookup names the calendar of each event.
 
+One answer may take up to 30 rounds of lookups (the administrator can
+change the number). At the limit the assistant answers from what it found
+so far, and a line under the answer says that it stopped looking: ask it
+to continue if something is missing.
+
 The assistant also knows the app itself: its name and version, the
 account and mail server you use, what the app can do, and where each
 setting is. Asked "how do I set up an automatic reply?", it looks the
@@ -346,6 +351,7 @@ settings. Set up one or both services:
 | Anthropic: images, OpenAI-compatible: images | Whether that service's model gets images. Automatic: yes for Anthropic and api.openai.com (apart from text-only models), no for other servers such as Ollama. Without images the model gets the file name only |
 | More actions | Answer invitations, change and delete events, tag messages, out-of-office, filters, many messages at once, contacts. On by default. All but changing an event and tags always ask the user first; changing an event asks first unless it is the user's alone (nobody else in it, in the user's own calendar) |
 | Most messages per batch | 1 to 200, default 50 |
+| Most lookup rounds per answer | How often the assistant may go back to its lookups for one answer. 1 to 100, default 30. Every round is one more request to the AI service that carries the conversation again, so a higher number finds more and costs more |
 | Change settings | Let users allow the assistant to change their app settings (appearance, reading, composing, list, notifications, calendar view). Off by default |
 | Files | Find, read and attach the user's files, save attachments to Files, create files and folders. Never deletes or shares. On by default |
 | Chat tools | Earlier chats, saved prompts, / commands, Edit and Answer again, notes and templates. Off switches all of these off. On by default |

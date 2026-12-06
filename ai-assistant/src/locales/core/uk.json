@@ -202,6 +202,7 @@
   "panel.steps.hide": "Сховати деталі",
   "panel.steps.title": "Перевірено",
   "panel.steps.running": "Перевіряє…",
+  "panel.limit": "Перевірку зупинено на ліміті для однієї відповіді. Попросіть продовжити, якщо чогось бракує.",
   "panel.steps.kind.search_mail": "Пошта",
   "panel.steps.kind.check_calendar": "Календар",
   "panel.steps.kind.find_contact": "Контакти",

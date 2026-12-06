@@ -202,6 +202,7 @@
   "panel.steps.hide": "Skryť podrobnosti",
   "panel.steps.title": "Vyhľadané",
   "panel.steps.running": "Vyhľadáva…",
+  "panel.limit": "Vyhľadávanie sa skončilo na limite pre jednu odpoveď. Ak niečo chýba, požiadajte o pokračovanie.",
   "panel.steps.kind.search_mail": "Pošta",
   "panel.steps.kind.check_calendar": "Kalendár",
   "panel.steps.kind.find_contact": "Kontakty",

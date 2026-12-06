@@ -15,13 +15,17 @@ import { AiError, failureReason } from './errors.js';
 import { clip } from './prompts.js';
 import { parseWidgetJson } from './widgets.js';
 import { withoutImages } from './providers.js';
+import { DEFAULT_TOOL_ROUNDS } from './config.js';
 
 /** How many turns of the conversation go back to the model. */
 export const HISTORY_TURNS = 12;
 /** Longest message of the history sent back, in characters. */
 export const HISTORY_CHARS = 6000;
-/** How often the model may call tools before it has to answer. */
-export const MAX_TOOL_ROUNDS = 4;
+/**
+ * What the model hears with its last request when it used every round of
+ * lookups: answer now. The panel tells the user that it stopped looking.
+ */
+export const LIMIT_NOTE = '(The lookups for this answer are used up. Answer now from what you found, without announcing more lookups. Do not mention this limit: the app tells the user that you stopped looking. If something the user asked for is still missing, say in one sentence what.)';
 
 // A new email (no message to reply to) names its recipients and subject:
 // <text to="anna@example.org, bo@example.org" subject="Our call">.
@@ -130,10 +134,13 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * third argument (imagesRefused: the service refused images in this chat,
  * so hand over names only). `images: false`: the model can't see images, so
  * every image goes as its name. `session`: the conversation's id, for the
- * admin's {{CHAT_ID}} header. Resolves to { text, steps }. Rejects with
- * AiError like streamTurn.
+ * admin's {{CHAT_ID}} header. `maxRounds`: how often the model may call
+ * tools (config.js toolRounds); after that it gets one request without
+ * them to answer from what it has. Resolves to { text, steps }, with
+ * `limited: 'rounds'` when it had to stop looking. Rejects with AiError
+ * like streamTurn.
  */
-export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = 2500, images = true, session }, {
+export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = 2500, images = true, session, maxRounds = DEFAULT_TOOL_ROUNDS }, {
   onText = () => {},
   onStep = () => {},
   signal,
@@ -145,7 +152,10 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
   let imagesRefused = false;
   for (let round = 0; ; round++) {
     const canUseTools = tools.length > 0 && typeof runTool === 'function';
-    const allowTools = canUseTools && round < MAX_TOOL_ROUNDS;
+    const allowTools = canUseTools && round < maxRounds;
+    // Out of rounds with lookups behind it: the model is told to answer now.
+    const limited = canUseTools && !allowTools && steps.length > 0;
+    if (limited) history.push({ role: 'user', content: LIMIT_NOTE });
     // After the last round the tools stay in the request (the history holds
     // tool calls, and Anthropic refuses those without tools), but the model
     // may not call them any more: it has to answer.
@@ -177,7 +187,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       const text = turn.text.trim() ? turn.text : lastSaid;
       if (!text.trim()) throw new AiError('empty');
       onText(text);
-      return { text, steps };
+      return { text, steps, ...(limited ? { limited: 'rounds' } : {}) };
     }
     if (turn.text.trim()) lastSaid = turn.text;
     onText('');

@@ -202,6 +202,7 @@
   "panel.steps.hide": "Ocultar detalhes",
   "panel.steps.title": "Consultado",
   "panel.steps.running": "A consultar…",
+  "panel.limit": "A consulta parou no limite de uma resposta. Peça para continuar se faltar alguma coisa.",
   "panel.steps.kind.search_mail": "E-mail",
   "panel.steps.kind.check_calendar": "Calendário",
   "panel.steps.kind.find_contact": "Contactos",

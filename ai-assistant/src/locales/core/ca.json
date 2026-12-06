@@ -202,6 +202,7 @@
   "panel.steps.hide": "Amaga els detalls",
   "panel.steps.title": "Consultat",
   "panel.steps.running": "Consultant…",
+  "panel.limit": "S'ha deixat de consultar en arribar al límit d'una resposta. Demaneu que continuï si hi falta alguna cosa.",
   "panel.steps.kind.search_mail": "Correu",
   "panel.steps.kind.check_calendar": "Calendari",
   "panel.steps.kind.find_contact": "Contactes",

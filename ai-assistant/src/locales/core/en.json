@@ -202,6 +202,7 @@
   "panel.steps.hide": "Hide details",
   "panel.steps.title": "Looked up",
   "panel.steps.running": "Looking up…",
+  "panel.limit": "Stopped looking things up at the limit for one answer. Ask to continue if something is missing.",
   "panel.steps.kind.search_mail": "Mail",
   "panel.steps.kind.check_calendar": "Calendar",
   "panel.steps.kind.find_contact": "Contacts",

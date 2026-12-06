@@ -202,6 +202,7 @@
   "panel.steps.hide": "Ukryj szczegóły",
   "panel.steps.title": "Sprawdzono",
   "panel.steps.running": "Sprawdza…",
+  "panel.limit": "Sprawdzanie zakończyło się na limicie dla jednej odpowiedzi. Poproś o kontynuację, jeśli czegoś brakuje.",
   "panel.steps.kind.search_mail": "Poczta",
   "panel.steps.kind.check_calendar": "Kalendarz",
   "panel.steps.kind.find_contact": "Kontakty",
