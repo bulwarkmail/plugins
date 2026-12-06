@@ -1,10 +1,10 @@
 # AI Assistant
 
 An assistant next to your mail. Ask it about the open message, let it
-write or rewrite yours, look things up in your mail, calendar and
-contacts, or do small tasks for you, like filing a message or adding an
-event. It works with an OpenAI-compatible service (OpenAI, Ollama, LM
-Studio, vLLM, ...) or the Anthropic Messages API.
+write or rewrite yours, look things up in your mail, calendar, contacts
+and tasks, or do small jobs for you, like filing a message or adding an
+event or a task. It works with an OpenAI-compatible service (OpenAI,
+Ollama, LM Studio, vLLM, ...) or the Anthropic Messages API.
 
 Nothing is sent to the AI service until you ask the assistant something.
 Before the first request to a service you see which service it is, which
@@ -121,8 +121,8 @@ folder, tag, unread or read, starred and attachments. It says how many
 messages match in all and which are unread, reads on past the first page
 (up to 50 at a time), and can count without listing ("how many mails did
 Carol send this year?"). Junk and Trash stay out unless you ask for them.
-This needs a Bulwark newer than 1.22.2; on older ones the search lists up
-to 10 messages, without totals, tags or the unread filter.
+This needs a webmail release after 1.22.2; up to 1.22.2 the search lists
+up to 10 messages, without totals, tags or the unread filter.
 
 Ask about a person or a company ("what is going on with Anna?", "when did
 I last hear from Acme?") and one lookup brings it together: the contact
@@ -370,14 +370,14 @@ shows each task as it is now, also when you come back to an older chat:
 one you completed elsewhere is ticked, one you renamed has its new title,
 and one you deleted is marked as no longer in your tasks. The assistant
 is not asked again for this. Opening a task from the mail view needs a
-webmail newer than 1.22.2; an older one shows the task view instead.
+webmail release after 1.22.2; an older one shows the task view instead.
 
 A task made from a message keeps a link back to it: one the assistant
 adds from the open message or from a message it read, a to-do of a card
 the assistant wrote about a message, and the To-dos of a message. The
 task's card shows **From:** with the message's subject, which opens the
 message, and Bulwark's own task editor shows the same link (a webmail
-newer than 1.22.2). It is a link of the task itself (`links.mail`, with
+release after 1.22.2). It is a link of the task itself (`links.mail`, with
 the message's address in Bulwark and its subject as the title), the one
 the Email to task plugin writes too, so each of the two sees the other's
 tasks. A to-do that isn't from a message gets no link, whatever message
@@ -569,7 +569,7 @@ assistant works there without setting it up again.
 | Ask about a person or a company (lookups on) | Their contact card (name, addresses, company, job title, phone numbers, the first 300 characters of the note), the date, subject, read state and id of the 5 newest messages from them and the 5 newest you sent them, how many they sent in all and in the last 90 days and the date of the first, the time, title and place of up to 5 past and 5 coming events with them, and the titles and due dates of up to 8 open tasks that mention them |
 | Type a request in the chat (**Know my folders and tags** on) | The names of your folders with how many messages each has and how many are unread (Junk and Trash by name only), the names of your tags, and the names of your team and shared mailboxes with their folders and counts. A big account: its main folders and the ones with the most unread mail, and the others when it lists them |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
-| Type a request in the chat next to your mail (**See what I am looking at** on, the default) | The other messages of the open conversation: sender, recipients, date, subject and text without quotes, up to 24,000 characters in all, the newest when they do not all fit. The message list on screen (needs a Bulwark newer than 1.22.2): its folder, the search and filters in effect or the tag, how many messages it has, and the id, date, sender, subject, read state, star and attachment mark of its first 25 rows and of up to 25 rows you ticked |
+| Type a request in the chat next to your mail (**See what I am looking at** on, the default) | The other messages of the open conversation: sender, recipients, date, subject and text without quotes, up to 24,000 characters in all, the newest when they do not all fit. The message list on screen (needs a webmail release after 1.22.2): its folder, the search and filters in effect or the tag, how many messages it has, and the id, date, sender, subject, read state, star and attachment mark of its first 25 rows and of up to 25 rows you ticked |
 | Type a request in the composer (**See what I am looking at** on, the default) | The draft's recipients (To, Cc, Bcc, up to 20 each), its subject and the names of its attachments; when you work on a selected part, also the rest of your draft (up to 12,000 characters, without signature and quote) |
 | Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
 | Ask when or where a photo was taken (only with **Send a photo's date and place** on) | The date and place stored in the photo |
@@ -684,7 +684,7 @@ two choices:
   area: it opens the plugin's page there in a new tab. When you come back to
   the mail tab the question is asked again by itself, unless the failed
   answer had already done something (asking again would do it twice); then
-  Try again is left to you. Needs a Bulwark newer than 1.22.2.
+  Try again is left to you. Needs a webmail release after 1.22.2.
 
 Without an admin session the dialog says to ask your administrator instead,
 and where you can change nothing yourself (no own keys, no admin session)
