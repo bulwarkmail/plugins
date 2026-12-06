@@ -7,7 +7,7 @@ import { anthropicSse, openaiSse, streamResponse } from './helpers.mjs';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 import { Dialog } from '../src/ui/Dialog.jsx';
 import { READER_CHAT_KEY } from '../src/lib/background.js';
-import { PREFS_KEY } from '../src/lib/assistant.js';
+import { PREFS_KEY, consentKey } from '../src/lib/assistant.js';
 import { allStrings } from '../src/lib/i18n.js';
 import { adminSessionOpen, connectOwnKey, isKeyError, keyChoices, openAdminSettings, ownDefaults } from '../src/lib/key-help.js';
 
@@ -62,8 +62,8 @@ function makeApi({ allowOwn = false, session = false, dialog = null, connect = {
       'ui.openDialog': async () => (typeof state.dialog === 'function' ? state.dialog() : state.dialog),
     },
   });
-  void api.storage.set('consent:v2:anthropic:http://localhost:18099', true);
-  void api.storage.set('consent:v2:openai:http://localhost:18099', true);
+  // The privacy notice was answered for both services.
+  for (const provider of ['anthropic', 'openai']) void api.storage.set(consentKey({ provider, origin: 'http://localhost:18099' }), true);
   if (prefs) void api.storage.set(PREFS_KEY, prefs);
   return Object.assign(api, { state, fixed: () => { state.good = true; } });
 }
