@@ -127,7 +127,7 @@ export function adminProviders(config = {}) {
 
 /**
  * The admin's switch for each 2.2 area (configSchema allow*). Context,
- * actions, Files, chat tools and every view are on unless switched off;
+ * actions, Files, chat tools, every view and tasks are on unless switched off;
  * settings changes are off unless switched on (allowSettingsChanges).
  */
 export const AREA_SWITCHES = {
@@ -136,6 +136,7 @@ export const AREA_SWITCHES = {
   files: 'allowFiles',
   chat: 'allowChatTools',
   everywhere: 'allowEverywhere',
+  tasks: 'allowTasks',
 };
 
 const flag = (value, fallback) => (value === undefined || value === null || value === '' ? fallback : value === true || value === 'true');
@@ -160,6 +161,17 @@ export function memoryAllowed(config = {}) {
 export function batchLimit(config = {}) {
   const n = Number(config.batchLimit);
   return Number.isFinite(n) && n >= 1 ? Math.min(200, Math.floor(n)) : 50;
+}
+
+/** How often the model may go back to its lookups in one answer, unless the admin set another number. */
+export const DEFAULT_TOOL_ROUNDS = 30;
+/** Most the admin can allow: every round is one more request that carries the whole conversation. */
+export const MAX_TOOL_ROUNDS = 100;
+
+/** Rounds of lookups one answer may take: the admin's maxToolRounds, 1 to 100 (default 30). */
+export function toolRounds(config = {}) {
+  const n = Number(config.maxToolRounds);
+  return Number.isFinite(n) && n >= 1 ? Math.min(MAX_TOOL_ROUNDS, Math.floor(n)) : DEFAULT_TOOL_ROUNDS;
 }
 
 /** Whether a provider's model may get images: the admin's choice, else a guess from the address (images: 'auto' | 'yes' | 'no'). */

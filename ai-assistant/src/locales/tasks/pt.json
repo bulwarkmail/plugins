@@ -1,0 +1,9 @@
+{
+  "todo.add": "Adicionar às tarefas",
+  "todo.add_short": "Adicionar",
+  "todo.add_label": "Adicionar «{title}» às tarefas",
+  "todo.add_all": "Adicionar todas",
+  "todo.added": "Adicionada às tarefas",
+  "todo.undo_label": "Anular: remover «{title}» das tarefas",
+  "todo.add_failed": "Não foi possível adicionar a tarefa"
+}

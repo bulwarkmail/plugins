@@ -1,0 +1,9 @@
+{
+  "todo.add": "Pridať do úloh",
+  "todo.add_short": "Pridať",
+  "todo.add_label": "Pridať „{title}“ do úloh",
+  "todo.add_all": "Pridať všetky",
+  "todo.added": "Pridané do úloh",
+  "todo.undo_label": "Späť: odstrániť „{title}“ z úloh",
+  "todo.add_failed": "Úlohu sa nepodarilo pridať"
+}

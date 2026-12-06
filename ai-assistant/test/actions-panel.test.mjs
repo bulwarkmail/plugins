@@ -4,6 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 import { SettingsPanel } from '../src/ui/SettingsPanel.jsx';
@@ -126,12 +127,12 @@ describe('in the panel', () => {
     const api = makeApi({ prefs: { actions: 'manual' }, consent: false });
     const box = await mount(api);
     await ask(box, 'hi');
-    expect((await screen.findByText(/sends your request to Anthropic/)).textContent).toContain('your out-of-office reply, your filter rules, the names of your tags');
+    expect(await fullNotice()).toContain('your out-of-office reply, your filter rules, the names of your tags');
     cleanup();
     const off = makeApi({ prefs: { actions: 'manual' }, config: { ...CONFIG, allowMoreActions: false }, consent: false });
     const box2 = await mount(off);
     await ask(box2, 'hi');
-    expect((await screen.findByText(/sends your request to Anthropic/)).textContent).not.toContain('filter rules');
+    expect(await fullNotice()).not.toContain('filter rules');
   });
 });
 

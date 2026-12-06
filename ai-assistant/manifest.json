@@ -233,6 +233,14 @@
       "min": 1,
       "max": 200
     },
+    "maxToolRounds": {
+      "type": "number",
+      "label": "Most lookup rounds per answer",
+      "description": "How often the assistant may go back to its lookups (mail, calendar, contacts, files) while it works on one answer. Every round is one more request to the AI service and sends the conversation again: a higher number finds more and costs more, a lower one answers sooner with less. When the limit is reached it answers from what it has and says that it stopped looking. 1 to 100.",
+      "default": 30,
+      "min": 1,
+      "max": 100
+    },
     "allowSettingsChanges": {
       "type": "boolean",
       "label": "Change settings",
@@ -268,6 +276,12 @@
       "type": "boolean",
       "label": "Every view",
       "description": "Show the assistant in Calendar, Contacts, Files and Settings too, and offer Catch me up.",
+      "default": true
+    },
+    "allowTasks": {
+      "type": "boolean",
+      "label": "Tasks",
+      "description": "Let users put the to-dos the assistant suggests on their task list with the Add to tasks button. The click is the user's own, so the button also works while actions are off.",
       "default": true
     }
   },

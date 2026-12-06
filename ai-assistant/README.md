@@ -83,6 +83,22 @@ Your last visit is when the webmail was last open before this time (the
 assistant notes the time every few minutes while it is open), or your
 last Catch me up; the first time, the last day.
 
+**Spam** is left out of Catch me up and of every other overview of several
+messages (your unread mail, what came in today, a summary of the messages
+you ticked): spam, scams and phishing are not listed and not mentioned.
+Newsletters and advertising you signed up for are not spam and stay. Under
+the answer one line says how many messages look like spam. Click it to see
+their senders and subjects, and untick one that isn't spam. **Move to
+Junk** moves the ticked ones to the Junk folder of their mailbox, and
+**Undo** puts them back. The button is your own click, so it works with
+actions off or on ask-first, and it asks no AI service. It is missing
+when the administrator set Actions to Off, when the mailbox has no Junk
+folder, or when you may only read the mailbox. Unread mail the server
+already marked as junk or phishing goes straight into that line and is
+never sent to the AI service. A message you marked as not spam never gets
+into it. When you ask about one message or have it open, the assistant
+still says plainly that it looks like phishing or a scam.
+
 ## Lookups
 
 When an answer needs it, the assistant can look things up for you and
@@ -108,6 +124,11 @@ mailbox whose folder is open, or in the one you name ("what came into
 info@ today?"): in all its folders, or in the one you name. On a Bulwark
 up to 1.22.2 it searches one folder at a time there, the inbox unless
 you name another. The calendar lookup names the calendar of each event.
+
+One answer may take up to 30 rounds of lookups (the administrator can
+change the number). At the limit the assistant answers from what it found
+so far, and a line under the answer says that it stopped looking: ask it
+to continue if something is missing.
 
 The assistant also knows the app itself: its name and version, the
 account and mail server you use, what the app can do, and where each
@@ -243,6 +264,24 @@ on except settings changes, which stay off until you turn them on (and
 greyed out unless the administrator allows them). Switches for what your
 webmail doesn't offer are hidden.
 
+## Tasks
+
+Every to-do the assistant suggests has an **Add to tasks** button: the
+items of a checklist card in an answer, and the To-dos of a message. One
+click puts the item on your task list in Bulwark, with the due date the
+assistant gave it; **Add all** adds the ones that are still open. An added
+item shows as added and offers Undo, which removes the task again, and it
+stays marked when you open the chat later.
+
+The click is your own, so the button works whatever you chose under
+Actions, also while actions are off. Then the assistant doesn't add tasks
+by itself: ask it to "put the backup on my to-do list" and it answers with
+the card for you to click.
+
+The button is there when Bulwark keeps tasks for you (Tasks is on in
+Settings > Calendar and the server has a calendar to put them in) and the
+administrator left **Tasks** on.
+
 ## Files
 
 Where the webmail has Files, the assistant can look in them when your
@@ -355,12 +394,14 @@ settings. Set up one or both services:
 | Anthropic: images, OpenAI-compatible: images | Whether that service's model gets images. Automatic: yes for Anthropic and api.openai.com (apart from text-only models), no for other servers such as Ollama. Without images the model gets the file name only |
 | More actions | Answer invitations, change and delete events, tag messages, out-of-office, filters, many messages at once, contacts. On by default. All but changing an event and tags always ask the user first; changing an event asks first unless it is the user's alone (nobody else in it, in the user's own calendar) |
 | Most messages per batch | 1 to 200, default 50 |
+| Most lookup rounds per answer | How often the assistant may go back to its lookups for one answer. 1 to 100, default 30. Every round is one more request to the AI service that carries the conversation again, so a higher number finds more and costs more |
 | Change settings | Let users allow the assistant to change their app settings (appearance, reading, composing, list, notifications, calendar view). Off by default |
 | Files | Find, read and attach the user's files, save attachments to Files, create files and folders. Never deletes or shares. On by default |
 | Chat tools | Earlier chats, saved prompts, / commands, Edit and Answer again, notes and templates. Off switches all of these off. On by default |
 | Prompts for everyone | Saved prompts all users get, one per line: `Name: what to ask` |
 | Remember notes | Users can have the assistant keep short notes about them. On by default |
 | Every view | The assistant in Calendar, Contacts, Files and Settings, and Catch me up. On by default |
+| Tasks | The Add to tasks button on the to-dos the assistant suggests. It works whatever the action mode is, also with actions off. On by default |
 
 What each switch does in detail, and what it sends to the AI service, is
 in "What is sent where". A webmail older than the one these features need
@@ -423,9 +464,10 @@ assistant works there without setting it up again.
 | Mention a message or contact with @ | The message's sender, date and subject (its text when the model reads it), or the contact's name, addresses and company |
 | Ask about your files, or mention a file with @ (Files on) | The names, folder paths, kinds, sizes and dates of the files and folders a search or a folder list finds, and for a file someone shared with you, whose drive it is in; the same for the files and folders you mention with @; the contents of a file it reads (the same limits as attachments); a picture, made smaller, when the model can see images and you left Read attachments and Look at images on; its date and place only with your switch Send a photo's date and place |
 | Let it save, create, move or rename a file | The file and folder names it used and the folder the file ended up in |
+| Click Add to tasks on a to-do | Nothing: the task is made in Bulwark, the AI service doesn't hear of it |
 | Let it do something (actions on) | What the action did, and the names of your folders when it files a message |
 | Ask in Calendar, Contacts, Files or Settings | What you have open there: the event (title, time, place, participants, description), the contact (name, addresses, phones, company, dates, notes) and how many contacts are ticked, the names, types, sizes and dates of up to 20 selected files and the folder's path, or the settings page's name |
-| Use Catch me up | Your unread inbox mail since your last visit (sender, recipients, date, subject, preview, message id), today's events (time, title, place), your open tasks (title, due date) due today or earlier, and the sent mail of the last week that is waiting for a reply (same fields as the unread mail). They go with that one request as data; the chat keeps only the answer and its cards |
+| Use Catch me up | Your unread inbox mail since your last visit (sender, recipients, date, subject, preview, message id), today's events (time, title, place), your open tasks (title, due date) due today or earlier, and the sent mail of the last week that is waiting for a reply (same fields as the unread mail). They go with that one request as data; the chat keeps only the answer and its cards. Unread mail the server marked as junk or phishing is not sent |
 | Anything, with notes kept (chat tools) | The notes you asked it to remember |
 | Run a saved prompt or a / command | The prompt's text, as if you typed it, with the message or text the panel works on |
 | Ask about your templates (lookups on) | The names, categories, subjects, placeholders and the first 300 characters of your templates |
@@ -436,9 +478,10 @@ assistant works there without setting it up again.
 | Change a setting (when allowed) | The setting's name and its old and new value, or why it can't be changed |
 | Change an event, a contact or answer an invitation | The event's title and time, the contact's name, addresses, phones, company and postal address, the invitation's title and organiser |
 
-The privacy notice before the first request lists the same, and names
-lookups and actions only when they are switched on. When an update makes
-the assistant send more, the notice comes once more.
+The privacy notice before the first request says where the request goes
+and in one sentence what goes along. "Read more" in it lists the same as
+the table, and names lookups and actions only when they are switched on.
+When an update makes the assistant send more, the notice comes once more.
 
 Nothing else leaves the webmail. In the browser the plugin keeps your
 choices and which services you confirmed (where Bulwark syncs plugin settings, also
@@ -471,7 +514,7 @@ composer closes).
 | `contacts:read` | The contact lookup |
 | `email:write` | Actions: archive, move, mark and tag messages, one or many at once |
 | `calendar:write` | Actions: add, change and delete an event (and undo it) |
-| `tasks:write` | Actions: add a task (and delete it again on Undo) |
+| `tasks:write` | Add a task with the Add to tasks button or as an action (and delete it again on Undo) |
 | `contacts:write` | Actions: add or change a contact (and undo it) |
 | `identity:read` | Your name, addresses and signature, so the model knows who writes |
 | `account:read` | Your account's name and address when there is no identity, and the mail server it is on |

@@ -1,0 +1,9 @@
+{
+  "todo.add": "할 일에 추가",
+  "todo.add_short": "추가",
+  "todo.add_label": "\"{title}\"을(를) 할 일에 추가",
+  "todo.add_all": "모두 추가",
+  "todo.added": "할 일에 추가됨",
+  "todo.undo_label": "실행 취소: \"{title}\"을(를) 할 일에서 제거",
+  "todo.add_failed": "할 일을 추가하지 못했습니다"
+}

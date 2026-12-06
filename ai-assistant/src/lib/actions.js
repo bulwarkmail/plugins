@@ -257,7 +257,12 @@ async function foldersOrNull(api) {
  * the user's message with the same id; the model gets words to pass on.
  */
 async function moveMessage(api, id, accountId, folderId) {
-  const target = accountId ? [{ id, accountId }] : [id];
+  return moveMessages(api, [id], accountId, folderId);
+}
+
+/** moveMessage for several messages of one mailbox at once (the spam line under an answer). */
+export async function moveMessages(api, ids, accountId, folderId) {
+  const target = accountId ? ids.map((id) => ({ id, accountId })) : ids;
   try {
     if (folderId === undefined) await api.email.archive(target);
     else await api.email.move(target, folderId);

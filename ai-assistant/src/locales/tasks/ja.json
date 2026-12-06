@@ -1,0 +1,9 @@
+{
+  "todo.add": "タスクに追加",
+  "todo.add_short": "追加",
+  "todo.add_label": "「{title}」をタスクに追加",
+  "todo.add_all": "すべて追加",
+  "todo.added": "タスクに追加しました",
+  "todo.undo_label": "元に戻す:「{title}」をタスクから削除",
+  "todo.add_failed": "タスクを追加できませんでした"
+}

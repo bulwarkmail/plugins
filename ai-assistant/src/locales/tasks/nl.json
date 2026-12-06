@@ -1,0 +1,9 @@
+{
+  "todo.add": "Aan taken toevoegen",
+  "todo.add_short": "Toevoegen",
+  "todo.add_label": "'{title}' aan taken toevoegen",
+  "todo.add_all": "Alles toevoegen",
+  "todo.added": "Aan taken toegevoegd",
+  "todo.undo_label": "Ongedaan maken: '{title}' uit taken verwijderen",
+  "todo.add_failed": "Kon de taak niet toevoegen"
+}

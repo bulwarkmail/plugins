@@ -15,13 +15,36 @@ import { AiError, failureReason } from './errors.js';
 import { clip } from './prompts.js';
 import { parseWidgetJson } from './widgets.js';
 import { withoutImages } from './providers.js';
+import { DEFAULT_TOOL_ROUNDS } from './config.js';
+import { stripSpam } from './spam.js';
 
 /** How many turns of the conversation go back to the model. */
 export const HISTORY_TURNS = 12;
 /** Longest message of the history sent back, in characters. */
 export const HISTORY_CHARS = 6000;
-/** How often the model may call tools before it has to answer. */
-export const MAX_TOOL_ROUNDS = 4;
+/**
+ * Longest turn of the model in the chat, in tokens (Anthropic counts what
+ * it thinks too): room for an answer or for several tool calls with their
+ * arguments, and within what every Claude model may write.
+ */
+export const CHAT_MAX_TOKENS = 4096;
+/** Most lookups of one round that run at the same time. */
+export const MAX_PARALLEL = 6;
+
+/** Run `work(item)` for every item, at most `limit` at a time. */
+async function inParallel(items, limit, work) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await work(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+/**
+ * What the model hears with its last request when it used every round of
+ * lookups: answer now. The panel tells the user that it stopped looking.
+ */
+export const LIMIT_NOTE = '(The lookups for this answer are used up. Answer now from what you found, without announcing more lookups. Do not mention this limit: the app tells the user that you stopped looking. If something the user asked for is still missing, say in one sentence what.)';
 
 // A new email (no message to reply to) names its recipients and subject:
 // <text to="anna@example.org, bo@example.org" subject="Our call">.
@@ -68,7 +91,8 @@ function nextTag(rest) {
  */
 export function parseAnswer(answer) {
   const out = [];
-  let rest = String(answer ?? '');
+  // The block that names an overview's spam (lib/spam.js) is never shown, also while it comes in.
+  let rest = stripSpam(answer);
   const say = (text) => { if (text.trim()) out.push({ kind: 'say', text: text.trim() }); };
   for (;;) {
     const open = nextTag(rest);
@@ -128,12 +152,18 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * text for the model, or { text, widget, action } with a card for the panel
  * or the state of an action; it gets the call's { id, imagesRefused } as
  * third argument (imagesRefused: the service refused images in this chat,
- * so hand over names only). `images: false`: the model can't see images, so
+ * so hand over names only). The lookups of one round run at the same time
+ * and their results go back in the order the model asked; a tool
+ * `sequential(name)` says yes to (an action) waits for the ones before it
+ * and runs alone. `images: false`: the model can't see images, so
  * every image goes as its name. `session`: the conversation's id, for the
- * admin's {{CHAT_ID}} header. Resolves to { text, steps }. Rejects with
- * AiError like streamTurn.
+ * admin's {{CHAT_ID}} header. `maxRounds`: how often the model may call
+ * tools (config.js toolRounds); after that it gets one request without
+ * them to answer from what it has. Resolves to { text, steps }, with
+ * `limited: 'rounds'` when it had to stop looking. Rejects with AiError
+ * like streamTurn.
  */
-export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = 2500, images = true, session }, {
+export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = CHAT_MAX_TOKENS, images = true, session, maxRounds = DEFAULT_TOOL_ROUNDS, sequential = () => false }, {
   onText = () => {},
   onStep = () => {},
   signal,
@@ -143,9 +173,20 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
   const steps = [];
   let lastSaid = '';
   let imagesRefused = false;
+  // A step's id is the call's, unless the service gave that id before in this answer.
+  const stepIds = new Set();
+  const stepId = (id) => {
+    let out = id;
+    for (let n = 2; stepIds.has(out); n++) out = `${id}~${n}`;
+    stepIds.add(out);
+    return out;
+  };
   for (let round = 0; ; round++) {
     const canUseTools = tools.length > 0 && typeof runTool === 'function';
-    const allowTools = canUseTools && round < MAX_TOOL_ROUNDS;
+    const allowTools = canUseTools && round < maxRounds;
+    // Out of rounds with lookups behind it: the model is told to answer now.
+    const limited = canUseTools && !allowTools && steps.length > 0;
+    if (limited) history.push({ role: 'user', content: LIMIT_NOTE });
     // After the last round the tools stay in the request (the history holds
     // tool calls, and Anthropic refuses those without tools), but the model
     // may not call them any more: it has to answer.
@@ -177,22 +218,26 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       const text = turn.text.trim() ? turn.text : lastSaid;
       if (!text.trim()) throw new AiError('empty');
       onText(text);
-      return { text, steps };
+      return { text, steps, ...(limited ? { limited: 'rounds' } : {}) };
     }
     if (turn.text.trim()) lastSaid = turn.text;
     onText('');
     // `raw` (Responses API): the model's own items, reasoning included, go back with the results.
     history.push({ role: 'assistant', content: turn.text, toolCalls: turn.toolCalls, ...(turn.raw ? { raw: turn.raw } : {}) });
-    for (const call of turn.toolCalls) {
-      if (signal?.aborted) throw new AiError('cancelled', { partial: lastSaid });
-      const step = { id: call.id, name: call.name, args: call.args, status: 'running', result: '', widget: null };
-      steps.push(step);
-      onStep({ ...step });
+    const jobs = turn.toolCalls.map((call) => ({ call, step: null, content: '' }));
+    const start = (job) => {
+      const { call } = job;
+      job.step = { id: stepId(call.id), name: call.name, args: call.args, status: 'running', result: '', widget: null };
+      steps.push(job.step);
+      onStep({ ...job.step });
+    };
+    const run = async (job) => {
+      const { call, step } = job;
       let result;
       // Images a lookup returned go to the model with its text, never into the step (it is stored).
       let images = [];
       try {
-        const out = await runTool(call.name, call.args ?? {}, { id: call.id, ...(imagesRefused ? { imagesRefused: true } : {}) });
+        const out = await runTool(call.name, call.args ?? {}, { id: step.id, ...(imagesRefused ? { imagesRefused: true } : {}) });
         if (out && typeof out === 'object') {
           result = String(out.text ?? '');
           step.widget = out.widget ?? null;
@@ -209,11 +254,20 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       }
       step.result = result;
       onStep({ ...step });
-      history.push({
-        role: 'tool', toolCallId: call.id, name: call.name,
-        content: images.length ? [{ type: 'text', text: result }, ...images.map((img) => ({ type: 'image', ...img }))] : result,
-      });
+      job.content = images.length ? [{ type: 'text', text: result }, ...images.map((img) => ({ type: 'image', ...img }))] : result;
+    };
+    // Lookups that follow each other run together; an action runs alone, in its place.
+    for (let i = 0; i < jobs.length;) {
+      if (signal?.aborted) throw new AiError('cancelled', { partial: lastSaid });
+      let end = i + 1;
+      if (!sequential(jobs[i].call.name)) while (end < jobs.length && !sequential(jobs[end].call.name)) end += 1;
+      const batch = jobs.slice(i, end);
+      batch.forEach(start);
+      await inParallel(batch, MAX_PARALLEL, run);
+      i = end;
     }
+    // The results go back in the order the model asked, whichever finished first.
+    for (const { call, content } of jobs) history.push({ role: 'tool', toolCallId: call.id, name: call.name, content });
   }
 }
 

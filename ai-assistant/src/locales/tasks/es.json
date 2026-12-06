@@ -1,0 +1,9 @@
+{
+  "todo.add": "Añadir a tareas",
+  "todo.add_short": "Añadir",
+  "todo.add_label": "Añadir «{title}» a tareas",
+  "todo.add_all": "Añadir todas",
+  "todo.added": "Añadida a tareas",
+  "todo.undo_label": "Deshacer: quitar «{title}» de tareas",
+  "todo.add_failed": "No se pudo añadir la tarea"
+}

@@ -1,0 +1,9 @@
+{
+  "todo.add": "Zu Aufgaben hinzufügen",
+  "todo.add_short": "Hinzufügen",
+  "todo.add_label": "„{title}“ zu Aufgaben hinzufügen",
+  "todo.add_all": "Alle hinzufügen",
+  "todo.added": "Zu Aufgaben hinzugefügt",
+  "todo.undo_label": "Rückgängig: „{title}“ aus den Aufgaben entfernen",
+  "todo.add_failed": "Die Aufgabe konnte nicht hinzugefügt werden"
+}

@@ -1,0 +1,9 @@
+{
+  "todo.add": "Add to tasks",
+  "todo.add_short": "Add",
+  "todo.add_label": "Add “{title}” to tasks",
+  "todo.add_all": "Add all",
+  "todo.added": "Added to tasks",
+  "todo.undo_label": "Undo: remove “{title}” from tasks",
+  "todo.add_failed": "Couldn't add the task"
+}

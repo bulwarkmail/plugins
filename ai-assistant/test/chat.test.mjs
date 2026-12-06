@@ -123,7 +123,7 @@ describe('runChat', () => {
       const sent = [];
       // The model asks for a lookup every time it may.
       const api = modelApi([toolTurn(1), toolTurn(2), toolTurn(3), toolTurn(4), answer], { sent });
-      const out = await runChat(api, endpoint, { system: 's', messages: [{ role: 'user', content: 'x' }], tools: TOOLS, runTool: async () => 'nothing' });
+      const out = await runChat(api, endpoint, { system: 's', messages: [{ role: 'user', content: 'x' }], tools: TOOLS, runTool: async () => 'nothing', maxRounds: 4 });
       expect(out.text).toBe('Done.');
       expect(sent).toHaveLength(5);
       const last = sent.at(-1);
@@ -211,7 +211,7 @@ describe('runChat', () => {
     const sent = [];
     const loop = anthropicToolTurn('', { id: 'tu', name: 'check_calendar', input: {} });
     const api = modelApi([loop, loop, loop, loop, anthropicSse(['Done.'])], { sent });
-    const out = await runChat(api, ANTHROPIC_EP, { system: 's', messages: [{ role: 'user', content: 'x' }], tools: TOOLS, runTool: async () => 'r' });
+    const out = await runChat(api, ANTHROPIC_EP, { system: 's', messages: [{ role: 'user', content: 'x' }], tools: TOOLS, runTool: async () => 'r', maxRounds: 4 });
     expect(out.text).toBe('Done.');
     expect(sent).toHaveLength(5);
     expect(sent[4].tool_choice).toEqual({ type: 'none' });
@@ -220,7 +220,7 @@ describe('runChat', () => {
   it('answers with what it said last when the model calls a tool after the last round anyway', async () => {
     const loop = anthropicToolTurn('Still looking.', { id: 'tu', name: 'check_calendar', input: {} });
     const api = modelApi([loop, loop, loop, loop, loop]);
-    const out = await runChat(api, ANTHROPIC_EP, { system: 's', messages: [{ role: 'user', content: 'x' }], tools: TOOLS, runTool: async () => 'r' });
+    const out = await runChat(api, ANTHROPIC_EP, { system: 's', messages: [{ role: 'user', content: 'x' }], tools: TOOLS, runTool: async () => 'r', maxRounds: 4 });
     expect(out.text).toBe('Still looking.');
   });
 });

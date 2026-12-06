@@ -1,0 +1,9 @@
+{
+  "todo.add": "Добавить в задачи",
+  "todo.add_short": "Добавить",
+  "todo.add_label": "Добавить «{title}» в задачи",
+  "todo.add_all": "Добавить все",
+  "todo.added": "Добавлено в задачи",
+  "todo.undo_label": "Отменить: убрать «{title}» из задач",
+  "todo.add_failed": "Не удалось добавить задачу"
+}

@@ -23,8 +23,9 @@ import { diffSuggestions } from '../../lib/grammar.js';
 import { checkText, showUnderlines } from '../../lib/underlines.js';
 import { COMPOSER_CONTEXT_KEY, DRAFT_KEY, READER_CHAT_KEY, chatKey, pendingKey } from '../../lib/background.js';
 import { viewOf } from '../../lib/areas/everywhere.js';
-import { areaAllowed } from '../../lib/config.js';
+import { areaAllowed, toolRounds } from '../../lib/config.js';
 import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
+import { mailSeen, takeSpam } from '../../lib/spam.js';
 import {
   MAX_TURNS, PENDING_TTL_MS, appLabels, storedTurns, contextKey, effectiveSource, lastTopic, loadTurns, taskForAction, topicSubject, uid,
 } from './model.js';
@@ -217,7 +218,7 @@ export function useAssistantChat(props) {
    * sends when it differs. `typed`: the label is what the user typed in the
    * input (not a quick action, a saved prompt or a card's text).
    */
-  const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data }) => {
+  const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data, again, mail }) => {
     const endpoint = setup?.endpoint;
     if (!endpoint) return;
     // Any other request ends an edit (submit() used it already).
@@ -244,6 +245,8 @@ export function useAssistantChat(props) {
     const userTurn = {
       id: uid(), role: 'user', at, content: note + (sent ?? label), label,
       ...(typed === true ? { typed: true } : {}),
+      // `again`: how to ask this again, for a request whose data is not in the transcript (Catch me up).
+      ...(again ? { again } : {}),
       ...(emailId !== undefined ? { emailId } : {}),
       ...(mode === 'reader' && contextEmail ? { subject: contextEmail.subject ?? '' } : {}),
     };
@@ -257,6 +260,10 @@ export function useAssistantChat(props) {
       if (abort.signal.aborted) throw new AiError('cancelled');
       const onText = (full) => patchTurn(turn.id, { content: full });
       let text;
+      // The spam an overview left out, for the line under the answer (lib/spam.js).
+      let spam = null;
+      // Set when the answer had to stop looking things up (the round limit).
+      let limited;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
       const extra = data ? `${extraContext()}\n\n${data}` : extraContext();
@@ -319,12 +326,17 @@ export function useAssistantChat(props) {
           system, messages, tools, runTool: callTool, images: ctx.images === true,
           // The conversation's id (its first turn's) for the admin's {{CHAT_ID}} header.
           session: previous[0]?.id ?? userTurn.id,
+          maxRounds: toolRounds(setup?.config ?? {}),
+          // Lookups of one round run together; actions keep their order and their cards.
+          sequential: isActionTool,
         }, {
           onText,
           onStep: (step) => patchTurn(turn.id, (cur) => ({ steps: cur.steps.some((s) => s.id === step.id) ? cur.steps.map((s) => (s.id === step.id ? { ...s, ...step } : s)) : [...cur.steps, step] })),
           signal: abort.signal,
         });
-        text = out.text;
+        limited = out.limited;
+        // Only mail this answer was given counts: `mail` (Catch me up's data) and what its lookups listed or read.
+        ({ text, spam } = takeSpam(out.text, [...(mail?.given ?? []), ...mailSeen(ctx)], { held: mail?.held }));
       }
       if (task === 'grammar') {
         const corrected = keepEdges(src, text) || src;
@@ -341,7 +353,7 @@ export function useAssistantChat(props) {
         }
       } else {
         // `finish`: what a request adds under the answer (Catch me up's cards).
-        patchTurn(turn.id, { content: finish ? finish(text) : text, status: 'done' });
+        patchTurn(turn.id, { content: finish ? finish(text, spam) : text, status: 'done', ...(limited ? { limited } : {}), ...(spam ? { spam } : {}) });
       }
     } catch (err) {
       const error = err instanceof AiError ? err : new AiError('unreachable', { detail: err?.message });
@@ -379,6 +391,18 @@ export function useAssistantChat(props) {
     void send({ label: named(name), task, input: taskInput, show, scope: src.scope, src: src.text });
   }, [api, mode, source, target, email, languages, send, person, t]);
 
+  /**
+   * For a request whose data was not in its text (Catch me up puts the mail
+   * and events into that one request's system prompt): the area's way to ask
+   * it again with the data read anew, as { run({ text }) }; { run: null }
+   * when the area is off by now; null for every other request.
+   */
+  const askAgain = useCallback((userTurn) => {
+    const entry = areasRef.current.again.find((a) => a.id === userTurn?.again?.id || a.matches?.(userTurn));
+    if (entry) return { run: (opts) => { void entry.run(userTurn.again ?? {}, opts); } };
+    return userTurn?.again ? { run: null } : null;
+  }, []);
+
   /** The typed request. While the user edits their last message, it replaces that exchange. */
   const submit = useCallback(() => {
     const text = input.trim();
@@ -395,10 +419,16 @@ export function useAssistantChat(props) {
         const from = i > 0 && list[i - 1].role === 'context' ? i - 1 : i;
         turnsRef.current = list.slice(0, from);
         setTurns(turnsRef.current);
+        // A request that carried data outside its text gets that data again, with the new wording.
+        const redo = askAgain(list[i]);
+        if (redo?.run) {
+          redo.run({ text: text === (list[i].label ?? '') ? undefined : text });
+          return;
+        }
       }
     }
     void send({ label: text, typed: true, scope: source.scope, src: source.text });
-  }, [input, running, setup, send, source, editing]);
+  }, [input, running, setup, send, source, editing, askAgain]);
 
   // Edit and Answer again (chat tools): the last typed request and the last
   // answer, while nothing runs. Not after an answer that did something (or
@@ -410,6 +440,10 @@ export function useAssistantChat(props) {
     const lastAnswer = [...turns].reverse().find((x) => x.role === 'assistant');
     if (!lastAnswer) return {};
     if ((lastAnswer.steps ?? []).some((s) => s.action && ['done', 'waiting', 'running'].includes(s.action.state))) return {};
+    // Nor after one whose to-dos the user added to their tasks: a new answer would offer them again.
+    if (Object.values(lastAnswer.todo ?? {}).some((part) => Object.keys(part ?? {}).length > 0)) return {};
+    // Nor after the user moved its spam: a new answer would lose the Undo.
+    if (lastAnswer.spam?.moved) return {};
     const i = turns.indexOf(lastAnswer);
     const ask = i > 0 && turns[i - 1].role === 'user' ? turns[i - 1] : null;
     // In the reader, Answer again only while the message the answer was about is the one open.
@@ -565,13 +599,32 @@ export function useAssistantChat(props) {
     const rest = turnsRef.current.filter((x) => x.id !== turn.id && x.id !== userTurn.id);
     turnsRef.current = rest;
     setTurns(rest);
+    // The stored request names data that only its first try carried: have
+    // the area read it again, or ask in plain words when it can't.
+    const redo = askAgain(userTurn);
+    if (redo) {
+      if (redo.run) redo.run({});
+      else void send({ label: userTurn.label ?? userTurn.content, scope: turn.scope, src: turn.source });
+      return;
+    }
     if (turn.task && turn.task !== 'chat' && turn.input) {
-      // The quick action again, with what it was asked the first time.
-      void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: turn.input, show: turn.show, scope: turn.scope, src: turn.source });
+      // The quick action again, with what it was asked the first time. A
+      // saved reader chat keeps only the start of a long message (model.js):
+      // while that message is the one open, its whole text goes again.
+      let taskInput = turn.input;
+      let src = turn.source;
+      if (mode === 'reader' && contextEmail && turn.replyTo?.id === contextEmail.id) {
+        const whole = contextEmail.text ?? '';
+        const kept = (text) => typeof text === 'string' && text.length < whole.length && whole.startsWith(text);
+        if (taskInput.email) taskInput = { ...taskInput, email: emailForPrompt(contextEmail, userZone(api, person?.timeZone)) };
+        if (turn.scope === 'message' && kept(taskInput.text)) taskInput = { ...taskInput, text: whole };
+        if (turn.scope === 'message' && kept(src)) src = whole;
+      }
+      void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: taskInput, show: turn.show, scope: turn.scope, src });
     } else {
       void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: turn.scope, src: turn.source });
     }
-  }, [send]);
+  }, [send, askAgain, api, mode, contextEmail, person]);
 
   /** A grammar suggestion decided in the card; a decided one loses its underline. */
   const reviewTurn = useCallback((turnId, review) => {
