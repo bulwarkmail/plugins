@@ -32,5 +32,6 @@
   "todo.open_label": "Открыть задачу «{title}»",
   "todo.open_failed": "Не удалось открыть задачу",
   "todo.from": "Из: {subject}",
-  "todo.brief_tasked": "Уже в ваших задачах"
+  "todo.brief_tasked": "Уже в ваших задачах",
+  "todo.mail_failed": "Не удалось открыть сообщение"
 }

@@ -32,5 +32,6 @@
   "todo.open_label": "Deschide sarcina „{title}”",
   "todo.open_failed": "Sarcina nu a putut fi deschisă",
   "todo.from": "Din: {subject}",
-  "todo.brief_tasked": "Deja în sarcinile tale"
+  "todo.brief_tasked": "Deja în sarcinile tale",
+  "todo.mail_failed": "Mesajul nu a putut fi deschis"
 }

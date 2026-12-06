@@ -8,6 +8,7 @@ import { clip } from '../prompts.js';
 import { normalizeWidget } from '../widgets.js';
 import { has } from '../caps.js';
 import { foldersOf } from '../accounts.js';
+import { mailOfTask } from './tasks.js';
 import { markedSpam } from '../spam.js';
 
 /** The views of the app-side-panel. Mail has the reader's panel. */
@@ -163,7 +164,7 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
   const sinceMs = Number.isFinite(lastVisit) && lastVisit < now.getTime() ? lastVisit : now.getTime() - FIRST_VISIT_HOURS * 3600_000;
   const since = new Date(sinceMs).toISOString();
   const skipped = [];
-  const brief = { today, since, unread: [], junk: [], events: [], tasks: [], waiting: [], skipped };
+  const brief = { today, since, unread: [], junk: [], tasked: [], events: [], tasks: [], waiting: [], skipped };
 
   const [inbox, sentBox] = await Promise.all([mailboxByRole(api, 'inbox'), mailboxByRole(api, 'sent')]);
   // Only the inbox: without it (the folders can't be read) the unread part
@@ -193,6 +194,11 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
   try {
     const tasks = (await api.tasks.list()) ?? [];
     brief.tasks = tasks.filter((x) => !x.isComplete && x.dueDate && String(x.dueDate).slice(0, 10) <= today).slice(0, 30);
+    // Unread mail that has an open task (the task links to it) is on the user's list already: it is shown
+    // under a heading of its own (briefParts) and the model doesn't sort it under "needs an answer" again.
+    const onList = new Set(tasks.filter((x) => !x.isComplete).map((x) => mailOfTask(x)?.id).filter(Boolean));
+    brief.tasked = brief.unread.filter((m) => onList.has(m.id));
+    brief.unread = brief.unread.filter((m) => !onList.has(m.id));
   } catch {
     skipped.push('tasks');
   }
@@ -228,6 +234,8 @@ export function briefRequest(brief, zone) {
       ? 'The unread mail could not be read this time: say so in one sentence.'
       : brief.unread.length
       ? 'Sort the unread messages into two groups: those that need an answer or an action from the user, and those that are only for their information. For each group write one short heading line, then one widget of type "emails" with the messages of that group (id, subject, from and date as given). Leave out a group that is empty. Spam, scams and phishing belong in neither group and in none of your sentences: name those messages only in the <spam> line your instructions describe. Then add one or two sentences about what matters most.'
+      : brief.tasked?.length
+      ? 'The unread mail since then is on the user\'s task list already; the panel lists it. Say so in one sentence.'
       : 'There is no unread mail since then. Say so in one sentence.',
     'Under your answer the panel shows today\'s events, the open tasks and the sent mail waiting for a reply by itself: do not list them again, but mention one in your sentences when it is urgent.',
   ].join(' ');
@@ -291,6 +299,11 @@ export function briefParts(brief, text, { t, zone, locale = 'en', spam = [] }) {
   if (missing.length) {
     out.push(`\n**${t('brief.unread', { time: shortTime(locale, zone, brief.since) })}**\n`);
     out.push(widgetBlock(normalizeWidget({ type: 'emails', items: mailItems(missing) })));
+  }
+  // Mail with an open task: handled, so named apart.
+  if (brief.tasked?.length) {
+    out.push(`\n**${t('todo.brief_tasked')}**\n`);
+    out.push(widgetBlock(normalizeWidget({ type: 'emails', items: mailItems(brief.tasked) })));
   }
   out.push(`\n**${t('brief.today')}**\n`);
   out.push(brief.events.length

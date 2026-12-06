@@ -32,5 +32,6 @@
   "todo.open_label": "باز کردن کار «{title}»",
   "todo.open_failed": "باز کردن کار ممکن نشد",
   "todo.from": "از: {subject}",
-  "todo.brief_tasked": "از قبل در کارهای شما"
+  "todo.brief_tasked": "از قبل در کارهای شما",
+  "todo.mail_failed": "باز کردن پیام ممکن نشد"
 }

@@ -32,5 +32,6 @@
   "todo.open_label": "„{title}” feladat megnyitása",
   "todo.open_failed": "Nem sikerült megnyitni a feladatot",
   "todo.from": "Forrás: {subject}",
-  "todo.brief_tasked": "Már a feladatai között"
+  "todo.brief_tasked": "Már a feladatai között",
+  "todo.mail_failed": "Nem sikerült megnyitni az üzenetet"
 }

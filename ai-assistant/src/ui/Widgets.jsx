@@ -45,6 +45,9 @@ export function slotText(locale, item, zone) {
   return `${item.label ? `${item.label}: ` : ''}${start}${end ? ` – ${end}` : ''}`;
 }
 
+/** The message a to-do names: the one the answer was about for "open", else the id the model gave (checked when the task is added). */
+const mailOfTodo = (mail, openMail) => (mail === 'open' ? (openMail ?? undefined) : (mail || undefined));
+
 /**
  * `replying` false: the reader panel with no message behind the answer, so a time goes into a new email.
  * `todo`: how a checklist's to-dos reach the user's task list (TaskWidgets.jsx), where they can.
@@ -66,7 +69,7 @@ export function Widget({ api, mode, widget, onSend, onInsert, replying = true, t
     case 'checklist': {
       const text = `${widget.title ? `${widget.title}:\n` : ''}${widget.items.map((i) => `- [ ] ${i.text}${i.due ? ` (${i.due})` : ''}`).join('\n')}`;
       return (
-        <TodoList api={api} title={widget.title} items={widget.items} todo={todo ? { ...todo, zone } : undefined}>
+        <TodoList api={api} title={widget.title} items={widget.items.map((item) => ({ ...item, mail: mailOfTodo(item.mail || widget.mail, todo?.openMail) }))} todo={todo ? { ...todo, zone } : undefined}>
           <LinkButton icon="copy" onClick={() => void copyWithToast(api, text)}>{t('reader.copy_list')}</LinkButton>
         </TodoList>
       );

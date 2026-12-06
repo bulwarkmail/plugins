@@ -134,7 +134,7 @@ export function ActionItems({ api, answer, todo }) {
   return (
     <Stack gap={3}>
       {items.tasks.length > 0 && todo?.on && (
-        <TodoList api={api} name="todos" title={t('reader.todos')} items={items.tasks} todo={{ ...todo, zone: userZone(api) }} />
+        <TodoList api={api} name="todos" title={t('reader.todos')} items={items.tasks.map((item) => ({ ...item, mail: todo.openMail ?? undefined }))} todo={{ ...todo, zone: userZone(api) }} />
       )}
       {items.tasks.length > 0 && !todo?.on && (
         <Stack gap={1}>

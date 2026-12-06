@@ -32,5 +32,6 @@
   "todo.open_label": "打开任务“{title}”",
   "todo.open_failed": "无法打开任务",
   "todo.from": "来自：{subject}",
-  "todo.brief_tasked": "已在你的任务中"
+  "todo.brief_tasked": "已在你的任务中",
+  "todo.mail_failed": "无法打开邮件"
 }

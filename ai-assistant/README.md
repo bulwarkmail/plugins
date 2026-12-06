@@ -83,6 +83,11 @@ Your last visit is when the webmail was last open before this time (the
 assistant notes the time every few minutes while it is open), or your
 last Catch me up; the first time, the last day.
 
+Unread mail that already has an open task (a task that links to the
+message, see Tasks) counts as handled: it is not sorted under what needs
+an answer again, and shows under **Already on your tasks** instead. Once
+the task is done, or deleted, the message is sorted like any other.
+
 **Spam** is left out of Catch me up and of every other overview of several
 messages (your unread mail, what came in today, a summary of the messages
 you ticked): spam, scams and phishing are not listed and not mentioned.
@@ -367,6 +372,18 @@ and one you deleted is marked as no longer in your tasks. The assistant
 is not asked again for this. Opening a task from the mail view needs a
 webmail newer than 1.22.2; an older one shows the task view instead.
 
+A task made from a message keeps a link back to it: one the assistant
+adds from the open message or from a message it read, a to-do of a card
+the assistant wrote about a message, and the To-dos of a message. The
+task's card shows **From:** with the message's subject, which opens the
+message, and Bulwark's own task editor shows the same link (a webmail
+newer than 1.22.2). It is a link of the task itself (`links.mail`, with
+the message's address in Bulwark and its subject as the title), the one
+the Email to task plugin writes too, so each of the two sees the other's
+tasks. A to-do that isn't from a message gets no link, whatever message
+is open. A to-do from a message other than the open one is always shown
+to you before it becomes a task.
+
 Settings > AI Assistant > Tasks has a switch for looking at your tasks
 and one for adding, changing and ticking them off.
 
@@ -566,7 +583,7 @@ assistant works there without setting it up again.
 | Let it add, change, tick off or delete tasks | The titles and ids of the tasks it changed, the names of your task lists when it names one that doesn't exist, and what could not be done |
 | Let it do something (actions on) | What the action did, and the names of your folders when it files a message |
 | Ask in Calendar, Contacts, Files or Settings | What you have open there: the event (title, time, place, participants, description), the contact (name, addresses, phones, company, dates, notes) and how many contacts are ticked, the names, types, sizes and dates of up to 20 selected files and the folder's path, or the settings page's name |
-| Use Catch me up | Your unread inbox mail since your last visit (sender, recipients, date, subject, preview, message id), today's events (time, title, place), your open tasks (title, due date) due today or earlier, and the sent mail of the last week that is waiting for a reply (same fields as the unread mail). They go with that one request as data; the chat keeps only the answer and its cards. Unread mail the server marked as junk or phishing is not sent |
+| Use Catch me up | Your unread inbox mail since your last visit (without the messages that already have an open task) (sender, recipients, date, subject, preview, message id), today's events (time, title, place), your open tasks (title, due date) due today or earlier, and the sent mail of the last week that is waiting for a reply (same fields as the unread mail). They go with that one request as data; the chat keeps only the answer and its cards. Unread mail the server marked as junk or phishing is not sent |
 | Anything, with notes kept (chat tools) | The notes you asked it to remember |
 | Run a saved prompt or a / command | The prompt's text, as if you typed it, with the message or text the panel works on |
 | Ask about your templates (lookups on) | The names, categories, subjects, placeholders and the first 300 characters of your templates |

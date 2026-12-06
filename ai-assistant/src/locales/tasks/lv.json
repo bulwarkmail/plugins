@@ -32,5 +32,6 @@
   "todo.open_label": "Atvērt uzdevumu “{title}”",
   "todo.open_failed": "Neizdevās atvērt uzdevumu",
   "todo.from": "No: {subject}",
-  "todo.brief_tasked": "Jau jūsu uzdevumos"
+  "todo.brief_tasked": "Jau jūsu uzdevumos",
+  "todo.mail_failed": "Neizdevās atvērt ziņojumu"
 }

@@ -32,5 +32,6 @@
   "todo.open_label": "Åpne oppgaven «{title}»",
   "todo.open_failed": "Kunne ikke åpne oppgaven",
   "todo.from": "Fra: {subject}",
-  "todo.brief_tasked": "Allerede i oppgavene dine"
+  "todo.brief_tasked": "Allerede i oppgavene dine",
+  "todo.mail_failed": "Kunne ikke åpne meldingen"
 }

@@ -32,5 +32,6 @@
   "todo.open_label": "فتح المهمة \"{title}\"",
   "todo.open_failed": "تعذّر فتح المهمة",
   "todo.from": "من: {subject}",
-  "todo.brief_tasked": "موجودة بالفعل في مهامك"
+  "todo.brief_tasked": "موجودة بالفعل في مهامك",
+  "todo.mail_failed": "تعذّر فتح الرسالة"
 }

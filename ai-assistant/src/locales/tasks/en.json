@@ -32,5 +32,6 @@
   "todo.open_label": "Open the task “{title}”",
   "todo.open_failed": "Couldn't open the task",
   "todo.from": "From: {subject}",
-  "todo.brief_tasked": "Already on your tasks"
+  "todo.brief_tasked": "Already on your tasks",
+  "todo.mail_failed": "Couldn't open the message"
 }

@@ -32,5 +32,6 @@
   "todo.open_label": "\"{title}\" görevini aç",
   "todo.open_failed": "Görev açılamadı",
   "todo.from": "Kaynak: {subject}",
-  "todo.brief_tasked": "Zaten görevlerinizde"
+  "todo.brief_tasked": "Zaten görevlerinizde",
+  "todo.mail_failed": "İleti açılamadı"
 }

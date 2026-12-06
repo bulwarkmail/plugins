@@ -32,5 +32,6 @@
   "todo.open_label": "開啟待辦事項「{title}」",
   "todo.open_failed": "無法開啟待辦事項",
   "todo.from": "來自：{subject}",
-  "todo.brief_tasked": "已在你的待辦事項中"
+  "todo.brief_tasked": "已在你的待辦事項中",
+  "todo.mail_failed": "無法開啟郵件"
 }
