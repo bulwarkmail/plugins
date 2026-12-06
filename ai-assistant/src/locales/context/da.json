@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Hver forespørgsel indeholder navnene på dine mapper med antal beskeder, dine tags og dine team- og delte postkasser. Fra: de sendes kun med, når et opslag eller en handling har brug for dem.",
   "ctx.step.person": "Slog {name} op",
   "ctx.kind.person": "Person",
-  "ctx.privacy.person": "Når den slår en person op, sender den personens kontaktkort, datoer og emner for jeres seneste mail, hvor mange beskeder personen har sendt dig, de begivenheder I har sammen, og dine åbne opgaver, der nævner personen."
+  "ctx.privacy.person": "Når den slår en person op, sender den personens kontaktkort, datoer og emner for jeres seneste mail, hvor mange beskeder personen har sendt dig, de begivenheder I har sammen, og dine åbne opgaver, der nævner personen.",
+  "ctx.privacy.view_thread": "Med en åben besked sender den også de andre beskeder i samtalen: afsender, modtagere, dato, emne og tekst, de nyeste først, når der ikke er plads til alle.",
+  "ctx.privacy.view_list": "Den sender også den beskedliste, du har åben: mappen, din søgning eller dit filter samt afsender, emne, dato og læsestatus for de første rækker og for de beskeder, du vælger. Når du spørger om de valgte beskeder, sender den deres tekst.",
+  "ctx.privacy.view_draft": "I en besked, du skriver, sender den også modtagerne, navnene på de vedhæftede filer og hele din kladde.",
+  "ctx.settings.view": "Se det, jeg kigger på",
+  "ctx.settings.view_hint": "Hver forespørgsel indeholder den åbne samtale, beskedlisten som du ser den, de beskeder du har valgt, og modtagerne af den kladde du skriver. Fra: den får kun den åbne besked og læser resten, når dit spørgsmål kræver det."
 }

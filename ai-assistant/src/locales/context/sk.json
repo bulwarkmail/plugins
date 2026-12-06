@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Každá požiadavka obsahuje názvy vašich priečinkov s počtom správ, vaše štítky a tímové a zdieľané schránky. Vypnuté: posielajú sa len vtedy, keď ich potrebuje vyhľadanie alebo akcia.",
   "ctx.step.person": "Vyhľadané: {name}",
   "ctx.kind.person": "Osoba",
-  "ctx.privacy.person": "Keď vyhľadáva osobu, posiela jej kartu kontaktu, dátumy a predmety vašich posledných správ s ňou, počet správ, ktoré vám poslala, udalosti, ktoré s ňou máte, a vaše otvorené úlohy, ktoré ju spomínajú."
+  "ctx.privacy.person": "Keď vyhľadáva osobu, posiela jej kartu kontaktu, dátumy a predmety vašich posledných správ s ňou, počet správ, ktoré vám poslala, udalosti, ktoré s ňou máte, a vaše otvorené úlohy, ktoré ju spomínajú.",
+  "ctx.privacy.view_thread": "S otvorenou správou posiela aj ostatné správy jej konverzácie: odosielateľa, príjemcov, dátum, predmet a text, najnovšie ako prvé, keď sa všetky nezmestia.",
+  "ctx.privacy.view_list": "Posiela aj zoznam správ, ktorý máte otvorený: priečinok, vaše vyhľadávanie alebo filter a odosielateľa, predmet, dátum a stav prečítania jeho prvých riadkov a správ, ktoré vyberiete. Keď sa pýtate na vybrané správy, posiela ich text.",
+  "ctx.privacy.view_draft": "Pri správe, ktorú píšete, posiela aj príjemcov, názvy príloh a celý váš koncept.",
+  "ctx.settings.view": "Vidieť, na čo sa pozerám",
+  "ctx.settings.view_hint": "Každá požiadavka obsahuje otvorenú konverzáciu, zoznam správ, ako ho vidíte, vybrané správy a príjemcov konceptu, ktorý píšete. Vypnuté: dostane len otvorenú správu a zvyšok číta, keď to vaša otázka vyžaduje."
 }

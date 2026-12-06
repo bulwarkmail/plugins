@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Każde żądanie zawiera nazwy twoich folderów z liczbą wiadomości, twoje tagi oraz skrzynki zespołowe i udostępnione. Wyłączone: są wysyłane tylko wtedy, gdy potrzebuje ich wyszukiwanie lub działanie.",
   "ctx.step.person": "Sprawdzono: {name}",
   "ctx.kind.person": "Osoba",
-  "ctx.privacy.person": "Gdy sprawdza osobę, wysyła jej kartę kontaktu, daty i tematy twoich ostatnich wiadomości z nią, liczbę wiadomości, które ci wysłała, wasze wspólne wydarzenia i twoje otwarte zadania, w których jest wspomniana."
+  "ctx.privacy.person": "Gdy sprawdza osobę, wysyła jej kartę kontaktu, daty i tematy twoich ostatnich wiadomości z nią, liczbę wiadomości, które ci wysłała, wasze wspólne wydarzenia i twoje otwarte zadania, w których jest wspomniana.",
+  "ctx.privacy.view_thread": "Przy otwartej wiadomości wysyła też pozostałe wiadomości jej konwersacji: nadawcę, odbiorców, datę, temat i tekst, najpierw najnowsze, gdy nie mieszczą się wszystkie.",
+  "ctx.privacy.view_list": "Wysyła też otwartą listę wiadomości: folder, twoje wyszukiwanie lub filtr oraz nadawcę, temat, datę i stan przeczytania jej pierwszych wierszy i zaznaczonych wiadomości. Gdy pytasz o zaznaczone wiadomości, wysyła ich tekst.",
+  "ctx.privacy.view_draft": "W wiadomości, którą piszesz, wysyła też odbiorców, nazwy załączników i cały twój szkic.",
+  "ctx.settings.view": "Widzi to, na co patrzę",
+  "ctx.settings.view_hint": "Każde żądanie zawiera otwartą konwersację, listę wiadomości tak, jak ją widzisz, zaznaczone wiadomości i odbiorców szkicu, który piszesz. Wyłączone: dostaje tylko otwartą wiadomość, a resztę czyta, gdy wymaga tego twoje pytanie."
 }

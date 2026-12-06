@@ -75,6 +75,12 @@ export function contextFlags(api, { config = {}, prefs = {}, endpoint = null } =
     mentions: on,
     // The mailbox overview with every chat request (context-overview.js); the user's switch ctxOverview.
     overview: on && prefs.ctxOverview !== false,
+    // What the user is looking at, with every chat request (context-view.js); the user's switch ctxView.
+    // Off: the open message only, and the rest when a lookup reads it.
+    view: on && prefs.ctxView !== false,
+    viewThread: on && prefs.ctxView !== false && prefs.ctxThread !== false && has(api, 'threads', 'email.getThread'),
+    viewList: on && prefs.ctxView !== false && has(api, 'listView', 'email.getListView'),
+    viewDraft: on && prefs.ctxView !== false && typeof api?.composer?.getSnapshot === 'function',
   };
 }
 

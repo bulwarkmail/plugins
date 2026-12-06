@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Minden kérés tartalmazza a mappái nevét az üzenetek számával, a címkéit, valamint a csapat- és megosztott postafiókjait. Kikapcsolva: csak akkor kerülnek elküldésre, ha egy keresésnek vagy műveletnek szüksége van rájuk.",
   "ctx.step.person": "Utánanézett: {name}",
   "ctx.kind.person": "Személy",
-  "ctx.privacy.person": "Ha utánanéz egy személynek, elküldi a névjegyét, a vele váltott legutóbbi üzenetei dátumát és tárgyát, azt, hogy hány üzenetet küldött Önnek, a közös eseményeiket és az Ön nyitott feladatait, amelyek említik őt."
+  "ctx.privacy.person": "Ha utánanéz egy személynek, elküldi a névjegyét, a vele váltott legutóbbi üzenetei dátumát és tárgyát, azt, hogy hány üzenetet küldött Önnek, a közös eseményeiket és az Ön nyitott feladatait, amelyek említik őt.",
+  "ctx.privacy.view_thread": "Megnyitott üzenetnél elküldi a beszélgetés többi üzenetét is: a feladót, a címzetteket, a dátumot, a tárgyat és a szöveget, a legújabbakat elsőként, ha nem fér el mind.",
+  "ctx.privacy.view_list": "Elküldi a megnyitott üzenetlistát is: a mappát, a keresést vagy szűrőt, valamint az első sorok és a kijelölt üzenetek feladóját, tárgyát, dátumát és olvasottsági állapotát. Ha a kijelölt üzenetekről kérdez, elküldi a szövegüket.",
+  "ctx.privacy.view_draft": "Az Ön által írt üzenetnél elküldi a címzetteket, a mellékletek nevét és a teljes piszkozatot is.",
+  "ctx.settings.view": "Lássa, amit éppen nézek",
+  "ctx.settings.view_hint": "Minden kérés tartalmazza a megnyitott beszélgetést, az üzenetlistát, ahogyan Ön látja, a kijelölt üzeneteket és az éppen írt piszkozat címzettjeit. Kikapcsolva: csak a megnyitott üzenetet kapja meg, a többit akkor olvassa el, ha a kérdése megkívánja."
 }

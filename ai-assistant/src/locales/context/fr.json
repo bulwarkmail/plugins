@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Chaque demande contient les noms de vos dossiers avec leur nombre de messages, vos étiquettes et vos boîtes d'équipe et partagées. Désactivé : ils ne sont envoyés que lorsqu'une recherche ou une action en a besoin.",
   "ctx.step.person": "Recherche sur {name}",
   "ctx.kind.person": "Personne",
-  "ctx.privacy.person": "Quand il recherche une personne, il envoie sa fiche de contact, les dates et les objets de vos derniers messages avec elle, le nombre de messages qu'elle vous a envoyés, les événements que vous avez avec elle et vos tâches ouvertes qui la mentionnent."
+  "ctx.privacy.person": "Quand il recherche une personne, il envoie sa fiche de contact, les dates et les objets de vos derniers messages avec elle, le nombre de messages qu'elle vous a envoyés, les événements que vous avez avec elle et vos tâches ouvertes qui la mentionnent.",
+  "ctx.privacy.view_thread": "Avec un message ouvert, il envoie aussi les autres messages de sa conversation : expéditeur, destinataires, date, objet et texte, les plus récents d'abord quand ils ne tiennent pas tous.",
+  "ctx.privacy.view_list": "Il envoie aussi la liste de messages que vous avez ouverte : le dossier, votre recherche ou votre filtre, ainsi que l'expéditeur, l'objet, la date et l'état de lecture de ses premières lignes et des messages que vous sélectionnez. Quand vous posez une question sur les messages sélectionnés, il envoie leur texte.",
+  "ctx.privacy.view_draft": "Dans un message que vous écrivez, il envoie aussi les destinataires, les noms des pièces jointes et tout votre brouillon.",
+  "ctx.settings.view": "Voir ce que je regarde",
+  "ctx.settings.view_hint": "Chaque demande contient la conversation ouverte, la liste de messages telle que vous la voyez, les messages que vous avez sélectionnés et les destinataires du brouillon que vous écrivez. Désactivé : il ne reçoit que le message ouvert et lit le reste quand votre question le demande."
 }

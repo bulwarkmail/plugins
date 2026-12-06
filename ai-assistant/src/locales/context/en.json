@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Every request carries the names of your folders with their message counts, your tags and your team and shared mailboxes. Off: they go along only when a lookup or an action needs them.",
   "ctx.step.person": "Looked up {name}",
   "ctx.kind.person": "Person",
-  "ctx.privacy.person": "When it looks up a person, it sends their contact card, the dates and subjects of your latest mail with them, how many messages they sent you, the events you have with them and your open tasks that mention them."
+  "ctx.privacy.person": "When it looks up a person, it sends their contact card, the dates and subjects of your latest mail with them, how many messages they sent you, the events you have with them and your open tasks that mention them.",
+  "ctx.privacy.view_thread": "With an open message it also sends the other messages of its conversation: sender, recipients, date, subject and text, the newest first when they do not all fit.",
+  "ctx.privacy.view_list": "It also sends the message list you have open: the folder, your search or filter, and the sender, subject, date and read state of its first rows and of the messages you select. When you ask about the selected messages, it sends their text.",
+  "ctx.privacy.view_draft": "In a message you write it also sends the recipients, the names of the attachments and your whole draft.",
+  "ctx.settings.view": "See what I am looking at",
+  "ctx.settings.view_hint": "Every request carries the open conversation, the message list as you see it, the messages you selected and the recipients of the draft you write. Off: it gets the open message only and reads the rest when your question needs it."
 }
