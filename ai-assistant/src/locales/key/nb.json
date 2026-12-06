@@ -1,0 +1,16 @@
+{
+  "key.change": "Endre nøkkel",
+  "key.set_up": "Sett opp en nøkkel",
+  "key.whose.own": "Dette er din egen nøkkel.",
+  "key.whose.admin": "Dette er nøkkelen administratoren din har satt opp.",
+  "key.ask_admin": "Be administratoren din om å endre nøkkelen.",
+  "key.title": "Endre API-nøkkelen",
+  "key.title_set_up": "Sett opp en API-nøkkel",
+  "key.own.title": "Bare for meg",
+  "key.own.enter": "Skriv inn nøkkel",
+  "key.own.next": "Du skriver inn nøkkelen i neste trinn. Den går til webmail-serveren, og assistenten ser den aldri.",
+  "key.all.title": "For alle",
+  "key.all.hint": "Endre nøkkelen i administratorinnstillingene for programtillegget. Den gjelder for alle brukere.",
+  "key.all.open": "Åpne administratorinnstillinger",
+  "key.all.failed": "Kunne ikke åpne administratorinnstillingene."
+}

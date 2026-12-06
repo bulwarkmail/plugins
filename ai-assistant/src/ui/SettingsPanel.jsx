@@ -8,6 +8,7 @@ import { loadSetup, savePrefs, PROVIDER_LABELS } from '../lib/assistant.js';
 import { ACTION_MODES, effectiveActionMode } from '../lib/actions.js';
 import { MAX_INSTRUCTIONS_CHARS } from '../lib/prompts.js';
 import { AREA_SECTIONS } from './settings/index.js';
+import { connectOwnKey } from '../lib/key-help.js';
 import {
   DEFAULT_MODELS, OFFICIAL_BASE_URLS, OWN_CREDENTIALS, PROVIDERS,
   adminProviders, areaAllowed, hostOf, normalizeBaseUrl, userKeysAllowed,
@@ -64,10 +65,11 @@ export function SettingsPanel(props) {
     setBusy(true);
     setProblem('');
     try {
-      const result = await api.proxy.connect(OWN_CREDENTIALS[ownProvider], { mode: 'password', server: baseUrl });
-      if (result?.connected) {
-        await save({ useOwn: true, own: { provider: ownProvider, baseUrl, model: ownModel.trim() } }, { quiet: true });
-        api.toast.success(t('settings.connected', { host: hostOf(result.origin ?? baseUrl) }));
+      // The same way "Change key" on the chat's error card saves one (lib/key-help.js).
+      const result = await connectOwnKey(api, { provider: ownProvider, baseUrl, model: ownModel });
+      if (result.connected) {
+        await reload();
+        api.toast.success(t('settings.connected', { host: hostOf(result.origin) }));
       }
     } catch {
       setProblem(t('settings.connect_failed'));

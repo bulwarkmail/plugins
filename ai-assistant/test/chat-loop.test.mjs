@@ -4,7 +4,8 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { ANTHROPIC_EP, OPENAI_EP, RESPONSES_EP, anthropicSse, openaiSse, responsesSse, streamResponse } from './helpers.mjs';
-import { LIMIT_NOTE, runChat } from '../src/lib/chat.js';
+import { LIMIT_NOTE, forgetCacheRefusals, runChat } from '../src/lib/chat.js';
+import { buildRequest } from '../src/lib/providers.js';
 import { DEFAULT_TOOL_ROUNDS, toolRounds } from '../src/lib/config.js';
 import { allStrings } from '../src/lib/i18n.js';
 import { CONVERSATION_BUDGET, budgetFor, conversationSize, fitConversation, forgetBudgets } from '../src/lib/budget.js';
@@ -18,8 +19,14 @@ import { AssistantPanel } from '../src/ui/Panel.jsx';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
 afterEach(forgetBudgets);
+afterEach(forgetCacheRefusals);
 
 const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+/** A request body without Anthropic's cache marks (they move from round to round). */
+export function unmarked(body) {
+  return JSON.parse(JSON.stringify(body), (key, value) => (key === 'cache_control' ? undefined : value));
+}
 
 /** An Anthropic turn that calls tools: `calls` are [{ id, name, input }]. */
 export function anthropicCalls(calls, text = '') {
@@ -250,7 +257,7 @@ describe('several lookups in one round', () => {
     if (endpoint === ANTHROPIC_EP) {
       // One assistant message with the three calls, one user message with the three results.
       expect(sent[1].messages.at(-2).content.map((b) => b.id)).toEqual(['a', 'b', 'c']);
-      expect(sent[1].messages.at(-1).content).toEqual(results.map((content, i) => ({ type: 'tool_result', tool_use_id: 'abc'[i], content })));
+      expect(unmarked(sent[1]).messages.at(-1).content).toEqual(results.map((content, i) => ({ type: 'tool_result', tool_use_id: 'abc'[i], content })));
     } else if (endpoint === OPENAI_EP) {
       expect(sent[1].messages.at(-4).tool_calls.map((c) => c.id)).toEqual(['a', 'b', 'c']);
       expect(sent[1].messages.slice(-3)).toEqual(results.map((content, i) => ({ role: 'tool', tool_call_id: 'abc'[i], content })));
@@ -407,14 +414,14 @@ describe('the budget of the conversation', () => {
       runTool: async () => `${++n}`.repeat(3000), budget: 8000,
     });
     expect(out.text).toBe('Read them all.');
-    const results = (body) => body.messages.filter((m) => m.role === 'user' && Array.isArray(m.content)).map((m) => m.content[0].content);
+    const results = (body) => body.messages.filter((m) => m.role === 'user' && m.content[0]?.type === 'tool_result').map((m) => m.content[0].content);
     // Two results fit. With the third the conversation is over 8,000: down to 6,000, which takes the two older ones.
     expect(results(sent[2]).map((r) => r.length)).toEqual([3000, 3000]);
     expect(results(sent[3]).map((r) => r.startsWith('[Shortened'))).toEqual([true, true, false]);
     // The fourth fits again, so nothing else changes: what was sent before is sent the same.
     expect(results(sent[4]).map((r) => r.startsWith('[Shortened'))).toEqual([true, true, false, false]);
     expect(results(sent[4]).at(-1)).toBe('4'.repeat(3000));
-    for (const body of sent) expect(body.messages[0].content).toBe(`Compare these ${'w'.repeat(300)}`);
+    for (const body of sent) expect(JSON.stringify(body.messages[0].content)).toContain(`Compare these ${'w'.repeat(300)}`);
     // The steps the panel shows keep what was found.
     expect(out.steps.map((s) => s.result.length)).toEqual([3000, 3000, 3000, 3000]);
   });
@@ -516,5 +523,234 @@ describe('what one lookup may return', () => {
     // 60,000 in all: 40,000, the 20,000 left, and nothing for the third.
     expect(asked).toEqual([40_000, CONTEXT_BUDGET - 40_000]);
     expect(reads[2]).toMatch(/reading budget is used up/);
+  });
+});
+
+// ─── What 30 rounds cost: the cache, and a beginning that stays the same ───
+
+const MARK = { type: 'ephemeral' };
+/** Where a request body carries cache marks, as paths. */
+function marks(body) {
+  const out = [];
+  const walk = (value, path) => {
+    if (!value || typeof value !== 'object') return;
+    if (value.cache_control) out.push(path);
+    for (const [key, child] of Object.entries(value)) if (key !== 'cache_control') walk(child, path ? `${path}.${key}` : key);
+  };
+  walk(body, '');
+  return out.sort();
+}
+
+describe('Anthropic prompt caching', () => {
+  const twoTools = () => [call('search_mail'), call('read_message')];
+  const HISTORY = [{ role: 'user', content: 'Earlier' }, { role: 'assistant', content: 'Sure' }, { role: 'user', content: 'Find it' }];
+
+  it('asks for automatic caching and marks the last tool, and changes nothing else of the request', async () => {
+    const sent = [];
+    const api = modelApi([anthropicCalls(twoTools()), anthropicCalls([call()]), anthropicSse(['Done.'])], { sent });
+    await runChat(api, ANTHROPIC_EP, { system: 'You help.', messages: HISTORY, tools: TOOLS, runTool: async () => 'found' });
+    expect(sent).toHaveLength(3);
+    for (const body of sent) {
+      // One field on the request: Anthropic puts the mark at the end of the conversation and moves it on.
+      expect(body.cache_control).toEqual(MARK);
+      expect(body.tools.map((t) => t.cache_control)).toEqual([undefined, MARK]);
+      expect(marks(body)).toEqual(['', 'tools.1']);
+      // The system prompt and the messages are as they were.
+      expect(body.system).toBe('You help.');
+      expect(body.messages.slice(0, 3)).toEqual(HISTORY);
+    }
+    expect(sent[1].messages[4].content.map((b) => b.type)).toEqual(['tool_result', 'tool_result']);
+  });
+
+  it('is left out of requests that are sent once: quick actions, and other services', async () => {
+    const quick = buildRequest(ANTHROPIC_EP, { system: 'Summarise.', messages: [{ role: 'user', content: 'A mail' }] });
+    expect(marks(quick.body)).toEqual([]);
+    for (const [endpoint, calls, answer] of [[OPENAI_EP, openaiCalls, openaiSse], [RESPONSES_EP, responsesCalls, responsesSse]]) {
+      const sent = [];
+      await runChat(modelApi([calls([call()]), answer(['Done.'])], { sent }), endpoint, { ...ASK, runTool: async () => 'found' });
+      expect(JSON.stringify(sent)).not.toContain('cache_control');
+    }
+  });
+
+  it('keeps the administrator\'s extra headers and address', async () => {
+    const endpoint = { ...ANTHROPIC_EP, baseUrl: 'https://gateway.example/anthropic/v1', headers: { 'x-team': 'sales', 'x-session': '{{CHAT_ID}}' } };
+    const request = buildRequest(endpoint, { system: 's', messages: [{ role: 'user', content: 'Hi' }], tools: TOOLS, cache: 'auto', session: 'chat1' });
+    expect(request.url).toBe('https://gateway.example/anthropic/v1/messages');
+    expect(request.headers).toEqual({ 'x-team': 'sales', 'x-session': 'chat1', 'content-type': 'application/json', 'anthropic-version': '2023-06-01', accept: 'text/event-stream' });
+    expect(marks(request.body)).toEqual(['', 'tools.1']);
+  });
+
+  it('writes the marks out for a server that refuses the field: the first message, and the end of the conversation in every round', async () => {
+    const sent = [];
+    const api = modelApi([anthropicCalls(twoTools()), anthropicCalls([call()]), anthropicSse(['Done.'])], { sent });
+    // As the chat does after such a refusal.
+    const ask = (body) => buildRequest(ANTHROPIC_EP, { system: 'You help.', messages: body, tools: TOOLS, cache: 'blocks' }).body;
+    const first = ask(HISTORY);
+    expect(first).not.toHaveProperty('cache_control');
+    expect(first.system).toBe('You help.');
+    expect(marks(first)).toEqual(['messages.0.content.0', 'messages.2.content.0', 'tools.1']);
+    expect(first.messages[0]).toEqual({ role: 'user', content: [{ type: 'text', text: 'Earlier', cache_control: MARK }] });
+    expect(first.messages[2]).toEqual({ role: 'user', content: [{ type: 'text', text: 'Find it', cache_control: MARK }] });
+    const later = ask([...HISTORY, { role: 'assistant', content: '', toolCalls: [{ id: 'a', name: 'search_mail', args: {} }, { id: 'b', name: 'read_message', args: {} }] }, { role: 'tool', toolCallId: 'a', name: 'search_mail', content: 'one' }, { role: 'tool', toolCallId: 'b', name: 'read_message', content: 'two' }]);
+    // The mark moved on to the last result; the question reads as before, without it.
+    expect(marks(later)).toEqual(['messages.0.content.0', 'messages.4.content.1', 'tools.1']);
+    expect(later.messages[2]).toEqual({ role: 'user', content: [{ type: 'text', text: 'Find it' }] });
+    expect(JSON.stringify(unmarked(later).messages).startsWith(JSON.stringify(unmarked(first).messages).slice(0, -1))).toBe(true);
+    expect(api.calls('proxy.fetch')).toHaveLength(0);
+  });
+
+  const refusal = (message) => ({ status: 400, ok: false, headers: {}, body: JSON.stringify({ error: { type: 'invalid_request_error', message } }) });
+  /** A gateway that speaks the Messages API but refuses what `refuses(body text, body)` says. */
+  function gatewayApi(answers, sent, refuses) {
+    let i = 0;
+    return fakeApi({ handlers: { 'proxy.fetch': async (_id, _url, init) => {
+      const body = JSON.parse(init.body);
+      sent.push(body);
+      const why = refuses(init.body, body);
+      if (why) return refusal(why);
+      return streamResponse(answers[Math.min(i++, answers.length - 1)]);
+    } } });
+  }
+  const how = (body) => (body.cache_control ? 'auto' : marks(body).length ? 'blocks' : 'off');
+
+  it('falls back to written-out marks for a gateway that refuses the field, and stays with them', async () => {
+    const endpoint = { ...ANTHROPIC_EP, baseUrl: 'https://bedrock-gateway.example/v1' };
+    const noTopLevel = (_text, body) => (body.cache_control ? 'cache_control: Extra inputs are not permitted' : '');
+    const sent = [];
+    const out = await runChat(gatewayApi([anthropicCalls([call()]), anthropicSse(['Done.'])], sent, noTopLevel), endpoint, { ...ASK, runTool: async () => 'found' });
+    expect(out.text).toBe('Done.');
+    expect(sent.map(how)).toEqual(['auto', 'blocks', 'blocks']);
+    // The next answer to that gateway starts that way.
+    sent.length = 0;
+    await runChat(gatewayApi([anthropicSse(['Again.'])], sent, noTopLevel), endpoint, { ...ASK, runTool: async () => 'found' });
+    expect(sent.map(how)).toEqual(['blocks']);
+  });
+
+  it('goes without caching for a gateway that refuses every mark, and none after that', async () => {
+    const endpoint = { ...ANTHROPIC_EP, baseUrl: 'https://gateway.example/v1' };
+    const noMarks = (text) => (text.includes('cache_control') ? 'tools.1.cache_control: Extra inputs are not permitted' : '');
+    const sent = [];
+    const out = await runChat(gatewayApi([anthropicCalls([call()]), anthropicSse(['Done.'])], sent, noMarks), endpoint, { ...ASK, runTool: async () => 'found' });
+    expect(out.text).toBe('Done.');
+    expect(sent.map(how)).toEqual(['auto', 'blocks', 'off', 'off']);
+    // Without caching the request is the plain one.
+    expect(sent[2]).toEqual(unmarked(sent[0]));
+    sent.length = 0;
+    await runChat(gatewayApi([anthropicSse(['Again.'])], sent, noMarks), endpoint, { ...ASK, runTool: async () => 'found' });
+    expect(sent.map(how)).toEqual(['off']);
+    // Another server still gets it.
+    const other = [];
+    await runChat(modelApi([anthropicSse(['Hi.'])], { sent: other }), ANTHROPIC_EP, { ...ASK, runTool: async () => 'found' });
+    expect(how(other[0])).toBe('auto');
+  });
+
+  it('does not ask Anthropic\'s own service twice, and keeps caching when the request is bad for another reason', async () => {
+    let asked = 0;
+    const official = fakeApi({ handlers: { 'proxy.fetch': async () => { asked += 1; return refusal('model: unknown model'); } } });
+    await expect(runChat(official, { ...ANTHROPIC_EP, baseUrl: 'https://api.anthropic.com/v1' }, { ...ASK, runTool: async () => 'r' })).rejects.toMatchObject({ code: 'bad_request' });
+    expect(asked).toBe(1);
+    // A gateway that refuses the request whatever its caching: the error shows, and caching stays for next time.
+    const endpoint = { ...ANTHROPIC_EP, baseUrl: 'https://other-gateway.example/v1' };
+    const sent = [];
+    const gateway = gatewayApi([anthropicSse(['Fine.'])], sent, () => (sent.length <= 3 ? 'model: unknown model' : ''));
+    await expect(runChat(gateway, endpoint, { ...ASK, runTool: async () => 'r' })).rejects.toMatchObject({ code: 'bad_request' });
+    expect(sent.map(how)).toEqual(['auto', 'blocks', 'off']);
+    await runChat(gateway, endpoint, { ...ASK, runTool: async () => 'r' });
+    expect(how(sent[3])).toBe('auto');
+  });
+
+  it('keeps caching for a gateway that refused the request for its image, not for the marks', async () => {
+    const endpoint = { ...ANTHROPIC_EP, baseUrl: 'https://text-only.example/v1' };
+    const sent = [];
+    const api = gatewayApi([anthropicSse(['It is a chart.'])], sent, (text) => (text.includes('"type":"image"') ? 'This model does not support image input' : ''));
+    const picture = [{ type: 'text', text: 'What is this?' }, { type: 'image', mediaType: 'image/png', data: 'AAAA', name: 'chart.png' }];
+    const out = await runChat(api, endpoint, { system: 's', messages: [{ role: 'user', content: picture }], tools: TOOLS, runTool: async () => 'r' });
+    expect(out.text).toBe('It is a chart.');
+    // Less and less caching didn't help, so it comes back, and the image goes as its name.
+    expect(sent.map(how)).toEqual(['auto', 'blocks', 'off', 'auto']);
+    expect(JSON.stringify(sent[3])).not.toContain('"type":"image"');
+  });
+
+  it('reads the token counts of a request from the stream', async () => {
+    const usage = { input_tokens: 12, cache_read_input_tokens: 9000, cache_creation_input_tokens: 300, output_tokens: 1 };
+    const body = ev('message_start', { type: 'message_start', message: { id: 'm', usage } }) + anthropicSse(['Hi.']).replace('"delta":{"stop_reason":"end_turn"}', '"delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":42}');
+    const lines = [];
+    const debug = console.debug;
+    console.debug = (line) => lines.push(line);
+    try {
+      await runChat(modelApi([body]), ANTHROPIC_EP, { ...ASK, runTool: async () => 'r' });
+    } finally {
+      console.debug = debug;
+    }
+    expect(lines).toEqual(['[ai-assistant] request 1: 12 input tokens at full price, 9000 read from the cache, 300 written to it, 42 out']);
+  });
+});
+
+describe('the beginning of every request stays the same from round to round', () => {
+  const PNG = { mediaType: 'image/png', data: 'AAAA', name: 'chart.png' };
+  /** Five rounds: several lookups at once, one with an image, one that fails, then the limit. */
+  async function fiveRounds(endpoint, calls, answer) {
+    const sent = [];
+    const api = modelApi([
+      calls([call('search_mail'), call('read_message'), call('search_mail')]),
+      calls([call('read_message')]),
+      calls([call('search_mail'), call('read_message')]),
+      calls([call('read_message')]),
+      answer(['Done.']),
+    ], { sent });
+    let n = 0;
+    const runTool = async (name) => {
+      n += 1;
+      if (n === 4) return { text: 'A chart', images: [PNG] };
+      if (n === 6) throw new Error('no message with that id');
+      return `${name} result ${n}`;
+    };
+    const out = await runChat(api, endpoint, { system: 'You help. Now it is Monday.', messages: [{ role: 'user', content: 'Earlier' }, { role: 'assistant', content: 'Sure' }, { role: 'user', content: 'Find it' }], tools: TOOLS, runTool, maxRounds: 4 });
+    expect(out.limited).toBe('rounds');
+    expect(sent).toHaveLength(5);
+    return sent.map(unmarked);
+  }
+  /** Whether the JSON of `list` begins with the JSON of `shorter` (all but its closing bracket). */
+  const beginsWith = (list, shorter) => JSON.stringify(list).startsWith(JSON.stringify(shorter).slice(0, -1));
+
+  it('with Anthropic: the same tools and system prompt, and each conversation begins with the one before', async () => {
+    const sent = await fiveRounds(ANTHROPIC_EP, anthropicCalls, anthropicSse);
+    for (let i = 1; i < sent.length; i++) {
+      expect(JSON.stringify(sent[i].tools)).toBe(JSON.stringify(sent[0].tools));
+      expect(JSON.stringify(sent[i].system)).toBe(JSON.stringify(sent[0].system));
+      expect(sent[i].model).toBe(sent[0].model);
+      // The last request adds its note to the last message, after everything sent before.
+      const before = sent[i - 1].messages;
+      expect(sent[i].messages.length).toBeGreaterThan(before.length);
+      expect(beginsWith(sent[i].messages, before)).toBe(true);
+    }
+  });
+
+  it('with Chat Completions: the same tools, and each list of messages begins with the one before', async () => {
+    const sent = await fiveRounds(OPENAI_EP, openaiCalls, openaiSse);
+    for (let i = 1; i < sent.length; i++) {
+      expect(JSON.stringify(sent[i].tools)).toBe(JSON.stringify(sent[0].tools));
+      expect(beginsWith(sent[i].messages, sent[i - 1].messages)).toBe(true);
+    }
+    // The body itself is the same text up to where the new round starts (what OpenAI's automatic cache needs).
+    const text = sent.map((b) => JSON.stringify({ model: b.model, tools: b.tools, messages: b.messages }));
+    for (let i = 1; i < 4; i++) expect(text[i].startsWith(text[i - 1].slice(0, -2))).toBe(true);
+  });
+
+  it('with the Responses API: the same tools and instructions, and each input begins with the one before', async () => {
+    const sent = await fiveRounds(RESPONSES_EP, responsesCalls, responsesSse);
+    for (let i = 1; i < sent.length; i++) {
+      expect(JSON.stringify(sent[i].tools)).toBe(JSON.stringify(sent[0].tools));
+      expect(sent[i].instructions).toBe(sent[0].instructions);
+      expect(beginsWith(sent[i].input, sent[i - 1].input)).toBe(true);
+    }
+  });
+
+  it('puts the tools in the same order whatever the model did', async () => {
+    const order = (body) => body.tools.map((t) => t.name ?? t.function?.name);
+    for (const [endpoint, calls, answer] of [[ANTHROPIC_EP, anthropicCalls, anthropicSse], [OPENAI_EP, openaiCalls, openaiSse], [RESPONSES_EP, responsesCalls, responsesSse]]) {
+      const sent = await fiveRounds(endpoint, calls, answer);
+      for (const body of sent) expect(order(body)).toEqual(['search_mail', 'read_message']);
+    }
   });
 });

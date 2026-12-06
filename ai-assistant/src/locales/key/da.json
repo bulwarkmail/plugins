@@ -1,0 +1,16 @@
+{
+  "key.change": "Skift nøgle",
+  "key.set_up": "Sæt en nøgle op",
+  "key.whose.own": "Det er din egen nøgle.",
+  "key.whose.admin": "Det er den nøgle, din administrator har sat op.",
+  "key.ask_admin": "Bed din administrator om at skifte nøglen.",
+  "key.title": "Skift API-nøglen",
+  "key.title_set_up": "Sæt en API-nøgle op",
+  "key.own.title": "Kun for mig",
+  "key.own.enter": "Indtast nøgle",
+  "key.own.next": "Du skriver nøglen i næste trin. Den går til webmail-serveren, og assistenten ser den aldrig.",
+  "key.all.title": "For alle",
+  "key.all.hint": "Skift nøglen i pluginets administratorindstillinger. Den gælder for alle brugere.",
+  "key.all.open": "Åbn administratorindstillinger",
+  "key.all.failed": "Administratorindstillingerne kunne ikke åbnes."
+}

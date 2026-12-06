@@ -1,0 +1,16 @@
+{
+  "key.change": "キーを変更",
+  "key.set_up": "キーを設定",
+  "key.whose.own": "これは自分のキーです。",
+  "key.whose.admin": "これは管理者が設定したキーです。",
+  "key.ask_admin": "管理者にキーの変更を依頼してください。",
+  "key.title": "API キーを変更",
+  "key.title_set_up": "API キーを設定",
+  "key.own.title": "自分だけ",
+  "key.own.enter": "キーを入力",
+  "key.own.next": "キーは次の手順で入力します。キーはウェブメールのサーバーに送られ、アシスタントには見えません。",
+  "key.all.title": "全員",
+  "key.all.hint": "プラグインの管理設定でキーを変更します。すべてのユーザーに適用されます。",
+  "key.all.open": "管理設定を開く",
+  "key.all.failed": "管理設定を開けませんでした。"
+}

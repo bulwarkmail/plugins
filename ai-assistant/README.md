@@ -155,6 +155,18 @@ request too long, the assistant shortens it and tries once more before
 the error shows, and keeps to that size for this service and model until
 the page is reloaded.
 
+Every round sends the conversation so far again. With Anthropic the
+assistant turns on prompt caching for the chat, so each round reads the
+rounds before it from the cache at a fraction of the input price (the
+cache lasts five minutes and is renewed by every request). OpenAI and
+most OpenAI-compatible services cache a repeated beginning by
+themselves; the assistant keeps that beginning the same from round to
+round. A gateway in front of Anthropic that refuses the caching fields
+gets the request again with the marks written another way, then without
+caching, and is asked the way it accepted until the page is reloaded.
+The browser console (level Verbose) shows per request how many tokens
+were read from the cache.
+
 The assistant also knows the app itself: its name and version, the
 account and mail server you use, what the app can do, and where each
 setting is. Asked "how do I set up an automatic reply?", it looks the
@@ -526,7 +538,7 @@ composer closes).
 | --- | --- |
 | `email:read` | Read the open message and conversation, the message you reply to, the draft's subject, and search and read your mail for a lookup |
 | `http:proxy` | Send requests to the AI service through the webmail's server, which adds the API key |
-| `admin:config` | Read the administrator's settings (addresses and models; the host never hands out the keys) |
+| `admin:config` | Read the administrator's settings (addresses and models; the host never hands out the keys). For Change key: ask the webmail whether an admin session is open in this browser (yes or no, nothing else) and open this plugin's own page in the admin area |
 | `ui:composer-sidebar` | The panel next to the message you write (`composer-sidebar-right`) |
 | `ui:email-details` | The panel next to the open message (`email-detail-sidebar`) |
 | `ui:composer-toolbar` | The Assistant button in the composer's bottom bar and the right-click entries on selected text in the message |
@@ -576,6 +588,32 @@ again button that waits it out), no credit left, service overloaded
 (529/503), no answer for 60 seconds, text too long, or the service can't
 be reached. A lookup that fails is shown as a failed step and the model
 is told so.
+
+### Changing the key from the error
+
+When another key is the fix (the key was refused, it may not use the model,
+its account has no credit left, or no key is set up), the error in the chat
+panel says whose key it was, yours or the one the administrator set up, and
+has a **Change key** button next to Try again. It opens a dialog with up to
+two choices:
+
+- **Only for me**, when the administrator allows own keys: the service, the
+  address and the model, filled in with what is in use. **Enter key** opens
+  the webmail's own dialog for the key, as Connect your key in the settings
+  does, so the assistant never sees the key and a stored one is never shown
+  back. Once it is saved the question is asked again by itself. With your
+  own key in use you can also go back to the administrator's key here.
+- **For everyone**, when this browser has an open session in the admin
+  area: it opens the plugin's page there in a new tab. When you come back to
+  the mail tab the question is asked again by itself, unless the failed
+  answer had already done something (asking again would do it twice); then
+  Try again is left to you. Needs a Bulwark newer than 1.22.2.
+
+Without an admin session the dialog says to ask your administrator instead,
+and where you can change nothing yourself (no own keys, no admin session)
+the error says so and has no button. Try again always reads the
+administrator's settings fresh, so a model or address changed in the admin
+area is used without reloading the page.
 
 ## Tests
 

@@ -154,8 +154,14 @@ function useWait(error) {
  * The error in plain words, with a retry button that waits out a rate
  * limit. `bar`: for a reader info bar (text and a BarButton) instead of
  * the dialog's Alert.
+ *
+ * `keyHelp` (the chat panel, for an error another key fixes; see
+ * lib/key-help.js): { whose, named, ask, setUp, onChange }. The card then
+ * says whose key it was, and has a "Change key" button next to the retry
+ * (onChange), or the line to ask the administrator where the user can
+ * change nothing themselves.
  */
-export function ErrorMessage({ api, error, onRetry, bar = false }) {
+export function ErrorMessage({ api, error, onRetry, bar = false, keyHelp = null }) {
   const wait = useWait(error);
   if (!error) return null;
   const t = api.i18n.t;
@@ -174,13 +180,29 @@ export function ErrorMessage({ api, error, onRetry, bar = false }) {
       </Stack>
     );
   }
+  const retry = onRetry ? <Button variant="secondary" size="sm" onClick={onRetry} disabled={wait > 0}>{t('common.retry')}</Button> : null;
+  if (!keyHelp) return <Alert tone="danger" action={retry}>{shown}</Alert>;
+  const lines = [
+    shown,
+    keyHelp.named ? t(`key.whose.${keyHelp.whose === 'own' ? 'own' : 'admin'}`) : '',
+    // "Not set up" says to ask the administrator already.
+    keyHelp.ask && !keyHelp.onChange && !keyHelp.setUp ? t('key.ask_admin') : '',
+  ].filter(Boolean);
   return (
-    <Alert
-      tone="danger"
-      action={onRetry ? <Button variant="secondary" size="sm" onClick={onRetry} disabled={wait > 0}>{t('common.retry')}</Button> : null}
-    >
-      {shown}
-    </Alert>
+    <div data-key-error={keyHelp.whose}>
+      <Alert tone="danger">
+        {/* The buttons under the text: two of them beside it leave no room for it in the panel. */}
+        <Stack gap={2}>
+          <span>{lines.join(' ')}</span>
+          {(keyHelp.onChange || retry) && (
+            <Row gap={1}>
+              {keyHelp.onChange && <Button variant="secondary" size="sm" icon="key" data-change-key onClick={keyHelp.onChange}>{t(keyHelp.setUp ? 'key.set_up' : 'key.change')}</Button>}
+              {retry}
+            </Row>
+          )}
+        </Stack>
+      </Alert>
+    </div>
   );
 }
 
