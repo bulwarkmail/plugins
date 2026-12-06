@@ -6,6 +6,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
 import { AssistantDialog, keepEdges, taskFor } from '../src/ui/AssistantDialog.jsx';
 import { allStrings } from '../src/lib/i18n.js';
+import { DEFAULT_MODELS } from '../src/lib/config.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
@@ -181,6 +182,31 @@ describe('AssistantDialog', () => {
     await click(button('Continue'));
     await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(1));
     expect(await api.storage.get(CONSENT)).toBe(true);
+  });
+
+  it('shows the notice folded, with both buttons, and unfolds and folds it', async () => {
+    const { api } = await makeApi({ body: 'Hello', consent: false });
+    await open(api);
+    await screen.findByText(/whole message/);
+    await click(button('Rewrite'));
+    const more = await screen.findByRole('button', { name: 'Read more' });
+    const en = allStrings().en;
+    const notice = document.querySelector('[data-privacy-notice]');
+    // The dialog's tasks look nothing up: the short text doesn't say they do.
+    expect(notice.textContent).toBe(`The assistant sends your request to Anthropic at localhost:18099 (model ${DEFAULT_MODELS.anthropic}), set up by your administrator. ${en['privacy.short_plain']}`);
+    expect(document.body.textContent).not.toContain(en['privacy.always']);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(button('Cancel')).toBeTruthy();
+    expect(button('Continue')).toBeTruthy();
+
+    await click(more);
+    expect([...notice.querySelectorAll('li')].map((li) => li.textContent)).toEqual([en['privacy.always']]);
+    expect(notice.textContent.endsWith(en['privacy.until_asked'])).toBe(true);
+    await click(button('Show less'));
+    expect(document.body.textContent).not.toContain(en['privacy.always']);
+    expect(api.calls('proxy.fetch')).toHaveLength(0);
+    await click(button('Continue'));
+    await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(1));
   });
 
   it('says so when the composer refuses the change, and keeps the dialog open', async () => {

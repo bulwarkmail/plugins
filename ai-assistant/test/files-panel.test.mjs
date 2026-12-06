@@ -4,6 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 import { SettingsPanel } from '../src/ui/SettingsPanel.jsx';
 import { allStrings } from '../src/lib/i18n.js';
@@ -96,7 +97,7 @@ describe('files in the chat', () => {
     await mount(api);
     await type('hi');
     await key('Enter');
-    const notice = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const notice = await fullNotice();
     expect(notice).toContain('the names, folder paths, sizes and dates of the files it finds, who shared a file with you, and the contents of the files it reads');
   });
 });
@@ -147,7 +148,7 @@ describe('the review fixes in the panel', () => {
     await mount(api);
     await type('hi');
     await key('Enter');
-    const notice = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const notice = await fullNotice();
     expect(notice).toContain('who shared a file with you');
     expect(notice).toContain('Files you mention with @ go along too.');
     expect(notice.split('Pictures it looks at go along as images.').length - 1).toBe(1);
@@ -157,7 +158,7 @@ describe('the review fixes in the panel', () => {
     await mount(off);
     await type('hi');
     await key('Enter');
-    const quiet = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const quiet = await fullNotice();
     expect(quiet).not.toContain('Pictures it looks at');
   });
 });

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 import { SettingsPanel } from '../src/ui/SettingsPanel.jsx';
 import { allStrings } from '../src/lib/i18n.js';
@@ -251,7 +252,7 @@ describe('what the notice says about it', () => {
     await mount(api, { email: EMAIL });
     await type('hi');
     await key('Enter');
-    const notice = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const notice = await fullNotice();
     expect(notice).toContain('the names of its attachments and the descriptions of its pictures');
     expect(notice).toContain('Pictures it looks at go along as images.');
     // The photo's date and place only with its switch on.
@@ -266,7 +267,7 @@ describe('what the notice says about it', () => {
     await mount(api, { email: EMAIL });
     await type('hi');
     await key('Enter');
-    const notice = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const notice = await fullNotice();
     expect(notice).not.toContain('photo');
     expect(notice).toContain('the names of its attachments');
   });
