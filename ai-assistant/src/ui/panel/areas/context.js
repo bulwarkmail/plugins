@@ -10,6 +10,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attachmentLines, contextFlags, isImage, oneLine } from '../../../lib/areas/context.js';
 import { hasMailQuery } from '../../../lib/areas/context-search.js';
 import { mailboxOverview } from '../../../lib/areas/context-overview.js';
+import { draftOnScreen, listOnScreen, openThread } from '../../../lib/areas/context-view.js';
+import { viewOf } from '../../../lib/areas/everywhere.js';
+import { userZone } from '../../../lib/clock.js';
 import { contactParts } from '../../../lib/widgets.js';
 import { effectiveActionMode } from '../../../lib/actions.js';
 import { excerpt } from '../model.js';
@@ -187,7 +190,8 @@ export function useArea(chat, props = {}) {
       pictures && !flags.images ? 'This model can\'t see images: for pictures you only get the file name and its description.' : '',
     ].filter(Boolean).join('\n'));
   }
-  if (threadOn) promptBlocks.push(`The open email is part of a conversation of ${threadCount} messages. read_thread reads all of them.`);
+  // With the view on, the conversation itself goes along (prepare, below) instead of this line.
+  if (threadOn && !flags.viewThread) promptBlocks.push(`The open email is part of a conversation of ${threadCount} messages. read_thread reads all of them.`);
   if (selectionOn) {
     promptBlocks.push(`The user selected ${selection.total} messages in the list${selection.total > selection.emails.length ? ` (you can read the first ${selection.emails.length})` : ''}. Their content is not in this prompt: when the user asks about "these", "them" or the selected messages, call read_messages first.`);
   }
@@ -232,8 +236,12 @@ export function useArea(chat, props = {}) {
   if (flags.attachments) privacyParts.push('ctx.privacy.attachments');
   if (flags.images) privacyParts.push('ctx.privacy.images');
   if (flags.photoDetails) privacyParts.push('ctx.privacy.photo_details');
-  if (flags.thread) privacyParts.push('ctx.privacy.thread');
-  if (flags.selection) privacyParts.push('ctx.privacy.selection');
+  // What goes along by default is said as that; what goes on request, as that.
+  if (flags.viewThread) privacyParts.push('ctx.privacy.view_thread');
+  else if (flags.thread) privacyParts.push('ctx.privacy.thread');
+  if (flags.viewList) privacyParts.push('ctx.privacy.view_list');
+  else if (flags.selection) privacyParts.push('ctx.privacy.selection');
+  if (flags.viewDraft) privacyParts.push('ctx.privacy.view_draft');
   if (flags.mentions) privacyParts.push('ctx.privacy.mentions');
   if (flags.overview) privacyParts.push('ctx.privacy.overview');
   if (flags.on && prefs?.lookups !== false) privacyParts.push('ctx.privacy.person');
@@ -241,6 +249,12 @@ export function useArea(chat, props = {}) {
   // ─── Read for each question, the same in every round of its answer ───
   const prepare = [];
   if (flags.overview) prepare.push(() => mailboxOverview(api, { canList: prefs?.lookups !== false }));
+  // What the user is looking at (context-view.js): the open conversation, the list next to the
+  // panel with its ticked rows, the draft in the composer.
+  const zone = userZone(api, me?.timeZone);
+  if (flags.viewThread && threadReadable) prepare.push(() => openThread(api, email, { zone }));
+  if (flags.viewList && mode === 'reader' && !viewOf(props)) prepare.push(() => listOnScreen(api, { zone }));
+  if (flags.viewDraft && mode === 'composer' && props.composerId) prepare.push(() => draftOnScreen(api, props.composerId, { scope: source?.scope }));
 
   return { chips, promptBlocks, toolsCtx, quick, menus, privacyParts, prepare };
 }

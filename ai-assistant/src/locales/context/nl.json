@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Elk verzoek bevat de namen van je mappen met het aantal berichten, je tags en je team- en gedeelde postvakken. Uit: ze gaan alleen mee als een opzoeking of een actie ze nodig heeft.",
   "ctx.step.person": "{name} opgezocht",
   "ctx.kind.person": "Persoon",
-  "ctx.privacy.person": "Als hij een persoon opzoekt, stuurt hij de contactkaart mee, de datums en onderwerpen van je laatste berichten met die persoon, hoeveel berichten die persoon je stuurde, de afspraken die jullie samen hebben en je open taken waarin die persoon voorkomt."
+  "ctx.privacy.person": "Als hij een persoon opzoekt, stuurt hij de contactkaart mee, de datums en onderwerpen van je laatste berichten met die persoon, hoeveel berichten die persoon je stuurde, de afspraken die jullie samen hebben en je open taken waarin die persoon voorkomt.",
+  "ctx.privacy.view_thread": "Bij een geopend bericht stuurt hij ook de andere berichten van het gesprek mee: afzender, ontvangers, datum, onderwerp en tekst, de nieuwste eerst als ze niet allemaal passen.",
+  "ctx.privacy.view_list": "Hij stuurt ook de berichtenlijst mee die je open hebt: de map, je zoekopdracht of filter, en afzender, onderwerp, datum en leesstatus van de eerste rijen en van de berichten die je selecteert. Als je naar de geselecteerde berichten vraagt, stuurt hij hun tekst mee.",
+  "ctx.privacy.view_draft": "Bij een bericht dat je schrijft stuurt hij ook de ontvangers, de namen van de bijlagen en je hele concept mee.",
+  "ctx.settings.view": "Zien waar ik naar kijk",
+  "ctx.settings.view_hint": "Elk verzoek bevat het geopende gesprek, de berichtenlijst zoals je die ziet, de berichten die je hebt geselecteerd en de ontvangers van het concept dat je schrijft. Uit: hij krijgt alleen het geopende bericht en leest de rest als je vraag dat nodig heeft."
 }

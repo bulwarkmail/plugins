@@ -34,7 +34,7 @@ function makeApi({ answers = [], prefs, config = CONFIG, handlers = {}, stored }
       ...handlers,
     },
   });
-  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v4:anthropic:http://localhost:18099', true);
   if (prefs) void api.storage.set('prefs', prefs);
   if (stored) void api.storage.set('chat:reader', { turns: stored, at: Date.now() });
   return api;

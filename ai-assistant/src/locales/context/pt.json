@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Cada pedido leva os nomes das suas pastas com o número de mensagens, as suas etiquetas e as caixas de equipa e partilhadas. Desligado: só são enviados quando uma consulta ou uma ação precisa deles.",
   "ctx.step.person": "Consultado: {name}",
   "ctx.kind.person": "Pessoa",
-  "ctx.privacy.person": "Quando consulta uma pessoa, envia o cartão de contacto dela, as datas e os assuntos das suas últimas mensagens com ela, quantas mensagens ela lhe enviou, os eventos que tem com ela e as suas tarefas abertas que a mencionam."
+  "ctx.privacy.person": "Quando consulta uma pessoa, envia o cartão de contacto dela, as datas e os assuntos das suas últimas mensagens com ela, quantas mensagens ela lhe enviou, os eventos que tem com ela e as suas tarefas abertas que a mencionam.",
+  "ctx.privacy.view_thread": "Com uma mensagem aberta envia também as outras mensagens da conversa: remetente, destinatários, data, assunto e texto, primeiro as mais recentes quando não cabem todas.",
+  "ctx.privacy.view_list": "Envia também a lista de mensagens que tem aberta: a pasta, a sua pesquisa ou filtro, e o remetente, o assunto, a data e o estado de leitura das primeiras linhas e das mensagens que seleciona. Quando pergunta sobre as mensagens selecionadas, envia o texto delas.",
+  "ctx.privacy.view_draft": "Numa mensagem que escreve envia também os destinatários, os nomes dos anexos e todo o seu rascunho.",
+  "ctx.settings.view": "Ver o que estou a ver",
+  "ctx.settings.view_hint": "Cada pedido leva a conversa aberta, a lista de mensagens tal como a vê, as mensagens que selecionou e os destinatários do rascunho que escreve. Desligado: recebe apenas a mensagem aberta e lê o resto quando a sua pergunta precisa."
 }

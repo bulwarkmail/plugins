@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Katrs pieprasījums satur jūsu mapju nosaukumus ar ziņu skaitu, jūsu tagus un komandas un koplietotās pastkastes. Izslēgts: tās tiek nosūtītas tikai tad, kad tās vajadzīgas meklēšanai vai darbībai.",
   "ctx.step.person": "Sameklēts: {name}",
   "ctx.kind.person": "Persona",
-  "ctx.privacy.person": "Kad tas meklē personu, tas nosūta tās kontakta kartīti, jūsu jaunāko savstarpējo ziņu datumus un tēmas, cik ziņu tā jums nosūtījusi, jūsu kopīgos notikumus un jūsu atvērtos uzdevumus, kuros tā minēta."
+  "ctx.privacy.person": "Kad tas meklē personu, tas nosūta tās kontakta kartīti, jūsu jaunāko savstarpējo ziņu datumus un tēmas, cik ziņu tā jums nosūtījusi, jūsu kopīgos notikumus un jūsu atvērtos uzdevumus, kuros tā minēta.",
+  "ctx.privacy.view_thread": "Ar atvērtu ziņu tas nosūta arī pārējās sarunas ziņas: sūtītāju, saņēmējus, datumu, tēmu un tekstu, jaunākās vispirms, ja visas neietilpst.",
+  "ctx.privacy.view_list": "Tas nosūta arī jūsu atvērto ziņu sarakstu: mapi, jūsu meklēšanu vai filtru, kā arī pirmo rindu un jūsu atlasīto ziņu sūtītāju, tēmu, datumu un lasīšanas stāvokli. Kad jautājat par atlasītajām ziņām, tas nosūta to tekstu.",
+  "ctx.privacy.view_draft": "Ziņā, ko rakstāt, tas nosūta arī saņēmējus, pielikumu nosaukumus un visu jūsu melnrakstu.",
+  "ctx.settings.view": "Redzēt to, ko es skatos",
+  "ctx.settings.view_hint": "Katrs pieprasījums satur atvērto sarunu, ziņu sarakstu, kā jūs to redzat, jūsu atlasītās ziņas un rakstāmā melnraksta saņēmējus. Izslēgts: tas saņem tikai atvērto ziņu un pārējo lasa, kad jūsu jautājumam tas vajadzīgs."
 }

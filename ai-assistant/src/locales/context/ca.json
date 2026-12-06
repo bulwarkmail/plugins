@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Cada sol·licitud porta els noms de les teves carpetes amb el nombre de missatges, les teves etiquetes i les bústies d'equip i compartides. Desactivat: només s'envien quan una consulta o una acció les necessita.",
   "ctx.step.person": "S'ha consultat {name}",
   "ctx.kind.person": "Persona",
-  "ctx.privacy.person": "Quan consulta una persona, envia la seva fitxa de contacte, les dates i els assumptes dels teus últims missatges amb ella, quants missatges t'ha enviat, els esdeveniments que hi tens i les teves tasques obertes que l'esmenten."
+  "ctx.privacy.person": "Quan consulta una persona, envia la seva fitxa de contacte, les dates i els assumptes dels teus últims missatges amb ella, quants missatges t'ha enviat, els esdeveniments que hi tens i les teves tasques obertes que l'esmenten.",
+  "ctx.privacy.view_thread": "Amb un missatge obert també envia els altres missatges de la conversa: remitent, destinataris, data, assumpte i text, primer els més recents quan no hi caben tots.",
+  "ctx.privacy.view_list": "També envia la llista de missatges que tens oberta: la carpeta, la teva cerca o filtre, i el remitent, l'assumpte, la data i l'estat de lectura de les primeres files i dels missatges que selecciones. Quan preguntes pels missatges seleccionats, n'envia el text.",
+  "ctx.privacy.view_draft": "En un missatge que escrius també envia els destinataris, els noms dels fitxers adjunts i tot l'esborrany.",
+  "ctx.settings.view": "Veure el que estic mirant",
+  "ctx.settings.view_hint": "Cada sol·licitud porta la conversa oberta, la llista de missatges tal com la veus, els missatges que has seleccionat i els destinataris de l'esborrany que escrius. Desactivat: només rep el missatge obert i llegeix la resta quan la teva pregunta ho necessita."
 }

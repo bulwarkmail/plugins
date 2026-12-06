@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Jede Anfrage enthält die Namen Ihrer Ordner mit der Anzahl der Nachrichten, Ihre Tags sowie Ihre Team- und freigegebenen Postfächer. Aus: Sie werden nur mitgesendet, wenn eine Abfrage oder eine Aktion sie braucht.",
   "ctx.step.person": "{name} nachgeschlagen",
   "ctx.kind.person": "Person",
-  "ctx.privacy.person": "Wenn er eine Person nachschlägt, sendet er ihre Kontaktkarte, Datum und Betreff Ihrer letzten Nachrichten mit ihr, wie viele Nachrichten sie Ihnen geschickt hat, Ihre gemeinsamen Termine und Ihre offenen Aufgaben, in denen sie vorkommt."
+  "ctx.privacy.person": "Wenn er eine Person nachschlägt, sendet er ihre Kontaktkarte, Datum und Betreff Ihrer letzten Nachrichten mit ihr, wie viele Nachrichten sie Ihnen geschickt hat, Ihre gemeinsamen Termine und Ihre offenen Aufgaben, in denen sie vorkommt.",
+  "ctx.privacy.view_thread": "Bei einer geöffneten Nachricht sendet er auch die anderen Nachrichten ihrer Unterhaltung: Absender, Empfänger, Datum, Betreff und Text, die neuesten zuerst, wenn nicht alle hineinpassen.",
+  "ctx.privacy.view_list": "Er sendet auch die Nachrichtenliste, die Sie geöffnet haben: den Ordner, Ihre Suche oder Ihren Filter sowie Absender, Betreff, Datum und Lesestatus der ersten Zeilen und der Nachrichten, die Sie auswählen. Wenn Sie nach den ausgewählten Nachrichten fragen, sendet er ihren Text.",
+  "ctx.privacy.view_draft": "Bei einer Nachricht, die Sie schreiben, sendet er auch die Empfänger, die Namen der Anhänge und Ihren ganzen Entwurf.",
+  "ctx.settings.view": "Sehen, was ich gerade ansehe",
+  "ctx.settings.view_hint": "Jede Anfrage enthält die geöffnete Unterhaltung, die Nachrichtenliste, wie Sie sie sehen, die ausgewählten Nachrichten und die Empfänger des Entwurfs, den Sie schreiben. Aus: Er bekommt nur die geöffnete Nachricht und liest den Rest, wenn Ihre Frage es braucht."
 }

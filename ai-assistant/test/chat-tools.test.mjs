@@ -39,7 +39,7 @@ function makeApi({ turns = [], prefs, config = {}, handlers = {} } = {}) {
       ...handlers,
     },
   });
-  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v4:anthropic:http://localhost:18099', true);
   if (prefs) void api.storage.set('prefs', prefs);
   return api;
 }
@@ -453,7 +453,7 @@ describe('notes to remember', () => {
 
   it('are named in the privacy notice', async () => {
     const api = makeApi({ prefs: { actions: 'manual' } });
-    await api.storage.remove('consent:v3:anthropic:http://localhost:18099');
+    await api.storage.remove('consent:v4:anthropic:http://localhost:18099');
     const box = await mount(api);
     await type(box, 'hi');
     await key(box, 'Enter');

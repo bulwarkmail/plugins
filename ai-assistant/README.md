@@ -135,6 +135,15 @@ and the ones with the most unread mail (40 of your own, 8 per other
 mailbox, 5,000 characters at most); the assistant lists the rest when it
 needs them. **Know my folders and tags** in the settings turns it off.
 
+The assistant also gets what you are looking at, so "what was decided
+here?", "which of these are still unread?" or "answer the second one"
+work without explaining: the whole open conversation, the message list
+next to the panel (its folder, your search or filter, its first 25 rows)
+and the rows you ticked, and in the composer who the draft goes to. It is
+read when you ask. **See what I am looking at** in the settings turns it
+off: then the assistant gets the open message only and reads the rest
+when your question needs it, as before.
+
 With a team mailbox or one shared with you, the mail search looks in the
 mailbox whose folder is open, or in the one you name ("what came into
 info@ today?"): in all its folders, or in the one you name. On a Bulwark
@@ -504,7 +513,8 @@ Settings > AI Assistant shows which service and model are used. A
 user can pick another model, choose between the two services when both
 are set up, hide the assistant next to messages, turn the lookups
 off, switch reading attachments, looking at pictures, reading whole
-conversations and knowing their folders and tags off, switch finding and reading files and saving and
+conversations, knowing their folders and tags and seeing what they are
+looking at off, switch finding and reading files and saving and
 creating files off, switch looking at tasks and working on them off, and turn actions on (ask first or automatic). Under **Other views
 and Catch me up** they can hide the assistant in Calendar, Contacts, Files
 and Settings, turn Catch me up off, and leave out the check for mail
@@ -532,9 +542,11 @@ assistant works there without setting it up again.
 | Ask about a person or a company (lookups on) | Their contact card (name, addresses, company, job title, phone numbers, the first 300 characters of the note), the date, subject, read state and id of the 5 newest messages from them and the 5 newest you sent them, how many they sent in all and in the last 90 days and the date of the first, the time, title and place of up to 5 past and 5 coming events with them, and the titles and due dates of up to 8 open tasks that mention them |
 | Type a request in the chat (**Know my folders and tags** on) | The names of your folders with how many messages each has and how many are unread (Junk and Trash by name only), the names of your tags, and the names of your team and shared mailboxes with their folders and counts. A big account: its main folders and the ones with the most unread mail, and the others when it lists them |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
+| Type a request in the chat next to your mail (**See what I am looking at** on, the default) | The other messages of the open conversation: sender, recipients, date, subject and text without quotes, up to 24,000 characters in all, the newest when they do not all fit. The message list on screen (needs a Bulwark newer than 1.22.2): its folder, the search and filters in effect or the tag, how many messages it has, and the id, date, sender, subject, read state, star and attachment mark of its first 25 rows and of up to 25 rows you ticked |
+| Type a request in the composer (**See what I am looking at** on, the default) | The draft's recipients (To, Cc, Bcc, up to 20 each), its subject and the names of its attachments; when you work on a selected part, also the rest of your draft (up to 12,000 characters, without signature and quote) |
 | Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
 | Ask when or where a photo was taken (only with **Send a photo's date and place** on) | The date and place stored in the photo |
-| Ask about the conversation | Sender, recipients, date, subject and text (without quotes) of every message in it, up to 50 |
+| Ask about the conversation (with **See what I am looking at** off, or for the older messages that did not fit) | Sender, recipients, date, subject and text (without quotes) of every message in it, up to 50 |
 | Ask about messages you selected in the list | The same for up to 50 of them, and how many you selected |
 | Mention a message or contact with @ | The message's sender, date and subject (its text when the model reads it), or the contact's name, addresses and company |
 | Ask about your files, or mention a file with @ (Files on) | The names, folder paths, kinds, sizes and dates of the files and folders a search or a folder list finds, and for a file someone shared with you, whose drive it is in; the same for the files and folders you mention with @; the contents of a file it reads (the same limits as attachments); a picture, made smaller, when the model can see images and you left Read attachments and Look at images on; its date and place only with your switch Send a photo's date and place |

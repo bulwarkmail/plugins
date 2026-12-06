@@ -52,5 +52,10 @@
   "ctx.settings.overview_hint": "Každý požadavek obsahuje názvy vašich složek s počty zpráv, vaše štítky a týmové a sdílené schránky. Vypnuto: posílají se jen tehdy, když je potřebuje vyhledání nebo akce.",
   "ctx.step.person": "Vyhledáno: {name}",
   "ctx.kind.person": "Osoba",
-  "ctx.privacy.person": "Když vyhledává osobu, posílá její kartu kontaktu, data a předměty vašich posledních zpráv s ní, počet zpráv, které vám poslala, události, které s ní máte, a vaše otevřené úkoly, které ji zmiňují."
+  "ctx.privacy.person": "Když vyhledává osobu, posílá její kartu kontaktu, data a předměty vašich posledních zpráv s ní, počet zpráv, které vám poslala, události, které s ní máte, a vaše otevřené úkoly, které ji zmiňují.",
+  "ctx.privacy.view_thread": "S otevřenou zprávou posílá také ostatní zprávy její konverzace: odesílatele, příjemce, datum, předmět a text, nejnovější jako první, když se všechny nevejdou.",
+  "ctx.privacy.view_list": "Posílá také seznam zpráv, který máte otevřený: složku, vaše hledání nebo filtr a odesílatele, předmět, datum a stav přečtení jeho prvních řádků a zpráv, které vyberete. Když se zeptáte na vybrané zprávy, posílá jejich text.",
+  "ctx.privacy.view_draft": "U zprávy, kterou píšete, posílá také příjemce, názvy příloh a celý váš koncept.",
+  "ctx.settings.view": "Vidět, na co se dívám",
+  "ctx.settings.view_hint": "Každý požadavek obsahuje otevřenou konverzaci, seznam zpráv, jak ho vidíte, vybrané zprávy a příjemce konceptu, který píšete. Vypnuto: dostane jen otevřenou zprávu a zbytek čte, když to vaše otázka vyžaduje."
 }
