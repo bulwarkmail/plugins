@@ -186,11 +186,22 @@ const tools = [
       if (budget.chars <= 0) return SPENT;
       const asked = Number(args.maxChars);
       const maxChars = Math.min(Number.isInteger(asked) && asked > 0 ? Math.min(asked, MAX_READ_CHARS) : READ_CHARS, budget.chars);
-      const read = await api.files.getText(file.id, { maxChars });
+      // Taken before the read, so reads that run at the same time share the budget; what wasn't needed comes back.
+      budget.chars -= maxChars;
+      let read;
+      try {
+        read = await api.files.getText(file.id, { maxChars });
+      } catch (err) {
+        budget.chars += maxChars;
+        throw err;
+      }
       const name = read?.name || file.name;
-      if (!read || read.status !== 'ok') return statusSentence(read?.status, name);
+      if (!read || read.status !== 'ok') {
+        budget.chars += maxChars;
+        return statusSentence(read?.status, name);
+      }
       const text = String(read.text ?? '').slice(0, maxChars);
-      budget.chars -= text.length;
+      budget.chars += Math.max(0, maxChars - text.length);
       const more = [read.pages ? `pages="${read.pages}"` : '', Array.isArray(read.sheets) && read.sheets.length ? `sheets="${attr(read.sheets.join(', '))}"` : ''].filter(Boolean).join(' ');
       const cut = read.truncated || text.length < String(read.text ?? '').length
         ? `\n(Only the first ${text.length} characters are here. Ask with a larger maxChars, up to ${MAX_READ_CHARS}, if you need more.)`
