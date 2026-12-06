@@ -7,7 +7,7 @@
 export const CAPS = [
   'attachmentText', 'attachmentImages', 'threads', 'listSelection',
   'answerInvitation', 'filterRules', 'batchMail', 'changeSettings',
-  'files', 'sidePanel',
+  'files', 'sidePanel', 'mailQuery',
 ];
 
 /** Whether the webmail offers `flag` (and, when given, the method `ns.fn` exists). */
