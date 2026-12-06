@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Mapes",
   "ctx.privacy.overview": "Ar katru pieprasījumu tas nosūta arī jūsu mapju nosaukumus un to, cik ziņu un nelasītu ziņu ir katrā, jūsu tagu nosaukumus, kā arī komandas un koplietoto pastkastu nosaukumus un mapes.",
   "ctx.settings.overview": "Zināt manas mapes un tagus",
-  "ctx.settings.overview_hint": "Katrs pieprasījums satur jūsu mapju nosaukumus ar ziņu skaitu, jūsu tagus un komandas un koplietotās pastkastes. Izslēgts: tās tiek nosūtītas tikai tad, kad tās vajadzīgas meklēšanai vai darbībai."
+  "ctx.settings.overview_hint": "Katrs pieprasījums satur jūsu mapju nosaukumus ar ziņu skaitu, jūsu tagus un komandas un koplietotās pastkastes. Izslēgts: tās tiek nosūtītas tikai tad, kad tās vajadzīgas meklēšanai vai darbībai.",
+  "ctx.step.person": "Sameklēts: {name}",
+  "ctx.kind.person": "Persona",
+  "ctx.privacy.person": "Kad tas meklē personu, tas nosūta tās kontakta kartīti, jūsu jaunāko savstarpējo ziņu datumus un tēmas, cik ziņu tā jums nosūtījusi, jūsu kopīgos notikumus un jūsu atvērtos uzdevumus, kuros tā minēta."
 }

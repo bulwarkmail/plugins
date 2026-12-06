@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Carpetes",
   "ctx.privacy.overview": "Amb cada sol·licitud també envia els noms de les teves carpetes i quants missatges i missatges no llegits té cadascuna, els noms de les teves etiquetes i els noms i les carpetes de les bústies d'equip i compartides.",
   "ctx.settings.overview": "Conèixer les meves carpetes i etiquetes",
-  "ctx.settings.overview_hint": "Cada sol·licitud porta els noms de les teves carpetes amb el nombre de missatges, les teves etiquetes i les bústies d'equip i compartides. Desactivat: només s'envien quan una consulta o una acció les necessita."
+  "ctx.settings.overview_hint": "Cada sol·licitud porta els noms de les teves carpetes amb el nombre de missatges, les teves etiquetes i les bústies d'equip i compartides. Desactivat: només s'envien quan una consulta o una acció les necessita.",
+  "ctx.step.person": "S'ha consultat {name}",
+  "ctx.kind.person": "Persona",
+  "ctx.privacy.person": "Quan consulta una persona, envia la seva fitxa de contacte, les dates i els assumptes dels teus últims missatges amb ella, quants missatges t'ha enviat, els esdeveniments que hi tens i les teves tasques obertes que l'esmenten."
 }

@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Foldery",
   "ctx.privacy.overview": "Z każdym żądaniem wysyła też nazwy twoich folderów oraz liczbę wiadomości i nieprzeczytanych wiadomości w każdym z nich, nazwy twoich tagów oraz nazwy i foldery skrzynek zespołowych i udostępnionych.",
   "ctx.settings.overview": "Znaj moje foldery i tagi",
-  "ctx.settings.overview_hint": "Każde żądanie zawiera nazwy twoich folderów z liczbą wiadomości, twoje tagi oraz skrzynki zespołowe i udostępnione. Wyłączone: są wysyłane tylko wtedy, gdy potrzebuje ich wyszukiwanie lub działanie."
+  "ctx.settings.overview_hint": "Każde żądanie zawiera nazwy twoich folderów z liczbą wiadomości, twoje tagi oraz skrzynki zespołowe i udostępnione. Wyłączone: są wysyłane tylko wtedy, gdy potrzebuje ich wyszukiwanie lub działanie.",
+  "ctx.step.person": "Sprawdzono: {name}",
+  "ctx.kind.person": "Osoba",
+  "ctx.privacy.person": "Gdy sprawdza osobę, wysyła jej kartę kontaktu, daty i tematy twoich ostatnich wiadomości z nią, liczbę wiadomości, które ci wysłała, wasze wspólne wydarzenia i twoje otwarte zadania, w których jest wspomniana."
 }

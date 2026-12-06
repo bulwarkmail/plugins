@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Klasörler",
   "ctx.privacy.overview": "Her istekle birlikte klasörlerinizin adlarını ve her birinde kaç ileti ve kaç okunmamış ileti olduğunu, etiketlerinizin adlarını ve ekip posta kutularınız ile paylaşılan posta kutularınızın adlarını ve klasörlerini de gönderir.",
   "ctx.settings.overview": "Klasörlerimi ve etiketlerimi bil",
-  "ctx.settings.overview_hint": "Her istek, klasörlerinizin adlarını ileti sayılarıyla birlikte, etiketlerinizi ve ekip posta kutularınız ile paylaşılan posta kutularınızı taşır. Kapalı: yalnızca bir arama veya eylem gerektirdiğinde gönderilir."
+  "ctx.settings.overview_hint": "Her istek, klasörlerinizin adlarını ileti sayılarıyla birlikte, etiketlerinizi ve ekip posta kutularınız ile paylaşılan posta kutularınızı taşır. Kapalı: yalnızca bir arama veya eylem gerektirdiğinde gönderilir.",
+  "ctx.step.person": "{name} arandı",
+  "ctx.kind.person": "Kişi",
+  "ctx.privacy.person": "Bir kişiyi aradığında o kişinin kişi kartını, onunla son iletilerinizin tarihlerini ve konularını, size kaç ileti gönderdiğini, onunla olan etkinliklerinizi ve ondan söz eden açık görevlerinizi gönderir."
 }
