@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- A task in Bulwark's own tasks carries the message as a link, which the task editor and the AI assistant show
+
 ## 1.2.1 (2026-10-31)
 
 ### Added
