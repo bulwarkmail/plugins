@@ -1,0 +1,16 @@
+{
+  "key.change": "Changer la clé",
+  "key.set_up": "Configurer une clé",
+  "key.whose.own": "C'est votre propre clé.",
+  "key.whose.admin": "C'est la clé que votre administrateur a configurée.",
+  "key.ask_admin": "Demandez à votre administrateur de changer la clé.",
+  "key.title": "Changer la clé d'API",
+  "key.title_set_up": "Configurer une clé d'API",
+  "key.own.title": "Seulement pour moi",
+  "key.own.enter": "Saisir la clé",
+  "key.own.next": "Vous saisissez la clé à l'étape suivante. Elle va au serveur du webmail, et l'assistant ne la voit jamais.",
+  "key.all.title": "Pour tout le monde",
+  "key.all.hint": "Changez la clé dans les paramètres d'administration du plugin. Elle s'applique à tous les utilisateurs.",
+  "key.all.open": "Ouvrir les paramètres d'administration",
+  "key.all.failed": "Impossible d'ouvrir les paramètres d'administration."
+}

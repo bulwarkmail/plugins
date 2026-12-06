@@ -7,5 +7,6 @@ import actions from './actions/index.js';
 import files from './files/index.js';
 import chat from './chat/index.js';
 import everywhere from './everywhere/index.js';
+import key from './key/index.js';
 
-export const AREAS = { core, context, actions, files, chat, everywhere };
+export const AREAS = { core, context, actions, files, chat, everywhere, key };

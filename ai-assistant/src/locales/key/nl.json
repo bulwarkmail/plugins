@@ -1,0 +1,16 @@
+{
+  "key.change": "Sleutel wijzigen",
+  "key.set_up": "Sleutel instellen",
+  "key.whose.own": "Dit is je eigen sleutel.",
+  "key.whose.admin": "Dit is de sleutel die je beheerder heeft ingesteld.",
+  "key.ask_admin": "Vraag je beheerder om de sleutel te wijzigen.",
+  "key.title": "API-sleutel wijzigen",
+  "key.title_set_up": "API-sleutel instellen",
+  "key.own.title": "Alleen voor mij",
+  "key.own.enter": "Sleutel invoeren",
+  "key.own.next": "Je typt de sleutel in de volgende stap. Hij gaat naar de webmailserver, en de assistent ziet hem nooit.",
+  "key.all.title": "Voor iedereen",
+  "key.all.hint": "Wijzig de sleutel in de beheerinstellingen van de plug-in. Hij geldt voor alle gebruikers.",
+  "key.all.open": "Beheerinstellingen openen",
+  "key.all.failed": "De beheerinstellingen konden niet worden geopend."
+}

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '../common.jsx';
 import { actionLabel } from './ActionsMenu.jsx';
 import { useAreas } from './areas/index.js';
+import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
 import { keepEdges } from '../AssistantDialog.jsx';
 import { ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
@@ -217,8 +218,9 @@ export function useAssistantChat(props) {
    * sends when it differs. `typed`: the label is what the user typed in the
    * input (not a quick action, a saved prompt or a card's text).
    */
-  const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data }) => {
-    const endpoint = setup?.endpoint;
+  const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data, setup: freshSetup }) => {
+    // `setup`: what retry() just loaded, before the state has it.
+    const endpoint = (freshSetup ?? setup)?.endpoint;
     if (!endpoint) return;
     // Any other request ends an edit (submit() used it already).
     setEditing(null);
@@ -271,7 +273,7 @@ export function useAssistantChat(props) {
         // message a question is about, a highlighted passage), quick actions,
         // saved prompts and cards' texts never count.
         const userText = [...previous, userTurn].filter((x) => x.role === 'user' && x.typed === true).map((x) => x.label ?? '').join(' ');
-        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: setup?.config ?? {}, prefs,
+        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: (freshSetup ?? setup)?.config ?? {}, prefs,
           // What the user typed and who takes part in the open message: the
           // recipients they chose (draft_email, create_contact). A Reply-To
           // counts only as the sender or a recipient: a reply would go there
@@ -351,7 +353,7 @@ export function useAssistantChat(props) {
       } else if (error.code === 'cancelled') {
         patchTurn(turn.id, (cur) => ({ status: 'stopped', content: error.partial || cur.content }));
       } else {
-        patchTurn(turn.id, (cur) => ({ status: 'error', content: error.partial || cur.content, error: { code: error.code, detail: error.detail, retryAfter: error.retryAfter } }));
+        patchTurn(turn.id, (cur) => ({ status: 'error', content: error.partial || cur.content, error: { code: error.code, detail: error.detail, retryAfter: error.retryAfter, own: endpoint.own === true } }));
       }
     } finally {
       if (controller.current === abort) controller.current = null;
@@ -557,21 +559,44 @@ export function useAssistantChat(props) {
     if (key) void api.storage.remove(key).catch(() => {});
   }, [api, key, stop, mode, setup, t]);
 
-  const retry = useCallback((turn) => {
-    const i = turnsRef.current.findIndex((x) => x.id === turn.id);
-    const userTurn = i > 0 ? turnsRef.current[i - 1] : null;
-    if (!userTurn || userTurn.role !== 'user') return;
+  /** Take a freshly loaded setup (the service and the user's choices). */
+  const applySetup = useCallback((next) => {
+    setSetup(next);
+    setPrefs(next.prefs ?? {});
+  }, []);
+
+  const retry = useCallback(async (turn) => {
+    const find = () => {
+      const at = turnsRef.current.findIndex((x) => x.id === turn.id);
+      const ask = at > 0 ? turnsRef.current[at - 1] : null;
+      return ask && ask.role === 'user' ? ask : null;
+    };
+    if (!find()) return;
+    // The service as it is set up now: the key, the model or the address may
+    // have changed since the panel loaded (the admin's page, "Change key").
+    const fresh = await loadSetup(api).catch(() => null);
+    if (fresh) {
+      applySetup(fresh);
+      // Nothing is set up any more: the panel says so.
+      if (!fresh.endpoint) return;
+    }
+    // Gone meanwhile (a second click, a cleared chat): nothing to ask again.
+    const userTurn = find();
+    if (!userTurn) return;
     // send() starts from turnsRef: drop the failed exchange there too, before React re-renders.
     const rest = turnsRef.current.filter((x) => x.id !== turn.id && x.id !== userTurn.id);
     turnsRef.current = rest;
     setTurns(rest);
     if (turn.task && turn.task !== 'chat' && turn.input) {
       // The quick action again, with what it was asked the first time.
-      void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: turn.input, show: turn.show, scope: turn.scope, src: turn.source });
+      void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: turn.input, show: turn.show, scope: turn.scope, src: turn.source, setup: fresh ?? undefined });
     } else {
-      void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: turn.scope, src: turn.source });
+      void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: turn.scope, src: turn.source, setup: fresh ?? undefined });
     }
-  }, [send]);
+  }, [api, send, applySetup]);
+
+  // "Change key" on the card of an answer the service refused the key for.
+  const keyHelp = useKeyHelp({ api, t, setup, turns, applySetup, retry, inDialog: typeof props.onResult === 'function' });
 
   /** A grammar suggestion decided in the card; a decided one loses its underline. */
   const reviewTurn = useCallback((turnId, review) => {
@@ -587,6 +612,6 @@ export function useAssistantChat(props) {
     api, t, locale, mode, view, email, setup, loaded, turns, consent, source, input, setInput, inputRef,
     target, setTarget, languages, running, translating, setTranslating, lookups,
     removeContext, restoreContext, quick, submit, stop, apply, replyFor, sendText, insertText, clear, retry,
-    patchTurn, reviewTurn, answerAction, undoStep, editing, editable, edit, cancelEdit,
+    patchTurn, reviewTurn, answerAction, undoStep, editing, editable, edit, cancelEdit, keyHelp,
   };
 }

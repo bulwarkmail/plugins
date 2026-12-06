@@ -1,0 +1,16 @@
+{
+  "key.change": "更改密钥",
+  "key.set_up": "设置密钥",
+  "key.whose.own": "这是你自己的密钥。",
+  "key.whose.admin": "这是管理员设置的密钥。",
+  "key.ask_admin": "请让管理员更改密钥。",
+  "key.title": "更改 API 密钥",
+  "key.title_set_up": "设置 API 密钥",
+  "key.own.title": "仅限我自己",
+  "key.own.enter": "输入密钥",
+  "key.own.next": "下一步输入密钥。密钥会发送到网页邮箱服务器，助手永远看不到它。",
+  "key.all.title": "所有人",
+  "key.all.hint": "在插件的管理设置中更改密钥。它适用于所有用户。",
+  "key.all.open": "打开管理设置",
+  "key.all.failed": "无法打开管理设置。"
+}
