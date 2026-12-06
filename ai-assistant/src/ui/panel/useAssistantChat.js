@@ -23,7 +23,7 @@ import { diffSuggestions } from '../../lib/grammar.js';
 import { checkText, showUnderlines } from '../../lib/underlines.js';
 import { COMPOSER_CONTEXT_KEY, DRAFT_KEY, READER_CHAT_KEY, chatKey, pendingKey } from '../../lib/background.js';
 import { viewOf } from '../../lib/areas/everywhere.js';
-import { areaAllowed } from '../../lib/config.js';
+import { areaAllowed, toolRounds } from '../../lib/config.js';
 import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
 import {
   MAX_TURNS, PENDING_TTL_MS, appLabels, storedTurns, contextKey, effectiveSource, lastTopic, loadTurns, taskForAction, topicSubject, uid,
@@ -257,6 +257,8 @@ export function useAssistantChat(props) {
       if (abort.signal.aborted) throw new AiError('cancelled');
       const onText = (full) => patchTurn(turn.id, { content: full });
       let text;
+      // Set when the answer had to stop looking things up (the round limit).
+      let limited;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
       const extra = data ? `${extraContext()}\n\n${data}` : extraContext();
@@ -319,12 +321,14 @@ export function useAssistantChat(props) {
           system, messages, tools, runTool: callTool, images: ctx.images === true,
           // The conversation's id (its first turn's) for the admin's {{CHAT_ID}} header.
           session: previous[0]?.id ?? userTurn.id,
+          maxRounds: toolRounds(setup?.config ?? {}),
         }, {
           onText,
           onStep: (step) => patchTurn(turn.id, (cur) => ({ steps: cur.steps.some((s) => s.id === step.id) ? cur.steps.map((s) => (s.id === step.id ? { ...s, ...step } : s)) : [...cur.steps, step] })),
           signal: abort.signal,
         });
         text = out.text;
+        limited = out.limited;
       }
       if (task === 'grammar') {
         const corrected = keepEdges(src, text) || src;
@@ -341,7 +345,7 @@ export function useAssistantChat(props) {
         }
       } else {
         // `finish`: what a request adds under the answer (Catch me up's cards).
-        patchTurn(turn.id, { content: finish ? finish(text) : text, status: 'done' });
+        patchTurn(turn.id, { content: finish ? finish(text) : text, status: 'done', ...(limited ? { limited } : {}) });
       }
     } catch (err) {
       const error = err instanceof AiError ? err : new AiError('unreachable', { detail: err?.message });

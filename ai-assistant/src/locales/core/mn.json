@@ -206,6 +206,7 @@
   "panel.steps.hide": "Дэлгэрэнгүйг нуух",
   "panel.steps.title": "Шалгасан",
   "panel.steps.running": "Шалгаж байна…",
+  "panel.limit": "Нэг хариултын хязгаарт хүрсэн тул шалгахаа зогсоосон. Дутуу зүйл байвал үргэлжлүүлэхийг хүснэ үү.",
   "panel.steps.kind.search_mail": "Мэйл",
   "panel.steps.kind.check_calendar": "Хуанли",
   "panel.steps.kind.find_contact": "Харилцагчид",

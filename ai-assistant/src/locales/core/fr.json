@@ -206,6 +206,7 @@
   "panel.steps.hide": "Masquer les détails",
   "panel.steps.title": "Consulté",
   "panel.steps.running": "Consultation…",
+  "panel.limit": "La consultation s'est arrêtée à la limite prévue pour une réponse. Demandez de continuer s'il manque quelque chose.",
   "panel.steps.kind.search_mail": "Courriels",
   "panel.steps.kind.check_calendar": "Agenda",
   "panel.steps.kind.find_contact": "Contacts",

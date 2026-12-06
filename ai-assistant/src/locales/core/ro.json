@@ -206,6 +206,7 @@
   "panel.steps.hide": "Ascunde detaliile",
   "panel.steps.title": "Consultat",
   "panel.steps.running": "Se consultă…",
+  "panel.limit": "Consultarea s-a oprit la limita pentru un răspuns. Cereți să continue dacă lipsește ceva.",
   "panel.steps.kind.search_mail": "E-mail",
   "panel.steps.kind.check_calendar": "Calendar",
   "panel.steps.kind.find_contact": "Contacte",

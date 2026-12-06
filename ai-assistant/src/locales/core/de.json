@@ -206,6 +206,7 @@
   "panel.steps.hide": "Details ausblenden",
   "panel.steps.title": "Nachgeschlagen",
   "panel.steps.running": "Schlägt nach…",
+  "panel.limit": "Das Nachschlagen endete am Limit für eine Antwort. Bitten Sie um Fortsetzung, falls etwas fehlt.",
   "panel.steps.kind.search_mail": "E-Mails",
   "panel.steps.kind.check_calendar": "Kalender",
   "panel.steps.kind.find_contact": "Kontakte",

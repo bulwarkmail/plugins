@@ -206,6 +206,7 @@
   "panel.steps.hide": "הסתרת פרטים",
   "panel.steps.title": "נבדק",
   "panel.steps.running": "בודק…",
+  "panel.limit": "הבדיקה נעצרה במגבלה של תשובה אחת. בקשו להמשיך אם חסר משהו.",
   "panel.steps.kind.search_mail": "דואר",
   "panel.steps.kind.check_calendar": "לוח שנה",
   "panel.steps.kind.find_contact": "אנשי קשר",

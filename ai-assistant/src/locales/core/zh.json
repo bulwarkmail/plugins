@@ -206,6 +206,7 @@
   "panel.steps.hide": "隐藏详情",
   "panel.steps.title": "已查阅",
   "panel.steps.running": "正在查阅…",
+  "panel.limit": "已达单次回答的上限，因此停止查阅。如有遗漏，请要求继续。",
   "panel.steps.kind.search_mail": "邮件",
   "panel.steps.kind.check_calendar": "日历",
   "panel.steps.kind.find_contact": "联系人",

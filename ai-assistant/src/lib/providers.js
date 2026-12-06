@@ -143,6 +143,9 @@ function anthropicBlocks(content) {
       : { type: 'text', text: p.text }));
 }
 
+/** Whether an Anthropic message is the user message that carries tool results. */
+const isToolResults = (m) => !!m && m.role === 'user' && Array.isArray(m.content) && m.content[0]?.type === 'tool_result';
+
 function anthropicMessages(messages) {
   const out = [];
   for (const m of messages) {
@@ -150,13 +153,16 @@ function anthropicMessages(messages) {
       // Results go in the next user message; several in a row share one.
       const block = { type: 'tool_result', tool_use_id: m.toolCallId, content: hasImages(m.content) ? anthropicBlocks(m.content) : contentText(m.content) };
       const last = out[out.length - 1];
-      if (last && last.role === 'user' && Array.isArray(last.content) && last.content[0]?.type === 'tool_result') last.content.push(block);
+      if (isToolResults(last) && last.content[last.content.length - 1].type === 'tool_result') last.content.push(block);
       else out.push({ role: 'user', content: [block] });
     } else if (m.role === 'assistant' && m.toolCalls?.length) {
       const content = [];
       if (m.content) content.push({ type: 'text', text: m.content });
       for (const c of m.toolCalls) content.push({ type: 'tool_use', id: c.id, name: c.name, input: c.args ?? {} });
       out.push({ role: 'assistant', content });
+    } else if (m.role === 'user' && isToolResults(out[out.length - 1])) {
+      // A note right after tool results is part of their message, after the results.
+      out[out.length - 1].content.push(...anthropicBlocks(m.content));
     } else {
       out.push({ role: m.role, content: m.role === 'user' && hasImages(m.content) ? anthropicBlocks(m.content) : contentText(m.content) });
     }

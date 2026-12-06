@@ -162,6 +162,17 @@ export function batchLimit(config = {}) {
   return Number.isFinite(n) && n >= 1 ? Math.min(200, Math.floor(n)) : 50;
 }
 
+/** How often the model may go back to its lookups in one answer, unless the admin set another number. */
+export const DEFAULT_TOOL_ROUNDS = 30;
+/** Most the admin can allow: every round is one more request that carries the whole conversation. */
+export const MAX_TOOL_ROUNDS = 100;
+
+/** Rounds of lookups one answer may take: the admin's maxToolRounds, 1 to 100 (default 30). */
+export function toolRounds(config = {}) {
+  const n = Number(config.maxToolRounds);
+  return Number.isFinite(n) && n >= 1 ? Math.min(MAX_TOOL_ROUNDS, Math.floor(n)) : DEFAULT_TOOL_ROUNDS;
+}
+
 /** Whether a provider's model may get images: the admin's choice, else a guess from the address (images: 'auto' | 'yes' | 'no'). */
 export function imagesAllowed(config = {}, endpoint = null) {
   if (!endpoint) return false;
