@@ -928,6 +928,48 @@ describe('Escape', () => {
   });
 });
 
+describe('a quick action asked again in a chat that was saved', () => {
+  // The saved chat keeps only the start of a long message; the message itself is still open.
+  const LONG = { ...EMAIL, text: `${'Lorem ipsum dolor sit amet. '.repeat(120)}The deadline is ZEBRA day.` };
+  const saved = (api) => waitFor(async () => expect((await api.storage.get('chat:reader'))?.turns.at(-1).status).toBe('done'));
+
+  it('summarises the whole open message again, not the part the chat kept', async () => {
+    const api = makeApi({ answers: ['First.', 'Second.'] });
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await quickAction('Summarize');
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+    await saved(api);
+    expect(JSON.stringify(await api.storage.get('chat:reader'))).not.toContain('ZEBRA');
+    cleanup();
+
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await click(await waitFor(() => { const el = document.querySelector('[data-regenerate]'); expect(el).toBeTruthy(); return el; }));
+    await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(2));
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+    expect(screen.getByText('Second.')).toBeTruthy();
+  });
+
+  it('translates the whole open message again', async () => {
+    const api = makeApi({ answers: ['Erste.', 'Zweite.'] });
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await quickAction('Translate');
+    await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Translate into' }), { target: { value: 'de' } }); });
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+    await saved(api);
+    expect(JSON.stringify(await api.storage.get('chat:reader'))).not.toContain('ZEBRA');
+    cleanup();
+
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await click(await waitFor(() => { const el = document.querySelector('[data-regenerate]'); expect(el).toBeTruthy(); return el; }));
+    await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(2));
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+  });
+});
+
 describe('the privacy notice', () => {
   it('waits for the answer without saying the assistant is thinking', async () => {
     const api = makeApi({ consent: false, answers: ['Hello.'] });
