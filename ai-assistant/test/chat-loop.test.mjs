@@ -197,3 +197,130 @@ describe('the round limit in the panel', () => {
     expect(document.querySelector('[data-limit]')).toBeNull();
   });
 });
+
+// ─── Several lookups in one round ───
+
+/** Resolvable by hand, to decide which lookup finishes first. */
+function deferred() {
+  let resolve;
+  const promise = new Promise((r) => { resolve = r; });
+  return { promise, resolve };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+describe('several lookups in one round', () => {
+  const three = () => [
+    { id: 'a', name: 'search_mail', input: { text: 'one' } },
+    { id: 'b', name: 'search_mail', input: { text: 'two' } },
+    { id: 'c', name: 'read_message', input: { id: 'M3' } },
+  ];
+
+  it.each([
+    ['Anthropic', ANTHROPIC_EP, anthropicCalls, anthropicSse],
+    ['Chat Completions', OPENAI_EP, openaiCalls, openaiSse],
+    ['Responses', RESPONSES_EP, responsesCalls, responsesSse],
+  ])('run at the same time, and the results go back in the order asked (%s)', async (_name, endpoint, calls, answer) => {
+    const sent = [];
+    const api = modelApi([calls(three()), answer(['All three.'])], { sent });
+    const gates = { one: deferred(), two: deferred(), M3: deferred() };
+    const started = [];
+    const runTool = async (_tool, args) => {
+      const key = args.text ?? args.id;
+      started.push(key);
+      await gates[key].promise;
+      return `result ${key}`;
+    };
+    const steps = [];
+    const done = runChat(api, endpoint, { ...ASK, runTool }, { onStep: (s) => steps.push(`${s.id}:${s.status}`) });
+    await waitFor(() => expect(started).toEqual(['one', 'two', 'M3']));
+    // All three are running before any has finished.
+    expect(steps).toEqual(['a:running', 'b:running', 'c:running']);
+    // They finish in the opposite order.
+    gates.M3.resolve(); await tick();
+    gates.two.resolve(); await tick();
+    gates.one.resolve();
+    const out = await done;
+    expect(steps.slice(3)).toEqual(['c:done', 'b:done', 'a:done']);
+    expect(out.steps.map((s) => s.id)).toEqual(['a', 'b', 'c']);
+    const results = ['result one', 'result two', 'result M3'];
+    if (endpoint === ANTHROPIC_EP) {
+      // One assistant message with the three calls, one user message with the three results.
+      expect(sent[1].messages.at(-2).content.map((b) => b.id)).toEqual(['a', 'b', 'c']);
+      expect(sent[1].messages.at(-1).content).toEqual(results.map((content, i) => ({ type: 'tool_result', tool_use_id: 'abc'[i], content })));
+    } else if (endpoint === OPENAI_EP) {
+      expect(sent[1].messages.at(-4).tool_calls.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+      expect(sent[1].messages.slice(-3)).toEqual(results.map((content, i) => ({ role: 'tool', tool_call_id: 'abc'[i], content })));
+    } else {
+      expect(sent[1].input.slice(-6, -3).map((item) => item.call_id)).toEqual(['a', 'b', 'c']);
+      expect(sent[1].input.slice(-3)).toEqual(results.map((output, i) => ({ type: 'function_call_output', call_id: 'abc'[i], output })));
+    }
+  });
+
+  it('runs at most six at a time', async () => {
+    const calls = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, name: 'read_message', input: { id: `M${i}` } }));
+    let running = 0;
+    let most = 0;
+    const runTool = async () => {
+      running += 1;
+      most = Math.max(most, running);
+      await tick();
+      running -= 1;
+      return 'r';
+    };
+    const out = await runChat(modelApi([anthropicCalls(calls), anthropicSse(['ok'])]), ANTHROPIC_EP, { ...ASK, runTool });
+    expect(out.steps).toHaveLength(9);
+    expect(most).toBe(6);
+  });
+
+  it('keeps an action in its place: it waits for the lookups before it and runs alone', async () => {
+    const calls = [
+      { id: 'l1', name: 'search_mail', input: { text: 'a' } },
+      { id: 'l2', name: 'search_mail', input: { text: 'b' } },
+      { id: 'act', name: 'archive_message', input: { id: 'M1' } },
+      { id: 'l3', name: 'read_message', input: { id: 'M2' } },
+    ];
+    const sent = [];
+    const log = [];
+    const runTool = async (name, _args, { id }) => {
+      log.push(`start ${id}`);
+      await tick();
+      log.push(`end ${id}`);
+      return name;
+    };
+    await runChat(modelApi([anthropicCalls(calls), anthropicSse(['ok'])], { sent }), ANTHROPIC_EP, { ...ASK, runTool, sequential: (name) => name === 'archive_message' });
+    expect(log).toEqual(['start l1', 'start l2', 'end l1', 'end l2', 'start act', 'end act', 'start l3', 'end l3']);
+    expect(sent[1].messages.at(-1).content.map((b) => b.tool_use_id)).toEqual(['l1', 'l2', 'act', 'l3']);
+  });
+
+  it('takes calls apart that a server sends under one index, each whole in a piece', async () => {
+    const chunk = (delta, finish = null) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason: finish }] })}\n\n`;
+    // As Gemini's and some local servers' OpenAI endpoints stream parallel calls.
+    const body = chunk({ role: 'assistant' })
+      + chunk({ tool_calls: [{ index: 0, id: 'x1', type: 'function', function: { name: 'search_mail', arguments: '{"text":"one"}' } }] })
+      + chunk({ tool_calls: [{ index: 0, id: 'x2', type: 'function', function: { name: 'search_mail', arguments: '{"text":"two"}' } }] })
+      + chunk({ tool_calls: [{ type: 'function', function: { name: 'read_message', arguments: '{"id":"M3"}' } }] })
+      + chunk({ tool_calls: [{ type: 'function', function: { name: 'read_message', arguments: '{"id":"M4"}' } }] })
+      + chunk({}, 'tool_calls') + 'data: [DONE]\n\n';
+    const seen = [];
+    const out = await runChat(modelApi([body, openaiSse(['ok'])]), OPENAI_EP, { ...ASK, runTool: async (name, args) => { seen.push([name, args]); return 'r'; } });
+    expect(seen).toEqual([
+      ['search_mail', { text: 'one' }],
+      ['search_mail', { text: 'two' }],
+      ['read_message', { id: 'M3' }],
+      ['read_message', { id: 'M4' }],
+    ]);
+    expect(out.steps).toHaveLength(4);
+    expect(new Set(out.steps.map((s) => s.id)).size).toBe(4);
+  });
+
+  it('keeps the steps of two rounds apart when a server gives both calls the same id', async () => {
+    const steps = new Map();
+    const ids = [];
+    const api = modelApi([openaiCalls([{ id: 'call_0', name: 'search_mail', input: { text: 'a' } }]), openaiCalls([{ id: 'call_0', name: 'search_mail', input: { text: 'b' } }]), openaiSse(['ok'])]);
+    const out = await runChat(api, OPENAI_EP, { ...ASK, runTool: async (_n, _a, { id }) => { ids.push(id); return 'r'; } }, { onStep: (s) => steps.set(s.id, s) });
+    // Two steps for the panel, each with the id its tool run got.
+    expect(out.steps.map((s) => s.id)).toEqual(['call_0', 'call_0~2']);
+    expect(ids).toEqual(['call_0', 'call_0~2']);
+    expect([...steps.values()].map((s) => s.args.text)).toEqual(['a', 'b']);
+  });
+});

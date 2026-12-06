@@ -322,6 +322,8 @@ export function useAssistantChat(props) {
           // The conversation's id (its first turn's) for the admin's {{CHAT_ID}} header.
           session: previous[0]?.id ?? userTurn.id,
           maxRounds: toolRounds(setup?.config ?? {}),
+          // Lookups of one round run together; actions keep their order and their cards.
+          sequential: isActionTool,
         }, {
           onText,
           onStep: (step) => patchTurn(turn.id, (cur) => ({ steps: cur.steps.some((s) => s.id === step.id) ? cur.steps.map((s) => (s.id === step.id ? { ...s, ...step } : s)) : [...cur.steps, step] })),

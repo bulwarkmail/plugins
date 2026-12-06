@@ -414,14 +414,21 @@ function deltaFromResponsesEvent({ event, data }) {
 
 /** Gathers tool-call pieces from a stream into complete calls. */
 export function createToolCallCollector() {
-  const byIndex = new Map();
+  // In the order the calls started; `open` is the call each index is filling.
+  const list = [];
+  const open = new Map();
   return {
     add(pieces) {
       for (const piece of pieces) {
-        let call = byIndex.get(piece.index);
-        if (!call) {
-          call = { id: '', name: '', argsText: '' };
-          byIndex.set(piece.index, call);
+        let call = open.get(piece.index);
+        // Some OpenAI-compatible servers send every call of a turn under
+        // index 0, each whole in one piece: another id (or, without an id, a
+        // name with arguments after finished arguments) starts another call.
+        const another = call && ((piece.id && call.id && piece.id !== call.id) || (piece.name && piece.argsDelta && !piece.id && isJson(call.argsText)));
+        if (!call || another) {
+          call = { index: piece.index, id: '', name: '', argsText: '' };
+          open.set(piece.index, call);
+          list.push(call);
         }
         if (piece.id) call.id = piece.id;
         if (piece.name) call.name = piece.name;
@@ -430,10 +437,20 @@ export function createToolCallCollector() {
     },
     /** The calls so far, in order; a call without a name is dropped. */
     calls() {
-      return [...byIndex.entries()]
-        .sort((a, b) => a[0] - b[0])
-        .map(([index, c]) => ({ id: c.id || `call_${index}`, name: c.name, args: parseArgs(c.argsText) }))
+      return list
+        .map((c, at) => ({ c, at }))
+        .sort((a, b) => (a.c.index - b.c.index) || (a.at - b.at))
+        .map(({ c }, n) => ({ id: c.id || `call_${n}`, name: c.name, args: parseArgs(c.argsText) }))
         .filter((c) => c.name);
     },
   };
+}
+
+function isJson(text) {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
