@@ -90,10 +90,12 @@ The user worded this request themselves: "${text}". Follow it where it narrows o
         data,
         // The data is not kept: asking again reads it again, since the same time.
         again: { id: BRIEF_AGAIN, lastVisit: since ?? null },
-        finish: (text) => {
+        // Only the unread mail it was given can be named as spam; what the server marked as junk is held back from it.
+        mail: { given: brief.unread, held: brief.junk },
+        finish: (text, spam) => {
           // Caught up: the next Catch me up starts from here.
           void Promise.resolve(api.storage.set(LAST_VISIT_KEY, startedAt)).catch(() => {});
-          return `${text}\n${briefParts(brief, text, { t, zone: now.zone, locale: now.locale })}`;
+          return `${text}\n${briefParts(brief, text, { t, zone: now.zone, locale: now.locale, spam: (spam?.items ?? []).map((m) => m.id) })}`;
         },
       });
     } finally {

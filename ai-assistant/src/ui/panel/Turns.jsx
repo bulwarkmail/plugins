@@ -14,6 +14,7 @@ import { acceptAll, applySuggestions, pendingSuggestions, reviewParts, reviewSte
 import { diffWords, plainParts } from '../../lib/diff.js';
 import { partsOf } from './model.js';
 import { ActionCard, StepsGroup } from './Steps.jsx';
+import { SpamLine } from './SpamLine.jsx';
 
 /** "Ctrl+Z takes it back", with the Mac's key on a Mac. */
 export function undoHint(t, platform = typeof navigator !== 'undefined' ? (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '') : '') {
@@ -47,7 +48,7 @@ export function UserTurn({ turn, onEdit, editLabel }) {
 }
 
 /** The model's answer: what it says, what it proposes, what it looked up. */
-export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, tasks, onPatch }) {
+export function AssistantTurn({ api, mode, turn, email, waiting = false, config, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, tasks, onPatch, onSpam }) {
   const t = api.i18n.t;
   const running = turn.status === 'running';
   const parts = useMemo(() => partsOf(turn), [turn]);
@@ -96,6 +97,8 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
                   />
                 )
         ))}
+      {/* The spam an overview left out: one quiet line, with the move to Junk. */}
+      {turn.status === 'done' && turn.spam && onSpam && <SpamLine api={api} spam={turn.spam} config={config} onChange={onSpam} />}
       {/* The answer came from what was found until the limit of lookups: the panel says so, not the model. */}
       {turn.limited && turn.status === 'done' && <div data-limit><Text tone="muted" size="xs">{t('panel.limit')}</Text></div>}
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}

@@ -12,6 +12,7 @@ import { has } from '../caps.js';
 import { whenIn } from '../clock.js';
 import { findAccount, foldersOf, mailAccounts, messageRef } from '../accounts.js';
 import { emailsWidget } from '../widgets.js';
+import { noteMail } from '../spam.js';
 
 /** Messages one search lists unless the model asks for another number. */
 export const SEARCH_ROWS = 10;
@@ -276,6 +277,8 @@ export const searchTools = [
       const position = Number.isInteger(args.offset) && args.offset > 0 ? args.offset : 0;
       const found = await api.email.query({ ...query, ...scope.query, limit, ...(position ? { position } : {}), ...(oldestFirst ? { oldestFirst: true } : {}) });
       const emails = Array.isArray(found?.emails) ? found.emails : [];
+      // What this answer was given: only these can be named as spam (lib/spam.js).
+      noteMail(ctx, emails, scope.accountId);
       // Never a total below what the page shows; an empty page past the end proves nothing.
       const counted = Number(found?.total) || 0;
       const page = { emails, total: emails.length ? Math.max(counted, position + emails.length) : counted, position, hasMore: found?.hasMore === true };
