@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Pastas",
   "ctx.privacy.overview": "Com cada pedido envia também os nomes das suas pastas e quantas mensagens e mensagens não lidas tem cada uma, os nomes das suas etiquetas e os nomes e as pastas das caixas de equipa e partilhadas.",
   "ctx.settings.overview": "Conhecer as minhas pastas e etiquetas",
-  "ctx.settings.overview_hint": "Cada pedido leva os nomes das suas pastas com o número de mensagens, as suas etiquetas e as caixas de equipa e partilhadas. Desligado: só são enviados quando uma consulta ou uma ação precisa deles."
+  "ctx.settings.overview_hint": "Cada pedido leva os nomes das suas pastas com o número de mensagens, as suas etiquetas e as caixas de equipa e partilhadas. Desligado: só são enviados quando uma consulta ou uma ação precisa deles.",
+  "ctx.step.person": "Consultado: {name}",
+  "ctx.kind.person": "Pessoa",
+  "ctx.privacy.person": "Quando consulta uma pessoa, envia o cartão de contacto dela, as datas e os assuntos das suas últimas mensagens com ela, quantas mensagens ela lhe enviou, os eventos que tem com ela e as suas tarefas abertas que a mencionam."
 }

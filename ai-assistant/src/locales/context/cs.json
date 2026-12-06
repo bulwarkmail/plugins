@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Složky",
   "ctx.privacy.overview": "S každým požadavkem posílá také názvy vašich složek a počet zpráv a nepřečtených zpráv v každé z nich, názvy vašich štítků a názvy a složky týmových a sdílených schránek.",
   "ctx.settings.overview": "Znát moje složky a štítky",
-  "ctx.settings.overview_hint": "Každý požadavek obsahuje názvy vašich složek s počty zpráv, vaše štítky a týmové a sdílené schránky. Vypnuto: posílají se jen tehdy, když je potřebuje vyhledání nebo akce."
+  "ctx.settings.overview_hint": "Každý požadavek obsahuje názvy vašich složek s počty zpráv, vaše štítky a týmové a sdílené schránky. Vypnuto: posílají se jen tehdy, když je potřebuje vyhledání nebo akce.",
+  "ctx.step.person": "Vyhledáno: {name}",
+  "ctx.kind.person": "Osoba",
+  "ctx.privacy.person": "Když vyhledává osobu, posílá její kartu kontaktu, data a předměty vašich posledních zpráv s ní, počet zpráv, které vám poslala, události, které s ní máte, a vaše otevřené úkoly, které ji zmiňují."
 }

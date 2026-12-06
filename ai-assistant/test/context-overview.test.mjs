@@ -325,6 +325,21 @@ describe('the overview in the chat', () => {
     expect(await fullNotice()).not.toContain('names of your folders and how many');
   });
 
+  it('names the person lookup in the notice while the lookups are on', async () => {
+    const sentence = 'When it looks up a person, it sends their contact card, the dates and subjects of your latest mail with them, how many messages they sent you, the events you have with them and your open tasks that mention them.';
+    const api = panelApi({ consent: null });
+    await mount(api);
+    await act(async () => { fireEvent.change(input(), { target: { value: 'hi' } }); });
+    await act(async () => { fireEvent.keyDown(input(), { key: 'Enter' }); });
+    expect(await fullNotice()).toContain(sentence);
+    cleanup();
+    const off = panelApi({ consent: null, prefs: { lookups: false } });
+    await mount(off);
+    await act(async () => { fireEvent.change(input(), { target: { value: 'hi' } }); });
+    await act(async () => { fireEvent.keyDown(input(), { key: 'Enter' }); });
+    expect(await fullNotice()).not.toContain('When it looks up a person');
+  });
+
   it('asks everyone again who agreed before it was sent', async () => {
     expect(CONSENT_VERSION).toBeGreaterThanOrEqual(3);
     expect(consentKey(ENDPOINT)).toBe(`consent:v${CONSENT_VERSION}:anthropic:http://localhost:18099`);

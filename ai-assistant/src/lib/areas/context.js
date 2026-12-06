@@ -19,6 +19,7 @@ import { whenIn } from '../clock.js';
 import { noteMail } from '../spam.js';
 import { searchTools } from './context-search.js';
 import { overviewTools } from './context-overview.js';
+import { personTools } from './context-person.js';
 
 /** Characters of attachments, conversations and messages one request may read. */
 export const CONTEXT_BUDGET = 60_000;
@@ -381,6 +382,8 @@ const tools = [
   ...searchTools,
   // The folders the mailbox overview left out (context-overview.js).
   ...overviewTools,
+  // Everything about a person in one lookup (context-person.js).
+  ...personTools,
 ];
 
 // ─── The actions ───
