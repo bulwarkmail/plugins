@@ -95,9 +95,18 @@ the one that matters), **the message you reply to** and **your settings**
 ("why are messages marked read so fast?" reads how you set the app up).
 Turn this off in the plugin's settings.
 
+The mail search filters by sender, recipient, subject, words, date,
+folder, tag, unread or read, starred and attachments. It says how many
+messages match in all and which are unread, reads on past the first page
+(up to 50 at a time), and can count without listing ("how many mails did
+Carol send this year?"). Junk and Trash stay out unless you ask for them.
+This needs a Bulwark newer than 1.22.2; on older ones the search lists up
+to 10 messages, without totals, tags or the unread filter.
+
 With a team mailbox or one shared with you, the mail search looks in the
 mailbox whose folder is open, or in the one you name ("what came into
-info@ today?"). There it searches one folder at a time, the inbox unless
+info@ today?"): in all its folders, or in the one you name. On a Bulwark
+up to 1.22.2 it searches one folder at a time there, the inbox unless
 you name another. The calendar lookup names the calendar of each event.
 
 One answer may take up to 30 rounds of lookups (the administrator can
@@ -430,7 +439,7 @@ assistant works there without setting it up again.
 | Use Summarize, To-dos and dates, Reply ideas, Explain or Translate on a message | Sender, date, subject and text of the open message (and the highlighted passage) |
 | Type a request about a message | The same, and the earlier turns of the chat |
 | Summarize a conversation | Sender, date, subject and text (without quotes) of up to 20 messages |
-| Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview) and the text of a message it reads, the message you reply to, and the settings it reads |
+| Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview, folder, read or unread, starred, attachment yes or no) and how many match, the text of a message it reads, the message you reply to, and the settings it reads |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
 | Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
 | Ask when or where a photo was taken (only with **Send a photo's date and place** on) | The date and place stored in the photo |

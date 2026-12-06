@@ -16,6 +16,7 @@ import { has } from '../caps.js';
 import { areaAllowed, imagesAllowed, isOfficialOpenAI } from '../config.js';
 import { ownText } from '../draft.js';
 import { whenIn } from '../clock.js';
+import { searchTools } from './context-search.js';
 
 /** Characters of attachments, conversations and messages one request may read. */
 export const CONTEXT_BUDGET = 60_000;
@@ -349,6 +350,8 @@ const tools = [
     kind: 'ctx.kind.messages',
     icon: 'mail',
   },
+  // The mail search with totals, on webmails that have it (context-search.js).
+  ...searchTools,
 ];
 
 // ─── The actions ───
