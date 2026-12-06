@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { ANTHROPIC_EP, OPENAI_EP, RESPONSES_EP, anthropicSse, openaiSse, responsesSse, streamResponse } from './helpers.mjs';
+import { ANTHROPIC_EP, OPENAI_EP, RESPONSES_EP, anthropicSse, byteStream, openaiSse, responsesSse, streamResponse } from './helpers.mjs';
 import { LIMIT_NOTE, forgetCacheRefusals, runChat } from '../src/lib/chat.js';
 import { buildRequest } from '../src/lib/providers.js';
 import { DEFAULT_TOOL_ROUNDS, toolRounds } from '../src/lib/config.js';
@@ -752,5 +752,244 @@ describe('the beginning of every request stays the same from round to round', ()
       const sent = await fiveRounds(endpoint, calls, answer);
       for (const body of sent) expect(order(body)).toEqual(['search_mail', 'read_message']);
     }
+  });
+});
+
+// ─── Guards of the loop ───
+
+describe('the same lookup twice in one answer', () => {
+  const same = (id) => ({ id, name: 'search_mail', input: { text: 'invoice', from: 'anna' } });
+  const lastResult = (body) => body.messages.at(-1).content.at(-1).content;
+
+  it('runs once: the second time the model is pointed at the result it has', async () => {
+    const sent = [];
+    let ran = 0;
+    const api = modelApi([anthropicCalls([same('a')]), anthropicCalls([{ id: 'b', name: 'search_mail', input: { from: 'anna', text: 'invoice' } }]), anthropicSse(['One invoice.'])], { sent });
+    const steps = [];
+    const out = await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => { ran += 1; return 'Messages: invoice 4471'; } }, { onStep: (s) => steps.push(s.id) });
+    expect(out.text).toBe('One invoice.');
+    // The arguments came in another order: still the same lookup.
+    expect(ran).toBe(1);
+    expect(lastResult(sent[1])).toBe('Messages: invoice 4471');
+    expect(lastResult(sent[2])).toBe('(You ran this lookup with the same arguments before in this answer. It was not run again: its result is above in the conversation, use that.)');
+    // The panel shows the lookup once.
+    expect(out.steps.map((s) => s.id)).toEqual(['a']);
+    expect(steps).toEqual(['a', 'a']);
+  });
+
+  it('gets the result once more when it was shortened out of the conversation meanwhile', async () => {
+    const sent = [];
+    let ran = 0;
+    const big = (n) => `${n}`.repeat(3000);
+    const api = modelApi([
+      anthropicCalls([same('a')]),
+      anthropicCalls([call('read_message')]),
+      anthropicCalls([call('read_message')]),
+      anthropicCalls([same('d')]),
+      anthropicSse(['Done.']),
+    ], { sent });
+    await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => big(++ran), budget: 8000 });
+    expect(ran).toBe(3);
+    // The first result was shortened away by the fourth request.
+    expect(JSON.stringify(sent[3].messages)).toContain('[Shortened to save room: the result of this earlier lookup (search_mail');
+    expect(JSON.stringify(sent[3].messages)).not.toContain(big(1));
+    expect(lastResult(sent[4])).toBe(`(You ran this lookup with the same arguments before in this answer. It was not run again. Its result once more:)\n${big(1)}`);
+  });
+
+  it('runs once when the model asks for it twice in the same turn', async () => {
+    const sent = [];
+    let ran = 0;
+    const out = await runChat(modelApi([anthropicCalls([same('a'), same('b')]), anthropicSse(['ok'])], { sent }), ANTHROPIC_EP, { ...ASK, runTool: async () => { ran += 1; return 'found'; } });
+    expect(ran).toBe(1);
+    expect(out.steps).toHaveLength(1);
+    expect(sent[1].messages.at(-1).content.map((b) => [b.tool_use_id, b.content])).toEqual([
+      ['a', 'found'],
+      ['b', '(The same lookup with the same arguments is in this turn already: its result is next to this one. It was run once.)'],
+    ]);
+  });
+
+  it('runs again with other arguments, and again after an action changed things', async () => {
+    let ran = 0;
+    const api = modelApi([
+      anthropicCalls([same('a')]),
+      anthropicCalls([{ id: 'b', name: 'search_mail', input: { text: 'invoice', from: 'bob' } }]),
+      anthropicCalls([{ id: 'c', name: 'archive_message', input: { id: 'M1' } }]),
+      anthropicCalls([same('d')]),
+      anthropicSse(['ok']),
+    ]);
+    const out = await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async (name) => { if (name === 'search_mail') ran += 1; return 'r'; }, sequential: (name) => name === 'archive_message' });
+    expect(ran).toBe(3);
+    expect(out.steps.map((s) => s.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('never holds an action back: the same action twice is asked twice', async () => {
+    let ran = 0;
+    const archive = (id) => ({ id, name: 'archive_message', input: { id: 'M1' } });
+    await runChat(modelApi([anthropicCalls([archive('a')]), anthropicCalls([archive('b')]), anthropicSse(['ok'])]), ANTHROPIC_EP, { ...ASK, runTool: async () => { ran += 1; return 'r'; }, sequential: () => true });
+    expect(ran).toBe(2);
+  });
+});
+
+describe('a lookup that fails the same way twice', () => {
+  const read = (id) => ({ id, name: 'read_message', input: { id: 'M404' } });
+  const lastResult = (body) => body.messages.at(-1).content.at(-1).content;
+
+  it('is tried a second time, and not a third', async () => {
+    const sent = [];
+    let ran = 0;
+    const api = modelApi([anthropicCalls([read('a')]), anthropicCalls([read('b')]), anthropicCalls([read('c')]), anthropicCalls([read('d')]), anthropicSse(['It is gone.'])], { sent });
+    const out = await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => { ran += 1; throw new Error('no message with that id'); } });
+    expect(out.text).toBe('It is gone.');
+    expect(ran).toBe(2);
+    expect(lastResult(sent[2])).toBe('The tool failed: no message with that id');
+    const gaveUp = 'The tool failed: no message with that id (It failed the same way twice with these arguments and was not run again. Try other arguments, or answer without it.)';
+    expect(lastResult(sent[3])).toBe(gaveUp);
+    expect(lastResult(sent[4])).toBe(gaveUp);
+    // Two failed steps in the panel, not four.
+    expect(out.steps.map((s) => s.status)).toEqual(['failed', 'failed']);
+  });
+
+  it('keeps being tried while it fails another way each time, and counts again after it worked', async () => {
+    let ran = 0;
+    const errors = ['timeout', 'the server is busy', 'timeout'];
+    const api = modelApi([anthropicCalls([read('a')]), anthropicCalls([read('b')]), anthropicCalls([read('c')]), anthropicCalls([read('d')]), anthropicSse(['ok'])]);
+    await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => { ran += 1; if (ran <= 3) throw new Error(errors[ran - 1]); return 'Here it is'; } });
+    expect(ran).toBe(4);
+  });
+
+  it('does not stop the same lookup with other arguments', async () => {
+    let ran = 0;
+    const other = (id, n) => ({ id, name: 'read_message', input: { id: `M${n}` } });
+    const api = modelApi([anthropicCalls([other('a', 1)]), anthropicCalls([other('b', 2)]), anthropicCalls([other('c', 3)]), anthropicSse(['ok'])]);
+    await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => { ran += 1; throw new Error('no message with that id'); } });
+    expect(ran).toBe(3);
+  });
+});
+
+describe('the time one answer may take', () => {
+  it('ends the lookups after ten minutes: one more request, without tools, and the answer says it stopped looking', async () => {
+    const sent = [];
+    let clock = 0;
+    const api = modelApi([anthropicCalls([call()]), anthropicCalls([call()]), anthropicCalls([call()]), anthropicSse(['What I have.'])], { sent });
+    // Every lookup takes four minutes.
+    const out = await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => { clock += 4 * 60_000; return 'r'; } }, { now: () => clock });
+    expect(out.text).toBe('What I have.');
+    expect(out.limited).toBe('time');
+    // After 4 and 8 minutes it may go on; after 12 it has to answer.
+    expect(sent).toHaveLength(4);
+    expect(sent.map((b) => b.tool_choice?.type)).toEqual([undefined, undefined, undefined, 'none']);
+    expect(sent[3].messages.at(-1).content.at(-1).text).toBe(LIMIT_NOTE);
+  });
+
+  it('does not count the time an action waits for the user', async () => {
+    let clock = 0;
+    const api = modelApi([anthropicCalls([{ id: 'act', name: 'archive_message', input: { id: 'M1' } }]), anthropicCalls([call()]), anthropicSse(['Archived.'])]);
+    const out = await runChat(api, ANTHROPIC_EP, {
+      ...ASK, sequential: (name) => name === 'archive_message',
+      // The user takes an hour to press "Do it".
+      runTool: async (name) => { clock += name === 'archive_message' ? 60 * 60_000 : 1000; return 'r'; },
+    }, { now: () => clock });
+    expect(out).not.toHaveProperty('limited');
+    expect(out.steps).toHaveLength(2);
+  });
+
+  it('takes another limit when it is given one', async () => {
+    let clock = 0;
+    const api = modelApi([anthropicCalls([call()]), anthropicSse(['Short.'])]);
+    const out = await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => { clock += 2000; return 'r'; } }, { now: () => clock, answerTimeoutMs: 1000 });
+    expect(out.limited).toBe('time');
+    expect(out.steps).toHaveLength(1);
+  });
+});
+
+describe('Stop', () => {
+  /** A lookup that never comes back. */
+  const never = () => new Promise(() => {});
+
+  it('does not wait for lookups still on their way, and keeps the steps so far', async () => {
+    const abort = new AbortController();
+    const steps = new Map();
+    const api = modelApi([anthropicCalls([call('search_mail')], 'Let me look.'), anthropicCalls([call('read_message'), call('read_message'), call('read_message')]), anthropicSse(['never'])]);
+    let n = 0;
+    const runTool = async () => { n += 1; if (n === 1) return 'Messages: one'; if (n === 2) return 'The first message'; return never(); };
+    const done = runChat(api, ANTHROPIC_EP, { ...ASK, runTool }, { signal: abort.signal, onStep: (s) => steps.set(s.id, s) });
+    await waitFor(() => expect([...steps.values()].map((s) => s.status)).toEqual(['done', 'done', 'running', 'running']));
+    abort.abort();
+    const err = await done.then(() => null, (e) => e);
+    expect(err).toMatchObject({ code: 'cancelled', partial: 'Let me look.' });
+    // What was found stays; the two that were cut off end as stopped, not failed.
+    expect([...steps.values()].map((s) => [s.status, s.result])).toEqual([['done', 'Messages: one'], ['done', 'The first message'], ['stopped', ''], ['stopped', '']]);
+  });
+
+  it('lets an action that is under way finish', async () => {
+    const abort = new AbortController();
+    const steps = new Map();
+    let finish;
+    const api = modelApi([anthropicCalls([{ id: 'act', name: 'archive_message', input: { id: 'M1' } }]), anthropicSse(['never'])]);
+    const done = runChat(api, ANTHROPIC_EP, { ...ASK, sequential: () => true, runTool: () => new Promise((resolve) => { finish = () => resolve({ text: 'Archived.', action: { summary: 'Archive', state: 'done' } }); }) }, { signal: abort.signal, onStep: (s) => steps.set(s.id, s) });
+    await waitFor(() => expect(typeof finish).toBe('function'));
+    abort.abort();
+    await tick();
+    expect(steps.get('act').status).toBe('running');
+    finish();
+    await expect(done).rejects.toMatchObject({ code: 'cancelled' });
+    expect(steps.get('act')).toMatchObject({ status: 'done', action: { state: 'done' } });
+  });
+
+  it('is "stopped", not "unreachable", when the request itself breaks off with the stop', async () => {
+    const abort = new AbortController();
+    // A host whose fetch rejects with its own error the moment it is aborted.
+    const api = fakeApi({ handlers: { 'proxy.fetch': (_id, _url, init) => new Promise((_, reject) => {
+      init.signal.addEventListener('abort', () => reject(new Error('The operation was aborted.')));
+    }) } });
+    const done = runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r' }, { signal: abort.signal });
+    await tick();
+    abort.abort();
+    await expect(done).rejects.toMatchObject({ code: 'cancelled' });
+  });
+});
+
+describe('Stop in the panel', () => {
+  const stop = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stop' })); }); };
+
+  it('while lookups run: the steps stay with what they found, and no error shows', async () => {
+    let n = 0;
+    const api = panelApi({
+      turns: [anthropicCalls([call('search_mail', { text: 'invoice' })]), anthropicCalls([call('read_message', { id: 'M1' })])],
+      handlers: { 'email.get': () => { n += 1; return new Promise(() => {}); } },
+    });
+    await ask(await mount(api));
+    await waitFor(() => expect(n).toBe(1));
+    await stop();
+    const turn = document.querySelector('[data-turn="assistant"]');
+    await waitFor(() => expect(turn.dataset.status).toBe('stopped'));
+    expect(screen.getByText('Stopped.')).toBeTruthy();
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    // Both lookups are in the box: the search with its card, the read cut off.
+    expect(turn.querySelector('[data-steps]').dataset.steps).toBe('2');
+    await act(async () => { fireEvent.click(turn.querySelector('[data-steps] button')); });
+    expect([...turn.querySelectorAll('[data-step]')].map((el) => `${el.dataset.step}:${el.dataset.stepStatus}`).join(' ')).toContain('search_mail:done');
+    expect(turn.querySelector('[data-step-status="failed"]')).toBeNull();
+    // Saved that way: after a reload the steps are still there.
+    await waitFor(async () => {
+      const saved = await api.storage.get('chat:reader');
+      const answer = saved?.turns?.find((x) => x.role === 'assistant');
+      expect(answer?.status).toBe('stopped');
+      expect(answer.steps.map((s) => s.status)).toEqual(['done', 'stopped']);
+    }, { timeout: 3000 });
+  });
+
+  it('while the answer comes in: the part that came stays under the steps', async () => {
+    const hanging = { status: 200, ok: true, headers: { 'content-type': 'text/event-stream' }, body: byteStream(anthropicSse(['Two invoices are open', ', and']).split('event: content_block_stop')[0], { size: 64, hang: true }) };
+    let i = 0;
+    const api = panelApi({ handlers: { 'proxy.fetch': async () => (i++ === 0 ? streamResponse(anthropicCalls([call('search_mail', { text: 'invoice' })])) : hanging) } });
+    await ask(await mount(api));
+    await waitFor(() => expect(screen.getByText('Two invoices are open, and')).toBeTruthy());
+    await stop();
+    const turn = document.querySelector('[data-turn="assistant"]');
+    await waitFor(() => expect(turn.dataset.status).toBe('stopped'));
+    expect(screen.getByText('Two invoices are open, and')).toBeTruthy();
+    expect(turn.querySelector('[data-steps]').dataset.steps).toBe('1');
+    expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 });

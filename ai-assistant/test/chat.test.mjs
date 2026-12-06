@@ -230,7 +230,7 @@ describe('runChat with the Responses API', () => {
   it('sends the model\'s reasoning and calls of every round back with the results', async () => {
     const item = (round) => [
       { type: 'reasoning', id: `rs_${round}`, summary: [], encrypted_content: `enc_${round}` },
-      { type: 'function_call', id: `fc_${round}`, call_id: `call_${round}`, name: 'check_calendar', arguments: '{}', status: 'completed' },
+      { type: 'function_call', id: `fc_${round}`, call_id: `call_${round}`, name: 'check_calendar', arguments: `{"from":"2026-10-2${round}"}`, status: 'completed' },
     ];
     const sent = [];
     const api = modelApi([
@@ -243,7 +243,8 @@ describe('runChat with the Responses API', () => {
     expect(sent).toHaveLength(3);
     expect(sent[0]).toMatchObject({ instructions: 's', store: false, tool_choice: 'auto' });
     // The calls go back without their ids: nothing is stored at OpenAI.
-    const sentBack = (round) => [item(round)[0], { type: 'function_call', call_id: `call_${round}`, name: 'check_calendar', arguments: '{}', status: 'completed' }];
+    // (Another day each round: the same lookup twice would not run again.)
+    const sentBack = (round) => [item(round)[0], { type: 'function_call', call_id: `call_${round}`, name: 'check_calendar', arguments: `{"from":"2026-10-2${round}"}`, status: 'completed' }];
     expect(sent[2].input).toEqual([
       { role: 'user', content: 'free?' },
       ...sentBack(1),

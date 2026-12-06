@@ -144,7 +144,13 @@ you name another. The calendar lookup names the calendar of each event.
 One answer may take up to 30 rounds of lookups (the administrator can
 change the number). At the limit the assistant answers from what it found
 so far, and a line under the answer says that it stopped looking: ask it
-to continue if something is missing.
+to continue if something is missing. The same happens after ten minutes
+of looking (the time you take to confirm an action doesn't count).
+
+Within one answer the same lookup with the same arguments runs once, and
+one that failed twice the same way isn't tried a third time. Stop ends an
+answer at once: what was looked up so far stays in the chat, with the
+part of the answer that had arrived.
 
 A lookup hands the model up to 30,000 characters (a long message whole;
 an attachment or file up to 100,000 when the model asks for more), and
