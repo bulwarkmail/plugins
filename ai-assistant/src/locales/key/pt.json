@@ -1,0 +1,16 @@
+{
+  "key.change": "Alterar chave",
+  "key.set_up": "Configurar uma chave",
+  "key.whose.own": "Esta é a sua própria chave.",
+  "key.whose.admin": "Esta é a chave que o seu administrador configurou.",
+  "key.ask_admin": "Peça ao seu administrador para alterar a chave.",
+  "key.title": "Alterar a chave de API",
+  "key.title_set_up": "Configurar uma chave de API",
+  "key.own.title": "Só para mim",
+  "key.own.enter": "Inserir chave",
+  "key.own.next": "Você digita a chave na próxima etapa. Ela vai para o servidor do webmail, e o assistente nunca a vê.",
+  "key.all.title": "Para todos",
+  "key.all.hint": "Altere a chave nas configurações de administração do plugin. Ela vale para todos os usuários.",
+  "key.all.open": "Abrir configurações de administração",
+  "key.all.failed": "Não foi possível abrir as configurações de administração."
+}

@@ -1,0 +1,16 @@
+{
+  "key.change": "Anahtarı değiştir",
+  "key.set_up": "Anahtar ayarla",
+  "key.whose.own": "Bu sizin kendi anahtarınız.",
+  "key.whose.admin": "Bu, yöneticinizin ayarladığı anahtar.",
+  "key.ask_admin": "Yöneticinizden anahtarı değiştirmesini isteyin.",
+  "key.title": "API anahtarını değiştir",
+  "key.title_set_up": "API anahtarı ayarla",
+  "key.own.title": "Yalnızca benim için",
+  "key.own.enter": "Anahtarı gir",
+  "key.own.next": "Anahtarı sonraki adımda yazarsınız. Anahtar web posta sunucusuna gider, asistan onu hiç görmez.",
+  "key.all.title": "Herkes için",
+  "key.all.hint": "Anahtarı eklentinin yönetici ayarlarında değiştirin. Tüm kullanıcılar için geçerlidir.",
+  "key.all.open": "Yönetici ayarlarını aç",
+  "key.all.failed": "Yönetici ayarları açılamadı."
+}

@@ -1,0 +1,16 @@
+{
+  "key.change": "Mainīt atslēgu",
+  "key.set_up": "Iestatīt atslēgu",
+  "key.whose.own": "Šī ir jūsu atslēga.",
+  "key.whose.admin": "Šī ir atslēga, ko iestatījis administrators.",
+  "key.ask_admin": "Lūdziet administratoram nomainīt atslēgu.",
+  "key.title": "Mainīt API atslēgu",
+  "key.title_set_up": "Iestatīt API atslēgu",
+  "key.own.title": "Tikai man",
+  "key.own.enter": "Ievadīt atslēgu",
+  "key.own.next": "Atslēgu ievadīsiet nākamajā solī. Tā nonāk tīmekļa pasta serverī, un asistents to nekad neredz.",
+  "key.all.title": "Visiem",
+  "key.all.hint": "Nomainiet atslēgu spraudņa administrēšanas iestatījumos. Tā attiecas uz visiem lietotājiem.",
+  "key.all.open": "Atvērt administrēšanas iestatījumus",
+  "key.all.failed": "Neizdevās atvērt administrēšanas iestatījumus."
+}

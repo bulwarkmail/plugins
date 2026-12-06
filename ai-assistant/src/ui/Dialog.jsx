@@ -5,12 +5,15 @@
 
 import { AssistantDialog } from './AssistantDialog.jsx';
 import { AssistantPanel } from './Panel.jsx';
+import { KeyDialog } from './KeyDialog.jsx';
 import { viewOf } from '../lib/areas/everywhere.js';
 
 /** Whether the host made this frame fill its dialog (the sandbox then sets the document to the frame's height). */
 export const fillsFrame = () => typeof document !== 'undefined' && document.documentElement.style.height === '100%';
 
 export function Dialog(props) {
+  // "Change key" from an error card of the chat (panel/useKeyHelp.js).
+  if (props.keyDialog) return <KeyDialog {...props} />;
   if (viewOf(props)) {
     // Where the webmail fills the dialog with the frame (1.20 and later)
     // the chat takes all of it; elsewhere the dialog grows with its content

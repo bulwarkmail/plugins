@@ -1,0 +1,16 @@
+{
+  "key.change": "Schlüssel ändern",
+  "key.set_up": "Schlüssel einrichten",
+  "key.whose.own": "Das ist Ihr eigener Schlüssel.",
+  "key.whose.admin": "Das ist der Schlüssel, den Ihr Administrator eingerichtet hat.",
+  "key.ask_admin": "Bitten Sie Ihren Administrator, den Schlüssel zu ändern.",
+  "key.title": "API-Schlüssel ändern",
+  "key.title_set_up": "API-Schlüssel einrichten",
+  "key.own.title": "Nur für mich",
+  "key.own.enter": "Schlüssel eingeben",
+  "key.own.next": "Den Schlüssel geben Sie im nächsten Schritt ein. Er geht an den Webmail-Server, der Assistent sieht ihn nie.",
+  "key.all.title": "Für alle",
+  "key.all.hint": "Ändern Sie den Schlüssel in den Admin-Einstellungen des Plugins. Er gilt für alle Benutzer.",
+  "key.all.open": "Admin-Einstellungen öffnen",
+  "key.all.failed": "Die Admin-Einstellungen konnten nicht geöffnet werden."
+}
