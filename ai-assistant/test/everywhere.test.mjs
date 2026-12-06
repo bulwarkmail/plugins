@@ -4,6 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { createBackground, READER_PANEL } from '../src/lib/background.js';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
@@ -260,9 +261,9 @@ describe('the panel next to a view', () => {
     const box = screen.getByRole('textbox', { name: 'Message to the assistant' });
     await act(async () => { fireEvent.change(box, { target: { value: 'hi' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
-    const notice = await screen.findByText(/Nothing is sent until you ask/);
-    expect(notice.textContent).toContain('the names, types, sizes and change dates of the selected files and the folder');
-    expect(notice.textContent).toContain('Catch me up also sends your unread mail since your last visit (sender, recipients, date, subject, first lines and message id)');
+    const notice = await fullNotice();
+    expect(notice).toContain('the names, types, sizes and change dates of the selected files and the folder');
+    expect(notice).toContain('Catch me up also sends your unread mail since your last visit (sender, recipients, date, subject, first lines and message id)');
   });
 
   it('names both in the notice wherever it is asked for first, even next to a message', async () => {
@@ -271,9 +272,9 @@ describe('the panel next to a view', () => {
     const box = screen.getByRole('textbox', { name: 'Message to the assistant' });
     await act(async () => { fireEvent.change(box, { target: { value: 'hi' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
-    const notice = await screen.findByText(/Nothing is sent until you ask/);
-    expect(notice.textContent).toContain('In Calendar, Contacts, Files and Settings it also sends');
-    expect(notice.textContent).toContain('Catch me up also sends');
+    const notice = await fullNotice();
+    expect(notice).toContain('In Calendar, Contacts, Files and Settings it also sends');
+    expect(notice).toContain('Catch me up also sends');
   });
 
   it('leaves Catch me up out, and out of the notice, while lookups are off', async () => {
@@ -283,8 +284,8 @@ describe('the panel next to a view', () => {
     expect(screen.queryByRole('button', { name: 'Catch me up' })).toBeNull();
     await act(async () => { fireEvent.change(box, { target: { value: 'hi' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
-    const notice = await screen.findByText(/Nothing is sent until you ask/);
-    expect(notice.textContent).not.toContain('Catch me up also sends');
+    const notice = await fullNotice();
+    expect(notice).not.toContain('Catch me up also sends');
   });
 
   it('catches the user up from the empty panel: grouped unread mail, then today\'s events and tasks', async () => {

@@ -427,9 +427,10 @@ assistant works there without setting it up again.
 | Change a setting (when allowed) | The setting's name and its old and new value, or why it can't be changed |
 | Change an event, a contact or answer an invitation | The event's title and time, the contact's name, addresses, phones, company and postal address, the invitation's title and organiser |
 
-The privacy notice before the first request lists the same, and names
-lookups and actions only when they are switched on. When an update makes
-the assistant send more, the notice comes once more.
+The privacy notice before the first request says where the request goes
+and in one sentence what goes along. "Read more" in it lists the same as
+the table, and names lookups and actions only when they are switched on.
+When an update makes the assistant send more, the notice comes once more.
 
 Nothing else leaves the webmail. In the browser the plugin keeps your
 choices and which services you confirmed (where Bulwark syncs plugin settings, also

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { IDLE_MS, archiveChat, loadIndex } from '../src/lib/chat-history.js';
 import { loadNotes, removeNote } from '../src/lib/chat-memory.js';
@@ -456,7 +457,7 @@ describe('notes to remember', () => {
     const box = await mount(api);
     await type(box, 'hi');
     await key(box, 'Enter');
-    await waitFor(() => expect(document.body.textContent).toContain('It also sends the notes you asked it to remember.'));
+    expect(await fullNotice()).toContain('It also sends the notes you asked it to remember.');
   });
 });
 
