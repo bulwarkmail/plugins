@@ -1,0 +1,9 @@
+{
+  "todo.add": "Přidat do úkolů",
+  "todo.add_short": "Přidat",
+  "todo.add_label": "Přidat „{title}“ do úkolů",
+  "todo.add_all": "Přidat vše",
+  "todo.added": "Přidáno do úkolů",
+  "todo.undo_label": "Zpět: odebrat „{title}“ z úkolů",
+  "todo.add_failed": "Úkol se nepodařilo přidat"
+}

@@ -10,6 +10,7 @@ has its own files, so no two areas edit the same lines:
 | files | 3, Files | `src/lib/areas/files.js` | `src/ui/panel/areas/files.js` | `src/ui/settings/FilesSection.jsx` | `src/locales/files/` |
 | chat | 4, chat tools | `src/lib/areas/chat.js` | `src/ui/panel/areas/chat.js` | `src/ui/settings/ChatSection.jsx` | `src/locales/chat/` |
 | everywhere | 5, every view | `src/lib/areas/everywhere.js` | `src/ui/panel/areas/everywhere.js` | `src/ui/settings/EverywhereSection.jsx` | `src/locales/everywhere/` |
+| tasks | the task list (2.4) | `src/lib/areas/tasks.js` | `src/ui/panel/areas/tasks.js` | none yet | `src/locales/tasks/` (prefix `todo.`) |
 
 Whether the webmail offers a host call: `caps(api)` in `src/lib/caps.js`
 (false on older webmails). Whether the admin left an area on:
@@ -68,8 +69,16 @@ all areas returned), once the chat is ready). It returns any of:
   overlay: ReactNode | null,   // shown instead of the transcript (a history list)
   empty: { text?, actions: [{ id, label, icon, run, busy? }] } | null,  // the empty transcript: its text, and buttons to start (Catch me up)
   privacyParts: ['ctx.privacy'],  // locale keys of sentences the privacy notice adds
+  again: [{ id, matches?: (userTurn) => boolean, run: (noted, { text }) => void }],  // how to ask a request again whose data is not in the transcript (below)
 }
 ```
+
+A request that carries data outside its text (`send({ ..., data })`, as
+Catch me up does) passes `again: { id, … }` to `send` as well. It is kept
+with the user's turn. Retry, Answer again and Edit then call the `run` of
+the `again` entry with that id, with what was noted and, after an edit, the
+new `text`: the area reads the data again and sends the request itself.
+Without it they would send the stored instruction with no data behind it.
 
 ## Settings
 

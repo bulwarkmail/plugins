@@ -9,6 +9,7 @@ import { ErrorMessage, Lines, copyWithToast, useApi, useTask } from './common.js
 import { formatActionItems, parseActionItems, parseReplies } from '../lib/parse.js';
 import { ownText } from '../lib/draft.js';
 import { clock, userZone, whenIn } from '../lib/clock.js';
+import { TodoList } from './TaskWidgets.jsx';
 
 /** The fields of a message the prompts use; its date in the user's time zone. */
 export function emailForPrompt(email, zone) {
@@ -121,7 +122,8 @@ function ReaderResult({ api, task, email, onRetry }) {
   );
 }
 
-export function ActionItems({ api, answer }) {
+/** `todo`: how the to-dos reach the user's task list (TaskWidgets.jsx), where they can. */
+export function ActionItems({ api, answer, todo }) {
   const t = api.i18n.t;
   const items = parseActionItems(answer);
   if (!items.tasks.length && !items.dates.length) {
@@ -131,7 +133,10 @@ export function ActionItems({ api, answer }) {
   const copy = () => copyWithToast(api, formatActionItems(items, { tasksTitle: t('reader.todos'), datesTitle: t('reader.dates') }));
   return (
     <Stack gap={3}>
-      {items.tasks.length > 0 && (
+      {items.tasks.length > 0 && todo?.on && (
+        <TodoList api={api} name="todos" title={t('reader.todos')} items={items.tasks} todo={{ ...todo, zone: userZone(api) }} />
+      )}
+      {items.tasks.length > 0 && !todo?.on && (
         <Stack gap={1}>
           <Text weight="medium">{t('reader.todos')}</Text>
           {items.tasks.map((item, i) => (
@@ -149,7 +154,7 @@ export function ActionItems({ api, answer }) {
       )}
       <Stack gap={1}>
         <Row><BarButton icon="copy" onClick={() => void copy()}>{t('reader.copy_list')}</BarButton></Row>
-        <Text tone="muted" size="xs">{t('reader.tasks_hint')}</Text>
+        {!todo?.on && <Text tone="muted" size="xs">{t('reader.tasks_hint')}</Text>}
       </Stack>
     </Stack>
   );

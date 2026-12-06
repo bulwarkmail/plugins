@@ -1,0 +1,9 @@
+{
+  "todo.add": "Aggiungi alle attività",
+  "todo.add_short": "Aggiungi",
+  "todo.add_label": "Aggiungi «{title}» alle attività",
+  "todo.add_all": "Aggiungi tutte",
+  "todo.added": "Aggiunta alle attività",
+  "todo.undo_label": "Annulla: rimuovi «{title}» dalle attività",
+  "todo.add_failed": "Impossibile aggiungere l'attività"
+}

@@ -8,6 +8,7 @@ import { Badge, Button, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
 import { copyWithToast } from './common.jsx';
 import { formatDate } from './Reader.jsx';
 import { userZone } from '../lib/clock.js';
+import { TaskList, TodoList } from './TaskWidgets.jsx';
 
 const card = { border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 10px' };
 const DAYS_SHOWN = 7;
@@ -44,8 +45,11 @@ export function slotText(locale, item, zone) {
   return `${item.label ? `${item.label}: ` : ''}${start}${end ? ` – ${end}` : ''}`;
 }
 
-/** `replying` false: the reader panel with no message behind the answer, so a time goes into a new email. */
-export function Widget({ api, mode, widget, onSend, onInsert, replying = true }) {
+/**
+ * `replying` false: the reader panel with no message behind the answer, so a time goes into a new email.
+ * `todo`: how a checklist's to-dos reach the user's task list (TaskWidgets.jsx), where they can.
+ */
+export function Widget({ api, mode, widget, onSend, onInsert, replying = true, todo }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale?.() ?? 'en';
   const zone = userZone(api);
@@ -62,15 +66,13 @@ export function Widget({ api, mode, widget, onSend, onInsert, replying = true })
     case 'checklist': {
       const text = `${widget.title ? `${widget.title}:\n` : ''}${widget.items.map((i) => `- [ ] ${i.text}${i.due ? ` (${i.due})` : ''}`).join('\n')}`;
       return (
-        <div style={card} data-widget="checklist">
-          <Stack gap={1}>
-            {widget.title && <Text weight="medium">{widget.title}</Text>}
-            {widget.items.map((item, i) => <Text key={i}>☐ {item.text}{item.due ? ` · ${fmt(locale, item.due, { time: false })}` : ''}</Text>)}
-            <Row><LinkButton icon="copy" onClick={() => void copyWithToast(api, text)}>{t('reader.copy_list')}</LinkButton></Row>
-          </Stack>
-        </div>
+        <TodoList api={api} title={widget.title} items={widget.items} todo={todo ? { ...todo, zone } : undefined}>
+          <LinkButton icon="copy" onClick={() => void copyWithToast(api, text)}>{t('reader.copy_list')}</LinkButton>
+        </TodoList>
       );
     }
+    case 'tasks':
+      return <TaskList api={api} widget={widget} />;
     case 'times':
       return (
         <div data-widget="times"><Stack gap={1}>

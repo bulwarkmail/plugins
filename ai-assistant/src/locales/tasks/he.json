@@ -1,0 +1,9 @@
+{
+  "todo.add": "הוספה למשימות",
+  "todo.add_short": "הוספה",
+  "todo.add_label": "הוספת \"{title}\" למשימות",
+  "todo.add_all": "הוספת הכול",
+  "todo.added": "נוספה למשימות",
+  "todo.undo_label": "ביטול: הסרת \"{title}\" מהמשימות",
+  "todo.add_failed": "לא ניתן היה להוסיף את המשימה"
+}

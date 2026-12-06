@@ -4,10 +4,12 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { AssistantPanel, sourceFor, taskForAction } from '../src/ui/Panel.jsx';
 import { undoHint } from '../src/ui/panel/Turns.jsx';
 import { chatKey, pendingKey, COMPOSER_CONTEXT_KEY } from '../src/lib/background.js';
 import { allStrings } from '../src/lib/i18n.js';
+import { DEFAULT_MODELS } from '../src/lib/config.js';
 
 // The chat panel next to the composer and next to an open message.
 
@@ -926,6 +928,48 @@ describe('Escape', () => {
   });
 });
 
+describe('a quick action asked again in a chat that was saved', () => {
+  // The saved chat keeps only the start of a long message; the message itself is still open.
+  const LONG = { ...EMAIL, text: `${'Lorem ipsum dolor sit amet. '.repeat(120)}The deadline is ZEBRA day.` };
+  const saved = (api) => waitFor(async () => expect((await api.storage.get('chat:reader'))?.turns.at(-1).status).toBe('done'));
+
+  it('summarises the whole open message again, not the part the chat kept', async () => {
+    const api = makeApi({ answers: ['First.', 'Second.'] });
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await quickAction('Summarize');
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+    await saved(api);
+    expect(JSON.stringify(await api.storage.get('chat:reader'))).not.toContain('ZEBRA');
+    cleanup();
+
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await click(await waitFor(() => { const el = document.querySelector('[data-regenerate]'); expect(el).toBeTruthy(); return el; }));
+    await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(2));
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+    expect(screen.getByText('Second.')).toBeTruthy();
+  });
+
+  it('translates the whole open message again', async () => {
+    const api = makeApi({ answers: ['Erste.', 'Zweite.'] });
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await quickAction('Translate');
+    await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Translate into' }), { target: { value: 'de' } }); });
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+    await saved(api);
+    expect(JSON.stringify(await api.storage.get('chat:reader'))).not.toContain('ZEBRA');
+    cleanup();
+
+    await mount(api, { email: LONG, selection: { text: '' }, focusRequest: 0 });
+    await click(await waitFor(() => { const el = document.querySelector('[data-regenerate]'); expect(el).toBeTruthy(); return el; }));
+    await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(2));
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toContain('ZEBRA');
+  });
+});
+
 describe('the privacy notice', () => {
   it('waits for the answer without saying the assistant is thinking', async () => {
     const api = makeApi({ consent: false, answers: ['Hello.'] });
@@ -939,6 +983,81 @@ describe('the privacy notice', () => {
     await settled();
     expect(screen.getByText('Hello.')).toBeTruthy();
   });
+
+  it('comes folded: where the request goes, one sentence on what goes along, and the buttons', async () => {
+    const api = makeApi({ consent: false });
+    await api.storage.set('prefs', { lookups: true, actions: 'manual' });
+    await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
+    await type('hi');
+    await pressEnter();
+    const more = await screen.findByRole('button', { name: 'Read more' });
+    const en = allStrings().en;
+    const notice = document.querySelector('[data-privacy-notice]');
+    expect(notice.getAttribute('data-privacy-notice')).toBe('short');
+    expect(notice.textContent).toBe(`The assistant sends your request to Anthropic at localhost:18099 (model ${DEFAULT_MODELS.anthropic}), set up by your administrator. ${en['privacy.short']}`);
+    expect(notice.textContent).toContain('your question, the text or message you work on, and what the assistant looks up for you in your mail, calendar, contacts, files and settings');
+    // The long sentences wait behind "Read more".
+    const card = document.querySelector('[data-assistant-transcript]').textContent;
+    for (const key of ['privacy.always', 'privacy.lookups', 'privacy.actions', 'privacy.until_asked']) expect(card, key).not.toContain(en[key]);
+    expect(notice.querySelector('li')).toBeNull();
+    // A real button that says what it controls and that it is folded.
+    expect(more.tagName).toBe('BUTTON');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(more.getAttribute('aria-controls')).toBe(notice.id);
+    expect(notice.id).not.toBe('');
+    // Both answers are there without unfolding anything.
+    expect(button('Cancel')).toBeTruthy();
+    expect(button('Continue')).toBeTruthy();
+    expect(api.calls('proxy.fetch')).toHaveLength(0);
+  });
+
+  it('unfolds to every sentence, one list item per thing that is sent, and folds again', async () => {
+    const api = makeApi({ consent: false, answers: ['Hello.'] });
+    await api.storage.set('prefs', { lookups: true, actions: 'manual' });
+    await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
+    await type('hi');
+    await pressEnter();
+    await click(await screen.findByRole('button', { name: 'Read more' }));
+    const en = allStrings().en;
+    const notice = document.querySelector('[data-privacy-notice]');
+    expect(notice.getAttribute('data-privacy-notice')).toBe('full');
+    const items = [...notice.querySelectorAll('li')].map((li) => li.textContent);
+    expect(items.slice(0, 3)).toEqual([en['privacy.always'], en['privacy.lookups'], en['privacy.actions']]);
+    const paragraphs = [...notice.querySelectorAll('p')].map((p) => p.textContent);
+    expect(paragraphs).toEqual([`The assistant sends your request to Anthropic at localhost:18099 (model ${DEFAULT_MODELS.anthropic}), set up by your administrator.`, 'Nothing is sent until you ask.']);
+    // The short sentence gave way to the full text.
+    expect(notice.textContent).not.toContain(en['privacy.short']);
+    const less = button('Show less');
+    expect(less.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
+    expect(button('Continue')).toBeTruthy();
+
+    await click(less);
+    expect(notice.getAttribute('data-privacy-notice')).toBe('short');
+    expect(notice.querySelectorAll('li')).toHaveLength(0);
+    expect(document.querySelector('[data-assistant-transcript]').textContent).not.toContain(en['privacy.always']);
+    expect(button('Read more').getAttribute('aria-expanded')).toBe('false');
+    // Unfolding and folding answered nothing.
+    expect(api.calls('proxy.fetch')).toHaveLength(0);
+    await click(button('Continue'));
+    await settled();
+    expect(screen.getByText('Hello.')).toBeTruthy();
+  });
+
+  it('scrolls to the notice and its buttons when it comes in below the conversation', async () => {
+    const api = makeApi({ consent: false });
+    await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
+    // jsdom lays nothing out: the height stands in as the length of the text, and every scroll is noted.
+    const box = document.querySelector('[data-assistant-transcript]');
+    const scrolls = [];
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => box.textContent.length });
+    Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => scrolls.at(-1) ?? 0, set: (value) => { scrolls.push(value); } });
+    await type('hi');
+    await pressEnter();
+    await screen.findByRole('button', { name: 'Continue' });
+    expect(box.textContent).toContain('Send text to the AI service?');
+    expect(scrolls.at(-1)).toBe(box.textContent.length);
+  });
 });
 
 describe('what the notice says is sent', () => {
@@ -948,7 +1067,7 @@ describe('what the notice says is sent', () => {
     await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     await type('hi');
     await pressEnter();
-    const notice = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const notice = await fullNotice();
     expect(notice).toContain('your name, addresses and signature');
     expect(notice).toContain('the names of the app and your mail server');
     expect(notice).toContain('the earlier messages of this chat');
@@ -962,7 +1081,7 @@ describe('what the notice says is sent', () => {
     await mount(on, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     await type('hi');
     await pressEnter();
-    const full = (await screen.findByText(/sends your request to Anthropic/)).textContent;
+    const full = await fullNotice();
     expect(full).toContain('messages from a mail search, calendar events, contacts and your settings');
     expect(full).toContain('the names of your folders');
   });

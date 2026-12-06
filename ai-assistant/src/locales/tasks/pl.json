@@ -1,0 +1,9 @@
+{
+  "todo.add": "Dodaj do zadań",
+  "todo.add_short": "Dodaj",
+  "todo.add_label": "Dodaj „{title}” do zadań",
+  "todo.add_all": "Dodaj wszystkie",
+  "todo.added": "Dodano do zadań",
+  "todo.undo_label": "Cofnij: usuń „{title}” z zadań",
+  "todo.add_failed": "Nie udało się dodać zadania"
+}

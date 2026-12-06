@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { runTask, loadSetup, ensureConsent, consentKey } from '../src/lib/assistant.js';
+import { runTask, loadSetup, ensureConsent, consentKey, privacyLines, privacyMessage, privacySummary } from '../src/lib/assistant.js';
 import { anthropicSse, streamResponse } from './helpers.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 
@@ -85,5 +85,31 @@ describe('runTask', () => {
     // OpenAI's own service: the Responses API (an own key always guesses from the address).
     expect(url).toBe('https://api.openai.com/v1/responses');
     expect(api.calls('ui.confirm')[0].args[0].message).toContain('your own key');
+  });
+});
+
+describe('the notice in short and in full', () => {
+  const t = apiWith().i18n.t;
+  const en = allStrings().en;
+  const EP = { provider: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'm', own: false };
+  const service = 'The assistant sends your request to Anthropic at api.anthropic.com (model m), set up by your administrator.';
+
+  it('has one sentence per thing that is sent, each once, and the host dialog gets them all as one text', () => {
+    const scope = { lookups: true, actions: true, parts: ['files.privacy', 'ctx.privacy.images', 'ctx.privacy.images'] };
+    const lines = privacyLines(t, EP, scope);
+    expect(lines).toEqual([service, en['privacy.always'], en['privacy.lookups'], en['privacy.actions'], en['files.privacy'], en['ctx.privacy.images'], en['privacy.until_asked']]);
+    expect(privacyMessage(t, EP, scope)).toBe(lines.join(' '));
+    expect(privacyLines(t, EP)).toEqual([service, en['privacy.always'], en['privacy.until_asked']]);
+  });
+
+  it('says in short where the request goes and what goes along, naming lookups only when something may be looked up or done', () => {
+    expect(privacySummary(t, EP)).toEqual([service, en['privacy.short_plain']]);
+    expect(en['privacy.short_plain']).not.toMatch(/looks up|calendar/);
+    for (const scope of [{ lookups: true }, { actions: true }, { parts: ['files.privacy'] }]) {
+      expect(privacySummary(t, EP, scope), JSON.stringify(scope)).toEqual([service, en['privacy.short']]);
+    }
+    expect(privacySummary(t, { ...EP, own: true })[0]).toContain('with your own key');
+    // Short means short: the service line and one sentence, well under the full text.
+    expect(en['privacy.short'].length).toBeLessThan(180);
   });
 });

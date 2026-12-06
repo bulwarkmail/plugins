@@ -2,8 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { fakeApi } from '../../test-utils/fake-api.mjs';
+import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
+import { fullNotice } from './notice.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { createBackground, READER_PANEL } from '../src/lib/background.js';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
@@ -160,10 +161,11 @@ describe('Catch me up', () => {
     const t = api.i18n.t;
     const parts = parseAnswer(answer + briefParts(brief, answer, { t, zone: ZONE, locale: 'en' }));
     const widgets = parts.filter((p) => p.kind === 'widget').map((p) => p.widget);
-    expect(widgets.map((w) => w.type)).toEqual(['emails', 'emails', 'calendar', 'checklist']);
+    expect(widgets.map((w) => w.type)).toEqual(['emails', 'emails', 'calendar', 'tasks']);
     expect(widgets[1].items.map((m) => m.id)).toEqual(['u3']);
     expect(widgets[2].days[0].events.map((e) => e.title)).toEqual(['Team offsite', 'Late call']);
-    expect(widgets[3].items.map((x) => x.text)).toEqual(['Pay invoice', 'Call Bob']);
+    // The user's own tasks, by their ids: a card of tasks, not of to-dos to add.
+    expect(widgets[3].items.map((x) => [x.id, x.title])).toEqual([['k1', 'Pay invoice'], ['k4', 'Call Bob']]);
     const said = parts.filter((p) => p.kind === 'say').map((p) => p.text).join('\n');
     expect(said).toMatch(/\*\*Unread since Nov 1, 0?9:00\sPM\*\*/);
     expect(said).toContain('**Today**');
@@ -260,9 +262,9 @@ describe('the panel next to a view', () => {
     const box = screen.getByRole('textbox', { name: 'Message to the assistant' });
     await act(async () => { fireEvent.change(box, { target: { value: 'hi' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
-    const notice = await screen.findByText(/Nothing is sent until you ask/);
-    expect(notice.textContent).toContain('the names, types, sizes and change dates of the selected files and the folder');
-    expect(notice.textContent).toContain('Catch me up also sends your unread mail since your last visit (sender, recipients, date, subject, first lines and message id)');
+    const notice = await fullNotice();
+    expect(notice).toContain('the names, types, sizes and change dates of the selected files and the folder');
+    expect(notice).toContain('Catch me up also sends your unread mail since your last visit (sender, recipients, date, subject, first lines and message id)');
   });
 
   it('names both in the notice wherever it is asked for first, even next to a message', async () => {
@@ -271,9 +273,9 @@ describe('the panel next to a view', () => {
     const box = screen.getByRole('textbox', { name: 'Message to the assistant' });
     await act(async () => { fireEvent.change(box, { target: { value: 'hi' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
-    const notice = await screen.findByText(/Nothing is sent until you ask/);
-    expect(notice.textContent).toContain('In Calendar, Contacts, Files and Settings it also sends');
-    expect(notice.textContent).toContain('Catch me up also sends');
+    const notice = await fullNotice();
+    expect(notice).toContain('In Calendar, Contacts, Files and Settings it also sends');
+    expect(notice).toContain('Catch me up also sends');
   });
 
   it('leaves Catch me up out, and out of the notice, while lookups are off', async () => {
@@ -283,8 +285,8 @@ describe('the panel next to a view', () => {
     expect(screen.queryByRole('button', { name: 'Catch me up' })).toBeNull();
     await act(async () => { fireEvent.change(box, { target: { value: 'hi' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
-    const notice = await screen.findByText(/Nothing is sent until you ask/);
-    expect(notice.textContent).not.toContain('Catch me up also sends');
+    const notice = await fullNotice();
+    expect(notice).not.toContain('Catch me up also sends');
   });
 
   it('catches the user up from the empty panel: grouped unread mail, then today\'s events and tasks', async () => {
@@ -313,8 +315,161 @@ describe('the panel next to a view', () => {
     const calendar = turn.querySelector('[data-widget="calendar"]');
     expect(within(calendar).getByText(/Team offsite/)).toBeTruthy();
     expect(within(turn).getByText('Today')).toBeTruthy();
-    expect(turn.querySelector('[data-widget="checklist"]').textContent).toContain('Pay invoice');
+    expect(turn.querySelector('[data-widget="tasks"]').textContent).toContain('Pay invoice');
+    // They are tasks already: nothing offers to add them again.
+    expect(within(turn).queryByRole('button', { name: /Add/ })).toBeNull();
     expect(within(turn).queryByText('Waiting for a reply')).toBeNull();
+  });
+
+  describe('Catch me up asked again', () => {
+    const VISIT = Date.parse('2026-11-01T20:00:00Z');
+    const LATER_MS = NOW.getTime() + 10 * 60_000;
+    const NEW_MAIL = { id: 'u9', threadId: 't9', subject: 'Server down', from: [{ name: 'Ops', email: 'ops@example.org' }], receivedAt: '2026-11-02T08:35:00Z', preview: 'Since half past nine', keywords: [] };
+    const INSTRUCTION = briefRequest({ today: '2026-11-02', since: new Date(VISIT).toISOString(), unread: [UNREAD], events: [], tasks: [], waiting: [], skipped: ['waiting'] }, ZONE).instruction;
+    const badKey = () => proxyResponse('{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}', { status: 401 });
+    /** A mailbox that has one more unread mail the second time it is read; `replies`: 'bad-key' or an answer, in turn. */
+    async function againApi({ replies, prefs, turns } = {}) {
+      let looks = 0;
+      let i = 0;
+      const api = briefApi({
+        handlers: {
+          'email.search': async (q) => (q.mailboxId === 'mb-sent' ? [] : (looks++ === 0 ? [UNREAD, READ] : [NEW_MAIL, UNREAD, READ])),
+          'proxy.fetch': async () => {
+            const reply = replies[Math.min(i++, replies.length - 1)];
+            return reply === 'bad-key' ? badKey() : streamResponse(anthropicSse(reply.match(/.{1,8}/gs)));
+          },
+        },
+      });
+      await api.storage.set(CONSENT, true);
+      await api.storage.set(LAST_VISIT_KEY, VISIT);
+      if (prefs) await api.storage.set('prefs', prefs);
+      if (turns) await api.storage.set('chat:reader', { turns, at: NOW.getTime() });
+      return api;
+    }
+    /** A catch-up that failed, as the chat keeps it. `again`: what the request noted for asking again. */
+    const failedTurns = (again) => [
+      { id: 'q1', role: 'user', at: NOW.getTime(), content: INSTRUCTION, label: 'Catch me up', emailId: null, ...(again ? { again } : {}) },
+      { id: 'a1', role: 'assistant', at: NOW.getTime(), content: '', status: 'error', error: { code: 'bad_key' }, task: 'chat', show: 'chat', source: '', steps: [], replyTo: null },
+    ];
+    const inboxLooks = (api) => api.calls('email.search').map((c) => c.args[0]).filter((q) => q.mailboxId === 'mb-in').map((q) => q.after);
+    const second = async (api) => {
+      await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(2));
+      await settled();
+      return sent(api);
+    };
+    /** The request carries the briefing, read again: the mail that came in meanwhile is in it. */
+    const expectFreshBrief = (body) => {
+      expect(body.system).toContain('Catch me up data');
+      expect(body.system).toContain('<unread>\n- id u9');
+      expect(body.system).toContain('- id u1');
+      expect(body.system).toContain('<today_events>');
+      expect(body.messages.at(-1).content).toContain('Catch me up: the user wants to know what came in since');
+    };
+
+    it('reads the briefing again when the failed answer is retried', async () => {
+      const api = await againApi({ replies: ['bad-key', 'All quiet.'] });
+      await mount(api, { email: null, selection: null });
+      await click(screen.getByRole('button', { name: 'Catch me up' }));
+      await settled();
+      expect(sent(api, 0).system).toContain('<unread>\n- id u1');
+      // A try that failed is no visit.
+      expect(await api.storage.get(LAST_VISIT_KEY)).toBe(VISIT);
+      vi.setSystemTime(new Date(LATER_MS));
+      await click(screen.getByRole('button', { name: 'Try again' }));
+      expectFreshBrief(await second(api));
+      // The same window as the first try, read a second time.
+      expect(inboxLooks(api)).toEqual([new Date(VISIT).toISOString(), new Date(VISIT).toISOString()]);
+      // One exchange in the chat, with the cards under the answer, and the visit noted.
+      expect([...document.querySelectorAll('[data-turn="user"]')].map((el) => el.textContent)).toEqual(['Catch me up']);
+      const turn = document.querySelector('[data-turn="assistant"]');
+      expect(turn.getAttribute('data-status')).toBe('done');
+      expect(within(turn.querySelector('[data-widget="calendar"]')).getByText(/Team offsite/)).toBeTruthy();
+      expect(await api.storage.get(LAST_VISIT_KEY)).toBe(LATER_MS);
+      await waitFor(async () => expect((await api.storage.get('chat:reader'))?.turns).toHaveLength(2));
+      expect(JSON.stringify(await api.storage.get('chat:reader'))).not.toContain('Since half past nine');
+    });
+
+    it('reads it again for "Answer again", since the same time as the first answer', async () => {
+      const api = await againApi({ replies: ['First.', 'Second.'] });
+      await mount(api, { email: null, selection: null });
+      await click(screen.getByRole('button', { name: 'Catch me up' }));
+      await settled();
+      // The first answer counted as the visit: asking again must not start from there.
+      expect(await api.storage.get(LAST_VISIT_KEY)).toBe(NOW.getTime());
+      vi.setSystemTime(new Date(LATER_MS));
+      await click(document.querySelector('[data-regenerate]'));
+      expectFreshBrief(await second(api));
+      expect(inboxLooks(api)).toEqual([new Date(VISIT).toISOString(), new Date(VISIT).toISOString()]);
+      const turns = document.querySelectorAll('[data-turn="assistant"]');
+      expect(turns).toHaveLength(1);
+      expect(turns[0].textContent).toContain('Second.');
+      expect(turns[0].querySelector('[data-widget="checklist"]').textContent).toContain('Pay invoice');
+    });
+
+    it('reads it again when the request is edited and sent as it was', async () => {
+      const api = await againApi({ replies: ['First.', 'Second.'] });
+      const box = await mount(api, { email: null, selection: null });
+      await click(screen.getByRole('button', { name: 'Catch me up' }));
+      await settled();
+      await click(document.querySelector('[data-edit-turn]'));
+      expect(box.value).toBe('Catch me up');
+      await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+      const body = await second(api);
+      expectFreshBrief(body);
+      expect(body.messages.filter((m) => m.role === 'user')).toHaveLength(1);
+      expect([...document.querySelectorAll('[data-turn="user"]')].map((el) => el.textContent)).toEqual(['Catch me up']);
+    });
+
+    it('sends the briefing with a reworded request too, and the user\'s words with it', async () => {
+      const api = await againApi({ replies: ['First.', 'Second.'] });
+      const box = await mount(api, { email: null, selection: null });
+      await click(screen.getByRole('button', { name: 'Catch me up' }));
+      await settled();
+      await click(document.querySelector('[data-edit-turn]'));
+      await act(async () => { fireEvent.change(box, { target: { value: 'Catch me up, only what Carol sent' } }); });
+      await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+      const body = await second(api);
+      expectFreshBrief(body);
+      expect(body.messages.at(-1).content).toContain('Catch me up, only what Carol sent');
+      expect([...document.querySelectorAll('[data-turn="user"]')].map((el) => el.textContent)).toEqual(['Catch me up, only what Carol sent']);
+      // The reworded request can be asked again as well.
+      await waitFor(async () => expect((await api.storage.get('chat:reader'))?.turns.find((x) => x.role === 'user').again).toEqual({ id: 'catch-up', lastVisit: VISIT }));
+    });
+
+    it('reads it again in a chat that was saved with the failed answer', async () => {
+      const api = await againApi({ replies: ['All quiet.'], turns: failedTurns({ id: 'catch-up', lastVisit: VISIT }) });
+      await mount(api, { email: null, selection: null });
+      vi.setSystemTime(new Date(LATER_MS));
+      // Read once before, in the session that failed.
+      await api.email.search({ mailboxId: 'mb-sent-before' }).then(() => api.email.search({ mailboxId: 'mb-other' }));
+      await click(await screen.findByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(1));
+      await settled();
+      expectFreshBrief(sent(api));
+      expect(inboxLooks(api).at(-1)).toBe(new Date(VISIT).toISOString());
+    });
+
+    it('knows a Catch me up that was saved before requests noted how to ask again', async () => {
+      const api = await againApi({ replies: ['All quiet.'], turns: failedTurns(null) });
+      await mount(api, { email: null, selection: null });
+      await api.email.search({ mailboxId: 'mb-sent-before' }).then(() => api.email.search({ mailboxId: 'mb-other' }));
+      await click(await screen.findByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(1));
+      await settled();
+      expectFreshBrief(sent(api));
+    });
+
+    it('asks in plain words, promising no data, when Catch me up is off by now', async () => {
+      const api = await againApi({ replies: ['All quiet.'], prefs: { catchUp: false }, turns: failedTurns({ id: 'catch-up', lastVisit: VISIT }) });
+      await mount(api, { email: null, selection: null });
+      await click(await screen.findByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(api.calls('proxy.fetch')).toHaveLength(1));
+      await settled();
+      const body = sent(api);
+      expect(body.messages.at(-1).content).toBe('Catch me up');
+      expect(body.system).not.toContain('Catch me up data');
+      expect(inboxLooks(api)).toEqual([]);
+    });
   });
 
   it('offers Catch me up in the reader with no message, and not with one', async () => {

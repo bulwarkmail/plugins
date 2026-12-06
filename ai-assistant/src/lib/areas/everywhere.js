@@ -301,7 +301,8 @@ export function briefParts(brief, text, { t, zone, locale = 'en', spam = [] }) {
     : `\n${t('brief.no_events')}\n`);
   if (brief.tasks.length) {
     out.push(`\n**${t('brief.tasks')}**\n`);
-    out.push(widgetBlock(normalizeWidget({ type: 'checklist', items: brief.tasks.map((x) => ({ text: x.title || '…', due: String(x.dueDate ?? '').slice(0, 10) })) })));
+    // The user's own tasks: a card of tasks, not of to-dos to add.
+    out.push(widgetBlock(normalizeWidget({ type: 'tasks', items: brief.tasks.map((x) => ({ id: x.id, title: x.title || '…', due: String(x.dueDate ?? '').slice(0, 10) })) })));
   }
   if (!brief.skipped.includes('waiting')) {
     out.push(`\n**${t('brief.waiting')}**\n`);
