@@ -50,6 +50,8 @@ export function Transcript({ chat, onExample }) {
                 turn={turn}
                 email={email}
                 waiting={!!consent}
+                config={chat.setup?.config}
+                onSpam={(spam) => chat.patchTurn(turn.id, { spam })}
                 onApply={chat.apply}
                 onReply={chat.replyFor}
                 onRetry={chat.retry}

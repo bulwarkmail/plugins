@@ -15,6 +15,7 @@ import { AiError, failureReason } from './errors.js';
 import { clip } from './prompts.js';
 import { parseWidgetJson } from './widgets.js';
 import { withoutImages } from './providers.js';
+import { stripSpam } from './spam.js';
 
 /** How many turns of the conversation go back to the model. */
 export const HISTORY_TURNS = 12;
@@ -68,7 +69,8 @@ function nextTag(rest) {
  */
 export function parseAnswer(answer) {
   const out = [];
-  let rest = String(answer ?? '');
+  // The block that names an overview's spam (lib/spam.js) is never shown, also while it comes in.
+  let rest = stripSpam(answer);
   const say = (text) => { if (text.trim()) out.push({ kind: 'say', text: text.trim() }); };
   for (;;) {
     const open = nextTag(rest);

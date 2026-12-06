@@ -11,6 +11,7 @@ import { calendarWidget, contactParts, contactsWidget, emailsWidget } from './wi
 import { areaTool, areaTools, offered } from './areas/index.js';
 import { accountOfId, findAccount, foldersOf, inOtherAccount, mailAccounts, messageRef, parseMessageRef } from './accounts.js';
 import { findFolder } from './actions.js';
+import { noteMail } from './spam.js';
 
 /** Longest tool result handed to the model, in characters. */
 export const MAX_TOOL_RESULT = 8000;
@@ -293,6 +294,8 @@ export async function runTool(api, name, args = {}, ctx = {}) {
       const messages = (await api.email.search({ ...query, ...(where.mailboxId ? { mailboxId: where.mailboxId } : {}), limit })) ?? [];
       // Another account's messages go to the model with their account in front.
       const listed = where.accountId ? messages.map((m) => ({ ...m, id: messageRef(m.id, where.accountId) })) : messages;
+      // What this answer was given: only these can be named as spam (lib/spam.js).
+      noteMail(ctx, messages, where.accountId);
       return { text: clip(formatMessages(listed, query, zoneOf(api, ctx), where.label), MAX_TOOL_RESULT), widget: emailsWidget(messages) };
     }
     case 'find_setting': {

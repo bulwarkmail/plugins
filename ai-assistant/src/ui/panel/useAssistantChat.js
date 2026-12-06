@@ -25,6 +25,7 @@ import { COMPOSER_CONTEXT_KEY, DRAFT_KEY, READER_CHAT_KEY, chatKey, pendingKey }
 import { viewOf } from '../../lib/areas/everywhere.js';
 import { areaAllowed } from '../../lib/config.js';
 import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
+import { mailSeen, takeSpam } from '../../lib/spam.js';
 import {
   MAX_TURNS, PENDING_TTL_MS, appLabels, storedTurns, contextKey, effectiveSource, lastTopic, loadTurns, taskForAction, topicSubject, uid,
 } from './model.js';
@@ -217,7 +218,7 @@ export function useAssistantChat(props) {
    * sends when it differs. `typed`: the label is what the user typed in the
    * input (not a quick action, a saved prompt or a card's text).
    */
-  const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data }) => {
+  const send = useCallback(async ({ label, sent, typed, task, input: taskInput, show, scope, src, finish, data, mail }) => {
     const endpoint = setup?.endpoint;
     if (!endpoint) return;
     // Any other request ends an edit (submit() used it already).
@@ -257,6 +258,8 @@ export function useAssistantChat(props) {
       if (abort.signal.aborted) throw new AiError('cancelled');
       const onText = (full) => patchTurn(turn.id, { content: full });
       let text;
+      // The spam an overview left out, for the line under the answer (lib/spam.js).
+      let spam = null;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
       const extra = data ? `${extraContext()}\n\n${data}` : extraContext();
@@ -324,7 +327,8 @@ export function useAssistantChat(props) {
           onStep: (step) => patchTurn(turn.id, (cur) => ({ steps: cur.steps.some((s) => s.id === step.id) ? cur.steps.map((s) => (s.id === step.id ? { ...s, ...step } : s)) : [...cur.steps, step] })),
           signal: abort.signal,
         });
-        text = out.text;
+        // Only mail this answer was given counts: `mail` (Catch me up's data) and what its lookups listed or read.
+        ({ text, spam } = takeSpam(out.text, [...(mail?.given ?? []), ...mailSeen(ctx)], { held: mail?.held }));
       }
       if (task === 'grammar') {
         const corrected = keepEdges(src, text) || src;
@@ -341,7 +345,7 @@ export function useAssistantChat(props) {
         }
       } else {
         // `finish`: what a request adds under the answer (Catch me up's cards).
-        patchTurn(turn.id, { content: finish ? finish(text) : text, status: 'done' });
+        patchTurn(turn.id, { content: finish ? finish(text, spam) : text, status: 'done', ...(spam ? { spam } : {}) });
       }
     } catch (err) {
       const error = err instanceof AiError ? err : new AiError('unreachable', { detail: err?.message });
@@ -410,6 +414,8 @@ export function useAssistantChat(props) {
     const lastAnswer = [...turns].reverse().find((x) => x.role === 'assistant');
     if (!lastAnswer) return {};
     if ((lastAnswer.steps ?? []).some((s) => s.action && ['done', 'waiting', 'running'].includes(s.action.state))) return {};
+    // Nor after the user moved its spam: a new answer would lose the Undo.
+    if (lastAnswer.spam?.moved) return {};
     const i = turns.indexOf(lastAnswer);
     const ask = i > 0 && turns[i - 1].role === 'user' ? turns[i - 1] : null;
     // In the reader, Answer again only while the message the answer was about is the one open.
