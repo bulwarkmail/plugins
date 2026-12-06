@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "Modelim resimleri görebilir",
   "ctx.settings.own_images_hint": "Kendi modeliniz yöneticinizin ayarına değil, bu düğmeye uyar. Bunu yalnızca model resim kabul ediyorsa açın; aksi halde resim içeren istekler başarısız olur.",
   "ctx.settings.thread": "Konuşmanın tamamını oku",
-  "ctx.settings.thread_hint": "Soru gerektirdiğinde açık konuşmanın her iletisini okur."
+  "ctx.settings.thread_hint": "Soru gerektirdiğinde açık konuşmanın her iletisini okur.",
+  "ctx.step.folders": "Klasörleriniz listelendi",
+  "ctx.kind.folders": "Klasörler",
+  "ctx.privacy.overview": "Her istekle birlikte klasörlerinizin adlarını ve her birinde kaç ileti ve kaç okunmamış ileti olduğunu, etiketlerinizin adlarını ve ekip posta kutularınız ile paylaşılan posta kutularınızın adlarını ve klasörlerini de gönderir.",
+  "ctx.settings.overview": "Klasörlerimi ve etiketlerimi bil",
+  "ctx.settings.overview_hint": "Her istek, klasörlerinizin adlarını ileti sayılarıyla birlikte, etiketlerinizi ve ekip posta kutularınız ile paylaşılan posta kutularınızı taşır. Kapalı: yalnızca bir arama veya eylem gerektirdiğinde gönderilir."
 }

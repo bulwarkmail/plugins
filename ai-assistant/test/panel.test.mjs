@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
 
 const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
-const CONSENT = 'consent:v2:anthropic:http://localhost:18099';
+const CONSENT = 'consent:v3:anthropic:http://localhost:18099';
 const EMAIL = { id: 'M1', subject: 'Thursday', receivedAt: '2026-10-12T09:00:00Z', from: [{ name: 'Carol', email: 'carol@example.org' }], text: 'Can we meet on Thursday at 3?' };
 
 /** A model that answers each request in turn; the last answer repeats. */
@@ -114,7 +114,7 @@ describe('the composer panel', () => {
     expect(prompt.system).toContain('<draft>\nHello Bob, can we meet tuesday? Thanks\n</draft>');
     expect(prompt.system).toContain('writing a reply to "Lunch"');
     expect(prompt.system).toContain('<text></text>');
-    expect(prompt.tools.map((t) => t.name)).toEqual(['read_original_message', 'check_calendar', 'find_contact', 'search_mail', 'read_message', 'read_my_settings', 'find_setting', 'list_templates']);
+    expect(prompt.tools.map((t) => t.name)).toEqual(['read_original_message', 'check_calendar', 'find_contact', 'search_mail', 'read_message', 'read_my_settings', 'find_setting', 'list_folders', 'list_templates']);
     expect(prompt.messages.at(-1)).toEqual({ role: 'user', content: 'add that I am away on Friday' });
     expect(screen.getByText('Here it is:')).toBeTruthy();
     expect([...document.querySelectorAll('ins')].map((x) => x.textContent).join(' ')).toContain('away on Friday');
@@ -1063,7 +1063,8 @@ describe('the privacy notice', () => {
 describe('what the notice says is sent', () => {
   it('names what goes with every request, and lookups and actions only when they are on', async () => {
     const api = makeApi({ consent: false, answers: ['Hello.'] });
-    await api.storage.set('prefs', { lookups: false, actions: 'off' });
+    // The mailbox overview names folders too (context-overview.test.mjs): off here, to see the actions' sentence alone.
+    await api.storage.set('prefs', { lookups: false, actions: 'off', ctxOverview: false });
     await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     await type('hi');
     await pressEnter();
@@ -1077,7 +1078,7 @@ describe('what the notice says is sent', () => {
     cleanup();
 
     const on = makeApi({ consent: false });
-    await on.storage.set('prefs', { lookups: true, actions: 'manual' });
+    await on.storage.set('prefs', { lookups: true, actions: 'manual', ctxOverview: false });
     await mount(on, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     await type('hi');
     await pressEnter();

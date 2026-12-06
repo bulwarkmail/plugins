@@ -69,7 +69,7 @@ function makeApi({ turns = [], prefs = { actions: 'auto' }, folders = FOLDERS } 
       'composer.getBody': async () => ({ text: 'Hi Anna,' }),
     },
   });
-  void api.storage.set('consent:v2:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
   if (prefs) void api.storage.set('prefs', prefs);
   return api;
 }

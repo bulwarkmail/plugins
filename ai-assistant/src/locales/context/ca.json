@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "El meu model pot veure imatges",
   "ctx.settings.own_images_hint": "El teu propi model segueix aquest interruptor, no la configuració de l'administrador. Activa'l només si el model accepta imatges; si no, les peticions amb imatges fallen.",
   "ctx.settings.thread": "Llegeix tota la conversa",
-  "ctx.settings.thread_hint": "Llegeix tots els missatges de la conversa oberta quan la pregunta ho necessita."
+  "ctx.settings.thread_hint": "Llegeix tots els missatges de la conversa oberta quan la pregunta ho necessita.",
+  "ctx.step.folders": "Llistades les teves carpetes",
+  "ctx.kind.folders": "Carpetes",
+  "ctx.privacy.overview": "Amb cada sol·licitud també envia els noms de les teves carpetes i quants missatges i missatges no llegits té cadascuna, els noms de les teves etiquetes i els noms i les carpetes de les bústies d'equip i compartides.",
+  "ctx.settings.overview": "Conèixer les meves carpetes i etiquetes",
+  "ctx.settings.overview_hint": "Cada sol·licitud porta els noms de les teves carpetes amb el nombre de missatges, les teves etiquetes i les bústies d'equip i compartides. Desactivat: només s'envien quan una consulta o una acció les necessita."
 }

@@ -38,7 +38,7 @@ async function chatWith(config) {
       'email.getAttachmentImage': async () => ({ name: 'whiteboard.jpg', type: 'image/jpeg', width: 10, height: 10, data: 'AAAA', status: 'ok' }),
     },
   });
-  await api.storage.set('consent:v2:anthropic:http://localhost:18099', true);
+  await api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
   await act(async () => { render(React.createElement(AssistantPanel, { api, email: EMAIL, selection: { text: '' }, focusRequest: 0 })); });
   const input = await screen.findByRole('textbox', { name: 'Message to the assistant' });
   await act(async () => { fireEvent.change(input, { target: { value: 'what is on it?' } }); });

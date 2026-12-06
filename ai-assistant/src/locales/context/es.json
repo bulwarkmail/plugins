@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "Mi modelo puede ver imágenes",
   "ctx.settings.own_images_hint": "Tu propio modelo sigue este interruptor, no la configuración de tu administrador. Actívalo solo si el modelo acepta imágenes; si no, las peticiones con imágenes fallan.",
   "ctx.settings.thread": "Leer toda la conversación",
-  "ctx.settings.thread_hint": "Lee todos los mensajes de la conversación abierta cuando la pregunta lo necesita."
+  "ctx.settings.thread_hint": "Lee todos los mensajes de la conversación abierta cuando la pregunta lo necesita.",
+  "ctx.step.folders": "Listadas tus carpetas",
+  "ctx.kind.folders": "Carpetas",
+  "ctx.privacy.overview": "Con cada solicitud también envía los nombres de tus carpetas y cuántos mensajes y mensajes no leídos tiene cada una, los nombres de tus etiquetas y los nombres y carpetas de tus buzones de equipo y compartidos.",
+  "ctx.settings.overview": "Conocer mis carpetas y etiquetas",
+  "ctx.settings.overview_hint": "Cada solicitud lleva los nombres de tus carpetas con el número de mensajes, tus etiquetas y tus buzones de equipo y compartidos. Desactivado: solo se envían cuando una consulta o una acción los necesita."
 }

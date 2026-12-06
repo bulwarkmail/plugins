@@ -70,9 +70,10 @@ export async function loadSetup(api) {
 /**
  * Where the user's OK for a service is kept. The version goes up when the
  * notice says more than before, so everyone reads the new one once (v2: 2.2,
- * which names everything that is sent).
+ * which names everything that is sent; v3: the mailbox overview goes with
+ * every request).
  */
-export const CONSENT_VERSION = 2;
+export const CONSENT_VERSION = 3;
 export function consentKey(endpoint) {
   return `consent:v${CONSENT_VERSION}:${endpoint.provider}:${endpoint.origin}`;
 }

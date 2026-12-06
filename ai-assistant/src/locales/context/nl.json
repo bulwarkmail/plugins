@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "Mijn model kan afbeeldingen zien",
   "ctx.settings.own_images_hint": "Je eigen model volgt deze schakelaar, niet de instelling van je beheerder. Zet hem alleen aan als het model afbeeldingen aanneemt; anders mislukken verzoeken met afbeeldingen.",
   "ctx.settings.thread": "Het hele gesprek lezen",
-  "ctx.settings.thread_hint": "Hij leest elk bericht van het geopende gesprek als de vraag dat nodig heeft."
+  "ctx.settings.thread_hint": "Hij leest elk bericht van het geopende gesprek als de vraag dat nodig heeft.",
+  "ctx.step.folders": "Je mappen opgesomd",
+  "ctx.kind.folders": "Mappen",
+  "ctx.privacy.overview": "Bij elk verzoek stuurt hij ook de namen van je mappen mee en hoeveel berichten en ongelezen berichten elke map heeft, de namen van je tags en de namen en mappen van je team- en gedeelde postvakken.",
+  "ctx.settings.overview": "Mijn mappen en tags kennen",
+  "ctx.settings.overview_hint": "Elk verzoek bevat de namen van je mappen met het aantal berichten, je tags en je team- en gedeelde postvakken. Uit: ze gaan alleen mee als een opzoeking of een actie ze nodig heeft."
 }

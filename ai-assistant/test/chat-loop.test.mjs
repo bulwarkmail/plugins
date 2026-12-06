@@ -166,7 +166,7 @@ export function panelApi({ turns = [], config = CONFIG, handlers = {}, sent = []
       ...handlers,
     },
   });
-  void api.storage.set('consent:v2:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
   return api;
 }
 export async function mount(api, props = { email: OPEN, selection: { text: '' } }) {
