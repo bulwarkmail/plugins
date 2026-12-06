@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Dosare",
   "ctx.privacy.overview": "Cu fiecare solicitare trimite și numele dosarelor dvs. și câte mesaje și mesaje necitite are fiecare, numele etichetelor dvs., precum și numele și dosarele căsuțelor de echipă și partajate.",
   "ctx.settings.overview": "Cunoaște dosarele și etichetele mele",
-  "ctx.settings.overview_hint": "Fiecare solicitare conține numele dosarelor dvs. cu numărul de mesaje, etichetele dvs. și căsuțele de echipă și partajate. Dezactivat: sunt trimise doar când o căutare sau o acțiune are nevoie de ele."
+  "ctx.settings.overview_hint": "Fiecare solicitare conține numele dosarelor dvs. cu numărul de mesaje, etichetele dvs. și căsuțele de echipă și partajate. Dezactivat: sunt trimise doar când o căutare sau o acțiune are nevoie de ele.",
+  "ctx.step.person": "Căutat: {name}",
+  "ctx.kind.person": "Persoană",
+  "ctx.privacy.person": "Când caută o persoană, trimite fișa ei de contact, datele și subiectele ultimelor dvs. mesaje cu ea, câte mesaje v-a trimis, evenimentele pe care le aveți cu ea și sarcinile dvs. deschise care o menționează."
 }

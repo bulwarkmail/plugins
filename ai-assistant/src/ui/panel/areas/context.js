@@ -236,6 +236,7 @@ export function useArea(chat, props = {}) {
   if (flags.selection) privacyParts.push('ctx.privacy.selection');
   if (flags.mentions) privacyParts.push('ctx.privacy.mentions');
   if (flags.overview) privacyParts.push('ctx.privacy.overview');
+  if (flags.on && prefs?.lookups !== false) privacyParts.push('ctx.privacy.person');
 
   // ─── Read for each question, the same in every round of its answer ───
   const prepare = [];

@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Priečinky",
   "ctx.privacy.overview": "S každou požiadavkou posiela aj názvy vašich priečinkov a počet správ a neprečítaných správ v každom z nich, názvy vašich štítkov a názvy a priečinky tímových a zdieľaných schránok.",
   "ctx.settings.overview": "Poznať moje priečinky a štítky",
-  "ctx.settings.overview_hint": "Každá požiadavka obsahuje názvy vašich priečinkov s počtom správ, vaše štítky a tímové a zdieľané schránky. Vypnuté: posielajú sa len vtedy, keď ich potrebuje vyhľadanie alebo akcia."
+  "ctx.settings.overview_hint": "Každá požiadavka obsahuje názvy vašich priečinkov s počtom správ, vaše štítky a tímové a zdieľané schránky. Vypnuté: posielajú sa len vtedy, keď ich potrebuje vyhľadanie alebo akcia.",
+  "ctx.step.person": "Vyhľadané: {name}",
+  "ctx.kind.person": "Osoba",
+  "ctx.privacy.person": "Keď vyhľadáva osobu, posiela jej kartu kontaktu, dátumy a predmety vašich posledných správ s ňou, počet správ, ktoré vám poslala, udalosti, ktoré s ňou máte, a vaše otvorené úlohy, ktoré ju spomínajú."
 }

@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Mappák",
   "ctx.privacy.overview": "Minden kéréssel elküldi a mappái nevét és azt, hogy melyikben hány üzenet és hány olvasatlan üzenet van, a címkéi nevét, valamint a csapat- és megosztott postafiókjai nevét és mappáit is.",
   "ctx.settings.overview": "Ismerje a mappáimat és címkéimet",
-  "ctx.settings.overview_hint": "Minden kérés tartalmazza a mappái nevét az üzenetek számával, a címkéit, valamint a csapat- és megosztott postafiókjait. Kikapcsolva: csak akkor kerülnek elküldésre, ha egy keresésnek vagy műveletnek szüksége van rájuk."
+  "ctx.settings.overview_hint": "Minden kérés tartalmazza a mappái nevét az üzenetek számával, a címkéit, valamint a csapat- és megosztott postafiókjait. Kikapcsolva: csak akkor kerülnek elküldésre, ha egy keresésnek vagy műveletnek szüksége van rájuk.",
+  "ctx.step.person": "Utánanézett: {name}",
+  "ctx.kind.person": "Személy",
+  "ctx.privacy.person": "Ha utánanéz egy személynek, elküldi a névjegyét, a vele váltott legutóbbi üzenetei dátumát és tárgyát, azt, hogy hány üzenetet küldött Önnek, a közös eseményeiket és az Ön nyitott feladatait, amelyek említik őt."
 }

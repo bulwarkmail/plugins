@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Mappen",
   "ctx.privacy.overview": "Bij elk verzoek stuurt hij ook de namen van je mappen mee en hoeveel berichten en ongelezen berichten elke map heeft, de namen van je tags en de namen en mappen van je team- en gedeelde postvakken.",
   "ctx.settings.overview": "Mijn mappen en tags kennen",
-  "ctx.settings.overview_hint": "Elk verzoek bevat de namen van je mappen met het aantal berichten, je tags en je team- en gedeelde postvakken. Uit: ze gaan alleen mee als een opzoeking of een actie ze nodig heeft."
+  "ctx.settings.overview_hint": "Elk verzoek bevat de namen van je mappen met het aantal berichten, je tags en je team- en gedeelde postvakken. Uit: ze gaan alleen mee als een opzoeking of een actie ze nodig heeft.",
+  "ctx.step.person": "{name} opgezocht",
+  "ctx.kind.person": "Persoon",
+  "ctx.privacy.person": "Als hij een persoon opzoekt, stuurt hij de contactkaart mee, de datums en onderwerpen van je laatste berichten met die persoon, hoeveel berichten die persoon je stuurde, de afspraken die jullie samen hebben en je open taken waarin die persoon voorkomt."
 }

@@ -119,6 +119,12 @@ Carol send this year?"). Junk and Trash stay out unless you ask for them.
 This needs a Bulwark newer than 1.22.2; on older ones the search lists up
 to 10 messages, without totals, tags or the unread filter.
 
+Ask about a person or a company ("what is going on with Anna?", "when did
+I last hear from Acme?") and one lookup brings it together: the contact
+card, the newest mail from them and to them, how many messages they sent
+and since when, the events you have with them in the last and the next
+180 days, and your open tasks that mention them.
+
 The assistant knows your mailbox without looking it up: every request in
 the chat carries your folders with how many messages each has and how
 many are unread, your tags, and your team and shared mailboxes with their
@@ -475,6 +481,7 @@ assistant works there without setting it up again.
 | Type a request about a message | The same, and the earlier turns of the chat |
 | Summarize a conversation | Sender, date, subject and text (without quotes) of up to 20 messages |
 | Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview, folder, read or unread, starred, attachment yes or no) and how many match, the text of a message it reads, the message you reply to, and the settings it reads |
+| Ask about a person or a company (lookups on) | Their contact card (name, addresses, company, job title, phone numbers, the first 300 characters of the note), the date, subject, read state and id of the 5 newest messages from them and the 5 newest you sent them, how many they sent in all and in the last 90 days and the date of the first, the time, title and place of up to 5 past and 5 coming events with them, and the titles and due dates of up to 8 open tasks that mention them |
 | Type a request in the chat (**Know my folders and tags** on) | The names of your folders with how many messages each has and how many are unread (Junk and Trash by name only), the names of your tags, and the names of your team and shared mailboxes with their folders and counts. A big account: its main folders and the ones with the most unread mail, and the others when it lists them |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
 | Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |

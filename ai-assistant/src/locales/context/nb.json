@@ -49,5 +49,8 @@
   "ctx.kind.folders": "Mapper",
   "ctx.privacy.overview": "Med hver forespørsel sender den også navnene på mappene dine og hvor mange meldinger og uleste meldinger hver har, navnene på etikettene dine og navn og mapper for team- og delte postkasser.",
   "ctx.settings.overview": "Kjenn mappene og etikettene mine",
-  "ctx.settings.overview_hint": "Hver forespørsel inneholder navnene på mappene dine med antall meldinger, etikettene dine og team- og delte postkasser. Av: de sendes bare med når et oppslag eller en handling trenger dem."
+  "ctx.settings.overview_hint": "Hver forespørsel inneholder navnene på mappene dine med antall meldinger, etikettene dine og team- og delte postkasser. Av: de sendes bare med når et oppslag eller en handling trenger dem.",
+  "ctx.step.person": "Slo opp {name}",
+  "ctx.kind.person": "Person",
+  "ctx.privacy.person": "Når den slår opp en person, sender den personens kontaktkort, datoer og emner for de siste meldingene dere har utvekslet, hvor mange meldinger personen har sendt deg, hendelsene dere har sammen og de åpne oppgavene dine som nevner personen."
 }
