@@ -14,6 +14,7 @@ import { mailSeen, markedSpam, noteMail, spamIds, stripSpam, takeSpam } from '..
 import { moveSpam, spamPlaces, undoSpamMove } from '../src/lib/spam-move.js';
 import { briefParts, briefRequest, gatherBrief } from '../src/lib/areas/everywhere.js';
 import contextArea from '../src/lib/areas/context.js';
+import { searchTools } from '../src/lib/areas/context-search.js';
 
 // Spam in an overview of several messages: left out of the answer, named in
 // a block the user never sees, and offered in one line under the answer.
@@ -156,6 +157,11 @@ describe('which messages count', () => {
     noteMail(other, [{ ...SCAM, accountId: 'team' }], 'team');
     expect(takeSpam('<spam>["u2"]</spam>', mailSeen(other)).spam).toBeNull();
     expect(takeSpam('<spam>["team:u2"]</spam>', mailSeen(other)).spam.items[0]).toMatchObject({ ref: 'team:u2', id: 'u2', accountId: 'team' });
+    // The search of newer webmails (api.email.query) counts the same way.
+    const query = { zone: ZONE, lookups: true, host: { mailQuery: true } };
+    const paged = makeApi({ handlers: { 'user.getMailAccounts': async () => [], 'email.query': async () => ({ emails: [SCAM, NEWSLETTER], total: 2, hasMore: false }) } });
+    await searchTools[0].run(paged, { unread: true }, query);
+    expect(mailSeen(query).map((m) => m.ref)).toEqual(['u2', 'u3']);
     // The ticked messages, read with read_messages.
     const read = contextArea.tools.find((tool) => tool.name === 'read_messages');
     const selected = { zone: ZONE, context: { flags: { selection: true }, selection: { emails: [{ id: 'u2' }, { id: 'u3' }], total: 2 }, mentioned: [] } };
