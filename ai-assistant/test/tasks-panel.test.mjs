@@ -60,7 +60,8 @@ describe('"Mach das Backup auf die todo" with actions off', () => {
     const body = sent(api);
     // Actions are off: no tool adds a task.
     expect(body.tools.map((x) => x.name)).not.toContain('create_task');
-    expect(body.system).toContain('every to-do of a checklist card has an Add to tasks button');
+    expect(body.tools.map((x) => x.name)).not.toContain('add_tasks');
+    expect(body.system).toContain('Every to-do of a checklist card has an Add to tasks button');
     expect(body.system).toContain('answer with one short sentence and one checklist card');
     expect(body.system).toContain('Never say that you cannot add tasks or that you have no tool for it');
   });
@@ -159,7 +160,9 @@ describe('with actions on', () => {
     const box = await mount(api);
     await ask(box, 'Was wäre zu tun?');
     const body = sent(api);
-    expect(body.tools.map((x) => x.name)).toContain('create_task');
+    // One tool adds tasks, the tasks area's.
+    expect(body.tools.map((x) => x.name)).toContain('add_tasks');
+    expect(body.tools.map((x) => x.name)).not.toContain('create_task');
     expect(body.system).toContain('add it with the action tool instead of a card');
     expect(body.system).not.toContain('Never say that you cannot add tasks');
     expect(screen.getByRole('button', { name: 'Add “Backup machen” to tasks' })).toBeTruthy();

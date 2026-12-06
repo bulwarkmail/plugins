@@ -279,7 +279,8 @@ export function useAssistantChat(props) {
         // message a question is about, a highlighted passage), quick actions,
         // saved prompts and cards' texts never count.
         const userText = [...previous, userTurn].filter((x) => x.role === 'user' && x.typed === true).map((x) => x.label ?? '').join(' ');
-        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: setup?.config ?? {}, prefs,
+        // lookedUp: this answer's lookups by name; the mail a request carries as data (Catch me up) counts as one.
+        const ctx = { ...areasRef.current.toolsCtx, lookedUp: data ? ['catch_me_up'] : [], userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: setup?.config ?? {}, prefs,
           // What the user typed and who takes part in the open message: the
           // recipients they chose (draft_email, create_contact). A Reply-To
           // counts only as the sender or a recipient: a reply would go there
@@ -298,7 +299,8 @@ export function useAssistantChat(props) {
           if (call?.imagesRefused) ctx.imagesRefused = true;
           // Each round of lookups reads within a full budget again (the conversation has its own, lib/budget.js).
           if (Number.isInteger(call?.round) && call.round !== round) { round = call.round; newRound(ctx); }
-          if (!isActionTool(name)) return runTool(api, name, args, ctx);
+          // Which lookups this answer made: an action on tasks asks first after one that read other people's words.
+          if (!isActionTool(name)) { ctx.lookedUp.push(name); return runTool(api, name, args, ctx); }
           const { summary, plan, alwaysAsk } = await describeAction(api, name, args, ctx);
           // Some actions always ask first, whatever the user's mode.
           const ask = alwaysAsk === true || actionMode === 'manual' || autoActions >= MAX_AUTO_ACTIONS;

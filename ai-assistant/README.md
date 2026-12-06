@@ -287,7 +287,37 @@ Actions, also while actions are off. Then the assistant doesn't add tasks
 by itself: ask it to "put the backup on my to-do list" and it answers with
 the card for you to click.
 
-The button is there when Bulwark keeps tasks for you (Tasks is on in
+With the lookups on, the assistant reads your real task list: ask "what's
+on my list?" or "what is due this week?" and it answers from your tasks
+(open or done, due before or after a day, one task list by its name, or
+with some words in them).
+
+With actions on it also works on the list for you:
+
+- **Add** tasks with a title, a due date with or without a time, notes,
+  the task list by its name, a priority and a reminder before the due
+  time. Several tasks of one request ("make to-dos from this mail") are
+  one card that lists them all, with one Do it and one Undo. One card
+  takes up to 20 tasks; the assistant makes a second one for more.
+- **Change** a task's title, due date, notes, list or priority. The card
+  shows old and new.
+- **Tick off** tasks and **reopen** them, several at once.
+- **Delete** a task. This always asks first, also in Automatic. Undo is
+  offered when Bulwark can put the task back exactly as it was (a newer
+  webmail, and not for repeating tasks or tasks in someone else's list);
+  otherwise the card says before you agree that it can't be undone.
+
+Adding, changing and ticking off follow your mode, with one exception: in
+an answer where the assistant read something other people wrote (a mail
+search, another message, an attachment, the calendar, Catch me up's
+unread mail), they ask first whatever the mode, so a to-do that a mail
+asks for is shown to you before it becomes a task. With only the open
+message in front of it, Automatic adds without asking and offers Undo.
+
+Settings > AI Assistant > Tasks has a switch for looking at your tasks
+and one for adding, changing and ticking them off.
+
+All of this is there when Bulwark keeps tasks for you (Tasks is on in
 Settings > Calendar and the server has a calendar to put them in) and the
 administrator left **Tasks** on.
 
@@ -410,7 +440,7 @@ settings. Set up one or both services:
 | Prompts for everyone | Saved prompts all users get, one per line: `Name: what to ask` |
 | Remember notes | Users can have the assistant keep short notes about them. On by default |
 | Every view | The assistant in Calendar, Contacts, Files and Settings, and Catch me up. On by default |
-| Tasks | The Add to tasks button on the to-dos the assistant suggests. It works whatever the action mode is, also with actions off. On by default |
+| Tasks | The Add to tasks button on the to-dos the assistant suggests (it works whatever the action mode is, also with actions off), looking at the user's tasks, and adding, changing, ticking off and deleting them as actions. Off: the assistant does nothing with tasks. On by default |
 
 What each switch does in detail, and what it sends to the AI service, is
 in "What is sent where". A webmail older than the one these features need
@@ -441,7 +471,8 @@ user can pick another model, choose between the two services when both
 are set up, hide the assistant next to messages, turn the lookups
 off, switch reading attachments, looking at pictures and reading whole
 conversations off, switch finding and reading files and saving and
-creating files off, and turn actions on (ask first or automatic). Under **Other views
+creating files off, switch looking at tasks and working on them off, and
+turn actions on (ask first or automatic). Under **Other views
 and Catch me up** they can hide the assistant in Calendar, Contacts, Files
 and Settings, turn Catch me up off, and leave out the check for mail
 waiting for a reply. When the administrator allows it, a user can connect their own key:
@@ -474,6 +505,8 @@ assistant works there without setting it up again.
 | Ask about your files, or mention a file with @ (Files on) | The names, folder paths, kinds, sizes and dates of the files and folders a search or a folder list finds, and for a file someone shared with you, whose drive it is in; the same for the files and folders you mention with @; the contents of a file it reads (the same limits as attachments); a picture, made smaller, when the model can see images and you left Read attachments and Look at images on; its date and place only with your switch Send a photo's date and place |
 | Let it save, create, move or rename a file | The file and folder names it used and the folder the file ended up in |
 | Click Add to tasks on a to-do | Nothing: the task is made in Bulwark, the AI service doesn't hear of it |
+| Ask about your tasks (lookups on, Look at your tasks on) | The tasks the lookup finds, up to 100: title, notes (first 200 characters), due date, priority, whether it is done, its id, and the names of your task lists |
+| Let it add, change, tick off or delete tasks | The titles and ids of the tasks it changed, the names of your task lists when it names one that doesn't exist, and what could not be done |
 | Let it do something (actions on) | What the action did, and the names of your folders when it files a message |
 | Ask in Calendar, Contacts, Files or Settings | What you have open there: the event (title, time, place, participants, description), the contact (name, addresses, phones, company, dates, notes) and how many contacts are ticked, the names, types, sizes and dates of up to 20 selected files and the folder's path, or the settings page's name |
 | Use Catch me up | Your unread inbox mail since your last visit (sender, recipients, date, subject, preview, message id), today's events (time, title, place), your open tasks (title, due date) due today or earlier, and the sent mail of the last week that is waiting for a reply (same fields as the unread mail). They go with that one request as data; the chat keeps only the answer and its cards. Unread mail the server marked as junk or phishing is not sent |
@@ -523,7 +556,7 @@ composer closes).
 | `contacts:read` | The contact lookup |
 | `email:write` | Actions: archive, move, mark and tag messages, one or many at once |
 | `calendar:write` | Actions: add, change and delete an event (and undo it) |
-| `tasks:write` | Add a task with the Add to tasks button or as an action (and delete it again on Undo) |
+| `tasks:write` | Add a task with the Add to tasks button; as actions add, change, tick off, reopen and delete tasks (and undo that) |
 | `contacts:write` | Actions: add or change a contact (and undo it) |
 | `identity:read` | Your name, addresses and signature, so the model knows who writes |
 | `account:read` | Your account's name and address when there is no identity, and the mail server it is on |
@@ -532,7 +565,7 @@ composer closes).
 | `files:write` | Save attachments to Files, create text files and folders, replace a text file, move and rename, in your own files only |
 | `ui:side-panel` | The panel next to Calendar, Contacts, Files and Settings (`app-side-panel`; asked for as an optional permission, so older webmails install the plugin without it) |
 | `ui:keyboard` | Alt+A outside the composer: the panel of the view you are in |
-| `tasks:read` | Catch me up: your open tasks due today or earlier |
+| `tasks:read` | The tasks lookup, the task a change or delete is about, and Catch me up's open tasks due today or earlier |
 | `templates:read` | Your message templates, for the templates lookup and to put one into the draft |
 | `templates:write` | Save a written reply as a template when you agree (and delete it again on Undo) |
 | `calendar:respond` | Actions: answer an invitation (optional; newer webmails) |

@@ -2,7 +2,9 @@
 //
 // Whether the user's task list can be used here (the admin's switch, the
 // webmail's tasks) goes to the cards (toolsCtx.todo: the Add to tasks
-// button) and to the model (a prompt block: how a to-do reaches the list).
+// button), to the lookup and the actions (the same toolsCtx.todo) and to
+// the model (a prompt block: how a to-do reaches the list). The privacy
+// notice names the tasks when the assistant may look at them.
 
 import { useEffect, useMemo, useState } from 'react';
 import { effectiveActionMode } from '../../../lib/actions.js';
@@ -26,11 +28,14 @@ export function useArea(chat) {
   }, [api, allowed, caps.add]);
 
   const mode = effectiveActionMode(config, prefs);
+  const canRead = caps.read && prefs.lookups !== false && prefs.tasksRead !== false;
+  const canAct = mode !== 'off' && prefs.tasksWrite !== false;
   return useMemo(() => {
     if (!allowed || !usable) return NOTHING;
     return {
       toolsCtx: { todo: { usable: true, caps } },
-      promptBlocks: [tasksRule({ canAct: mode !== 'off' })],
+      promptBlocks: [tasksRule({ canAct, canRead })],
+      privacyParts: canRead ? ['todo.privacy'] : [],
     };
-  }, [allowed, usable, caps, mode]);
+  }, [allowed, usable, caps, canAct, canRead]);
 }
