@@ -281,7 +281,7 @@
     "allowTasks": {
       "type": "boolean",
       "label": "Tasks",
-      "description": "Let users put the to-dos the assistant suggests on their task list with the Add to tasks button. The click is the user's own, so the button also works while actions are off.",
+      "description": "Let the assistant work with the user's task list: the Add to tasks button on the to-dos it suggests (the user's own click, so it also works while actions are off), looking at the tasks, and adding, changing, ticking off and deleting them as actions. Deleting always asks first. Off: the assistant does nothing with tasks.",
       "default": true
     }
   },

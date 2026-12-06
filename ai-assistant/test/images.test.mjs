@@ -81,10 +81,10 @@ function modelApi(answers, sent) {
   });
 }
 
-const toolTurn = (provider) => {
+const toolTurn = (provider, file = 'whiteboard.png') => {
   if (provider === 'openai') {
     const chunk = (delta, finish = null) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason: finish }] })}\n\n`;
-    return chunk({ tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'read_attachment', arguments: '{"name":"whiteboard.png"}' } }] }) + chunk({}, 'tool_calls') + 'data: [DONE]\n\n';
+    return chunk({ tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'read_attachment', arguments: JSON.stringify({ name: file }) } }] }) + chunk({}, 'tool_calls') + 'data: [DONE]\n\n';
   }
   const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   return ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'c1', name: 'read_attachment' } })
@@ -145,7 +145,8 @@ describe('after the service refused images', () => {
     const api = modelApi([
       toolTurn('openai'),
       { status: 400, body: { error: { message: 'image input is not supported' } } },
-      toolTurn('openai'),
+      // Another attachment: the same lookup would not run a second time.
+      toolTurn('openai', 'notes.png'),
       openaiSse(['Only names.']),
     ], sent);
     const metas = [];

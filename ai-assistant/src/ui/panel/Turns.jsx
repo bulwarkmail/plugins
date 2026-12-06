@@ -65,7 +65,7 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
   return (
     <div data-turn="assistant" data-status={turn.status}>
     <Stack gap={2}>
-      {lookupSteps.length > 0 && <StepsGroup api={api} mode={mode} replying={replying} steps={lookupSteps} running={running} onSend={onSend} onInsert={onInsert} />}
+      {lookupSteps.length > 0 && <StepsGroup api={api} mode={mode} replying={replying} steps={lookupSteps} running={running && !turn.content} onSend={onSend} onInsert={onInsert} />}
       {actionSteps.map((step) => (
         <ActionCard key={step.id} api={api} step={step} onAnswer={(ok) => onAnswerAction(step.id, ok)} onUndo={() => onUndo(turn.id, step)} />
       ))}

@@ -298,6 +298,8 @@ export function useAssistantChat(props) {
           participants: mode === 'reader' && contextEmail ? ['from', 'to', 'cc'].flatMap((k) => (contextEmail[k] ?? []).map((p) => p?.email).filter(Boolean)) : [],
           // The same people with the names the message shows for them (create_contact).
           people: mode === 'reader' && contextEmail ? ['from', 'to', 'cc'].flatMap((k) => (contextEmail[k] ?? []).filter((p) => p?.email).map((p) => ({ email: p.email, name: p.name ?? '' }))) : [] };
+        // This answer's lookups by name; the mail a request carries as data (Catch me up) counts as one.
+        ctx.lookedUp = data ? ['catch_me_up'] : [];
         const tools = [...toolsFor(ctx), ...actionToolsFor(ctx)];
         let autoActions = 0;
         let round = 0;
@@ -308,7 +310,8 @@ export function useAssistantChat(props) {
           if (call?.imagesRefused) ctx.imagesRefused = true;
           // Each round of lookups reads within a full budget again (the conversation has its own, lib/budget.js).
           if (Number.isInteger(call?.round) && call.round !== round) { round = call.round; newRound(ctx); }
-          if (!isActionTool(name)) return runTool(api, name, args, ctx);
+          // Which lookups this answer made: an action on tasks asks first after one that read other people's words.
+          if (!isActionTool(name)) { ctx.lookedUp.push(name); return runTool(api, name, args, ctx); }
           const { summary, plan, alwaysAsk } = await describeAction(api, name, args, ctx);
           // Some actions always ask first, whatever the user's mode.
           const ask = alwaysAsk === true || actionMode === 'manual' || autoActions >= MAX_AUTO_ACTIONS;
