@@ -16,6 +16,7 @@ import { clip } from './prompts.js';
 import { parseWidgetJson } from './widgets.js';
 import { withoutImages } from './providers.js';
 import { DEFAULT_TOOL_ROUNDS } from './config.js';
+import { RESULT_CAP, budgetFor, conversationSize, fitConversation, rememberBudget } from './budget.js';
 
 /** How many turns of the conversation go back to the model. */
 export const HISTORY_TURNS = 12;
@@ -148,8 +149,9 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * onStep({ id, name, args, status, result, widget }): a tool call starting
  * ('running') and finishing ('done' | 'failed'). `runTool` resolves to the
  * text for the model, or { text, widget, action } with a card for the panel
- * or the state of an action; it gets the call's { id, imagesRefused } as
- * third argument (imagesRefused: the service refused images in this chat,
+ * or the state of an action; it gets the call's { id, round, imagesRefused }
+ * as third argument (round: which round of lookups, from 0; imagesRefused:
+ * the service refused images in this chat,
  * so hand over names only). The lookups of one round run at the same time
  * and their results go back in the order the model asked; a tool
  * `sequential(name)` says yes to (an action) waits for the ones before it
@@ -157,11 +159,14 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * every image goes as its name. `session`: the conversation's id, for the
  * admin's {{CHAT_ID}} header. `maxRounds`: how often the model may call
  * tools (config.js toolRounds); after that it gets one request without
- * them to answer from what it has. Resolves to { text, steps }, with
+ * them to answer from what it has. `budget`: characters of messages one
+ * request may carry (budget.js); past it the oldest lookup results are
+ * shortened, and once more when the service says the request is too long.
+ * Resolves to { text, steps }, with
  * `limited: 'rounds'` when it had to stop looking. Rejects with AiError
  * like streamTurn.
  */
-export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = CHAT_MAX_TOKENS, images = true, session, maxRounds = DEFAULT_TOOL_ROUNDS, sequential = () => false }, {
+export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = CHAT_MAX_TOKENS, images = true, session, maxRounds = DEFAULT_TOOL_ROUNDS, sequential = () => false, budget = budgetFor(endpoint) }, {
   onText = () => {},
   onStep = () => {},
   signal,
@@ -185,6 +190,8 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
     // Out of rounds with lookups behind it: the model is told to answer now.
     const limited = canUseTools && !allowTools && steps.length > 0;
     if (limited) history.push({ role: 'user', content: LIMIT_NOTE });
+    // Every request carries the whole conversation: keep it within the budget.
+    fitConversation(history, budget);
     // After the last round the tools stay in the request (the history holds
     // tool calls, and Anthropic refuses those without tools), but the model
     // may not call them any more: it has to answer.
@@ -202,13 +209,26 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       onText: (full) => onText(full),
     });
     let turn;
-    try {
-      turn = await ask();
-    } catch (err) {
-      // A model that can't see images: once more with their names only, and the model says so.
-      if (imagesRefused || !isImageRefusal(err) || !history.some((m) => Array.isArray(m.content))) throw err;
-      imagesRefused = true;
-      turn = await ask();
+    let shrunk = false;
+    for (;;) {
+      try {
+        turn = await ask();
+        break;
+      } catch (err) {
+        if (!imagesRefused && isImageRefusal(err) && history.some((m) => Array.isArray(m.content))) {
+          // A model that can't see images: once more with their names only, and the model says so.
+          imagesRefused = true;
+        } else if (!shrunk && err instanceof AiError && err.code === 'too_long' && !signal?.aborted) {
+          // Too long for this model after all: half of it, once, and the same for the rest of the answer.
+          const half = Math.floor(conversationSize(history) / 2);
+          if (!fitConversation(history, half, { hard: true })) throw err;
+          shrunk = true;
+          budget = Math.min(budget, half);
+          rememberBudget(endpoint, half);
+        } else {
+          throw err;
+        }
+      }
     }
     if (!turn.toolCalls.length || !allowTools) {
       // The answer. A model that only narrated before its last lookup and
@@ -235,7 +255,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       // Images a lookup returned go to the model with its text, never into the step (it is stored).
       let images = [];
       try {
-        const out = await runTool(call.name, call.args ?? {}, { id: step.id, ...(imagesRefused ? { imagesRefused: true } : {}) });
+        const out = await runTool(call.name, call.args ?? {}, { id: step.id, round, ...(imagesRefused ? { imagesRefused: true } : {}) });
         if (out && typeof out === 'object') {
           result = String(out.text ?? '');
           step.widget = out.widget ?? null;
@@ -250,6 +270,8 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
         step.status = 'failed';
         step.reason = failureReason(err);
       }
+      // No lookup hands the model more than this, whatever it allows itself.
+      if (result.length > RESULT_CAP) result = clip(result, RESULT_CAP);
       step.result = result;
       onStep({ ...step });
       job.content = images.length ? [{ type: 'text', text: result }, ...images.map((img) => ({ type: 'image', ...img }))] : result;

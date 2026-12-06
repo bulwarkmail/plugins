@@ -12,8 +12,8 @@ import { areaTool, areaTools, offered } from './areas/index.js';
 import { accountOfId, findAccount, foldersOf, inOtherAccount, mailAccounts, messageRef, parseMessageRef } from './accounts.js';
 import { findFolder } from './actions.js';
 
-/** Longest tool result handed to the model, in characters. */
-export const MAX_TOOL_RESULT = 8000;
+/** Longest tool result handed to the model, in characters (a long message whole; lib/budget.js keeps the conversation in bounds). */
+export const MAX_TOOL_RESULT = 30_000;
 /** Longest stretch of days one calendar lookup covers. */
 export const MAX_CALENDAR_DAYS = 31;
 /** Most messages one mail search returns. */

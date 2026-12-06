@@ -95,7 +95,7 @@ describe('read_attachment', () => {
     await runTool(api, 'read_attachment', { index: 3, maxChars: 50000 }, ctx);
     const third = await runTool(api, 'read_attachment', { index: 1 }, ctx);
     expect(asked).toEqual([50000, CONTEXT_BUDGET - 50000]);
-    expect(third).toMatch(/budget of this request is used up/);
+    expect(third).toMatch(/reading budget is used up/);
     // The next request starts again.
     await runTool(api, 'read_attachment', { index: 1 }, ctxWith());
     expect(asked.at(-1)).toBe(20000);

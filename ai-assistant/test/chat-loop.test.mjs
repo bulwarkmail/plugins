@@ -7,6 +7,9 @@ import { ANTHROPIC_EP, OPENAI_EP, RESPONSES_EP, anthropicSse, openaiSse, respons
 import { LIMIT_NOTE, runChat } from '../src/lib/chat.js';
 import { DEFAULT_TOOL_ROUNDS, toolRounds } from '../src/lib/config.js';
 import { allStrings } from '../src/lib/i18n.js';
+import { CONVERSATION_BUDGET, budgetFor, conversationSize, fitConversation, forgetBudgets } from '../src/lib/budget.js';
+import { MAX_TOOL_RESULT, runTool as runLookup } from '../src/lib/tools.js';
+import { CONTEXT_BUDGET, newRound } from '../src/lib/areas/context.js';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 
 // The loop of one answer: how many rounds of lookups it may take, several
@@ -14,6 +17,7 @@ import { AssistantPanel } from '../src/ui/Panel.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
+afterEach(forgetBudgets);
 
 const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
@@ -322,5 +326,195 @@ describe('several lookups in one round', () => {
     expect(out.steps.map((s) => s.id)).toEqual(['call_0', 'call_0~2']);
     expect(ids).toEqual(['call_0', 'call_0~2']);
     expect([...steps.values()].map((s) => s.args.text)).toEqual(['a', 'b']);
+  });
+});
+
+// ─── The budget of the conversation ───
+
+/** A conversation of `rounds` rounds with one lookup each, every result `size` characters. */
+function conversation(rounds, size) {
+  const out = [{ role: 'user', content: 'An earlier question' }, { role: 'assistant', content: 'An earlier answer' }, { role: 'user', content: `The question ${'q'.repeat(size)}` }];
+  for (let i = 0; i < rounds; i++) {
+    out.push({ role: 'assistant', content: '', toolCalls: [{ id: `t${i}`, name: 'read_message', args: { id: `M${i}` } }] });
+    out.push({ role: 'tool', toolCallId: `t${i}`, name: 'read_message', content: `${i}`.repeat(size) });
+  }
+  return out;
+}
+
+describe('the budget of the conversation', () => {
+  it('leaves a conversation alone that fits', () => {
+    const messages = conversation(4, 1000);
+    const before = [...messages];
+    expect(fitConversation(messages, 10_000)).toBe(0);
+    expect(messages.every((m, i) => m === before[i])).toBe(true);
+  });
+
+  it('shortens the oldest lookup results to one line, never the user\'s messages or the latest round', () => {
+    const messages = conversation(6, 1000);
+    const before = [...messages];
+    const size = conversationSize(messages);
+    // About 7,300 characters in a budget of 6,000: down to 4,500.
+    expect(size).toBeGreaterThan(6000);
+    const changed = fitConversation(messages, 6000);
+    expect(conversationSize(messages)).toBeLessThanOrEqual(4500);
+    // The oldest results went, in order, and no more than needed.
+    const results = messages.filter((m) => m.role === 'tool');
+    expect(results.map((m) => !!m.shortened)).toEqual([true, true, true, true, false, false]);
+    expect(changed).toBe(4);
+    expect(results[0].content).toBe('[Shortened to save room: the result of this earlier lookup (read_message {"id":"M0"}) is no longer in the conversation. Run the lookup again if you still need it.]');
+    expect(results[0].content).not.toContain('\n');
+    expect(results[0].toolCallId).toBe('t0');
+    // Everything else is the very same message.
+    messages.forEach((m, i) => { if (!m.shortened) expect(m).toBe(before[i]); });
+    expect(messages[2].content).toHaveLength(1013);
+    // Again with the same budget: nothing more to do.
+    expect(fitConversation(messages, 6000)).toBe(0);
+  });
+
+  it('keeps the latest round whole even when it alone is over the budget', () => {
+    const messages = conversation(3, 1000);
+    messages.at(-1).content = 'z'.repeat(9000);
+    fitConversation(messages, 3000);
+    expect(messages.filter((m) => m.role === 'tool').map((m) => !!m.shortened)).toEqual([true, true, false]);
+    expect(messages.at(-1).content).toHaveLength(9000);
+  });
+
+  it('cuts the latest round too once the service refused the request, and says so in the result', () => {
+    const messages = conversation(3, 1000);
+    messages.at(-1).content = 'z'.repeat(9000);
+    expect(fitConversation(messages, 5000, { hard: true })).toBe(3);
+    const last = messages.at(-1).content;
+    expect(last.length).toBeLessThan(4500);
+    expect(last).toMatch(/^z{2000,}\n\[Cut to fit the model: only the first \d+ of 9000 characters are here\. Look up a narrower part if you need more\.\]$/);
+    expect(messages[2].content).toHaveLength(1013);
+  });
+
+  it('counts an image, and shortens a result with images like any other', () => {
+    const messages = conversation(2, 500);
+    messages[4] = { ...messages[4], content: [{ type: 'text', text: 'A photo' }, { type: 'image', data: 'AAAA', mediaType: 'image/png' }] };
+    expect(conversationSize(messages)).toBeGreaterThan(6000);
+    fitConversation(messages, 3000);
+    expect(messages[4].content).toMatch(/^\[Shortened to save room/);
+  });
+
+  it('sends the older results shortened, the latest and the user\'s words whole', async () => {
+    const sent = [];
+    const turns = [1, 2, 3, 4].map(() => anthropicCalls([call('read_message')]));
+    const api = modelApi([...turns, anthropicSse(['Read them all.'])], { sent });
+    let n = 0;
+    const out = await runChat(api, ANTHROPIC_EP, {
+      system: 's', messages: [{ role: 'user', content: `Compare these ${'w'.repeat(300)}` }], tools: TOOLS,
+      runTool: async () => `${++n}`.repeat(3000), budget: 8000,
+    });
+    expect(out.text).toBe('Read them all.');
+    const results = (body) => body.messages.filter((m) => m.role === 'user' && Array.isArray(m.content)).map((m) => m.content[0].content);
+    // Two results fit. With the third the conversation is over 8,000: down to 6,000, which takes the two older ones.
+    expect(results(sent[2]).map((r) => r.length)).toEqual([3000, 3000]);
+    expect(results(sent[3]).map((r) => r.startsWith('[Shortened'))).toEqual([true, true, false]);
+    // The fourth fits again, so nothing else changes: what was sent before is sent the same.
+    expect(results(sent[4]).map((r) => r.startsWith('[Shortened'))).toEqual([true, true, false, false]);
+    expect(results(sent[4]).at(-1)).toBe('4'.repeat(3000));
+    for (const body of sent) expect(body.messages[0].content).toBe(`Compare these ${'w'.repeat(300)}`);
+    // The steps the panel shows keep what was found.
+    expect(out.steps.map((s) => s.result.length)).toEqual([3000, 3000, 3000, 3000]);
+  });
+
+  it('has room for 240,000 characters unless the service said otherwise', () => {
+    expect(CONVERSATION_BUDGET).toBe(240_000);
+    expect(budgetFor(ANTHROPIC_EP)).toBe(240_000);
+  });
+});
+
+describe('a request the service finds too long', () => {
+  const tooLong = () => ({ status: 400, ok: false, headers: {}, body: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'prompt is too long: 210000 tokens > 200000 maximum' } }) });
+  /** A service that refuses requests longer than `max` characters of messages. */
+  function pickyApi(answers, max, sent) {
+    let i = 0;
+    return fakeApi({ handlers: { 'proxy.fetch': async (_id, _url, init) => {
+      const body = JSON.parse(init.body);
+      sent.push(body);
+      if (JSON.stringify(body.messages).length > max) return tooLong();
+      return streamResponse(answers[Math.min(i++, answers.length - 1)]);
+    } } });
+  }
+
+  it('is shortened and sent once more before the error shows', async () => {
+    const sent = [];
+    const api = pickyApi([anthropicCalls([call('read_message')]), anthropicCalls([call('read_message')]), anthropicSse(['Got it.'])], 9000, sent);
+    const out = await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r'.repeat(6000) });
+    expect(out.text).toBe('Got it.');
+    // Round 1, round 2, round 3 refused (two results of 6,000), round 3 again with half.
+    expect(sent).toHaveLength(4);
+    const sizes = sent.map((b) => JSON.stringify(b.messages).length);
+    expect(sizes[2]).toBeGreaterThan(9000);
+    expect(sizes[3]).toBeLessThan(9000);
+    expect(JSON.stringify(sent[3].messages)).toContain('[Shortened to save room');
+    // The size that worked is remembered for this service and model.
+    expect(budgetFor(ANTHROPIC_EP)).toBeLessThan(7000);
+    expect(budgetFor(OPENAI_EP)).toBe(CONVERSATION_BUDGET);
+  });
+
+  it('shows the error when the shorter request is refused too, after one more try', async () => {
+    const sent = [];
+    const api = pickyApi([anthropicCalls([call('read_message')])], 100, sent);
+    await expect(runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r'.repeat(6000) })).rejects.toMatchObject({ code: 'too_long' });
+    expect(sent).toHaveLength(3);
+  });
+
+  it('is not sent again when there is nothing to shorten', async () => {
+    const sent = [];
+    const api = pickyApi([anthropicSse(['x'])], 5, sent);
+    await expect(runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r' })).rejects.toMatchObject({ code: 'too_long' });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('starts the next answer with the size the service took', async () => {
+    const sent = [];
+    const api = pickyApi([anthropicCalls([call('read_message')]), anthropicCalls([call('read_message')]), anthropicSse(['Got it.'])], 9000, sent);
+    await runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r'.repeat(6000) });
+    sent.length = 0;
+    const again = pickyApi([anthropicCalls([call('read_message')]), anthropicCalls([call('read_message')]), anthropicSse(['Again.'])], 9000, sent);
+    await runChat(again, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r'.repeat(6000) });
+    // No refusal this time: the first result was shortened before the third request.
+    expect(sent).toHaveLength(3);
+  });
+});
+
+describe('what one lookup may return', () => {
+  it('hands a long message over whole', async () => {
+    expect(MAX_TOOL_RESULT).toBe(30_000);
+    const text = 'A long report. '.repeat(1500);
+    const api = fakeApi({ handlers: { 'email.get': async () => ({ id: 'M1', subject: 'Report', from: [{ email: 'a@b.example' }], receivedAt: '2026-11-10T09:00:00Z', text }) } });
+    const out = await runLookup(api, 'read_message', { id: 'M1' }, { zone: 'UTC' });
+    expect(out).toContain(text.trim());
+    expect(out).not.toContain('[…]');
+  });
+
+  it('is cut at 120,000 characters, whatever the lookup says', async () => {
+    const sent = [];
+    const out = await runChat(modelApi([anthropicCalls([call()]), anthropicSse(['ok'])], { sent }), ANTHROPIC_EP, { ...ASK, runTool: async () => 'x'.repeat(200_000) });
+    expect(out.steps[0].result.length).toBeLessThan(120_010);
+    expect(sent[1].messages.at(-1).content[0].content.length).toBeLessThan(120_010);
+  });
+
+  it('reads within a full budget again in each round of lookups', async () => {
+    const asked = [];
+    const api = fakeApi({ handlers: { 'email.getAttachmentText': async (_e, _b, opts) => { asked.push(opts.maxChars); return { name: 'x', status: 'ok', format: 'text', text: 'y'.repeat(opts.maxChars), truncated: true }; } } });
+    const ctx = { lookups: true, context: { flags: { on: true, attachments: true, text: true }, email: { id: 'M1', attachments: [{ index: 1, blobId: 'b1', name: 'a.pdf', type: 'application/pdf', size: 10 }] } } };
+    await runLookup(api, 'read_attachment', { index: 1, maxChars: CONTEXT_BUDGET }, ctx);
+    expect(await runLookup(api, 'read_attachment', { index: 1 }, ctx)).toMatch(/reading budget is used up/);
+    newRound(ctx);
+    await runLookup(api, 'read_attachment', { index: 1 }, ctx);
+    expect(asked).toEqual([CONTEXT_BUDGET, 20_000]);
+  });
+
+  it('shares the reading budget between reads that run at the same time', async () => {
+    const asked = [];
+    const api = fakeApi({ handlers: { 'email.getAttachmentText': async (_e, _b, opts) => { asked.push(opts.maxChars); await tick(); return { name: 'x', status: 'ok', format: 'text', text: 'y'.repeat(opts.maxChars), truncated: true }; } } });
+    const ctx = { lookups: true, context: { flags: { on: true, attachments: true, text: true }, email: { id: 'M1', attachments: [{ index: 1, blobId: 'b1', name: 'a.pdf', type: 'application/pdf', size: 10 }] } } };
+    const reads = await Promise.all([1, 2, 3].map(() => runLookup(api, 'read_attachment', { index: 1, maxChars: 40_000 }, ctx)));
+    // 60,000 in all: 40,000, the 20,000 left, and nothing for the third.
+    expect(asked).toEqual([40_000, CONTEXT_BUDGET - 40_000]);
+    expect(reads[2]).toMatch(/reading budget is used up/);
   });
 });
