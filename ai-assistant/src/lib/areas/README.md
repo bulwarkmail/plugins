@@ -10,7 +10,7 @@ has its own files, so no two areas edit the same lines:
 | files | 3, Files | `src/lib/areas/files.js` | `src/ui/panel/areas/files.js` | `src/ui/settings/FilesSection.jsx` | `src/locales/files/` |
 | chat | 4, chat tools | `src/lib/areas/chat.js` | `src/ui/panel/areas/chat.js` | `src/ui/settings/ChatSection.jsx` | `src/locales/chat/` |
 | everywhere | 5, every view | `src/lib/areas/everywhere.js` | `src/ui/panel/areas/everywhere.js` | `src/ui/settings/EverywhereSection.jsx` | `src/locales/everywhere/` |
-| tasks | the task list (2.4) | `src/lib/areas/tasks.js` | `src/ui/panel/areas/tasks.js` | none yet | `src/locales/tasks/` (prefix `todo.`) |
+| tasks | the task list (2.4) | `src/lib/areas/tasks.js` | `src/ui/panel/areas/tasks.js` | `src/ui/settings/TasksSection.jsx` | `src/locales/tasks/` (prefix `todo.`) |
 
 Whether the webmail offers a host call: `caps(api)` in `src/lib/caps.js`
 (false on older webmails). Whether the admin left an area on:

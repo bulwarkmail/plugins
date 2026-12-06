@@ -5,6 +5,7 @@ import { ActionsSection } from './ActionsSection.jsx';
 import { FilesSection } from './FilesSection.jsx';
 import { ChatSection } from './ChatSection.jsx';
 import { EverywhereSection } from './EverywhereSection.jsx';
+import { TasksSection } from './TasksSection.jsx';
 
 export const AREA_SECTIONS = [
   ['context', ContextSection],
@@ -12,4 +13,5 @@ export const AREA_SECTIONS = [
   ['files', FilesSection],
   ['chat', ChatSection],
   ['everywhere', EverywhereSection],
+  ['tasks', TasksSection],
 ];

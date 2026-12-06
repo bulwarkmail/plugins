@@ -17,6 +17,7 @@
 
 import { areaAction, areaActions, offered } from './areas/index.js';
 import { foldersOf, inOtherAccount, otherAccountOf, parseMessageRef } from './accounts.js';
+import { areaAllowed } from './config.js';
 
 const ADDRESS_IN_TEXT = /[^\s@<>"',;()]+@[^\s@<>"',;()]+\.[^\s@<>"',;().]+/g;
 
@@ -215,11 +216,13 @@ export const isActionTool = (name) => ACTION_TOOLS.has(name) || !!areaAction(nam
  */
 export function actionToolsFor(ctx = {}) {
   if (!ctx.actions || ctx.actions === 'off') return [];
-  const core = Object.entries(ACTION_DEFINITIONS)
-    .filter(([name]) => (name === 'draft_reply' ? !!ctx.openEmailId : name === 'draft_email' ? ctx.mode !== 'composer' : true))
-    .map(([name, def]) => ({ name, ...def }));
   // The 2.2 areas' actions (src/lib/areas), where they are offered.
   const extra = areaActions().filter((action) => offered(action, ctx)).map(({ name, description, parameters }) => ({ name, description, parameters }));
+  // One tool adds tasks: the tasks area's add_tasks where it is offered, and none where the admin switched tasks off.
+  const addsTasks = extra.some((action) => action.name === 'add_tasks') || !areaAllowed(ctx.config ?? {}, 'tasks');
+  const core = Object.entries(ACTION_DEFINITIONS)
+    .filter(([name]) => (name === 'draft_reply' ? !!ctx.openEmailId : name === 'draft_email' ? ctx.mode !== 'composer' : name === 'create_task' ? !addsTasks : true))
+    .map(([name, def]) => ({ name, ...def }));
   return [...core, ...extra];
 }
 
