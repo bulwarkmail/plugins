@@ -257,7 +257,17 @@ export function actionRule(mode) {
   ].join(' ');
 }
 
-const TOOL_RULE = 'Use the tools when the answer needs them: check the calendar before proposing a time, find a contact for an address, search the mail for earlier messages, facts or attachments the user refers to, and read a found message before you rely on it. Be economical: one search with the best words rather than several, read at most the two most relevant messages, and when a question needs the calendar and the mail, call both tools in the same turn. Never write text in a turn that calls tools: no "let me check", no "I am searching your mail". Call the tools silently, then answer. The user sees what was looked up.';
+/**
+ * How to use the lookups. An answer may take many rounds of them
+ * (config.js toolRounds), the lookups of one round run at the same time,
+ * and the app shows what was looked up.
+ */
+export const TOOL_RULE = [
+  'Use the tools to find what the answer needs, instead of guessing or asking the user for something you can look up: check the calendar before proposing a time, find a contact for an address, search the mail for earlier messages, facts or attachments the user refers to, and read a found message before you rely on it.',
+  'Keep looking until you can answer. When a search finds nothing, try other words, another sender, another folder or a wider date range before you say it is not there. When a result points to something else the answer needs (another message, the rest of a conversation, an attachment, a person, an event), look that up too. Do not answer with a list of what you could not see or would have to check: look it up. Stop when you have what the question needs or when more lookups would only repeat what you have. If it cannot be found after that, say in one sentence what you looked for.',
+  'Call every lookup that does not depend on the result of another one in the same turn, where they run at the same time: several searches with different words, the calendar and the mail, several messages to read. Do not repeat a lookup with the same arguments: its result is in the conversation. An older result may be shortened to one line to save room; run that lookup again if you still need it.',
+  'Never write text in a turn that calls tools: no "let me check", no "I am searching your mail", no progress notes between lookups. Call the tools silently, then answer. The user sees what was looked up, so do not list your lookups in the answer either.',
+].join(' ');
 
 const FORMAT_RULE = [
   'The answer shows in a narrow side panel. Lead with the answer in one or two plain sentences. Use light Markdown only where it helps: a bullet list for several parallel facts (one short line each, a blank line before and after the list), **bold** for the one thing that matters, a heading only for a long answer with sections. Separate paragraphs with a blank line. Short answers are plain prose with no list at all.',
