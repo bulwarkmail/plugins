@@ -80,6 +80,9 @@ export async function streamTurn(api, endpoint, prompt, {
       ]);
     } catch (err) {
       if (err instanceof AiError) throw err;
+      // The request ended because the user stopped it or it ran out of time: that, not "unreachable".
+      if (signal?.aborted) throw new AiError('cancelled');
+      if (timedOut) throw new AiError('timeout');
       throw new AiError('unreachable', { detail: err?.message });
     }
     if (!res || !res.ok) throw errorFromResponse(res, endpoint);
