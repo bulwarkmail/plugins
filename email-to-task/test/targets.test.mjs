@@ -209,8 +209,31 @@ describe('Bulwark tasks', () => {
   it('creates through api.tasks with JSCalendar priority', async () => {
     const api = fakeApi({ handlers: { 'tasks.create': async (input) => ({ id: 'T1', ...input }) } });
     const out = await bulwark.create({ api }, TASK);
-    expect(api.calls('tasks.create')[0].args[0]).toEqual({ title: 'Pay invoice', description: TASK.description, due: '2026-10-20', priority: 1 });
+    // The message it came from is a link of the task, titled with the message's subject.
+    expect(api.calls('tasks.create')[0].args[0]).toEqual({
+      title: 'Pay invoice', description: TASK.description, due: '2026-10-20', priority: 1,
+      links: { mail: { href: 'https://m/mail/message/M1', rel: 'describedby', title: 'Pay invoice' } },
+    });
     expect(out).toEqual({ taskId: 'T1', url: null });
+    await bulwark.create({ api }, { ...TASK, subject: 'Re: Pay invoice', link: null });
+    await bulwark.create({ api }, { ...TASK, subject: 'Re: Pay invoice' });
+    expect(api.calls('tasks.create')[1].args[0].links).toBeUndefined();
+    expect(api.calls('tasks.create')[2].args[0].links.mail.title).toBe('Re: Pay invoice');
+  });
+
+  it('adds the task without the link on a Bulwark that takes none', async () => {
+    const seen = [];
+    const api = fakeApi({ handlers: { 'tasks.create': async (input) => {
+      seen.push(input);
+      if (input.links) throw new Error('tasks.create: task has an unknown property "links"');
+      return { id: 'T1', ...input };
+    } } });
+    expect(await bulwark.create({ api }, TASK)).toEqual({ taskId: 'T1', url: null });
+    expect(seen.map((x) => 'links' in x)).toEqual([true, false]);
+    // Any other refusal is not tried again.
+    const refuses = fakeApi({ handlers: { 'tasks.create': async () => { throw new Error('tasks.create: title must be a string'); } } });
+    await expect(bulwark.create({ api: refuses }, TASK)).rejects.toBeTruthy();
+    expect(refuses.calls('tasks.create')).toHaveLength(1);
   });
 
   it('reports a server without a task calendar and a plugin that stopped it', async () => {

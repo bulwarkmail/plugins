@@ -7,7 +7,10 @@ and a priority from urgent markers. You check it, change what you like and
 create it in one of these:
 
 - **Tasks (Bulwark)**: the webmail's own tasks, kept in your calendars on the
-  mail server. Only offered when the server has them.
+  mail server. Only offered when the server has them. The task also carries
+  the message as a link of its own (`links.mail`: the message's address in
+  Bulwark, its subject as the title; Bulwark 1.20 and later), which the task
+  editor and the AI assistant show and open.
 - **Vikunja**, with an API token.
 - **Todoist**, with an API token (API v1).
 - **Donetick**, with an access token. Its API has no projects and no
