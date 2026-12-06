@@ -30,12 +30,16 @@ export async function configure(api, overrides = {}) {
 /**
  * Answer the privacy notice the first time a service is used. In a panel
  * or the dialog it is shown inside the plugin's frame with its own
- * Continue button; in the phone bar it is the host's confirm dialog.
+ * Continue button; in the phone bar it is the host's confirm dialog. In a
+ * frame the notice comes folded: `expectText` is looked for behind "Read more".
  */
 export async function acceptPrivacy(page, { frame, expectText, dialog } = {}) {
   if (frame) {
     await expect(frame.getByText('Send text to the AI service?')).toBeVisible({ timeout: 30_000 });
-    if (expectText) await expect(frame.getByRole('status').filter({ hasText: expectText })).toBeVisible();
+    if (expectText) {
+      await frame.getByRole('button', { name: 'Read more' }).click();
+      await expect(frame.getByRole('status').filter({ hasText: expectText })).toBeVisible();
+    }
     if (dialog) await dialog.getByRole('button', { name: 'Continue' }).click();
     else await frame.getByRole('button', { name: 'Continue' }).click();
     return;
