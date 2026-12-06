@@ -1,0 +1,9 @@
+{
+  "todo.add": "Ajouter aux tâches",
+  "todo.add_short": "Ajouter",
+  "todo.add_label": "Ajouter « {title} » aux tâches",
+  "todo.add_all": "Tout ajouter",
+  "todo.added": "Ajoutée aux tâches",
+  "todo.undo_label": "Annuler : retirer « {title} » des tâches",
+  "todo.add_failed": "Impossible d'ajouter la tâche"
+}

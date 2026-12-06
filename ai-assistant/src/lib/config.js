@@ -127,7 +127,7 @@ export function adminProviders(config = {}) {
 
 /**
  * The admin's switch for each 2.2 area (configSchema allow*). Context,
- * actions, Files, chat tools and every view are on unless switched off;
+ * actions, Files, chat tools, every view and tasks are on unless switched off;
  * settings changes are off unless switched on (allowSettingsChanges).
  */
 export const AREA_SWITCHES = {
@@ -136,6 +136,7 @@ export const AREA_SWITCHES = {
   files: 'allowFiles',
   chat: 'allowChatTools',
   everywhere: 'allowEverywhere',
+  tasks: 'allowTasks',
 };
 
 const flag = (value, fallback) => (value === undefined || value === null || value === '' ? fallback : value === true || value === 'true');

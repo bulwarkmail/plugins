@@ -47,7 +47,7 @@ export function UserTurn({ turn, onEdit, editLabel }) {
 }
 
 /** The model's answer: what it says, what it proposes, what it looked up. */
-export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate }) {
+export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, tasks, onPatch }) {
   const t = api.i18n.t;
   const running = turn.status === 'running';
   const parts = useMemo(() => partsOf(turn), [turn]);
@@ -55,6 +55,12 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
   const actionSteps = (turn.steps ?? []).filter((s) => isActionTool(s.name) && (s.action || s.status === 'failed'));
   // In the reader with no message behind the answer there is nothing to reply to.
   const replying = !(mode === 'reader' && turn.replyTo === null);
+  // The to-dos of part `i` and the user's task list (the tasks area): which ones were added stays with the answer.
+  const todoFor = (i) => (tasks && onPatch ? {
+    on: tasks.usable === true,
+    state: turn.todo?.[i],
+    onState: (next) => onPatch(turn.id, (cur) => ({ todo: { ...(cur.todo ?? {}), [i]: next } })),
+  } : undefined);
   return (
     <div data-turn="assistant" data-status={turn.status}>
     <Stack gap={2}>
@@ -70,9 +76,9 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, onApply
           part.kind === 'say'
             ? <SayPart key={i} api={api} mode={mode} turn={turn} text={part.text} onApply={onApply} />
             : part.kind === 'widget'
-              ? (part.widget ? <Widget key={i} api={api} mode={mode} replying={replying} widget={part.widget} onSend={onSend} onInsert={onInsert} /> : null)
+              ? (part.widget ? <Widget key={i} api={api} mode={mode} replying={replying} widget={part.widget} onSend={onSend} onInsert={onInsert} todo={todoFor(i)} /> : null)
             : part.kind === 'actions'
-              ? <ActionItems key={i} api={api} answer={part.text} />
+              ? <ActionItems key={i} api={api} answer={part.text} todo={todoFor(i)} />
               : part.kind === 'replies'
                 ? <Replies key={i} api={api} answer={part.text} email={email} onReply={onReply ? (text) => onReply(turn, text) : undefined} />
                 : (

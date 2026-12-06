@@ -1,0 +1,9 @@
+{
+  "todo.add": "افزودن به کارها",
+  "todo.add_short": "افزودن",
+  "todo.add_label": "افزودن «{title}» به کارها",
+  "todo.add_all": "افزودن همه",
+  "todo.added": "به کارها افزوده شد",
+  "todo.undo_label": "واگرد: برداشتن «{title}» از کارها",
+  "todo.add_failed": "افزودن کار ممکن نشد"
+}

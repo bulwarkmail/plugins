@@ -436,6 +436,8 @@ export function useAssistantChat(props) {
     const lastAnswer = [...turns].reverse().find((x) => x.role === 'assistant');
     if (!lastAnswer) return {};
     if ((lastAnswer.steps ?? []).some((s) => s.action && ['done', 'waiting', 'running'].includes(s.action.state))) return {};
+    // Nor after one whose to-dos the user added to their tasks: a new answer would offer them again.
+    if (Object.values(lastAnswer.todo ?? {}).some((part) => Object.keys(part ?? {}).length > 0)) return {};
     const i = turns.indexOf(lastAnswer);
     const ask = i > 0 && turns[i - 1].role === 'user' ? turns[i - 1] : null;
     // In the reader, Answer again only while the message the answer was about is the one open.

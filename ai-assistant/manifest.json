@@ -277,6 +277,12 @@
       "label": "Every view",
       "description": "Show the assistant in Calendar, Contacts, Files and Settings too, and offer Catch me up.",
       "default": true
+    },
+    "allowTasks": {
+      "type": "boolean",
+      "label": "Tasks",
+      "description": "Let users put the to-dos the assistant suggests on their task list with the Add to tasks button. The click is the user's own, so the button also works while actions are off.",
+      "default": true
     }
   },
   "credentials": {

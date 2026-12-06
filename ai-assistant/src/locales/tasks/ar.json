@@ -1,0 +1,9 @@
+{
+  "todo.add": "إضافة إلى المهام",
+  "todo.add_short": "إضافة",
+  "todo.add_label": "إضافة \"{title}\" إلى المهام",
+  "todo.add_all": "إضافة الكل",
+  "todo.added": "أُضيفت إلى المهام",
+  "todo.undo_label": "تراجع: إزالة \"{title}\" من المهام",
+  "todo.add_failed": "تعذّرت إضافة المهمة"
+}
