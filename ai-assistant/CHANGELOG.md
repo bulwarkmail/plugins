@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 2.4.0 (2026-12-06)
+
+### Added
+- Tasks: every to-do the assistant suggests has an Add to tasks button, which also works with actions off. The assistant reads your task list and, with actions on, adds, changes, ticks off, reopens and deletes tasks, several on one card. Deleting always asks first
+- Tasks in an answer have live checkboxes and open in the task view. A task made from a message links back to it, and Catch me up shows unread mail that already has an open task under "Already on your tasks"
+- Admins can switch the assistant's work with tasks off ("Tasks")
+- Catch me up and other overviews of several messages leave out spam, scams and phishing. A line under the answer says how many look like spam, shows which ones, and moves them to Junk on your click, with Undo
+- Change the API key from the error: when the AI service refuses the key, the chat says whose key it was and offers Change key, for yourself (your own key) or for everyone (the plugin's admin page, with an admin session open)
+- The mail search reads past the first page, filters by read state, star, attachment, tag, recipient and folder, and counts matches
+- The assistant knows your folders, unread counts, tags and shared mailboxes with every question. "Know my folders and tags" turns that off
+- One lookup tells everything about a person: contact card, mail both ways, events and open tasks
+- The open conversation, the mail list on screen and the draft's recipients go along by default. "See what I am looking at" turns that off. The privacy notice comes once more
+- The paged search with its filters and counts, the mail list on screen, Undo for a deleted task, opening a task from the mail view and Change key for everyone need a webmail release after 1.22.2. Older webmails keep the rest
+
+### Changed
+- An answer may take up to 30 rounds of lookups (was 4), and admins can change the number ("Most lookup rounds per answer"). At the limit, or after ten minutes of looking, the assistant answers from what it found and says that it stopped looking
+- The lookups of one round run at the same time. The same lookup runs once per answer, and one that failed twice the same way is not tried again
+- A lookup returns up to 30,000 characters (was 8,000). Long conversations stay within a budget: the oldest lookup results are shortened first, and a request the service finds too long is shortened and retried once
+- With Anthropic, each round reads the earlier rounds from the prompt cache
+- Stop keeps what was looked up so far and the part of the answer that had arrived
+- The "Looked up" box stays one line and groups its lookups when there are many
+- The privacy notice before the first request is short: where the request goes and one sentence on what goes along. "Read more" unfolds the full list
+- Try again uses settings changed since the page loaded
+
+### Fixed
+- Catch me up: Try again, Answer again and editing the request read your mail, events and tasks again instead of asking without them
+- Answer again on Summarize, To-dos, Reply ideas or Translate in a reloaded chat works on the whole open message again, not its first 2,000 characters
+- Parallel tool calls from OpenAI-compatible servers that send them under one index are no longer lost
+
 ## 2.3.0 (2026-11-28)
 
 ### Added
