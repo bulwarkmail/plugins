@@ -3,7 +3,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { runTool, toolsFor } from '../src/lib/tools.js';
 import { MAX_AUTO_ACTIONS, actionToolsFor, describeAction, performAction, undoAction } from '../src/lib/actions.js';
-import { MAX_TASKS_PER_CALL, findList, readOthers, taskCaps, tasksRule } from '../src/lib/areas/tasks.js';
+import { MAX_TASKS_PER_CALL, dueOfTask, findList, readOthers, taskCaps, tasksRule } from '../src/lib/areas/tasks.js';
 
 // The task tools of the chat: the lookup over the user's real tasks, and
 // adding, changing, ticking off, reopening and deleting them as actions.
@@ -112,6 +112,17 @@ describe('list_tasks', () => {
   it('is refused where it is not offered', async () => {
     const api = makeApi();
     await expect(runTool(api, 'list_tasks', {}, ctxFor(api, { lookups: false }))).rejects.toThrow('not available here');
+  });
+
+  it('reads a day the server hands back as its midnight as a day', async () => {
+    expect(dueOfTask({ dueDate: '2026-12-08T00:00:00' })).toBe('2026-12-08');
+    expect(dueOfTask({ dueDate: '2026-12-08' })).toBe('2026-12-08');
+    expect(dueOfTask({ dueDate: '2026-12-08T17:30:00' })).toBe('2026-12-08T17:30');
+    expect(dueOfTask({ dueDate: null })).toBeNull();
+    const api = makeApi({ handlers: { 'tasks.list': async () => [{ ...TASKS[1], dueDate: '2026-12-20T00:00:00' }] } });
+    const out = await runTool(api, 'list_tasks', {}, ctxFor(api));
+    expect(out.text).toContain('| due 2026-12-20 |');
+    expect(out.widget.items[0].due).toBe('2026-12-20');
   });
 
   it('finds a list by its name', () => {

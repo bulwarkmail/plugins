@@ -207,10 +207,17 @@ export const MAX_LISTED_TASKS = 100;
 const PRIORITIES = { high: 1, medium: 5, low: 9, none: 0 };
 export const priorityName = (n) => (!n ? 'none' : n <= 4 ? 'high' : n === 5 ? 'medium' : 'low');
 
-/** A task's due as the tasks api takes it back: '2026-05-04' or '2026-05-04T17:00', or null. */
+/**
+ * A task's due as the tasks api takes it back: '2026-05-04' or
+ * '2026-05-04T17:00', or null. The server hands a day back as its midnight
+ * ('2026-05-04T00:00:00') and the task's view doesn't say which it is, so
+ * midnight counts as the day.
+ */
 export const dueOfTask = (task) => {
   const due = String(task?.dueDate ?? '');
-  return DATE_RE.test(due.slice(0, 10)) ? (due.length > 10 ? due.slice(0, 16) : due) : null;
+  if (!DATE_RE.test(due.slice(0, 10))) return null;
+  const time = due.slice(11, 16);
+  return time && time !== '00:00' ? `${due.slice(0, 10)}T${time}` : due.slice(0, 10);
 };
 
 /** A due date in the user's words: "Tue, 8 Dec" or "Tue, 8 Dec, 17:00" (the wall clock as it is). */
