@@ -12,6 +12,11 @@ import { userZone } from '../../../lib/clock.js';
 import { LAST_VISIT_KEY, briefParts, briefRequest, gatherBrief, viewBlock, viewOf } from '../../../lib/areas/everywhere.js';
 import { NOTHING } from './nothing.js';
 
+/** How a Catch me up request is noted in the chat, so it can be asked again with its data read anew. */
+const BRIEF_AGAIN = 'catch-up';
+/** A Catch me up the chat saved before requests noted that is known by how its instruction starts. */
+const isBriefTurn = (turn) => typeof turn?.content === 'string' && turn.content.includes('Catch me up: the user wants to know what came in since');
+
 /** The chip of what the view shows, or null. */
 export function viewChip(t, view, context = {}) {
   const c = context ?? {};
@@ -58,16 +63,19 @@ export function useArea(chat, props) {
   const zone = userZone(api, person?.timeZone);
   const live = useRef({ zone, person, prefs, locale });
   live.current = { zone, person, prefs, locale };
-  const catchUp = useCallback(async () => {
+  // `lastVisit` and `text`: asked again (Retry, Answer again, Edit), since
+  // the time the first try looked back to, and in the user's new words.
+  const catchUp = useCallback(async ({ lastVisit, text } = {}) => {
     if (gathering) return;
     setGathering(true);
     try {
       const now = live.current;
       const startedAt = Date.now();
-      const stored = await Promise.resolve(api.storage.get(LAST_VISIT_KEY)).catch(() => null);
+      const stored = lastVisit !== undefined ? lastVisit : await Promise.resolve(api.storage.get(LAST_VISIT_KEY)).catch(() => null);
+      const since = Number.isFinite(stored) ? stored : undefined;
       const brief = await gatherBrief(api, {
         zone: now.zone,
-        lastVisit: Number.isFinite(stored) ? stored : undefined,
+        lastVisit: since,
         ownEmails: now.person?.emails ?? [],
         waiting: now.prefs?.briefWaiting !== false,
       });
@@ -75,9 +83,13 @@ export function useArea(chat, props) {
       // The user's turn is the instruction alone; the mail and events go
       // into this request's system prompt as data and are not kept.
       await bridge.current.send?.({
-        label: t('brief.label'),
-        sent: instruction,
+        label: text ?? t('brief.label'),
+        sent: text ? `${instruction}
+The user worded this request themselves: "${text}". Follow it where it narrows or changes what they want to know.` : instruction,
+        ...(text ? { typed: true } : {}),
         data,
+        // The data is not kept: asking again reads it again, since the same time.
+        again: { id: BRIEF_AGAIN, lastVisit: since ?? null },
         finish: (text) => {
           // Caught up: the next Catch me up starts from here.
           void Promise.resolve(api.storage.set(LAST_VISIT_KEY, startedAt)).catch(() => {});
@@ -96,7 +108,11 @@ export function useArea(chat, props) {
     ...(prefs?.everywhere !== false && has(api, 'sidePanel') ? ['view.privacy'] : []),
     ...(briefAllowed ? ['brief.privacy'] : []),
   ];
-  if (mode !== 'reader' || (!view && !briefOn)) return { privacyParts };
+  // A Catch me up in the chat is asked again with its data read anew, also once a message is open.
+  const again = briefAllowed && mode === 'reader'
+    ? [{ id: BRIEF_AGAIN, matches: isBriefTurn, run: (noted, opts) => catchUp({ lastVisit: noted && 'lastVisit' in noted ? noted.lastVisit : undefined, text: opts?.text }) }]
+    : [];
+  if (mode !== 'reader' || (!view && !briefOn)) return { privacyParts, again };
 
   const context = props?.context ?? {};
   const brief = briefOn ? [{ id: 'catch-up', icon: 'list-details', label: t('brief.label'), run: () => { void catchUp(); } }] : [];
@@ -110,5 +126,6 @@ export function useArea(chat, props) {
     quick: [...brief, ...quick],
     empty: view || brief.length ? { text: view ? t(`view.empty.${view}`) : undefined, actions: brief.map((b) => ({ ...b, busy: gathering })) } : null,
     privacyParts,
+    again,
   };
 }
