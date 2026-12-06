@@ -10,7 +10,7 @@
 // header, the transcript and its turns, the lookups and actions of an
 // answer, and the input box with its chips and menus.
 
-import { Alert, Spinner, Stack, Text } from '@plugin-host/ui';
+import { Alert, Button, Row, Spinner, Stack, Text } from '@plugin-host/ui';
 import { useAssistantChat } from './panel/useAssistantChat.js';
 import { Header } from './panel/Header.jsx';
 import { Transcript } from './panel/Transcript.jsx';
@@ -27,12 +27,15 @@ export function AssistantPanel(props) {
     return <div style={{ ...fill, alignItems: 'center', justifyContent: 'center' }}><Spinner label={t('common.loading')} /></div>;
   }
   if (!setup?.endpoint) {
+    // A key of the user's own, or the plugin's page in the admin area, where one of them is open to this user.
+    const setUp = chat.keyHelp.forSetup();
     return (
       <div style={{ padding: 16 }}>
         <Alert tone="info" icon="sparkles">
           <Stack gap={1}>
             <Text weight="medium">{t('panel.not_set_up')}</Text>
             <Text tone="muted" size="xs">{t('panel.not_set_up_hint')}</Text>
+            {setUp?.onChange && <Row><Button variant="secondary" size="sm" icon="key" data-change-key onClick={setUp.onChange}>{t('key.set_up')}</Button></Row>}
           </Stack>
         </Alert>
       </div>

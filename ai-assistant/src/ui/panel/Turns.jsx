@@ -48,7 +48,7 @@ export function UserTurn({ turn, onEdit, editLabel }) {
 }
 
 /** The model's answer: what it says, what it proposes, what it looked up. */
-export function AssistantTurn({ api, mode, turn, email, waiting = false, config, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, tasks, onPatch, onSpam }) {
+export function AssistantTurn({ api, mode, turn, email, waiting = false, config, onApply, onReply, onRetry, onReview, onSend, onInsert, onAnswerAction, onUndo, onRegenerate, tasks, onPatch, onSpam, keyHelp }) {
   const t = api.i18n.t;
   const running = turn.status === 'running';
   const parts = useMemo(() => partsOf(turn), [turn]);
@@ -102,7 +102,7 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
       {/* The answer came from what was found until the limit of lookups: the panel says so, not the model. */}
       {turn.limited && turn.status === 'done' && <div data-limit><Text tone="muted" size="xs">{t('panel.limit')}</Text></div>}
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}
-      {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} />}
+      {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} keyHelp={keyHelp?.forTurn(turn) ?? null} />}
       {turn.applyFailed && <Alert tone="danger">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Alert>}
       {/* The last answer can be asked for again (chat tools). */}
       {onRegenerate && <Row><LinkButton icon="refresh" data-regenerate onClick={onRegenerate}>{t('chat.regenerate')}</LinkButton></Row>}

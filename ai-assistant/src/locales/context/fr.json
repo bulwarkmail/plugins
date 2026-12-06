@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "Mon modèle peut voir les images",
   "ctx.settings.own_images_hint": "Votre propre modèle suit cette option, pas le réglage de votre administrateur. Activez-la seulement si le modèle accepte les images ; sinon, les demandes avec images échouent.",
   "ctx.settings.thread": "Lire toute la conversation",
-  "ctx.settings.thread_hint": "Il lit chaque message de la conversation ouverte quand la question le demande."
+  "ctx.settings.thread_hint": "Il lit chaque message de la conversation ouverte quand la question le demande.",
+  "ctx.step.folders": "Dossiers listés",
+  "ctx.kind.folders": "Dossiers",
+  "ctx.privacy.overview": "Avec chaque demande, il envoie aussi les noms de vos dossiers et le nombre de messages et de messages non lus de chacun, les noms de vos étiquettes, ainsi que les noms et les dossiers de vos boîtes d'équipe et partagées.",
+  "ctx.settings.overview": "Connaître mes dossiers et étiquettes",
+  "ctx.settings.overview_hint": "Chaque demande contient les noms de vos dossiers avec leur nombre de messages, vos étiquettes et vos boîtes d'équipe et partagées. Désactivé : ils ne sont envoyés que lorsqu'une recherche ou une action en a besoin.",
+  "ctx.step.person": "Recherche sur {name}",
+  "ctx.kind.person": "Personne",
+  "ctx.privacy.person": "Quand il recherche une personne, il envoie sa fiche de contact, les dates et les objets de vos derniers messages avec elle, le nombre de messages qu'elle vous a envoyés, les événements que vous avez avec elle et vos tâches ouvertes qui la mentionnent."
 }

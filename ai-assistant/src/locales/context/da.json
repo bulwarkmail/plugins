@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "Min model kan se billeder",
   "ctx.settings.own_images_hint": "Din egen model følger denne kontakt, ikke din administrators indstilling. Slå den kun til, hvis modellen tager imod billeder; ellers mislykkes forespørgsler med billeder.",
   "ctx.settings.thread": "Læs hele samtalen",
-  "ctx.settings.thread_hint": "Den læser alle beskeder i den åbne samtale, når spørgsmålet kræver det."
+  "ctx.settings.thread_hint": "Den læser alle beskeder i den åbne samtale, når spørgsmålet kræver det.",
+  "ctx.step.folders": "Viste dine mapper",
+  "ctx.kind.folders": "Mapper",
+  "ctx.privacy.overview": "Med hver forespørgsel sender den også navnene på dine mapper og hvor mange beskeder og ulæste beskeder hver har, navnene på dine tags samt navne og mapper for dine team- og delte postkasser.",
+  "ctx.settings.overview": "Kend mine mapper og tags",
+  "ctx.settings.overview_hint": "Hver forespørgsel indeholder navnene på dine mapper med antal beskeder, dine tags og dine team- og delte postkasser. Fra: de sendes kun med, når et opslag eller en handling har brug for dem.",
+  "ctx.step.person": "Slog {name} op",
+  "ctx.kind.person": "Person",
+  "ctx.privacy.person": "Når den slår en person op, sender den personens kontaktkort, datoer og emner for jeres seneste mail, hvor mange beskeder personen har sendt dig, de begivenheder I har sammen, og dine åbne opgaver, der nævner personen."
 }

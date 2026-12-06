@@ -1,0 +1,16 @@
+{
+  "key.change": "Zmień klucz",
+  "key.set_up": "Skonfiguruj klucz",
+  "key.whose.own": "To Twój własny klucz.",
+  "key.whose.admin": "To klucz skonfigurowany przez administratora.",
+  "key.ask_admin": "Poproś administratora o zmianę klucza.",
+  "key.title": "Zmień klucz API",
+  "key.title_set_up": "Skonfiguruj klucz API",
+  "key.own.title": "Tylko dla mnie",
+  "key.own.enter": "Wpisz klucz",
+  "key.own.next": "Klucz wpisujesz w następnym kroku. Trafia na serwer poczty, a asystent nigdy go nie widzi.",
+  "key.all.title": "Dla wszystkich",
+  "key.all.hint": "Zmień klucz w ustawieniach administracyjnych wtyczki. Dotyczy wszystkich użytkowników.",
+  "key.all.open": "Otwórz ustawienia administracyjne",
+  "key.all.failed": "Nie udało się otworzyć ustawień administracyjnych."
+}

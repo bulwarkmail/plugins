@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "Il mio modello vede le immagini",
   "ctx.settings.own_images_hint": "Il tuo modello segue questo interruttore, non l'impostazione del tuo amministratore. Attivalo solo se il modello accetta immagini; altrimenti le richieste con immagini non riescono.",
   "ctx.settings.thread": "Leggi l'intera conversazione",
-  "ctx.settings.thread_hint": "Legge tutti i messaggi della conversazione aperta quando la domanda lo richiede."
+  "ctx.settings.thread_hint": "Legge tutti i messaggi della conversazione aperta quando la domanda lo richiede.",
+  "ctx.step.folders": "Elencate le tue cartelle",
+  "ctx.kind.folders": "Cartelle",
+  "ctx.privacy.overview": "Con ogni richiesta invia anche i nomi delle tue cartelle e quanti messaggi e messaggi non letti ha ciascuna, i nomi delle tue etichette e i nomi e le cartelle delle tue caselle di team e condivise.",
+  "ctx.settings.overview": "Conoscere le mie cartelle ed etichette",
+  "ctx.settings.overview_hint": "Ogni richiesta porta i nomi delle tue cartelle con il numero di messaggi, le tue etichette e le tue caselle di team e condivise. Disattivato: vengono inviati solo quando una ricerca o un'azione ne ha bisogno.",
+  "ctx.step.person": "Cercato {name}",
+  "ctx.kind.person": "Persona",
+  "ctx.privacy.person": "Quando cerca una persona, invia la sua scheda di contatto, le date e gli oggetti dei tuoi ultimi messaggi con lei, quanti messaggi ti ha inviato, gli eventi che hai con lei e le tue attività aperte che la citano."
 }

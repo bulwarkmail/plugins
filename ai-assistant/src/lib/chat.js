@@ -15,7 +15,7 @@ import { AiError, failureReason } from './errors.js';
 import { clip } from './prompts.js';
 import { parseWidgetJson } from './widgets.js';
 import { withoutImages } from './providers.js';
-import { DEFAULT_TOOL_ROUNDS } from './config.js';
+import { DEFAULT_TOOL_ROUNDS, isOfficialAnthropic } from './config.js';
 import { RESULT_CAP, budgetFor, conversationSize, fitConversation, rememberBudget } from './budget.js';
 import { stripSpam } from './spam.js';
 
@@ -29,6 +29,30 @@ export const HISTORY_CHARS = 6000;
  * arguments, and within what every Claude model may write.
  */
 export const CHAT_MAX_TOKENS = 4096;
+// Anthropic-compatible servers that refused a request with prompt caching
+// and took it another way (a gateway that doesn't know the fields): the
+// way that worked, 'blocks' or 'off' (providers.js).
+const cacheModes = new Map();
+const lowerCache = (mode) => (mode === 'auto' ? 'blocks' : 'off');
+/** Forget which servers refused prompt caching (tests). */
+export function forgetCacheRefusals() {
+  cacheModes.clear();
+}
+
+/** One line per request for the browser's console (level Verbose): what it cost and what the cache saved. */
+function logUsage(round, usage) {
+  try {
+    console.debug(`[ai-assistant] request ${round + 1}: ${usage.input_tokens ?? 0} input tokens at full price, ${usage.cache_read_input_tokens ?? 0} read from the cache, ${usage.cache_creation_input_tokens ?? 0} written to it, ${usage.output_tokens ?? 0} out`);
+  } catch { /* no console */ }
+}
+
+/**
+ * Longest one answer may keep looking things up, in milliseconds (the time
+ * the user takes to OK an action left out). After that the model gets one
+ * request without tools, as at the limit of rounds. Each request has its
+ * own timeouts besides (client.js).
+ */
+export const ANSWER_TIMEOUT_MS = 10 * 60_000;
 /** Most lookups of one round that run at the same time. */
 export const MAX_PARALLEL = 6;
 
@@ -149,7 +173,7 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * calls tools ("let me check your calendar") is shown while it streams and
  * dropped once the tools ran; the answer is the final round's text.
  * onStep({ id, name, args, status, result, widget }): a tool call starting
- * ('running') and finishing ('done' | 'failed'). `runTool` resolves to the
+ * ('running') and finishing ('done' | 'failed' | 'stopped'). `runTool` resolves to the
  * text for the model, or { text, widget, action } with a card for the panel
  * or the state of an action; it gets the call's { id, round, imagesRefused }
  * as third argument (round: which round of lookups, from 0; imagesRefused:
@@ -165,19 +189,39 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * request may carry (budget.js); past it the oldest lookup results are
  * shortened, and once more when the service says the request is too long.
  * Resolves to { text, steps }, with
- * `limited: 'rounds'` when it had to stop looking. Rejects with AiError
- * like streamTurn.
+ * `limited: 'rounds'` (or 'time', after `answerTimeoutMs`) when it had to
+ * stop looking. The same lookup with the same arguments runs once per
+ * answer (until an action ran), and one that failed twice the same way
+ * isn't tried a third time; the model hears so, and no step is shown.
+ * When `signal` aborts, lookups still running end as 'stopped' and the
+ * steps so far stay. Rejects with AiError like streamTurn.
  */
 export async function runChat(api, endpoint, { system, messages, tools = [], runTool, maxTokens = CHAT_MAX_TOKENS, images = true, session, maxRounds = DEFAULT_TOOL_ROUNDS, sequential = () => false, budget = budgetFor(endpoint) }, {
   onText = () => {},
   onStep = () => {},
   signal,
   timeouts = {},
+  answerTimeoutMs = ANSWER_TIMEOUT_MS,
+  now = Date.now,
 } = {}) {
   const history = [...messages];
   const steps = [];
+  const started = now();
+  // Time spent in actions (mostly the user deciding), which doesn't count.
+  let waited = 0;
+  // The lookups of this answer by name and arguments: the job that ran last, and how often it failed the same way.
+  const seen = new Map();
   let lastSaid = '';
   let imagesRefused = false;
+  // Anthropic prompt caching: every round sends the rounds before it again.
+  // A server other than Anthropic's own that refuses a request gets it
+  // again with the marks written out, then without caching; what it took is
+  // how it is asked from then on.
+  const cacheFrom = endpoint?.provider === 'anthropic' && tools.length > 0 && typeof runTool === 'function' ? (cacheModes.get(endpoint.baseUrl) ?? 'auto') : 'off';
+  let cache = cacheFrom;
+  // A request with less caching is on its way after a refusal.
+  let cacheTrial = false;
+  let cacheTried = false;
   // A step's id is the call's, unless the service gave that id before in this answer.
   const stepIds = new Set();
   const stepId = (id) => {
@@ -188,8 +232,9 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
   };
   for (let round = 0; ; round++) {
     const canUseTools = tools.length > 0 && typeof runTool === 'function';
-    const allowTools = canUseTools && round < maxRounds;
-    // Out of rounds with lookups behind it: the model is told to answer now.
+    const outOfTime = round > 0 && now() - started - waited > answerTimeoutMs;
+    const allowTools = canUseTools && round < maxRounds && !outOfTime;
+    // Out of rounds or time with lookups behind it: the model is told to answer now.
     const limited = canUseTools && !allowTools && steps.length > 0;
     if (limited) history.push({ role: 'user', content: LIMIT_NOTE });
     // Every request carries the whole conversation: keep it within the budget.
@@ -204,6 +249,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       maxTokens,
       ...(session ? { session } : {}),
       ...(images === false ? { images: false } : {}),
+      ...(cache !== 'off' ? { cache } : {}),
       ...(canUseTools ? { tools, ...(allowTools ? {} : { toolChoice: 'none' }) } : {}),
     }, {
       signal,
@@ -215,9 +261,18 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
     for (;;) {
       try {
         turn = await ask();
+        if (cacheTrial) cacheModes.set(endpoint.baseUrl, cache);
         break;
       } catch (err) {
-        if (!imagesRefused && isImageRefusal(err) && history.some((m) => Array.isArray(m.content))) {
+        const refused = err instanceof AiError && err.code === 'bad_request' && cache !== 'off' && !isOfficialAnthropic(endpoint.baseUrl);
+        // Refused without caching too: it wasn't the reason, so it stays.
+        if (cacheTrial && !refused) { cacheTrial = false; cache = cacheFrom; }
+        if (refused && (cacheTrial || !cacheTried)) {
+          // A gateway that may not know the caching fields: once more with less of them.
+          cache = lowerCache(cache);
+          cacheTrial = true;
+          cacheTried = true;
+        } else if (!imagesRefused && isImageRefusal(err) && history.some((m) => Array.isArray(m.content))) {
           // A model that can't see images: once more with their names only, and the model says so.
           imagesRefused = true;
         } else if (!shrunk && err instanceof AiError && err.code === 'too_long' && !signal?.aborted) {
@@ -232,25 +287,40 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
         }
       }
     }
+    if (turn.usage) logUsage(round, turn.usage);
     if (!turn.toolCalls.length || !allowTools) {
       // The answer. A model that only narrated before its last lookup and
       // then fell silent keeps that narration rather than nothing.
       const text = turn.text.trim() ? turn.text : lastSaid;
       if (!text.trim()) throw new AiError('empty');
       onText(text);
-      return { text, steps, ...(limited ? { limited: 'rounds' } : {}) };
+      return { text, steps, ...(limited ? { limited: outOfTime ? 'time' : 'rounds' } : {}) };
     }
     if (turn.text.trim()) lastSaid = turn.text;
     onText('');
     // `raw` (Responses API): the model's own items, reasoning included, go back with the results.
     history.push({ role: 'assistant', content: turn.text, toolCalls: turn.toolCalls, ...(turn.raw ? { raw: turn.raw } : {}) });
-    const jobs = turn.toolCalls.map((call) => ({ call, step: null, content: '' }));
+    const jobs = turn.toolCalls.map((call) => ({ call, round, step: null, content: '', message: null, failed: false, error: '' }));
+    // A lookup asked for before in this answer, with the same arguments, isn't run again.
+    for (const job of jobs) {
+      if (sequential(job.call.name)) continue;
+      job.key = lookupKey(job.call);
+      const before = seen.get(job.key);
+      if (!before) seen.set(job.key, { job, failures: 0, error: '' });
+      else if (before.job.round === round) job.sameAs = before.job;
+      else if (before.failures >= 2) job.content = gaveUpNote(before.error);
+      else if (before.failures === 0) job.content = repeatNote(before.job, history);
+      // Failed once: it may be tried once more.
+      job.skip = !!job.sameAs || job.content !== '';
+    }
     const start = (job) => {
       const { call } = job;
       job.step = { id: stepId(call.id), name: call.name, args: call.args, status: 'running', result: '', widget: null };
       steps.push(job.step);
       onStep({ ...job.step });
     };
+    // Set when the user stopped the answer: what a lookup brings after that is left out.
+    let stopped = false;
     const run = async (job) => {
       const { call, step } = job;
       let result;
@@ -258,6 +328,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       let images = [];
       try {
         const out = await runTool(call.name, call.args ?? {}, { id: step.id, round, ...(imagesRefused ? { imagesRefused: true } : {}) });
+        if (stopped) return;
         if (out && typeof out === 'object') {
           result = String(out.text ?? '');
           step.widget = out.widget ?? null;
@@ -268,9 +339,19 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
         }
         step.status = 'done';
       } catch (err) {
-        result = `The tool failed: ${err?.message ?? 'unknown error'}`;
+        if (stopped) return;
+        job.failed = true;
+        job.error = String(err?.message ?? 'unknown error');
+        result = `The tool failed: ${job.error}`;
         step.status = 'failed';
         step.reason = failureReason(err);
+      }
+      const entry = job.key ? seen.get(job.key) : null;
+      if (entry) {
+        // Twice the same failure with the same arguments: not a third time.
+        entry.failures = job.failed ? (entry.failures && entry.error === job.error ? entry.failures + 1 : 1) : 0;
+        entry.error = job.error;
+        entry.job = job;
       }
       // No lookup hands the model more than this, whatever it allows itself.
       if (result.length > RESULT_CAP) result = clip(result, RESULT_CAP);
@@ -279,18 +360,77 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       job.content = images.length ? [{ type: 'text', text: result }, ...images.map((img) => ({ type: 'image', ...img }))] : result;
     };
     // Lookups that follow each other run together; an action runs alone, in its place.
-    for (let i = 0; i < jobs.length;) {
+    const todo = jobs.filter((job) => !job.skip);
+    for (let i = 0; i < todo.length;) {
       if (signal?.aborted) throw new AiError('cancelled', { partial: lastSaid });
+      const action = sequential(todo[i].call.name);
       let end = i + 1;
-      if (!sequential(jobs[i].call.name)) while (end < jobs.length && !sequential(jobs[end].call.name)) end += 1;
-      const batch = jobs.slice(i, end);
+      if (!action) while (end < todo.length && !sequential(todo[end].call.name)) end += 1;
+      const batch = todo.slice(i, end);
       batch.forEach(start);
-      await inParallel(batch, MAX_PARALLEL, run);
+      if (action) {
+        // An action is never left half-way: it finishes (or waits for the user's OK, which Stop answers with no).
+        const from = now();
+        await run(batch[0]);
+        // The user's time to decide doesn't count, and what was looked up before may be different now.
+        waited += now() - from;
+        seen.clear();
+      } else {
+        try {
+          await untilStopped(inParallel(batch, MAX_PARALLEL, run), signal);
+        } catch (err) {
+          if (!(err instanceof AiError) || err.code !== 'cancelled') throw err;
+          // Stop doesn't wait for lookups still on their way: they end as stopped, what was found stays.
+          stopped = true;
+          for (const { step } of batch) {
+            if (step.status !== 'running') continue;
+            step.status = 'stopped';
+            onStep({ ...step });
+          }
+          throw new AiError('cancelled', { partial: lastSaid });
+        }
+      }
       i = end;
     }
     // The results go back in the order the model asked, whichever finished first.
-    for (const { call, content } of jobs) history.push({ role: 'tool', toolCallId: call.id, name: call.name, content });
+    for (const job of jobs) {
+      if (job.sameAs) job.content = job.sameAs.failed ? job.sameAs.content : SAME_TURN_NOTE;
+      job.message = { role: 'tool', toolCallId: job.call.id, name: job.call.name, content: job.content };
+      history.push(job.message);
+    }
   }
+}
+
+/** A lookup by its name and arguments, whatever the order of the arguments. */
+function lookupKey(call) {
+  const sorted = (value) => {
+    if (Array.isArray(value)) return value.map(sorted);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])]));
+    return value;
+  };
+  return `${call.name}\n${JSON.stringify(sorted(call.args ?? {}))}`;
+}
+
+const SAME_TURN_NOTE = '(The same lookup with the same arguments is in this turn already: its result is next to this one. It was run once.)';
+
+/** What the model hears for a lookup it ran before in this answer: where the result is, or the result again when it was shortened away. */
+function repeatNote(before, history) {
+  if (history.includes(before.message)) return '(You ran this lookup with the same arguments before in this answer. It was not run again: its result is above in the conversation, use that.)';
+  const note = '(You ran this lookup with the same arguments before in this answer. It was not run again. Its result once more:)';
+  return Array.isArray(before.content) ? [{ type: 'text', text: note }, ...before.content] : `${note}\n${before.content}`;
+}
+
+const gaveUpNote = (error) => `The tool failed: ${error} (It failed the same way twice with these arguments and was not run again. Try other arguments, or answer without it.)`;
+
+/** `promise`, or a rejection with AiError 'cancelled' as soon as `signal` aborts. */
+function untilStopped(promise, signal) {
+  if (!signal) return promise;
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(new AiError('cancelled'));
+    if (signal.aborted) { stop(); return; }
+    signal.addEventListener('abort', stop, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
 }
 
 /** Whether the service refused a request because of its images (a model that can't see them). */

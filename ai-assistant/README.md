@@ -119,6 +119,22 @@ Carol send this year?"). Junk and Trash stay out unless you ask for them.
 This needs a Bulwark newer than 1.22.2; on older ones the search lists up
 to 10 messages, without totals, tags or the unread filter.
 
+Ask about a person or a company ("what is going on with Anna?", "when did
+I last hear from Acme?") and one lookup brings it together: the contact
+card, the newest mail from them and to them, how many messages they sent
+and since when, the events you have with them in the last and the next
+180 days, and your open tasks that mention them.
+
+The assistant knows your mailbox without looking it up: every request in
+the chat carries your folders with how many messages each has and how
+many are unread, your tags, and your team and shared mailboxes with their
+folders ("how much is unread in Projects?", "file this where the other
+invoices go"). It is read when you ask, so the counts are current. Junk
+and Trash are named but not counted. A big account sends its main folders
+and the ones with the most unread mail (40 of your own, 8 per other
+mailbox, 5,000 characters at most); the assistant lists the rest when it
+needs them. **Know my folders and tags** in the settings turns it off.
+
 With a team mailbox or one shared with you, the mail search looks in the
 mailbox whose folder is open, or in the one you name ("what came into
 info@ today?"): in all its folders, or in the one you name. On a Bulwark
@@ -128,7 +144,13 @@ you name another. The calendar lookup names the calendar of each event.
 One answer may take up to 30 rounds of lookups (the administrator can
 change the number). At the limit the assistant answers from what it found
 so far, and a line under the answer says that it stopped looking: ask it
-to continue if something is missing.
+to continue if something is missing. The same happens after ten minutes
+of looking (the time you take to confirm an action doesn't count).
+
+Within one answer the same lookup with the same arguments runs once, and
+one that failed twice the same way isn't tried a third time. Stop ends an
+answer at once: what was looked up so far stays in the chat, with the
+part of the answer that had arrived.
 
 A lookup hands the model up to 30,000 characters (a long message whole;
 an attachment or file up to 100,000 when the model asks for more), and
@@ -138,6 +160,18 @@ so, and the assistant can look again. If the AI service still finds a
 request too long, the assistant shortens it and tries once more before
 the error shows, and keeps to that size for this service and model until
 the page is reloaded.
+
+Every round sends the conversation so far again. With Anthropic the
+assistant turns on prompt caching for the chat, so each round reads the
+rounds before it from the cache at a fraction of the input price (the
+cache lasts five minutes and is renewed by every request). OpenAI and
+most OpenAI-compatible services cache a repeated beginning by
+themselves; the assistant keeps that beginning the same from round to
+round. A gateway in front of Anthropic that refuses the caching fields
+gets the request again with the marks written another way, then without
+caching, and is asked the way it accepted until the page is reloaded.
+The browser console (level Verbose) shows per request how many tokens
+were read from the cache.
 
 The assistant also knows the app itself: its name and version, the
 account and mail server you use, what the app can do, and where each
@@ -469,10 +503,9 @@ menus and `api.ui.openPanel`).
 Settings > AI Assistant shows which service and model are used. A
 user can pick another model, choose between the two services when both
 are set up, hide the assistant next to messages, turn the lookups
-off, switch reading attachments, looking at pictures and reading whole
-conversations off, switch finding and reading files and saving and
-creating files off, switch looking at tasks and working on them off, and
-turn actions on (ask first or automatic). Under **Other views
+off, switch reading attachments, looking at pictures, reading whole
+conversations and knowing their folders and tags off, switch finding and reading files and saving and
+creating files off, switch looking at tasks and working on them off, and turn actions on (ask first or automatic). Under **Other views
 and Catch me up** they can hide the assistant in Calendar, Contacts, Files
 and Settings, turn Catch me up off, and leave out the check for mail
 waiting for a reply. When the administrator allows it, a user can connect their own key:
@@ -496,6 +529,8 @@ assistant works there without setting it up again.
 | Type a request about a message | The same, and the earlier turns of the chat |
 | Summarize a conversation | Sender, date, subject and text (without quotes) of up to 20 messages |
 | Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview, folder, read or unread, starred, attachment yes or no) and how many match, the text of a message it reads, the message you reply to, and the settings it reads |
+| Ask about a person or a company (lookups on) | Their contact card (name, addresses, company, job title, phone numbers, the first 300 characters of the note), the date, subject, read state and id of the 5 newest messages from them and the 5 newest you sent them, how many they sent in all and in the last 90 days and the date of the first, the time, title and place of up to 5 past and 5 coming events with them, and the titles and due dates of up to 8 open tasks that mention them |
+| Type a request in the chat (**Know my folders and tags** on) | The names of your folders with how many messages each has and how many are unread (Junk and Trash by name only), the names of your tags, and the names of your team and shared mailboxes with their folders and counts. A big account: its main folders and the ones with the most unread mail, and the others when it lists them |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
 | Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
 | Ask when or where a photo was taken (only with **Send a photo's date and place** on) | The date and place stored in the photo |
@@ -541,7 +576,7 @@ composer closes).
 | --- | --- |
 | `email:read` | Read the open message and conversation, the message you reply to, the draft's subject, and search and read your mail for a lookup |
 | `http:proxy` | Send requests to the AI service through the webmail's server, which adds the API key |
-| `admin:config` | Read the administrator's settings (addresses and models; the host never hands out the keys) |
+| `admin:config` | Read the administrator's settings (addresses and models; the host never hands out the keys). For Change key: ask the webmail whether an admin session is open in this browser (yes or no, nothing else) and open this plugin's own page in the admin area |
 | `ui:composer-sidebar` | The panel next to the message you write (`composer-sidebar-right`) |
 | `ui:email-details` | The panel next to the open message (`email-detail-sidebar`) |
 | `ui:composer-toolbar` | The Assistant button in the composer's bottom bar and the right-click entries on selected text in the message |
@@ -591,6 +626,32 @@ again button that waits it out), no credit left, service overloaded
 (529/503), no answer for 60 seconds, text too long, or the service can't
 be reached. A lookup that fails is shown as a failed step and the model
 is told so.
+
+### Changing the key from the error
+
+When another key is the fix (the key was refused, it may not use the model,
+its account has no credit left, or no key is set up), the error in the chat
+panel says whose key it was, yours or the one the administrator set up, and
+has a **Change key** button next to Try again. It opens a dialog with up to
+two choices:
+
+- **Only for me**, when the administrator allows own keys: the service, the
+  address and the model, filled in with what is in use. **Enter key** opens
+  the webmail's own dialog for the key, as Connect your key in the settings
+  does, so the assistant never sees the key and a stored one is never shown
+  back. Once it is saved the question is asked again by itself. With your
+  own key in use you can also go back to the administrator's key here.
+- **For everyone**, when this browser has an open session in the admin
+  area: it opens the plugin's page there in a new tab. When you come back to
+  the mail tab the question is asked again by itself, unless the failed
+  answer had already done something (asking again would do it twice); then
+  Try again is left to you. Needs a Bulwark newer than 1.22.2.
+
+Without an admin session the dialog says to ask your administrator instead,
+and where you can change nothing yourself (no own keys, no admin session)
+the error says so and has no button. Try again always reads the
+administrator's settings fresh, so a model or address changed in the admin
+area is used without reloading the page.
 
 ## Tests
 

@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "내 모델은 이미지를 볼 수 있음",
   "ctx.settings.own_images_hint": "내 모델은 관리자 설정이 아니라 이 스위치를 따릅니다. 모델이 이미지를 받는 경우에만 켜세요. 그렇지 않으면 이미지가 포함된 요청이 실패합니다.",
   "ctx.settings.thread": "대화 전체 읽기",
-  "ctx.settings.thread_hint": "질문에 필요할 때 열린 대화의 모든 메시지를 읽습니다."
+  "ctx.settings.thread_hint": "질문에 필요할 때 열린 대화의 모든 메시지를 읽습니다.",
+  "ctx.step.folders": "폴더 목록을 확인했습니다",
+  "ctx.kind.folders": "폴더",
+  "ctx.privacy.overview": "모든 요청과 함께 폴더 이름과 각 폴더의 메시지 수와 읽지 않은 메시지 수, 태그 이름, 팀 사서함과 공유 사서함의 이름과 폴더도 보냅니다.",
+  "ctx.settings.overview": "내 폴더와 태그 알기",
+  "ctx.settings.overview_hint": "모든 요청에 폴더 이름과 메시지 수, 태그, 팀 사서함과 공유 사서함이 함께 전송됩니다. 끔: 조회나 작업에 필요할 때만 전송됩니다.",
+  "ctx.step.person": "{name} 정보를 찾아봤습니다",
+  "ctx.kind.person": "사람",
+  "ctx.privacy.person": "사람에 대해 찾아볼 때는 그 사람의 연락처 카드, 그 사람과 주고받은 최근 메일의 날짜와 제목, 그 사람이 보낸 메시지 수, 그 사람과 함께하는 일정, 그 사람이 언급된 미완료 작업을 보냅니다."
 }

@@ -18,6 +18,8 @@ import { ownText } from '../draft.js';
 import { whenIn } from '../clock.js';
 import { noteMail } from '../spam.js';
 import { searchTools } from './context-search.js';
+import { overviewTools } from './context-overview.js';
+import { personTools } from './context-person.js';
 
 /** Characters of attachments, conversations and messages one request may read. */
 export const CONTEXT_BUDGET = 60_000;
@@ -71,6 +73,8 @@ export function contextFlags(api, { config = {}, prefs = {}, endpoint = null } =
     threadCount: on && prefs.ctxThread !== false && has(api, 'threads', 'email.getThreadCount'),
     selection: on && has(api, 'listSelection'),
     mentions: on,
+    // The mailbox overview with every chat request (context-overview.js); the user's switch ctxOverview.
+    overview: on && prefs.ctxOverview !== false,
   };
 }
 
@@ -376,6 +380,10 @@ const tools = [
   },
   // The mail search with totals, on webmails that have it (context-search.js).
   ...searchTools,
+  // The folders the mailbox overview left out (context-overview.js).
+  ...overviewTools,
+  // Everything about a person in one lookup (context-person.js).
+  ...personTools,
 ];
 
 // ─── The actions ───

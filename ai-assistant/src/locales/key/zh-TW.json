@@ -1,0 +1,16 @@
+{
+  "key.change": "變更金鑰",
+  "key.set_up": "設定金鑰",
+  "key.whose.own": "這是你自己的金鑰。",
+  "key.whose.admin": "這是管理員設定的金鑰。",
+  "key.ask_admin": "請管理員變更金鑰。",
+  "key.title": "變更 API 金鑰",
+  "key.title_set_up": "設定 API 金鑰",
+  "key.own.title": "只限我自己",
+  "key.own.enter": "輸入金鑰",
+  "key.own.next": "下一步輸入金鑰。金鑰會傳送到網頁郵件伺服器，助理永遠看不到它。",
+  "key.all.title": "所有人",
+  "key.all.hint": "在外掛的管理設定中變更金鑰。它適用於所有使用者。",
+  "key.all.open": "開啟管理設定",
+  "key.all.failed": "無法開啟管理設定。"
+}

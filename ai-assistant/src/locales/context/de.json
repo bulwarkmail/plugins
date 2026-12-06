@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "Mein Modell kann Bilder sehen",
   "ctx.settings.own_images_hint": "Ihr eigenes Modell folgt diesem Schalter, nicht der Einstellung Ihres Administrators. Schalten Sie ihn nur ein, wenn das Modell Bilder annimmt; sonst schlagen Anfragen mit Bildern fehl.",
   "ctx.settings.thread": "Die ganze Unterhaltung lesen",
-  "ctx.settings.thread_hint": "Er liest jede Nachricht der geöffneten Unterhaltung, wenn die Frage es braucht."
+  "ctx.settings.thread_hint": "Er liest jede Nachricht der geöffneten Unterhaltung, wenn die Frage es braucht.",
+  "ctx.step.folders": "Ihre Ordner aufgelistet",
+  "ctx.kind.folders": "Ordner",
+  "ctx.privacy.overview": "Mit jeder Anfrage sendet er außerdem die Namen Ihrer Ordner und wie viele Nachrichten und ungelesene Nachrichten jeder enthält, die Namen Ihrer Tags sowie die Namen und Ordner Ihrer Team- und freigegebenen Postfächer.",
+  "ctx.settings.overview": "Meine Ordner und Tags kennen",
+  "ctx.settings.overview_hint": "Jede Anfrage enthält die Namen Ihrer Ordner mit der Anzahl der Nachrichten, Ihre Tags sowie Ihre Team- und freigegebenen Postfächer. Aus: Sie werden nur mitgesendet, wenn eine Abfrage oder eine Aktion sie braucht.",
+  "ctx.step.person": "{name} nachgeschlagen",
+  "ctx.kind.person": "Person",
+  "ctx.privacy.person": "Wenn er eine Person nachschlägt, sendet er ihre Kontaktkarte, Datum und Betreff Ihrer letzten Nachrichten mit ihr, wie viele Nachrichten sie Ihnen geschickt hat, Ihre gemeinsamen Termine und Ihre offenen Aufgaben, in denen sie vorkommt."
 }

@@ -1,0 +1,16 @@
+{
+  "key.change": "Kulcs módosítása",
+  "key.set_up": "Kulcs beállítása",
+  "key.whose.own": "Ez a saját kulcsa.",
+  "key.whose.admin": "Ez a rendszergazda által beállított kulcs.",
+  "key.ask_admin": "Kérje meg a rendszergazdát, hogy módosítsa a kulcsot.",
+  "key.title": "API-kulcs módosítása",
+  "key.title_set_up": "API-kulcs beállítása",
+  "key.own.title": "Csak nekem",
+  "key.own.enter": "Kulcs megadása",
+  "key.own.next": "A kulcsot a következő lépésben írja be. A webmail-kiszolgálóra kerül, az asszisztens soha nem látja.",
+  "key.all.title": "Mindenkinek",
+  "key.all.hint": "Módosítsa a kulcsot a bővítmény rendszergazdai beállításaiban. Minden felhasználóra érvényes.",
+  "key.all.open": "Rendszergazdai beállítások megnyitása",
+  "key.all.failed": "Nem sikerült megnyitni a rendszergazdai beállításokat."
+}

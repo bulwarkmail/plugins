@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "我的模型可以查看图片",
   "ctx.settings.own_images_hint": "你自己的模型以此开关为准，而不是管理员的设置。仅当模型支持图片时才开启；否则带图片的请求会失败。",
   "ctx.settings.thread": "读取整个会话",
-  "ctx.settings.thread_hint": "问题需要时，读取打开的会话中的每一封邮件。"
+  "ctx.settings.thread_hint": "问题需要时，读取打开的会话中的每一封邮件。",
+  "ctx.step.folders": "已列出你的文件夹",
+  "ctx.kind.folders": "文件夹",
+  "ctx.privacy.overview": "每次请求还会发送你的文件夹名称以及每个文件夹的邮件数和未读数、你的标签名称，以及团队邮箱和共享邮箱的名称和文件夹。",
+  "ctx.settings.overview": "了解我的文件夹和标签",
+  "ctx.settings.overview_hint": "每次请求都会带上你的文件夹名称及其邮件数、你的标签以及团队邮箱和共享邮箱。关闭：只有查找或操作需要时才发送。",
+  "ctx.step.person": "已查找 {name}",
+  "ctx.kind.person": "联系人",
+  "ctx.privacy.person": "查找某个人时，它会发送该联系人的名片、你与对方最近邮件的日期和主题、对方发给你的邮件数量、你与对方的日程，以及提到对方的未完成任务。"
 }

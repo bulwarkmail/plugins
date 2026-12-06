@@ -20,7 +20,8 @@ function isStream(body) {
  * onText(fullText, delta) is called for every piece of text. Resolves to
  * { text, toolCalls }: the answer and the tools the model wants to call
  * (prompt.tools); with the Responses API also `raw`, the model's own items
- * of the turn, to send back with the tool results. Rejects with an
+ * of the turn, to send back with the tool results; with Anthropic also
+ * `usage`, the request's token counts. Rejects with an
  * AiError: `cancelled` when `signal` aborts (the text so far is in error.partial), `timeout`, `empty` when
  * nothing at all came back, or what the service said.
  */
@@ -40,6 +41,8 @@ export async function streamTurn(api, endpoint, prompt, {
   const tools = createToolCallCollector();
   // Responses API: the whole response its last event (or the body) carries.
   let final = null;
+  // Anthropic: the token counts of the request, when the stream gave them.
+  let usage = null;
 
   let stopWaiting;
   const stopped = new Promise((_, reject) => { stopWaiting = reject; });
@@ -77,6 +80,9 @@ export async function streamTurn(api, endpoint, prompt, {
       ]);
     } catch (err) {
       if (err instanceof AiError) throw err;
+      // The request ended because the user stopped it or it ran out of time: that, not "unreachable".
+      if (signal?.aborted) throw new AiError('cancelled');
+      if (timedOut) throw new AiError('timeout');
       throw new AiError('unreachable', { detail: err?.message });
     }
     if (!res || !res.ok) throw errorFromResponse(res, endpoint);
@@ -93,6 +99,7 @@ export async function streamTurn(api, endpoint, prompt, {
         if (delta.error) throw errorFromStream(delta.error, text);
         if (delta.text) emit(delta.text);
         if (delta.toolCalls) tools.add(delta.toolCalls);
+        if (delta.usage) usage = { ...usage, ...delta.usage };
         if (delta.response) final = turnFromResponse(format, delta.response);
         if (delta.done) return true;
       }
@@ -154,7 +161,7 @@ export async function streamTurn(api, endpoint, prompt, {
     if (format === 'responses') return responsesTurn(final, text, emit);
     const calls = toolCalls ?? tools.calls();
     if (!text.trim() && calls.length === 0) throw new AiError('empty');
-    return { text, toolCalls: calls };
+    return { text, toolCalls: calls, ...(usage ? { usage } : {}) };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attachmentLines, contextFlags, isImage, oneLine } from '../../../lib/areas/context.js';
 import { hasMailQuery } from '../../../lib/areas/context-search.js';
+import { mailboxOverview } from '../../../lib/areas/context-overview.js';
 import { contactParts } from '../../../lib/widgets.js';
 import { effectiveActionMode } from '../../../lib/actions.js';
 import { excerpt } from '../model.js';
@@ -234,6 +235,12 @@ export function useArea(chat, props = {}) {
   if (flags.thread) privacyParts.push('ctx.privacy.thread');
   if (flags.selection) privacyParts.push('ctx.privacy.selection');
   if (flags.mentions) privacyParts.push('ctx.privacy.mentions');
+  if (flags.overview) privacyParts.push('ctx.privacy.overview');
+  if (flags.on && prefs?.lookups !== false) privacyParts.push('ctx.privacy.person');
 
-  return { chips, promptBlocks, toolsCtx, quick, menus, privacyParts };
+  // ─── Read for each question, the same in every round of its answer ───
+  const prepare = [];
+  if (flags.overview) prepare.push(() => mailboxOverview(api, { canList: prefs?.lookups !== false }));
+
+  return { chips, promptBlocks, toolsCtx, quick, menus, privacyParts, prepare };
 }

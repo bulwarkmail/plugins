@@ -1,0 +1,16 @@
+{
+  "key.change": "Změnit klíč",
+  "key.set_up": "Nastavit klíč",
+  "key.whose.own": "Tohle je váš vlastní klíč.",
+  "key.whose.admin": "Tohle je klíč, který nastavil správce.",
+  "key.ask_admin": "Požádejte správce, aby klíč změnil.",
+  "key.title": "Změnit klíč API",
+  "key.title_set_up": "Nastavit klíč API",
+  "key.own.title": "Jen pro mě",
+  "key.own.enter": "Zadat klíč",
+  "key.own.next": "Klíč zadáte v dalším kroku. Jde na server webmailu, asistent ho nikdy neuvidí.",
+  "key.all.title": "Pro všechny",
+  "key.all.hint": "Změňte klíč ve správcovském nastavení pluginu. Platí pro všechny uživatele.",
+  "key.all.open": "Otevřít správcovské nastavení",
+  "key.all.failed": "Správcovské nastavení se nepodařilo otevřít."
+}

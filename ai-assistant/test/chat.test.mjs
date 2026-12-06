@@ -163,7 +163,8 @@ describe('runChat', () => {
       { id: 'tu_1', name: 'check_calendar', args: { from: '2026-10-22', to: '2026-10-22' }, status: 'done', result: 'events for check_calendar 2026-10-22: none', widget: null },
     ]);
     // The first request offered the tools; the second carried the call and its result.
-    expect(sent[0].tools).toEqual([{ name: 'check_calendar', description: 'd', input_schema: { type: 'object', properties: {} } }]);
+    // (The last tool carries the cache mark.)
+    expect(sent[0].tools).toEqual([{ name: 'check_calendar', description: 'd', input_schema: { type: 'object', properties: {} }, cache_control: { type: 'ephemeral' } }]);
     expect(sent[1].messages.slice(1)).toEqual([
       { role: 'assistant', content: [{ type: 'text', text: 'Let me check.' }, { type: 'tool_use', id: 'tu_1', name: 'check_calendar', input: { from: '2026-10-22', to: '2026-10-22' } }] },
       { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu_1', content: 'events for check_calendar 2026-10-22: none' }] },
@@ -229,7 +230,7 @@ describe('runChat with the Responses API', () => {
   it('sends the model\'s reasoning and calls of every round back with the results', async () => {
     const item = (round) => [
       { type: 'reasoning', id: `rs_${round}`, summary: [], encrypted_content: `enc_${round}` },
-      { type: 'function_call', id: `fc_${round}`, call_id: `call_${round}`, name: 'check_calendar', arguments: '{}', status: 'completed' },
+      { type: 'function_call', id: `fc_${round}`, call_id: `call_${round}`, name: 'check_calendar', arguments: `{"from":"2026-10-2${round}"}`, status: 'completed' },
     ];
     const sent = [];
     const api = modelApi([
@@ -242,7 +243,8 @@ describe('runChat with the Responses API', () => {
     expect(sent).toHaveLength(3);
     expect(sent[0]).toMatchObject({ instructions: 's', store: false, tool_choice: 'auto' });
     // The calls go back without their ids: nothing is stored at OpenAI.
-    const sentBack = (round) => [item(round)[0], { type: 'function_call', call_id: `call_${round}`, name: 'check_calendar', arguments: '{}', status: 'completed' }];
+    // (Another day each round: the same lookup twice would not run again.)
+    const sentBack = (round) => [item(round)[0], { type: 'function_call', call_id: `call_${round}`, name: 'check_calendar', arguments: `{"from":"2026-10-2${round}"}`, status: 'completed' }];
     expect(sent[2].input).toEqual([
       { role: 'user', content: 'free?' },
       ...sentBack(1),

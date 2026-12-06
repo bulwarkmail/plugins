@@ -1,0 +1,16 @@
+{
+  "key.change": "Canvia la clau",
+  "key.set_up": "Configura una clau",
+  "key.whose.own": "Aquesta és la vostra pròpia clau.",
+  "key.whose.admin": "Aquesta és la clau que ha configurat l'administrador.",
+  "key.ask_admin": "Demaneu a l'administrador que canviï la clau.",
+  "key.title": "Canvia la clau d'API",
+  "key.title_set_up": "Configura una clau d'API",
+  "key.own.title": "Només per a mi",
+  "key.own.enter": "Introdueix la clau",
+  "key.own.next": "Escriviu la clau al pas següent. Va al servidor del correu web, i l'assistent no la veu mai.",
+  "key.all.title": "Per a tothom",
+  "key.all.hint": "Canvieu la clau a la configuració d'administració del connector. S'aplica a tots els usuaris.",
+  "key.all.open": "Obre la configuració d'administració",
+  "key.all.failed": "No s'ha pogut obrir la configuració d'administració."
+}

@@ -44,5 +44,13 @@
   "ctx.settings.own_images": "My model can see images",
   "ctx.settings.own_images_hint": "Your own model follows this switch, not your administrator's setting. Turn it on only if the model takes pictures; otherwise requests with pictures fail.",
   "ctx.settings.thread": "Read the whole conversation",
-  "ctx.settings.thread_hint": "It reads every message of the open conversation when the question needs it."
+  "ctx.settings.thread_hint": "It reads every message of the open conversation when the question needs it.",
+  "ctx.step.folders": "Listed your folders",
+  "ctx.kind.folders": "Folders",
+  "ctx.privacy.overview": "With every request it also sends the names of your folders and how many messages and unread messages each has, the names of your tags, and the names and folders of your team and shared mailboxes.",
+  "ctx.settings.overview": "Know my folders and tags",
+  "ctx.settings.overview_hint": "Every request carries the names of your folders with their message counts, your tags and your team and shared mailboxes. Off: they go along only when a lookup or an action needs them.",
+  "ctx.step.person": "Looked up {name}",
+  "ctx.kind.person": "Person",
+  "ctx.privacy.person": "When it looks up a person, it sends their contact card, the dates and subjects of your latest mail with them, how many messages they sent you, the events you have with them and your open tasks that mention them."
 }

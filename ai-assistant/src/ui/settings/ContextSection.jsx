@@ -14,7 +14,6 @@ export function ContextSection({ api, setup, prefs = {}, savePrefs }) {
   const reads = has(api, 'attachmentText', 'email.getAttachmentText');
   const looks = has(api, 'attachmentImages', 'email.getAttachmentImage');
   const thread = has(api, 'threads', 'email.getThread');
-  if (!reads && !looks && !thread) return null;
   const endpoint = setup?.endpoint ?? null;
   const own = !!endpoint?.own;
   const sees = canSeeImages(setup?.config ?? {}, endpoint, prefs);
@@ -44,6 +43,9 @@ export function ContextSection({ api, setup, prefs = {}, savePrefs }) {
           </SettingRow>
         )}
         {looks && !sees && endpoint && !own && <Text tone="muted" size="xs">{t('ctx.settings.no_images')}</Text>}
+        <SettingRow label={t('ctx.settings.overview')} description={t('ctx.settings.overview_hint')} htmlFor="ai-ctx-overview">
+          <Switch id="ai-ctx-overview" label={t('ctx.settings.overview')} checked={prefs.ctxOverview !== false} onChange={(on) => save({ ctxOverview: on })} />
+        </SettingRow>
         {thread && (
           <SettingRow label={t('ctx.settings.thread')} description={t('ctx.settings.thread_hint')} htmlFor="ai-ctx-thread">
             <Switch id="ai-ctx-thread" label={t('ctx.settings.thread')} checked={prefs.ctxThread !== false} onChange={(on) => save({ ctxThread: on })} />
