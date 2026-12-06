@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "A modellem lát képeket",
   "ctx.settings.own_images_hint": "A saját modelled ezt a kapcsolót követi, nem a rendszergazda beállítását. Csak akkor kapcsold be, ha a modell fogad képeket; különben a képes kérések sikertelenek lesznek.",
   "ctx.settings.thread": "A teljes beszélgetés olvasása",
-  "ctx.settings.thread_hint": "Elolvassa a megnyitott beszélgetés minden üzenetét, ha a kérdés megkívánja."
+  "ctx.settings.thread_hint": "Elolvassa a megnyitott beszélgetés minden üzenetét, ha a kérdés megkívánja.",
+  "ctx.step.folders": "Listázta a mappáit",
+  "ctx.kind.folders": "Mappák",
+  "ctx.privacy.overview": "Minden kéréssel elküldi a mappái nevét és azt, hogy melyikben hány üzenet és hány olvasatlan üzenet van, a címkéi nevét, valamint a csapat- és megosztott postafiókjai nevét és mappáit is.",
+  "ctx.settings.overview": "Ismerje a mappáimat és címkéimet",
+  "ctx.settings.overview_hint": "Minden kérés tartalmazza a mappái nevét az üzenetek számával, a címkéit, valamint a csapat- és megosztott postafiókjait. Kikapcsolva: csak akkor kerülnek elküldésre, ha egy keresésnek vagy műveletnek szüksége van rájuk."
 }

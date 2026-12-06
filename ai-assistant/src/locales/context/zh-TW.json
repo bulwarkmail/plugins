@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "我的模型可以查看圖片",
   "ctx.settings.own_images_hint": "你自己的模型以這個開關為準，而不是管理員的設定。只有在模型支援圖片時才開啟；否則含有圖片的請求會失敗。",
   "ctx.settings.thread": "讀取整個對話串",
-  "ctx.settings.thread_hint": "問題需要時，讀取開啟的對話串中的每一封郵件。"
+  "ctx.settings.thread_hint": "問題需要時，讀取開啟的對話串中的每一封郵件。",
+  "ctx.step.folders": "已列出你的資料夾",
+  "ctx.kind.folders": "資料夾",
+  "ctx.privacy.overview": "每次請求還會傳送你的資料夾名稱以及每個資料夾的郵件數和未讀數、你的標籤名稱，以及團隊信箱和共用信箱的名稱和資料夾。",
+  "ctx.settings.overview": "了解我的資料夾和標籤",
+  "ctx.settings.overview_hint": "每次請求都會帶上你的資料夾名稱及其郵件數、你的標籤以及團隊信箱和共用信箱。關閉：只有查詢或操作需要時才傳送。"
 }

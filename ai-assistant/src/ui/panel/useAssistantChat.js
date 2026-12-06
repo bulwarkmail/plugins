@@ -266,7 +266,11 @@ export function useAssistantChat(props) {
       let limited;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
-      const extra = data ? `${extraContext()}\n\n${data}` : extraContext();
+      // What the areas read for this one question of the chat (the mailbox overview): read now, and
+      // the same text in every round of the answer.
+      const prepared = task ? [] : (await Promise.all(areasRef.current.prepare.map((read) => Promise.resolve().then(read).catch(() => '')))).filter(Boolean);
+      if (abort.signal.aborted) throw new AiError('cancelled');
+      const extra = [extraContext(), ...prepared, ...(data ? [data] : [])].join('\n\n');
       const now = clock(userZone(api, person?.timeZone));
       if (task) {
         const prompt = buildPrompt(task, { language: locale, extra, ...taskInput, ...(task === 'actions' ? { now } : {}) });

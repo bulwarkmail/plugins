@@ -44,5 +44,10 @@
   "ctx.settings.own_images": "Můj model vidí obrázky",
   "ctx.settings.own_images_hint": "Váš vlastní model se řídí tímto přepínačem, ne nastavením vašeho správce. Zapněte ho jen tehdy, když model přijímá obrázky; jinak požadavky s obrázky selžou.",
   "ctx.settings.thread": "Číst celou konverzaci",
-  "ctx.settings.thread_hint": "Čte všechny zprávy otevřené konverzace, když to otázka vyžaduje."
+  "ctx.settings.thread_hint": "Čte všechny zprávy otevřené konverzace, když to otázka vyžaduje.",
+  "ctx.step.folders": "Vypsány vaše složky",
+  "ctx.kind.folders": "Složky",
+  "ctx.privacy.overview": "S každým požadavkem posílá také názvy vašich složek a počet zpráv a nepřečtených zpráv v každé z nich, názvy vašich štítků a názvy a složky týmových a sdílených schránek.",
+  "ctx.settings.overview": "Znát moje složky a štítky",
+  "ctx.settings.overview_hint": "Každý požadavek obsahuje názvy vašich složek s počty zpráv, vaše štítky a týmové a sdílené schránky. Vypnuto: posílají se jen tehdy, když je potřebuje vyhledání nebo akce."
 }

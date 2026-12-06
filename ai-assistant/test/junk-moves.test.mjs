@@ -53,7 +53,7 @@ function makeApi({ turns = [], folders = FOLDERS, handlers = {} } = {}) {
       ...handlers,
     },
   });
-  void api.storage.set('consent:v2:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
   void api.storage.set('prefs', { actions: 'auto' });
   return api;
 }

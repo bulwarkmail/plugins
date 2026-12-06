@@ -46,7 +46,7 @@ function makeApi({ turns = [], prefs } = {}) {
       'proxy.fetch': async () => streamResponse(i < turns.length ? [turns[i++]] : anthropicSse(['Done.'])),
     },
   });
-  void api.storage.set('consent:v2:anthropic:http://localhost:18099', true);
+  void api.storage.set('consent:v3:anthropic:http://localhost:18099', true);
   if (prefs) void api.storage.set('prefs', prefs);
   return api;
 }
@@ -189,7 +189,7 @@ describe('an area\'s parts of the panel', () => {
   it('name what they send in the privacy notice', async () => {
     panelArea.value = { privacyParts: ['privacy.actions'] };
     const api = makeApi({ prefs: { actions: 'off' } });
-    await api.storage.remove('consent:v2:anthropic:http://localhost:18099');
+    await api.storage.remove('consent:v3:anthropic:http://localhost:18099');
     const box = await mount(api);
     await type(box, 'hi');
     await enter(box);
@@ -200,7 +200,7 @@ describe('an area\'s parts of the panel', () => {
     const parts = ['chat.privacy.notes', 'files.privacy', 'brief.privacy', 'files.privacy'];
     panelArea.value = { privacyParts: parts };
     const api = makeApi({ prefs: { actions: 'off', lookups: false } });
-    await api.storage.remove('consent:v2:anthropic:http://localhost:18099');
+    await api.storage.remove('consent:v3:anthropic:http://localhost:18099');
     const box = await mount(api);
     await type(box, 'hi');
     await enter(box);

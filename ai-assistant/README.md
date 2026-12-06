@@ -119,6 +119,16 @@ Carol send this year?"). Junk and Trash stay out unless you ask for them.
 This needs a Bulwark newer than 1.22.2; on older ones the search lists up
 to 10 messages, without totals, tags or the unread filter.
 
+The assistant knows your mailbox without looking it up: every request in
+the chat carries your folders with how many messages each has and how
+many are unread, your tags, and your team and shared mailboxes with their
+folders ("how much is unread in Projects?", "file this where the other
+invoices go"). It is read when you ask, so the counts are current. Junk
+and Trash are named but not counted. A big account sends its main folders
+and the ones with the most unread mail (40 of your own, 8 per other
+mailbox, 5,000 characters at most); the assistant lists the rest when it
+needs them. **Know my folders and tags** in the settings turns it off.
+
 With a team mailbox or one shared with you, the mail search looks in the
 mailbox whose folder is open, or in the one you name ("what came into
 info@ today?"): in all its folders, or in the one you name. On a Bulwark
@@ -430,8 +440,8 @@ menus and `api.ui.openPanel`).
 Settings > AI Assistant shows which service and model are used. A
 user can pick another model, choose between the two services when both
 are set up, hide the assistant next to messages, turn the lookups
-off, switch reading attachments, looking at pictures and reading whole
-conversations off, switch finding and reading files and saving and
+off, switch reading attachments, looking at pictures, reading whole
+conversations and knowing their folders and tags off, switch finding and reading files and saving and
 creating files off, and turn actions on (ask first or automatic). Under **Other views
 and Catch me up** they can hide the assistant in Calendar, Contacts, Files
 and Settings, turn Catch me up off, and leave out the check for mail
@@ -456,6 +466,7 @@ assistant works there without setting it up again.
 | Type a request about a message | The same, and the earlier turns of the chat |
 | Summarize a conversation | Sender, date, subject and text (without quotes) of up to 20 messages |
 | Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview, folder, read or unread, starred, attachment yes or no) and how many match, the text of a message it reads, the message you reply to, and the settings it reads |
+| Type a request in the chat (**Know my folders and tags** on) | The names of your folders with how many messages each has and how many are unread (Junk and Trash by name only), the names of your tags, and the names of your team and shared mailboxes with their folders and counts. A big account: its main folders and the ones with the most unread mail, and the others when it lists them |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
 | Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
 | Ask when or where a photo was taken (only with **Send a photo's date and place** on) | The date and place stored in the photo |
