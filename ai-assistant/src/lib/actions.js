@@ -489,7 +489,8 @@ export async function performAction(api, plan) {
   const area = plan?.area ? areaAction(plan.name) : null;
   if (area) {
     const done = await area.perform(api, plan);
-    return { text: done?.text ?? 'Done.', undo: done?.undo ? { ...done.undo, action: plan.name } : null };
+    // `widget`: a card of what the action made or changed, for the panel (the tasks it added).
+    return { text: done?.text ?? 'Done.', undo: done?.undo ? { ...done.undo, action: plan.name } : null, ...(done?.widget ? { widget: done.widget } : {}) };
   }
   switch (plan.name) {
     case 'archive_message':

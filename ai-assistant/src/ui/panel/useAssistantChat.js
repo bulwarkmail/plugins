@@ -328,7 +328,7 @@ export function useAssistantChat(props) {
           }
           try {
             const done = await performAction(api, plan);
-            return { text: done.text, action: { summary, state: 'done', undo: done.undo ?? null } };
+            return { text: done.text, action: { summary, state: 'done', undo: done.undo ?? null }, ...(done.widget ? { widget: done.widget } : {}) };
           } catch (err) {
             patchStep(turn.id, call.id, (st) => ({ action: { ...st.action, state: 'failed' } }));
             throw err;

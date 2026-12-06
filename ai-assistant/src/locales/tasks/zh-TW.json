@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "助理會讀取你的待辦事項清單，以回答哪些尚未完成或即將到期。此時標題、備註、到期時間和清單名稱會傳送給 AI 服務。",
   "todo.settings.write": "新增、變更和勾選待辦事項",
   "todo.settings.write_hint": "以動作執行，方式與你在「動作」中選擇的相同。刪除待辦事項前一律會先詢問。「加入待辦事項」按鈕不需此項也可使用。",
-  "todo.privacy": "查看你的待辦事項時，也會傳送其標題、備註、到期時間、優先順序以及待辦事項清單的名稱。"
+  "todo.privacy": "查看你的待辦事項時，也會傳送其標題、備註、到期時間、優先順序以及待辦事項清單的名稱。",
+  "todo.gone": "已不在你的待辦事項中",
+  "todo.toggle_failed": "無法變更待辦事項",
+  "todo.open_label": "開啟待辦事項「{title}」",
+  "todo.open_failed": "無法開啟待辦事項",
+  "todo.from": "來自：{subject}",
+  "todo.brief_tasked": "已在你的待辦事項中"
 }

@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "El asistente lee tu lista de tareas para responder qué está pendiente o vence. Los títulos, las notas, los vencimientos y los nombres de las listas van entonces al servicio de IA.",
   "todo.settings.write": "Añadir, cambiar y marcar tareas",
   "todo.settings.write_hint": "Como acciones, tal como elegiste en Acciones. Eliminar una tarea siempre pregunta antes. El botón «Añadir a tareas» de un pendiente funciona sin esto.",
-  "todo.privacy": "Cuando consulta tus tareas, también envía sus títulos, notas, vencimientos, prioridad y los nombres de tus listas de tareas."
+  "todo.privacy": "Cuando consulta tus tareas, también envía sus títulos, notas, vencimientos, prioridad y los nombres de tus listas de tareas.",
+  "todo.gone": "Ya no está en tus tareas",
+  "todo.toggle_failed": "No se pudo cambiar la tarea",
+  "todo.open_label": "Abrir la tarea «{title}»",
+  "todo.open_failed": "No se pudo abrir la tarea",
+  "todo.from": "De: {subject}",
+  "todo.brief_tasked": "Ya en tus tareas"
 }

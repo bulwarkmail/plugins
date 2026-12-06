@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Der Assistent liest Ihre Aufgabenliste, um zu beantworten, was offen oder fällig ist. Titel, Notizen, Fälligkeiten und Listennamen gehen dann an den KI-Dienst.",
   "todo.settings.write": "Aufgaben hinzufügen, ändern und abhaken",
   "todo.settings.write_hint": "Als Aktionen, so wie Sie es unter Aktionen gewählt haben. Vor dem Löschen einer Aufgabe wird immer gefragt. Die Schaltfläche „Zu Aufgaben hinzufügen“ an einem To-do funktioniert auch ohne dies.",
-  "todo.privacy": "Wenn er Ihre Aufgaben ansieht, sendet er auch deren Titel, Notizen, Fälligkeiten, Priorität und die Namen Ihrer Aufgabenlisten."
+  "todo.privacy": "Wenn er Ihre Aufgaben ansieht, sendet er auch deren Titel, Notizen, Fälligkeiten, Priorität und die Namen Ihrer Aufgabenlisten.",
+  "todo.gone": "Nicht mehr in Ihren Aufgaben",
+  "todo.toggle_failed": "Die Aufgabe konnte nicht geändert werden",
+  "todo.open_label": "Aufgabe „{title}“ öffnen",
+  "todo.open_failed": "Die Aufgabe konnte nicht geöffnet werden",
+  "todo.from": "Aus: {subject}",
+  "todo.brief_tasked": "Schon in Ihren Aufgaben"
 }

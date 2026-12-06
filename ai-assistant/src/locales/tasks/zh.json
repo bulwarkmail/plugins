@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "助手会读取你的任务列表，以回答哪些未完成或即将到期。此时标题、备注、截止时间和列表名称会发送给 AI 服务。",
   "todo.settings.write": "添加、更改和勾选任务",
   "todo.settings.write_hint": "作为操作执行，方式与你在“操作”中选择的相同。删除任务前始终会先询问。待办事项上的“添加到任务”按钮无需此项也可使用。",
-  "todo.privacy": "查看你的任务时，还会发送任务的标题、备注、截止时间、优先级以及任务列表的名称。"
+  "todo.privacy": "查看你的任务时，还会发送任务的标题、备注、截止时间、优先级以及任务列表的名称。",
+  "todo.gone": "已不在你的任务中",
+  "todo.toggle_failed": "无法更改任务",
+  "todo.open_label": "打开任务“{title}”",
+  "todo.open_failed": "无法打开任务",
+  "todo.from": "来自：{subject}",
+  "todo.brief_tasked": "已在你的任务中"
 }

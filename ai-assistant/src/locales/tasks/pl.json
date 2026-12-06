@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Asystent czyta listę zadań, aby odpowiedzieć, co jest otwarte lub ma termin. Tytuły, notatki, terminy i nazwy list trafiają wtedy do usługi AI.",
   "todo.settings.write": "Dodawanie, zmienianie i odhaczanie zadań",
   "todo.settings.write_hint": "Jako działania, w sposób wybrany w sekcji Działania. Usunięcie zadania zawsze wymaga potwierdzenia. Przycisk „Dodaj do zadań” działa bez tego.",
-  "todo.privacy": "Gdy sprawdza zadania, wysyła także ich tytuły, notatki, terminy, priorytet i nazwy list zadań."
+  "todo.privacy": "Gdy sprawdza zadania, wysyła także ich tytuły, notatki, terminy, priorytet i nazwy list zadań.",
+  "todo.gone": "Nie ma już w zadaniach",
+  "todo.toggle_failed": "Nie udało się zmienić zadania",
+  "todo.open_label": "Otwórz zadanie „{title}”",
+  "todo.open_failed": "Nie udało się otworzyć zadania",
+  "todo.from": "Z: {subject}",
+  "todo.brief_tasked": "Już w zadaniach"
 }

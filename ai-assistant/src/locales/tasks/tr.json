@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Asistan, neyin açık olduğunu veya süresinin geldiğini yanıtlamak için görev listenizi okur. Başlıklar, notlar, son tarihler ve liste adları bu durumda yapay zekâ hizmetine gönderilir.",
   "todo.settings.write": "Görev ekleme, değiştirme ve işaretleme",
   "todo.settings.write_hint": "Eylemler bölümünde seçtiğiniz şekilde, eylem olarak. Bir görevi silmeden önce her zaman sorar. \"Görevlere ekle\" düğmesi bu olmadan da çalışır.",
-  "todo.privacy": "Görevlerinize baktığında başlıklarını, notlarını, son tarihlerini, önceliğini ve görev listelerinizin adlarını da gönderir."
+  "todo.privacy": "Görevlerinize baktığında başlıklarını, notlarını, son tarihlerini, önceliğini ve görev listelerinizin adlarını da gönderir.",
+  "todo.gone": "Artık görevlerinizde değil",
+  "todo.toggle_failed": "Görev değiştirilemedi",
+  "todo.open_label": "\"{title}\" görevini aç",
+  "todo.open_failed": "Görev açılamadı",
+  "todo.from": "Kaynak: {subject}",
+  "todo.brief_tasked": "Zaten görevlerinizde"
 }

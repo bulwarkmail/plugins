@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "O assistente lê a sua lista de tarefas para dizer o que está em aberto ou a vencer. Os títulos, as notas, os prazos e os nomes das listas são então enviados para o serviço de IA.",
   "todo.settings.write": "Adicionar, alterar e marcar tarefas",
   "todo.settings.write_hint": "Como ações, da forma que escolheu em Ações. Eliminar uma tarefa pergunta sempre primeiro. O botão «Adicionar às tarefas» funciona sem isto.",
-  "todo.privacy": "Quando consulta as suas tarefas, envia também os títulos, as notas, os prazos, a prioridade e os nomes das suas listas de tarefas."
+  "todo.privacy": "Quando consulta as suas tarefas, envia também os títulos, as notas, os prazos, a prioridade e os nomes das suas listas de tarefas.",
+  "todo.gone": "Já não está nas suas tarefas",
+  "todo.toggle_failed": "Não foi possível alterar a tarefa",
+  "todo.open_label": "Abrir a tarefa «{title}»",
+  "todo.open_failed": "Não foi possível abrir a tarefa",
+  "todo.from": "De: {subject}",
+  "todo.brief_tasked": "Já nas suas tarefas"
 }

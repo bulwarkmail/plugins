@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "Asistent čte váš seznam úkolů, aby odpověděl, co je otevřené nebo má termín. Názvy, poznámky, termíny a názvy seznamů se pak odesílají službě AI.",
   "todo.settings.write": "Přidávat, měnit a odškrtávat úkoly",
   "todo.settings.write_hint": "Jako akce, tak jak jste zvolili v části Akce. Před smazáním úkolu se vždy zeptá. Tlačítko „Přidat do úkolů“ funguje i bez toho.",
-  "todo.privacy": "Když se dívá na vaše úkoly, odesílá také jejich názvy, poznámky, termíny, prioritu a názvy vašich seznamů úkolů."
+  "todo.privacy": "Když se dívá na vaše úkoly, odesílá také jejich názvy, poznámky, termíny, prioritu a názvy vašich seznamů úkolů.",
+  "todo.gone": "Už není ve vašich úkolech",
+  "todo.toggle_failed": "Úkol se nepodařilo změnit",
+  "todo.open_label": "Otevřít úkol „{title}“",
+  "todo.open_failed": "Úkol se nepodařilo otevřít",
+  "todo.from": "Z: {subject}",
+  "todo.brief_tasked": "Už ve vašich úkolech"
 }

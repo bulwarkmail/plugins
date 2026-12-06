@@ -69,6 +69,10 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
       {actionSteps.map((step) => (
         <ActionCard key={step.id} api={api} step={step} onAnswer={(ok) => onAnswerAction(step.id, ok)} onUndo={() => onUndo(turn.id, step)} />
       ))}
+      {/* What a done action made or changed, as a card (the tasks it added, with their checkboxes). */}
+      {actionSteps.filter((step) => step.widget && step.status === 'done' && step.action?.state === 'done').map((step) => (
+        <Widget key={`made-${step.id}`} api={api} mode={mode} replying={replying} widget={step.widget} onSend={onSend} onInsert={onInsert} />
+      ))}
       {/* Nothing is being thought while the privacy notice waits for the user's answer. */}
       {running && !waiting && !turn.content && (!turn.steps || turn.steps.every((s) => s.status !== 'running')) && <Spinner label={t('common.thinking')} />}
       {turn.show === 'grammar' && turn.review

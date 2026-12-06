@@ -26,5 +26,11 @@
   "todo.settings.read_hint": "L'assistant lit votre liste de tâches pour dire ce qui est ouvert ou arrive à échéance. Les titres, les notes, les échéances et les noms des listes sont alors envoyés au service d'IA.",
   "todo.settings.write": "Ajouter, modifier et cocher des tâches",
   "todo.settings.write_hint": "Sous forme d'actions, comme vous l'avez choisi sous Actions. La suppression d'une tâche demande toujours avant. Le bouton « Ajouter aux tâches » fonctionne sans cela.",
-  "todo.privacy": "Lorsqu'il consulte vos tâches, il envoie aussi leurs titres, leurs notes, leurs échéances, leur priorité et les noms de vos listes de tâches."
+  "todo.privacy": "Lorsqu'il consulte vos tâches, il envoie aussi leurs titres, leurs notes, leurs échéances, leur priorité et les noms de vos listes de tâches.",
+  "todo.gone": "N'est plus dans vos tâches",
+  "todo.toggle_failed": "Impossible de modifier la tâche",
+  "todo.open_label": "Ouvrir la tâche « {title} »",
+  "todo.open_failed": "Impossible d'ouvrir la tâche",
+  "todo.from": "De : {subject}",
+  "todo.brief_tasked": "Déjà dans vos tâches"
 }
