@@ -163,7 +163,8 @@ describe('runChat', () => {
       { id: 'tu_1', name: 'check_calendar', args: { from: '2026-10-22', to: '2026-10-22' }, status: 'done', result: 'events for check_calendar 2026-10-22: none', widget: null },
     ]);
     // The first request offered the tools; the second carried the call and its result.
-    expect(sent[0].tools).toEqual([{ name: 'check_calendar', description: 'd', input_schema: { type: 'object', properties: {} } }]);
+    // (The last tool carries the cache mark.)
+    expect(sent[0].tools).toEqual([{ name: 'check_calendar', description: 'd', input_schema: { type: 'object', properties: {} }, cache_control: { type: 'ephemeral' } }]);
     expect(sent[1].messages.slice(1)).toEqual([
       { role: 'assistant', content: [{ type: 'text', text: 'Let me check.' }, { type: 'tool_use', id: 'tu_1', name: 'check_calendar', input: { from: '2026-10-22', to: '2026-10-22' } }] },
       { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu_1', content: 'events for check_calendar 2026-10-22: none' }] },

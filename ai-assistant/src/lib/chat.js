@@ -15,7 +15,7 @@ import { AiError, failureReason } from './errors.js';
 import { clip } from './prompts.js';
 import { parseWidgetJson } from './widgets.js';
 import { withoutImages } from './providers.js';
-import { DEFAULT_TOOL_ROUNDS } from './config.js';
+import { DEFAULT_TOOL_ROUNDS, isOfficialAnthropic } from './config.js';
 import { RESULT_CAP, budgetFor, conversationSize, fitConversation, rememberBudget } from './budget.js';
 import { stripSpam } from './spam.js';
 
@@ -29,6 +29,23 @@ export const HISTORY_CHARS = 6000;
  * arguments, and within what every Claude model may write.
  */
 export const CHAT_MAX_TOKENS = 4096;
+// Anthropic-compatible servers that refused a request with prompt caching
+// and took it another way (a gateway that doesn't know the fields): the
+// way that worked, 'blocks' or 'off' (providers.js).
+const cacheModes = new Map();
+const lowerCache = (mode) => (mode === 'auto' ? 'blocks' : 'off');
+/** Forget which servers refused prompt caching (tests). */
+export function forgetCacheRefusals() {
+  cacheModes.clear();
+}
+
+/** One line per request for the browser's console (level Verbose): what it cost and what the cache saved. */
+function logUsage(round, usage) {
+  try {
+    console.debug(`[ai-assistant] request ${round + 1}: ${usage.input_tokens ?? 0} input tokens at full price, ${usage.cache_read_input_tokens ?? 0} read from the cache, ${usage.cache_creation_input_tokens ?? 0} written to it, ${usage.output_tokens ?? 0} out`);
+  } catch { /* no console */ }
+}
+
 /** Most lookups of one round that run at the same time. */
 export const MAX_PARALLEL = 6;
 
@@ -178,6 +195,15 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
   const steps = [];
   let lastSaid = '';
   let imagesRefused = false;
+  // Anthropic prompt caching: every round sends the rounds before it again.
+  // A server other than Anthropic's own that refuses a request gets it
+  // again with the marks written out, then without caching; what it took is
+  // how it is asked from then on.
+  const cacheFrom = endpoint?.provider === 'anthropic' && tools.length > 0 && typeof runTool === 'function' ? (cacheModes.get(endpoint.baseUrl) ?? 'auto') : 'off';
+  let cache = cacheFrom;
+  // A request with less caching is on its way after a refusal.
+  let cacheTrial = false;
+  let cacheTried = false;
   // A step's id is the call's, unless the service gave that id before in this answer.
   const stepIds = new Set();
   const stepId = (id) => {
@@ -204,6 +230,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       maxTokens,
       ...(session ? { session } : {}),
       ...(images === false ? { images: false } : {}),
+      ...(cache !== 'off' ? { cache } : {}),
       ...(canUseTools ? { tools, ...(allowTools ? {} : { toolChoice: 'none' }) } : {}),
     }, {
       signal,
@@ -215,9 +242,18 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
     for (;;) {
       try {
         turn = await ask();
+        if (cacheTrial) cacheModes.set(endpoint.baseUrl, cache);
         break;
       } catch (err) {
-        if (!imagesRefused && isImageRefusal(err) && history.some((m) => Array.isArray(m.content))) {
+        const refused = err instanceof AiError && err.code === 'bad_request' && cache !== 'off' && !isOfficialAnthropic(endpoint.baseUrl);
+        // Refused without caching too: it wasn't the reason, so it stays.
+        if (cacheTrial && !refused) { cacheTrial = false; cache = cacheFrom; }
+        if (refused && (cacheTrial || !cacheTried)) {
+          // A gateway that may not know the caching fields: once more with less of them.
+          cache = lowerCache(cache);
+          cacheTrial = true;
+          cacheTried = true;
+        } else if (!imagesRefused && isImageRefusal(err) && history.some((m) => Array.isArray(m.content))) {
           // A model that can't see images: once more with their names only, and the model says so.
           imagesRefused = true;
         } else if (!shrunk && err instanceof AiError && err.code === 'too_long' && !signal?.aborted) {
@@ -232,6 +268,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
         }
       }
     }
+    if (turn.usage) logUsage(round, turn.usage);
     if (!turn.toolCalls.length || !allowTools) {
       // The answer. A model that only narrated before its last lookup and
       // then fell silent keeps that narration rather than nothing.

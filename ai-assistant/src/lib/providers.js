@@ -170,6 +170,40 @@ function anthropicMessages(messages) {
   return out;
 }
 
+/** Anthropic keeps what comes before this mark for five minutes and reads it again at a tenth of the price. */
+const CACHE_MARK = { type: 'ephemeral' };
+
+/**
+ * An Anthropic request body with prompt caching. The request is read as
+ * tools, then system prompt, then messages, and a mark keeps everything up
+ * to it, so each round of lookups reads the rounds before it from the
+ * cache instead of paying for them again. The last tool always carries a
+ * mark (the tools are the same for every question).
+ *
+ * 'auto': automatic caching, one field on the request; Anthropic puts the
+ * mark on the last block of the conversation and moves it on with every
+ * round. Nothing else of the request changes.
+ * 'blocks': for a server that refuses that field: the marks written out,
+ * on the first message (tools, system prompt and the start of the
+ * conversation) and on the last block of the last one. Every message goes
+ * as blocks then, so it reads the same whether or not a mark is on it.
+ * At most three marks; Anthropic takes four.
+ */
+function withCaching(body, mode) {
+  const out = { ...body };
+  if (out.tools?.length) out.tools = out.tools.map((t, i) => (i === out.tools.length - 1 ? { ...t, cache_control: CACHE_MARK } : t));
+  if (mode !== 'blocks') return { ...out, cache_control: CACHE_MARK };
+  out.messages = out.messages.map((m) => (typeof m.content === 'string' && m.content ? { ...m, content: [{ type: 'text', text: m.content }] } : m));
+  for (const at of new Set([0, out.messages.length - 1])) {
+    const m = out.messages[at];
+    if (!m || !Array.isArray(m.content) || !m.content.length) continue;
+    const blocks = [...m.content];
+    blocks[blocks.length - 1] = { ...blocks[blocks.length - 1], cache_control: CACHE_MARK };
+    out.messages[at] = { ...m, content: blocks };
+  }
+  return out;
+}
+
 /**
  * The wire format of an endpoint: 'anthropic', 'openai' (chat completions)
  * or 'responses' (OpenAI's Responses API, endpoint.api from resolveEndpoint).
@@ -185,7 +219,7 @@ export const CHAT_ID_PLACEHOLDER = '{{CHAT_ID}}';
 /**
  * The HTTP request for one completion.
  * endpoint: from resolveEndpoint; prompt: { system, messages, maxTokens,
- * tools, session }. endpoint.headers (the admin's extra headers) go along,
+ * tools, session, cache }. endpoint.headers (the admin's extra headers) go along,
  * with {{CHAT_ID}} as prompt.session, the conversation's id, or a new id
  * for a request on its own.
  */
@@ -210,6 +244,15 @@ function completionRequest(endpoint, prompt, { stream }) {
   // 'none': the tools are there (the history may hold their calls), but may not be called.
   const noTools = tools && prompt.toolChoice === 'none';
   if (endpoint.provider === 'anthropic') {
+    const body = {
+      model: endpoint.model,
+      max_tokens: maxTokens,
+      ...(prompt.system ? { system: prompt.system } : {}),
+      messages: anthropicMessages(messages),
+      ...(tools ? { tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })) } : {}),
+      ...(noTools ? { tool_choice: { type: 'none' } } : {}),
+      stream,
+    };
     return {
       url: `${endpoint.baseUrl}/messages`,
       headers: {
@@ -217,15 +260,8 @@ function completionRequest(endpoint, prompt, { stream }) {
         'anthropic-version': ANTHROPIC_VERSION,
         accept: stream ? 'text/event-stream' : 'application/json',
       },
-      body: {
-        model: endpoint.model,
-        max_tokens: maxTokens,
-        ...(prompt.system ? { system: prompt.system } : {}),
-        messages: anthropicMessages(messages),
-        ...(tools ? { tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })) } : {}),
-        ...(noTools ? { tool_choice: { type: 'none' } } : {}),
-        stream,
-      },
+      // cache 'auto' | 'blocks' (the chat, whose rounds send the same beginning again): with prompt caching.
+      body: prompt.cache === 'auto' || prompt.cache === 'blocks' ? withCaching(body, prompt.cache) : body,
     };
   }
   if (formatOf(endpoint) === 'responses') {
@@ -348,8 +384,8 @@ function parse(data) {
  * What one server-sent event means: { text } for a piece of the answer,
  * { done: true } at the end, { error: { type, message } } when the service
  * failed mid-answer, { toolCalls: [{ index, id?, name?, argsDelta? }] } for
- * pieces of tool calls (gathered by index), or {} for events that carry
- * nothing for us.
+ * pieces of tool calls (gathered by index), { usage } for Anthropic's token
+ * counts of the request, or {} for events that carry nothing for us.
  */
 export function deltaFromEvent(provider, { event, data }) {
   if (provider === 'responses') return deltaFromResponsesEvent({ event, data });
@@ -364,6 +400,9 @@ export function deltaFromEvent(provider, { event, data }) {
       if (json?.delta?.type === 'input_json_delta') return { toolCalls: [{ index: json.index ?? 0, argsDelta: json.delta.partial_json ?? '' }] };
       return {};
     }
+    // What the request cost: new input, and what was read from and written to the cache.
+    if (type === 'message_start' && json?.message?.usage && typeof json.message.usage === 'object') return { usage: json.message.usage };
+    if (type === 'message_delta' && json?.usage && typeof json.usage === 'object') return { usage: json.usage };
     if (type === 'message_stop') return { done: true };
     if (type === 'error') {
       return { error: { type: json?.error?.type ?? 'api_error', message: json?.error?.message ?? '' } };
