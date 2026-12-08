@@ -1,7 +1,7 @@
 {
   "id": "ai-assistant",
   "name": "AI Assistant",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "author": "Bulwark Mail Community",
   "description": "An assistant next to your mail. Ask about a message, write and rewrite, and look things up in your mail, calendar, contacts and tasks. It can also do small jobs for you, like filing a message or adding a task. Works with an OpenAI-compatible service (OpenAI, Ollama, ...) or Anthropic. Nothing is sent until you ask.",
   "type": "ui-extension",
