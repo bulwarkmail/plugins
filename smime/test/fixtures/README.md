@@ -5,6 +5,8 @@ encrypted to it. Nothing here protects anything.
 
 - `cert.pem`, `test.p12`: the certificate, and certificate + key with the
   password `fixture`
+- `renewed.p12`: a second key and certificate for smime-test@example.com,
+  issued after `cert.pem` (a renewal), password `fixture`; made like `test.p12`
 - `plain.eml`: the message all of them encrypt
 - `cbc.p7m`: EnvelopedData, AES-256-CBC, key wrapped with RSA PKCS#1 v1.5
   (what Thunderbird, Outlook and Stalwart's AES-CBC encryption at rest write)

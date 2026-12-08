@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as asn1js from 'asn1js';
-import { smimeEncrypt } from '../src/smime-encrypt.js';
+import { smimeEncrypt, smimeAuthEncrypt } from '../src/smime-encrypt.js';
 import { getLinerCryptoEngine } from '../src/crypto-engine.js';
 
 const OID_ENVELOPED_DATA = '1.2.840.113549.1.7.3';
@@ -83,6 +83,35 @@ describe('smimeEncrypt interoperability', () => {
     const out = join(dir, 'message.eml');
     writeFileSync(file, await encrypted({ recipients: [recipientDer, ecRecipientDer] }));
     for (const who of ['recipient', 'ec-recipient', 'sender']) {
+      rmSync(out, { force: true });
+      execFileSync('openssl', ['cms', '-decrypt', '-binary', '-inform', 'DER', '-in', file, '-out', out,
+        '-recip', join(dir, `${who}.cer`), '-inkey', join(dir, `${who}.key`)], { stdio: ['ignore', 'ignore', 'pipe'] });
+      expect(readFileSync(out, 'utf8')).toBe(MESSAGE);
+    }
+  });
+});
+
+// What the plugin keeps for itself (drafts) goes in AuthEnvelopedData with AES-GCM, the place
+// RFC 5083/5084 give an AEAD cipher: OpenSSL opens it for an RSA and an EC key.
+describe('smimeAuthEncrypt', () => {
+  const OID_AUTH_ENVELOPED_DATA = '1.2.840.113549.1.9.16.1.23';
+  const OID_AES_128_GCM = '2.16.840.1.101.3.4.1.6';
+  const OID_AES_256_GCM = '2.16.840.1.101.3.4.1.46';
+  const sealed = async (recipients, aes128 = false) => new Uint8Array(
+    await (await smimeAuthEncrypt(new TextEncoder().encode(MESSAGE), recipients, aes128)).arrayBuffer());
+
+  it('writes AuthEnvelopedData with AES-GCM', async () => {
+    const present = oids(await sealed([recipientDer]));
+    expect(present[0]).toBe(OID_AUTH_ENVELOPED_DATA);
+    expect(present).toContain(OID_AES_256_GCM);
+    expect(oids(await sealed([recipientDer], true))).toContain(OID_AES_128_GCM);
+  });
+
+  it('is decrypted by an independent implementation, for an RSA and an EC recipient', async () => {
+    const file = join(dir, 'sealed.der');
+    const out = join(dir, 'sealed.eml');
+    writeFileSync(file, await sealed([recipientDer, ecRecipientDer]));
+    for (const who of ['recipient', 'ec-recipient']) {
       rmSync(out, { force: true });
       execFileSync('openssl', ['cms', '-decrypt', '-binary', '-inform', 'DER', '-in', file, '-out', out,
         '-recip', join(dir, `${who}.cer`), '-inkey', join(dir, `${who}.key`)], { stdio: ['ignore', 'ignore', 'pipe'] });
