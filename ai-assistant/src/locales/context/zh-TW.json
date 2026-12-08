@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "摘要這些郵件",
   "ctx.quick.todo": "我需要做什麼？",
   "ctx.quick.reply_all": "一次回覆所有人",
-  "ctx.privacy.attachments": "開啟郵件時，它也會傳送附件的名稱和圖片的描述；讀取附件時，會傳送附件的文字。",
+  "ctx.privacy.attachments": "開啟郵件或郵件搜尋找到的郵件，它也會傳送附件的名稱和圖片的描述；讀取附件時，會傳送附件的文字。",
   "ctx.privacy.images": "它查看的圖片會以圖片形式傳送。",
   "ctx.privacy.photo_details": "你已允許傳送照片的拍攝日期和地點：你詢問時會一併傳送。",
   "ctx.privacy.thread": "開啟郵件時，它也會告知所在對話串有多少封郵件；讀取整個對話串時，會傳送其中的每一封郵件。",

@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Shrnout je",
   "ctx.quick.todo": "Co musím udělat?",
   "ctx.quick.reply_all": "Jedna odpověď všem",
-  "ctx.privacy.attachments": "U otevřené zprávy posílá také názvy jejích příloh a popisy jejích obrázků; když čte přílohu, i její text.",
+  "ctx.privacy.attachments": "U otevřené zprávy nebo zprávy, kterou našel při hledání v poště, posílá také názvy jejích příloh a popisy jejích obrázků; když čte přílohu, i její text.",
   "ctx.privacy.images": "Obrázky, které si prohlíží, jdou jako obrázky.",
   "ctx.privacy.photo_details": "Povolili jste datum a místo pořízení fotky: posílají se, když o ně požádáte.",
   "ctx.privacy.thread": "U otevřené zprávy také uvádí, kolik zpráv má její konverzace; když čte celou konverzaci, posílá všechny zprávy v ní.",

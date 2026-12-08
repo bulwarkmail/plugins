@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Rezumă-le",
   "ctx.quick.todo": "Ce am de făcut?",
   "ctx.quick.reply_all": "Un singur răspuns pentru toți",
-  "ctx.privacy.attachments": "Cu un mesaj deschis, trimite și numele atașamentelor și descrierile imaginilor; când citește un atașament, textul acestuia.",
+  "ctx.privacy.attachments": "Cu un mesaj deschis sau unul găsit într-o căutare în e-mail, trimite și numele atașamentelor și descrierile imaginilor; când citește un atașament, textul acestuia.",
   "ctx.privacy.images": "Imaginile pe care le analizează pleacă sub formă de imagini.",
   "ctx.privacy.photo_details": "Ați permis data și locul în care a fost făcută o fotografie: pleacă atunci când le cereți.",
   "ctx.privacy.thread": "Cu un mesaj deschis, spune și câte mesaje are conversația; când citește toată conversația, trimite fiecare mesaj din ea.",

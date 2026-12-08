@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Opsummer dem",
   "ctx.quick.todo": "Hvad skal jeg gøre?",
   "ctx.quick.reply_all": "Ét svar til alle",
-  "ctx.privacy.attachments": "Med en åben besked sender den også navnene på dens vedhæftninger og beskrivelserne af dens billeder; når den læser en vedhæftet fil, filens tekst.",
+  "ctx.privacy.attachments": "Med en åben besked, eller en den har fundet i en søgning i mailen, sender den også navnene på dens vedhæftninger og beskrivelserne af dens billeder; når den læser en vedhæftet fil, filens tekst.",
   "ctx.privacy.images": "Billeder, den ser på, sendes med som billeder.",
   "ctx.privacy.photo_details": "Du har tilladt dato og sted for et foto: de sendes med, når du beder om dem.",
   "ctx.privacy.thread": "Med en åben besked oplyser den også, hvor mange beskeder dens samtale har; når den læser hele samtalen, sender den alle beskeder i den.",

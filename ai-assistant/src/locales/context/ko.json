@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "이 메시지들 요약",
   "ctx.quick.todo": "내가 할 일은?",
   "ctx.quick.reply_all": "모두에게 한 번에 답장",
-  "ctx.privacy.attachments": "메시지를 열어 두면 첨부 파일 이름과 사진 설명도 보냅니다. 첨부 파일을 읽을 때는 첨부 파일의 텍스트를 보냅니다.",
+  "ctx.privacy.attachments": "메시지를 열어 두었거나 메일 검색으로 찾은 메시지에 대해서는 첨부 파일 이름과 사진 설명도 보냅니다. 첨부 파일을 읽을 때는 첨부 파일의 텍스트를 보냅니다.",
   "ctx.privacy.images": "살펴본 사진은 이미지로 함께 보냅니다.",
   "ctx.privacy.photo_details": "사진을 찍은 날짜와 장소를 보내도록 허용했습니다. 요청할 때 함께 보냅니다.",
   "ctx.privacy.thread": "메시지를 열어 두면 그 대화에 메시지가 몇 개인지도 알려 줍니다. 대화 전체를 읽을 때는 그 안의 모든 메시지를 보냅니다.",

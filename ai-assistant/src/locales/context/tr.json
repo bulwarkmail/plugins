@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Bunları özetle",
   "ctx.quick.todo": "Ne yapmam gerekiyor?",
   "ctx.quick.reply_all": "Hepsine tek yanıt",
-  "ctx.privacy.attachments": "Açık bir iletiyle birlikte eklerinin adlarını ve resimlerinin açıklamalarını da gönderir; bir eki okuduğunda ekin metnini gönderir.",
+  "ctx.privacy.attachments": "Açık bir iletiyle ya da posta aramasında bulduğu bir iletiyle birlikte eklerinin adlarını ve resimlerinin açıklamalarını da gönderir; bir eki okuduğunda ekin metnini gönderir.",
   "ctx.privacy.images": "Baktığı resimler görüntü olarak gider.",
   "ctx.privacy.photo_details": "Bir fotoğrafın çekildiği tarih ve yere izin verdiniz: siz istediğinizde gider.",
   "ctx.privacy.thread": "Açık bir iletiyle birlikte konuşmasında kaç ileti olduğunu da bildirir; konuşmanın tamamını okuduğunda içindeki her iletiyi gönderir.",

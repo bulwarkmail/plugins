@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Zusammenfassen",
   "ctx.quick.todo": "Was muss ich tun?",
   "ctx.quick.reply_all": "Eine Antwort an alle",
-  "ctx.privacy.attachments": "Bei einer geöffneten Nachricht sendet er auch die Namen ihrer Anhänge und die Beschreibungen ihrer Bilder; wenn er einen Anhang liest, dessen Text.",
+  "ctx.privacy.attachments": "Bei einer geöffneten Nachricht oder einer, die er bei einer Suche gefunden hat, sendet er auch die Namen ihrer Anhänge und die Beschreibungen ihrer Bilder; wenn er einen Anhang liest, dessen Text.",
   "ctx.privacy.images": "Bilder, die er sich ansieht, gehen als Bilder mit.",
   "ctx.privacy.photo_details": "Sie haben Datum und Ort einer Aufnahme freigegeben: Diese gehen mit, wenn Sie danach fragen.",
   "ctx.privacy.thread": "Bei einer geöffneten Nachricht nennt er auch, wie viele Nachrichten ihre Unterhaltung hat; wenn er die ganze Unterhaltung liest, sendet er jede Nachricht darin.",

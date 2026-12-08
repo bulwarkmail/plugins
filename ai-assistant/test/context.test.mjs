@@ -52,7 +52,8 @@ describe('which context lookups are offered', () => {
   it('offers each lookup only with what it reads', () => {
     expect(names(ctxWith())).toEqual(expect.arrayContaining(['read_attachment', 'read_thread']));
     expect(names(ctxWith())).not.toContain('read_messages');
-    expect(names(ctxWith({ email: null, thread: false }))).not.toContain('read_attachment');
+    // Without an open email it reads found messages' attachments, so only with lookups (found-attachments.test.mjs).
+    expect(names(ctxWith({ email: null, thread: false }, { lookups: false }))).not.toContain('read_attachment');
     expect(names(ctxWith({ thread: false }))).not.toContain('read_thread');
     expect(names(ctxWith({ flags: { ...ON, attachments: false } }))).not.toContain('read_attachment');
     expect(names(ctxWith({ selection: { emails: [{ id: 'a' }, { id: 'b' }], total: 2 } }))).toContain('read_messages');

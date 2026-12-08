@@ -13,6 +13,7 @@ import { accountOfId, findAccount, foldersOf, inOtherAccount, mailAccounts, mess
 import { findFolder } from './actions.js';
 import { noteMail } from './spam.js';
 import { isUnread, withoutLeftOut } from './areas/context-search.js';
+import { attachmentLines, contextAttachments } from './areas/context.js';
 
 /** Longest tool result handed to the model, in characters (a long message whole; lib/budget.js keeps the conversation in bounds). */
 export const MAX_TOOL_RESULT = 30_000;
@@ -80,7 +81,7 @@ const DEFINITIONS = {
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   read_message: {
-    description: 'Read one message of the user\'s mail by the id search_mail gave (with the account in front for a team or shared mailbox): sender, date, subject and text.',
+    description: 'Read one message of the user\'s mail by the id search_mail gave (with the account in front for a team or shared mailbox): sender, date, subject, its attachments where read_attachment can read them, and text.',
     parameters: {
       type: 'object',
       properties: { id: { type: 'string', description: 'The message id from search_mail' } },
@@ -175,9 +176,18 @@ export function formatMessages(messages, query, zone, where = '') {
   return `Messages${scope} matching (${what}), newest first:\n${lines.join('\n')}`;
 }
 
-function messageText(email, zone) {
+/** `files`: the message's attachment list, when read_attachment may read them (before the text, so clipping keeps it). */
+function messageText(email, zone, files = '') {
   const from = Array.isArray(email.from) ? email.from.map(person).join(', ') : person(email.from);
-  return clip(`From: ${from}\nDate: ${zone && email.receivedAt ? whenIn(zone, email.receivedAt) : (email.receivedAt ?? '')}\nSubject: ${email.subject ?? ''}\n\n${email.text ?? email.preview ?? ''}`, MAX_TOOL_RESULT);
+  return clip(`From: ${from}\nDate: ${zone && email.receivedAt ? whenIn(zone, email.receivedAt) : (email.receivedAt ?? '')}\nSubject: ${email.subject ?? ''}${files ? `\n${files}` : ''}\n\n${email.text ?? email.preview ?? ''}`, MAX_TOOL_RESULT);
+}
+
+/** The attachments of a message read_message read, for read_attachment; '' where it can't read them. */
+function attachmentList(email, ref, ctx) {
+  if (!ctx.context?.flags?.attachments || email.blobsReadable === false) return '';
+  const files = contextAttachments(email);
+  if (!files.length) return '';
+  return `Attachments (read one with read_attachment, id "${ref}"):\n${attachmentLines(files)}`;
 }
 
 /**
@@ -319,7 +329,7 @@ export async function runTool(api, name, args = {}, ctx = {}) {
       if (!id) throw new Error('id is empty');
       const email = await api.email.get(id, ...(accountId ? [accountId] : []));
       if (!email) throw new Error('no message with that id');
-      return messageText(email, zoneOf(api, ctx));
+      return messageText(email, zoneOf(api, ctx), attachmentList(email, messageRef(id, accountId), ctx));
     }
     default:
       throw new Error(`unknown tool ${name}`);

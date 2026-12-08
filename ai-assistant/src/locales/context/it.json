@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Riassumi questi",
   "ctx.quick.todo": "Cosa devo fare?",
   "ctx.quick.reply_all": "Una risposta a tutti",
-  "ctx.privacy.attachments": "Con un messaggio aperto invia anche i nomi dei suoi allegati e le descrizioni delle sue immagini; quando legge un allegato, il testo dell'allegato.",
+  "ctx.privacy.attachments": "Con un messaggio aperto, o uno trovato con una ricerca nella posta, invia anche i nomi dei suoi allegati e le descrizioni delle sue immagini; quando legge un allegato, il testo dell'allegato.",
   "ctx.privacy.images": "Le immagini che guarda vengono inviate come immagini.",
   "ctx.privacy.photo_details": "Hai consentito l'invio della data e del luogo di uno scatto: vengono inviati quando li chiedi.",
   "ctx.privacy.thread": "Con un messaggio aperto dice anche quanti messaggi ha la sua conversazione; quando legge l'intera conversazione, invia tutti i suoi messaggi.",

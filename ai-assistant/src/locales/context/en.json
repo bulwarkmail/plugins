@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Summarize these",
   "ctx.quick.todo": "What do I have to do?",
   "ctx.quick.reply_all": "One reply to all",
-  "ctx.privacy.attachments": "With an open message it also sends the names of its attachments and the descriptions of its pictures; when it reads one, the attachment's text.",
+  "ctx.privacy.attachments": "With an open message, or one it found in a mail search, it also sends the names of its attachments and the descriptions of its pictures; when it reads an attachment, its text.",
   "ctx.privacy.images": "Pictures it looks at go along as images.",
   "ctx.privacy.photo_details": "You allowed the date and place a photo was taken: they go along when you ask for them.",
   "ctx.privacy.thread": "With an open message it also says how many messages its conversation has; when it reads the whole conversation, it sends every message in it.",

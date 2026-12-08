@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Les résumer",
   "ctx.quick.todo": "Qu'est-ce que je dois faire ?",
   "ctx.quick.reply_all": "Une réponse à tous",
-  "ctx.privacy.attachments": "Avec un message ouvert, il envoie aussi les noms de ses pièces jointes et les descriptions de ses images ; quand il lit une pièce jointe, son texte.",
+  "ctx.privacy.attachments": "Avec un message ouvert, ou un message trouvé par une recherche, il envoie aussi les noms de ses pièces jointes et les descriptions de ses images ; quand il lit une pièce jointe, son texte.",
   "ctx.privacy.images": "Les images qu'il regarde partent sous forme d'images.",
   "ctx.privacy.photo_details": "Vous avez autorisé la date et le lieu de prise d'une photo : ils partent quand vous les demandez.",
   "ctx.privacy.thread": "Avec un message ouvert, il indique aussi combien de messages compte sa conversation ; quand il lit toute la conversation, il en envoie chaque message.",

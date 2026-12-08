@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Ezek összefoglalása",
   "ctx.quick.todo": "Mi a teendőm?",
   "ctx.quick.reply_all": "Egy válasz mindenkinek",
-  "ctx.privacy.attachments": "Megnyitott üzenetnél a mellékletei nevét és a képei leírását is elküldi; ha elolvas egy mellékletet, a melléklet szövegét is.",
+  "ctx.privacy.attachments": "Megnyitott üzenetnél, vagy olyannál, amelyet egy levélkeresésben talált, a mellékletei nevét és a képei leírását is elküldi; ha elolvas egy mellékletet, a melléklet szövegét is.",
   "ctx.privacy.images": "A képeket, amelyeket megnéz, képként küldi el.",
   "ctx.privacy.photo_details": "Engedélyezte a fénykép készítési dátumának és helyének küldését: ezek akkor mennek el, ha kéri őket.",
   "ctx.privacy.thread": "Megnyitott üzenetnél azt is elküldi, hány üzenet van a beszélgetésében; amikor a teljes beszélgetést elolvassa, annak minden üzenetét elküldi.",

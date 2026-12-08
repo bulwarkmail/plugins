@@ -7,7 +7,7 @@
 // prompt and the privacy notice what is in the chat.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { attachmentLines, contextFlags, isImage, oneLine } from '../../../lib/areas/context.js';
+import { attachmentLines, contextAttachments, contextFlags, isImage, oneLine } from '../../../lib/areas/context.js';
 import { hasMailQuery } from '../../../lib/areas/context-search.js';
 import { mailboxOverview } from '../../../lib/areas/context-overview.js';
 import { draftOnScreen, listOnScreen, openThread } from '../../../lib/areas/context-view.js';
@@ -21,20 +21,11 @@ import { fileMentionItems, fileMentionLabel, pickFileMention } from './files.js'
 
 /** More attachments than this share one chip. */
 export const MAX_ATTACHMENT_CHIPS = 3;
-/** Pictures in the message smaller than this (bytes) are spacers and trackers, not context. */
-const TINY_INLINE = 2048;
 /** How long the panel waits after a message opens before it asks for its conversation. */
 const THREAD_DELAY = 400;
 
 const sizeLabel = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round((bytes ?? 0) / 1024))} KB`);
 const person = (p) => (p ? (p.name || p.email || '') : '');
-
-/** The attachments of a message that count as context, numbered for read_attachment. */
-export function contextAttachments(email) {
-  return (email?.attachments ?? [])
-    .map((a, i) => ({ ...a, index: i + 1 }))
-    .filter((a) => a.blobId && !(a.inline && isImage(a) && (a.size ?? 0) < TINY_INLINE));
-}
 
 /** The panel's selection prop as { emails, total }, or null below two messages. */
 export function selectionOf(listSelection) {

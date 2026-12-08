@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Apkopot šīs",
   "ctx.quick.todo": "Kas man jādara?",
   "ctx.quick.reply_all": "Viena atbilde visiem",
-  "ctx.privacy.attachments": "Ja ir atvērta ziņa, tas nosūta arī tās pielikumu nosaukumus un attēlu aprakstus; kad tas izlasa pielikumu, arī pielikuma tekstu.",
+  "ctx.privacy.attachments": "Ja ir atvērta ziņa vai ziņa, ko tas atrada pasta meklēšanā, tas nosūta arī tās pielikumu nosaukumus un attēlu aprakstus; kad tas izlasa pielikumu, arī pielikuma tekstu.",
   "ctx.privacy.images": "Attēli, kurus tas apskata, tiek nosūtīti kā attēli.",
   "ctx.privacy.photo_details": "Jūs atļāvāt nosūtīt fotoattēla uzņemšanas datumu un vietu: tie tiek nosūtīti, kad jūs tos lūdzat.",
   "ctx.privacy.thread": "Ja ir atvērta ziņa, tas norāda arī, cik ziņu ir tās sarunā; kad tas izlasa visu sarunu, tas nosūta visas tās ziņas.",

@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "总结这些邮件",
   "ctx.quick.todo": "我需要做什么？",
   "ctx.quick.reply_all": "统一回复所有人",
-  "ctx.privacy.attachments": "打开邮件时，它还会发送附件的名称和图片的描述；读取附件时，会发送附件的文本。",
+  "ctx.privacy.attachments": "打开邮件或邮件搜索找到的邮件，它还会发送附件的名称和图片的描述；读取附件时，会发送附件的文本。",
   "ctx.privacy.images": "它查看的图片会以图像形式发送。",
   "ctx.privacy.photo_details": "你已允许发送照片的拍摄日期和地点：你询问时会一同发送。",
   "ctx.privacy.thread": "打开邮件时，它还会告知所在会话有多少封邮件；读取整个会话时，会发送其中的每一封邮件。",

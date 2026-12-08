@@ -206,7 +206,10 @@ take any of them out with its x.
   PowerPoint, OpenDocument, text, CSV, HTML, calendar and contact files.
   It says so when a file is too big (over 20 MB), protected with a
   password, scanned without a text layer, or of a kind it can't read
-  (old .doc, .xls and .ppt files among them).
+  (old .doc, .xls and .ppt files among them). With lookups on it also
+  reads the attachments of messages it found with a mail search, in your
+  own mail and in team and shared mailboxes, so "how much was the
+  payment from Smith?" works when the amount is only in the bank's PDF.
 - **Pictures**: attached images and pictures in the message go to the
   model as images when it can see them (Anthropic, and OpenAI's own
   models; for other servers the administrator decides). They are made
@@ -565,13 +568,13 @@ assistant works there without setting it up again.
 | Use Summarize, To-dos and dates, Reply ideas, Explain or Translate on a message | Sender, date, subject and text of the open message (and the highlighted passage) |
 | Type a request about a message | The same, and the earlier turns of the chat |
 | Summarize a conversation | Sender, date, subject and text (without quotes) of up to 20 messages |
-| Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview, folder, read or unread, starred, attachment yes or no) and how many match, the text of a message it reads, the message you reply to, and the settings it reads |
+| Ask something that needs a lookup | What the lookup found: calendar events of the days asked for, matching contacts, the messages a mail search found (sender, date, subject, preview, folder, read or unread, starred, attachment yes or no) and how many match, the text of a message it reads (with More context on, also the names, types and sizes of its attachments), the message you reply to, and the settings it reads |
 | Ask about a person or a company (lookups on) | Their contact card (name, addresses, company, job title, phone numbers, the first 300 characters of the note), the date, subject, read state and id of the 5 newest messages from them and the 5 newest you sent them, how many they sent in all and in the last 90 days and the date of the first, the time, title and place of up to 5 past and 5 coming events with them, and the titles and due dates of up to 8 open tasks that mention them |
 | Type a request in the chat (**Know my folders and tags** on) | The names of your folders with how many messages each has and how many are unread (Junk and Trash by name only), the names of your tags, and the names of your team and shared mailboxes with their folders and counts. A big account: its main folders and the ones with the most unread mail, and the others when it lists them |
 | Anything, with a message open (More context on) | The names, types and sizes of its attachments, the descriptions of its pictures, and how many messages its conversation has; with messages ticked in the list, how many |
 | Type a request in the chat next to your mail (**See what I am looking at** on, the default) | The other messages of the open conversation: sender, recipients, date, subject and text without quotes, up to 24,000 characters in all, the newest when they do not all fit. The message list on screen (needs a webmail release after 1.22.2): its folder, the search and filters in effect or the tag, how many messages it has, and the id, date, sender, subject, read state, star and attachment mark of its first 25 rows and of up to 25 rows you ticked |
 | Type a request in the composer (**See what I am looking at** on, the default) | The draft's recipients (To, Cc, Bcc, up to 20 each), its subject and the names of its attachments; when you work on a selected part, also the rest of your draft (up to 12,000 characters, without signature and quote) |
-| Ask about an attachment (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
+| Ask about an attachment of the open message or of one a mail search found (More context on) | The attachment's text (up to 20,000 characters, more when the model asks, at most 60,000 per request with everything else it reads), or the picture itself, made smaller, when the model can see images (otherwise its name and description) |
 | Ask when or where a photo was taken (only with **Send a photo's date and place** on) | The date and place stored in the photo |
 | Ask about the conversation (with **See what I am looking at** off, or for the older messages that did not fit) | Sender, recipients, date, subject and text (without quotes) of every message in it, up to 50 |
 | Ask about messages you selected in the list | The same for up to 50 of them, and how many you selected |

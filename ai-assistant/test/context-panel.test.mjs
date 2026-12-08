@@ -120,7 +120,7 @@ describe('a message of a login this webmail can\'t read', () => {
     expect(screen.queryByRole('group', { name: /agenda\.pdf/ })).toBeNull();
     expect(screen.queryByRole('group', { name: /This conversation/ })).toBeNull();
     const body = await ask(api, 'what is attached?');
-    expect(body.tools.map((t) => t.name)).not.toContain('read_attachment');
+    // read_attachment stays offered for messages a search finds; the open one's list is empty (found-attachments.test.mjs).
     expect(body.tools.map((t) => t.name)).not.toContain('read_thread');
     expect(body.system).not.toContain('agenda.pdf');
     expect(api.calls('email.getThreadCount')).toHaveLength(0);

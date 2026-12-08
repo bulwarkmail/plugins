@@ -20,6 +20,7 @@ import { noteMail } from '../spam.js';
 import { searchTools } from './context-search.js';
 import { overviewTools } from './context-overview.js';
 import { personTools } from './context-person.js';
+import { otherAccountOf, parseMessageRef } from '../accounts.js';
 
 /** Characters of attachments, conversations and messages one request may read. */
 export const CONTEXT_BUDGET = 60_000;
@@ -144,6 +145,16 @@ export function oneLine(value, max = MAX_LABEL_CHARS) {
 /** Content the sender wrote, with our block tags in it defused so it can't close or open a block. */
 export function defuse(text) {
   return String(text ?? '').replace(/<(\/?)(message|attachment)\b/gi, '&lt;$1$2');
+}
+
+/** Pictures in the message smaller than this (bytes) are spacers and trackers, not context. */
+const TINY_INLINE = 2048;
+
+/** The attachments of a message that count as context, numbered for read_attachment. */
+export function contextAttachments(email) {
+  return (email?.attachments ?? [])
+    .map((a, i) => ({ ...a, index: i + 1 }))
+    .filter((a) => a.blobId && !(a.inline && isImage(a) && (a.size ?? 0) < TINY_INLINE));
 }
 
 /** The attachment list for the model, numbered as read_attachment takes them. */
@@ -301,6 +312,41 @@ export function readable(ctx) {
   });
 }
 
+/**
+ * The message read_attachment reads from: the open one without an id (or
+ * with its id; its list keeps out the attachments the user took out of the
+ * chat), else the message with that id, as read_message reads it.
+ */
+async function attachmentSource(api, args, ctx) {
+  const open = ctx.context?.email ?? null;
+  const ref = String(args.id ?? '').trim();
+  if (!ref) {
+    if (open?.attachments?.length) return open;
+    throw new Error('give id, the id of the message as search_mail or read_message gave it');
+  }
+  const { id, accountId } = parseMessageRef(ref);
+  // Ids repeat across accounts: the open one only when it is in the same account.
+  if (open && open.id === id) {
+    let openAccount;
+    try {
+      openAccount = open.accountId ? otherAccountOf(open, (await api.mailboxes.list()) ?? []) : undefined;
+    } catch { /* then the account the id names decides */ }
+    if ((openAccount ?? '') === (accountId ?? '')) {
+      // Empty when the user took them out of the chat or this login can't read them.
+      if (!open.attachments?.length) throw new Error('the open email has no attachments that can be read here');
+      return open;
+    }
+  }
+  // Another message only with lookups on: the same mail read_message reads.
+  if (ctx.lookups === false) throw new Error('only the open email\'s attachments can be read here');
+  const email = await api.email.get(id, ...(accountId ? [accountId] : []));
+  if (!email) throw new Error('no message with that id');
+  if (email.blobsReadable === false) throw new Error('the attachments of that message can\'t be read with this login');
+  const attachments = contextAttachments(email);
+  if (!attachments.length) throw new Error('that message has no attachments');
+  return { id, ...(accountId ? { accountId } : {}), attachments };
+}
+
 async function getEmails(api, list) {
   const out = [];
   for (const m of list) {
@@ -317,10 +363,11 @@ async function getEmails(api, list) {
 const tools = [
   {
     name: 'read_attachment',
-    description: 'Read an attachment of the open email: the text of a document (PDF, Word, Excel, PowerPoint, OpenDocument, text, CSV, calendar or contact file), or a picture. Name it by its file name or its number in the attachment list. Reads up to 20000 characters unless you ask for more with maxChars.',
+    description: 'Read an attachment of the open email, or with id of a message search_mail found (read_message lists its attachments): the text of a document (PDF, Word, Excel, PowerPoint, OpenDocument, text, CSV, calendar or contact file), or a picture. Name it by its file name or its number in the attachment list. Reads up to 20000 characters unless you ask for more with maxChars.',
     parameters: {
       type: 'object',
       properties: {
+        id: { type: 'string', description: 'The message id from search_mail or read_message (with the account in front for a team or shared mailbox); leave it out for the open email' },
         name: { type: 'string', description: 'The file name, as in the attachment list' },
         index: { type: 'integer', description: 'Its number in the attachment list (instead of the name)' },
         maxChars: { type: 'integer', description: `How many characters to read, up to ${MAX_READ_CHARS}` },
@@ -328,9 +375,10 @@ const tools = [
       },
       additionalProperties: false,
     },
-    available: (ctx) => !!ctx.context?.flags?.attachments && (ctx.context.email?.attachments?.length ?? 0) > 0,
+    // The open email's attachments, and with lookups on those of any message read_message can read.
+    available: (ctx) => !!ctx.context?.flags?.attachments && ((ctx.context.email?.attachments?.length ?? 0) > 0 || ctx.lookups !== false),
     run: async (api, args, ctx) => {
-      const { email } = ctx.context;
+      const email = await attachmentSource(api, args, ctx);
       const att = findAttachment(email.attachments, args);
       if (!att) throw new Error(`there is no such attachment. The attachments are:\n${attachmentLines(email.attachments)}`);
       const budget = budgetOf(ctx);

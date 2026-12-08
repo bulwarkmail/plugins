@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- The assistant reads the attachments of messages it found with a mail search, not only those of the open message, in your own mail and in team and shared mailboxes. Reading a found message lists its attachments. It needs lookups and Read attachments on, with the same limits as for the open message #59
+
 ## 2.4.0 (2026-12-06)
 
 ### Added

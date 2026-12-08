@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Deze samenvatten",
   "ctx.quick.todo": "Wat moet ik doen?",
   "ctx.quick.reply_all": "Eén antwoord aan iedereen",
-  "ctx.privacy.attachments": "Bij een geopend bericht stuurt hij ook de namen van de bijlagen en de beschrijvingen van de afbeeldingen mee; als hij een bijlage leest, de tekst ervan.",
+  "ctx.privacy.attachments": "Bij een geopend bericht, of een bericht dat hij in een zoekopdracht vond, stuurt hij ook de namen van de bijlagen en de beschrijvingen van de afbeeldingen mee; als hij een bijlage leest, de tekst ervan.",
   "ctx.privacy.images": "Afbeeldingen die hij bekijkt, gaan mee als afbeelding.",
   "ctx.privacy.photo_details": "Je hebt toegestaan dat datum en plaats van een foto meegaan: ze gaan mee als je erom vraagt.",
   "ctx.privacy.thread": "Bij een geopend bericht zegt hij ook hoeveel berichten het gesprek heeft; als hij het hele gesprek leest, stuurt hij elk bericht daarin mee.",

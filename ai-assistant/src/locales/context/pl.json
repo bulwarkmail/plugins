@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Podsumuj je",
   "ctx.quick.todo": "Co mam zrobić?",
   "ctx.quick.reply_all": "Jedna odpowiedź do wszystkich",
-  "ctx.privacy.attachments": "Przy otwartej wiadomości wysyła też nazwy jej załączników i opisy jej obrazów; gdy czyta załącznik, jego tekst.",
+  "ctx.privacy.attachments": "Przy otwartej wiadomości lub wiadomości znalezionej w wyszukiwaniu w poczcie wysyła też nazwy jej załączników i opisy jej obrazów; gdy czyta załącznik, jego tekst.",
   "ctx.privacy.images": "Obrazy, które ogląda, są wysyłane jako obrazy.",
   "ctx.privacy.photo_details": "Masz włączone wysyłanie daty i miejsca zrobienia zdjęcia: są wysyłane, gdy o nie poprosisz.",
   "ctx.privacy.thread": "Przy otwartej wiadomości podaje też, ile wiadomości ma jej konwersacja; gdy czyta całą konwersację, wysyła każdą wiadomość z niej.",

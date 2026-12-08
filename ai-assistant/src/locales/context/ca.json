@@ -26,7 +26,7 @@
   "ctx.quick.summarize": "Resumeix-los",
   "ctx.quick.todo": "Què he de fer?",
   "ctx.quick.reply_all": "Una resposta per a tothom",
-  "ctx.privacy.attachments": "Amb un missatge obert també envia els noms dels seus fitxers adjunts i les descripcions de les seves imatges; quan en llegeix un, el text del fitxer adjunt.",
+  "ctx.privacy.attachments": "Amb un missatge obert, o un que ha trobat en una cerca al correu, també envia els noms dels seus fitxers adjunts i les descripcions de les seves imatges; quan llegeix un fitxer adjunt, el seu text.",
   "ctx.privacy.images": "Les imatges que mira s'envien com a imatges.",
   "ctx.privacy.photo_details": "Has permès la data i el lloc on es va fer una foto: s'envien quan els demanes.",
   "ctx.privacy.thread": "Amb un missatge obert també diu quants missatges té la seva conversa; quan llegeix tota la conversa, n'envia tots els missatges.",
