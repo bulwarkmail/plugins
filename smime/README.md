@@ -13,6 +13,7 @@ material ever leaves the device.
 | **Encrypt** outgoing mail | `onComposeSend` builds CMS `EnvelopedData` to every recipient (AES-256-CBC by default, AES-128-CBC optional; the content key wrapped with RSAES-PKCS1-v1_5 for an RSA certificate, ECDH-ES for an EC one) plus the sender, then submits raw. Sign + Encrypt does proper sign-then-encrypt. Which certificate a recipient gets: see *Recipient certificates* below. |
 | **Verify** incoming signatures | `onRenderEmailBody` fetches the raw message (`api.jmap.fetchBlob`), so the signed part is checked byte-for-byte, checks the signature and the certificate's validity dates, and renders the inner body. The banner names the signer as verified (green, "Valid signature by …") only when the certificate chains to a trusted issuer or is a certificate the user trusts, may sign mail, the digest is not SHA-1 or MD5, and the From address is one of the certificate's addresses (see *Trust* below). Any other intact signature reads "Signature matches, signer not verified", with the reason in the details. Only a message signed as a whole counts: its own top-level type is `multipart/signed` (with exactly the signed part and the signature) or `application/pkcs7-mime`, in a header every parser reads the same way (one Content-Type field, each parameter once), with the boundary only on its delimiter lines, and the mail server has to read the parts the plugin verifies: the same tree of parts with the same names and sizes, and no attachment outside the signed part. Anything else reads as a damaged signed message. A signed part inside another message is not verified; the banner says that part of the message is signed. |
 | **Decrypt** incoming mail | `onRenderEmailBody` decrypts with your unlocked key: `EnvelopedData` with AES-CBC (128/192/256), 3DES or DES (and AES-GCM, as this plugin sent it up to 1.5.0), and `AuthEnvelopedData` with AES-GCM (128/256) or ChaCha20-Poly1305. That covers Thunderbird, Outlook and all four modes of Stalwart's encryption at rest. The content key can be wrapped with RSAES-PKCS1-v1_5, RSA-OAEP (SHA-256 in `EnvelopedData`, or any of these with an OS key; SHA-1, SHA-256, SHA-384 or SHA-512 in `AuthEnvelopedData`), or ECDH-ES on P-256, P-384 or P-521 with AES key wrap. Mail in anything else, such as RC2, gets a banner that names the algorithm. |
+| **Encrypt** drafts | With a key imported for your account, `onBeforeDraftAutoSave` saves each draft encrypted to your own certificate (`AuthEnvelopedData`, AES-GCM, so a draft changed on the server doesn't open): the text, the HTML and the list of attachments as PEM in the text body, below a note, and each attachment in a part of its own with a random name. The server keeps the subject and the recipients. `onBeforeEditDraft` decrypts the draft when you open it again, with your key unlocked, and uploads its attachments again for sending (`api.jmap.uploadBlob`, permission `email:blob-write`). What is sent is the message as you wrote it, not the draft. Other mail programs show the note and the encrypted parts; `openssl cms -decrypt -inform PEM` opens the text body with your key. |
 | **Key management** | `settings-section` slot: import PKCS#12 (`.p12`/`.pfx`), unlock/lock, delete, import recipient certificates and trusted issuers, set sign/encrypt defaults. |
 | **Keys in the OS** | In the desktop app, certificates from the Windows store, the macOS keychain and smart cards show up next to imported keys, marked as from the system store. They sign and decrypt without an import, through the optional `keystore` permission. Without it, everything runs on the PKCS#12 import as before. |
 | **Status** | `email-banner` slot shows signature / encryption state as reader info bars; Sign and Encrypt are check items in the composer's Options menu, per message, starting from the defaults in Settings. |
@@ -113,6 +114,16 @@ material ever leaves the device.
   memory for that long, and dropped at sign-out.
 - **ECDH points** are checked to be on the certificate's curve before the OS or
   WebCrypto sees them.
+- **Drafts.** Saving a draft needs only your certificate, so it works with the
+  key locked. When a draft can't be encrypted in time (an attachment that can't
+  be read or uploaded), the plugin doesn't let the webmail save it in plain
+  text: it hands back a draft the server refuses, the save fails, and the
+  composer keeps the text. A draft opened with the key locked shows the note;
+  unlock the key and open it again. Attachments the composer uploads are on
+  the server in plain text until they expire (Stalwart's `uploadTtl`, one hour
+  by default), as they have to be for the send; a message whose attachments
+  have expired before it is sent fails with `blobNotFound`, and opening the
+  draft again uploads them again.
 - **EFAIL.** CBC mail has no integrity protection: an attacker can reshape the
   plaintext into something that loads a URL carrying the rest of the mail away.
   So for decrypted AES-CBC, 3DES or DES mail without a verified signature inside,
@@ -145,7 +156,8 @@ src/
   mime-parse.js       inner-MIME parser for decrypted/verified content
   smime-detect.js     S/MIME or not, from the message's top-level Content-Type
   smime-sign.js       CMS SignedData (opaque or detached)
-  smime-encrypt.js    CMS EnvelopedData
+  smime-encrypt.js    CMS EnvelopedData, and AuthEnvelopedData for drafts
+  drafts.js           how a draft is kept on the server, encrypted
   smime-decrypt.js    CMS decrypt + blob normalisation + recipient matching
   auth-enveloped.js   AuthEnvelopedData: parse, key unwrap, AES-GCM / ChaCha20-Poly1305
   key-agree.js        ECDH recipients: X9.63 KDF + AES key wrap
