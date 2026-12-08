@@ -62,6 +62,18 @@ describe('uploading to Nextcloud', () => {
     expect(s.log).toEqual(['PUT F/Up/big.bin']);
   });
 
+  it('sends a copy of a picked file, not the File itself (#57)', async () => {
+    const bodies = [];
+    const api = fakeApi({ handlers: { 'proxy.fetch': async (cred, url, init) => { bodies.push(init.body); return proxyResponse('', { status: 201 }); } } });
+    const picked = new File([new Uint8Array([1, 2, 3, 4, 5])], 'shot.png', { type: 'image/png', lastModified: 1 });
+    await uploadFile(api, conn, picked, '/Up/shot.png', { chunkSize: 10 });
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toBeInstanceOf(Blob);
+    expect(bodies[0]).not.toBeInstanceOf(File);
+    expect(bodies[0].type).toBe('image/png');
+    expect([...new Uint8Array(await bodies[0].arrayBuffer())]).toEqual([1, 2, 3, 4, 5]);
+  });
+
   it('sends a large file in numbered chunks and assembles it with MOVE', async () => {
     const s = server();
     const api = fakeApi({ handlers: { 'proxy.fetch': s.handler } });

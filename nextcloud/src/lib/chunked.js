@@ -22,6 +22,16 @@ function newUploadId() {
   return `bulwark-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 }
 
+/**
+ * The bytes of `blob` as a Blob with no file behind it. The webmail page
+ * sends the request, but the file was picked in the plugin's frame, so
+ * Chrome and Edge kill the tab when the page uploads the picked File
+ * itself (#57).
+ */
+export async function inMemory(blob) {
+  return new Blob([await blob.arrayBuffer()], { type: blob.type });
+}
+
 export function chunkName(index) {
   return String(index + 1).padStart(5, '0');
 }
@@ -71,10 +81,11 @@ export async function uploadFile(api, conn, file, destPath, {
   const size = file.size;
   const destUrl = davFilesUrl(conn.origin, conn.userId, destPath);
   if (size <= chunkSize) {
+    const body = await inMemory(file);
     await withRetry(() => ncRequest(api, destUrl, {
       method: 'PUT',
       headers: { 'Content-Type': file.type || 'application/octet-stream' },
-      body: file,
+      body,
       onProgress,
       signal,
     }), { retries, signal, wait });
@@ -118,10 +129,11 @@ export async function uploadFile(api, conn, file, destPath, {
     const name = chunkName(i);
     if (have.get(name) === end - start) continue;
     const base = sent;
+    const body = await inMemory(file.slice(start, end));
     await withRetry(() => ncRequest(api, davUploadsUrl(conn.origin, conn.userId, record.id, name), {
       method: 'PUT',
       headers: { Destination: destUrl, 'OC-Total-Length': String(size), 'Content-Type': 'application/octet-stream' },
-      body: file.slice(start, end),
+      body,
       onProgress: (loaded) => onProgress?.(base + loaded, size),
       signal,
     }), { retries, signal, wait });
