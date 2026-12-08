@@ -337,6 +337,17 @@ describe('S/MIME in another language', () => {
     expect(api.calls('toast.success').at(-1).args[0]).toBe('‹delete.done›');
   });
 
+  it('says that drafts encrypted to a key won\'t open any more, with encryptDrafts on', async () => {
+    for (const [encryptDrafts, message] of [[true, '‹delete.message› me@x.org ‹delete.drafts›'], [false, '‹delete.message› me@x.org']]) {
+      const api = fakeApi({ locale: 'xx', translations: { en, xx: pseudo }, settings: { encryptDrafts }, handlers: { 'ui.confirm': async () => false } });
+      const { SettingsSection } = makeUi(api, deps({ listKeyRecords: async () => [KEY] }));
+      await act(async () => { render(React.createElement(SettingsSection)); });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: '‹keys.delete›' })); });
+      expect(api.calls('ui.confirm')[0].args[0].message).toBe(message);
+      cleanup();
+    }
+  });
+
   it('passes errors it has no translation for through as they are', () => {
     expect(errorText(t, 'Incorrect passphrase')).toBe('‹error.wrongPassphrase›');
     expect(errorText(t, 'Invalid DER data: ASN.1 parsing failed')).toBe('Invalid DER data: ASN.1 parsing failed');
