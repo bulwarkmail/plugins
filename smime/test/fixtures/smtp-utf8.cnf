@@ -1,0 +1,7 @@
+[req]
+distinguished_name = dn
+[dn]
+[mail]
+subjectAltName = @names
+[names]
+otherName.1 = 1.3.6.1.5.5.7.8.9;FORMAT:UTF8,UTF8:δοκιμή@example.com
