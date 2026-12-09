@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Drafts are saved encrypted to your own certificate when you have imported a key: the server keeps the subject and the recipients, the text and the attachments only encrypted, as AuthEnvelopedData with AES-GCM. Bulwark opens such a draft again with your key unlocked, and doesn't open one that was changed on the server; other mail programs show a note instead of the text, and `openssl cms -decrypt` opens it with your key. What is sent is the message as you wrote it. The plugin now asks for `email:blob-write`, to upload a draft's encrypted attachments
+
 ## 1.6.0 (2026-11-20)
 
 ### Changed

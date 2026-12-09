@@ -1,0 +1,304 @@
+// A draft is saved encrypted to the user's own certificate: the server keeps the subject
+// and the recipients, and the text, the HTML and the attachments only as CMS. The plugin
+// opens such a draft again for the composer, which sends what it has, not the draft.
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { build } from 'esbuild';
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import * as asn1js from 'asn1js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { fakeApi } from '../../test-utils/fake-api.mjs';
+import * as kit from '../../test-utils/ui-kit.mjs';
+import { fakeIndexedDB } from './helpers/fake-indexeddb.mjs';
+import { flipMacByte } from './helpers/auth-enveloped.mjs';
+import { importPkcs12, unlockPrivateKey } from '../src/pkcs12.js';
+import { saveKeyRecord, saveSessionKeys } from '../src/key-storage.js';
+import { smimeEncrypt } from '../src/smime-encrypt.js';
+import { armoredCms, draftContent, sealedDraft } from '../src/drafts.js';
+import { pemToDer } from '../src/certificate-utils.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const manifest = JSON.parse(readFileSync(path.join(here, '../manifest.json'), 'utf8'));
+const fixture = (name) => readFileSync(path.join(here, 'fixtures', name));
+const en = manifest.locales.en;
+
+const FROM = 'smime-test@example.com';
+const PASS = 'storage passphrase';
+const SECRET = 'Secret plans 7f3a';
+const FILE = new TextEncoder().encode('Attachment bytes 91c2');
+const OID_AUTH_ENVELOPED_DATA = '1.2.840.113549.1.9.16.1.23';
+const OID_AES_256_GCM = '2.16.840.1.101.3.4.1.46';
+const pemBytes = (pem) => new Uint8Array(Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ''), 'base64'));
+
+/** Every OID in the DER, in order. */
+function oids(bytes) {
+  const found = [];
+  const walk = (node) => {
+    if (node instanceof asn1js.ObjectIdentifier) found.push(node.valueBlock.toString());
+    for (const child of node.valueBlock?.value ?? []) walk(child);
+  };
+  walk(asn1js.fromBER(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)).result);
+  return found;
+}
+const decode = (bytes) => new TextDecoder().decode(bytes);
+const blobBytes = async (blob) => new Uint8Array(await blob.arrayBuffer());
+
+let code;
+let keyRecord;
+
+beforeAll(async () => {
+  const out = await build({
+    entryPoints: [path.join(here, '../src/index.js')],
+    bundle: true, format: 'cjs', platform: 'browser', target: 'es2020', write: false, logLevel: 'silent',
+    alias: { crypto: path.join(here, '../src/node-crypto-shim.js') },
+    external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', '@plugin-host', '@plugin-host/ui'],
+  });
+  code = out.outputFiles[0].text;
+  const p12 = Uint8Array.from(fixture('test.p12'));
+  ({ keyRecord } = await importPkcs12(p12.buffer.slice(p12.byteOffset, p12.byteOffset + p12.byteLength), 'fixture', PASS));
+}, 120_000);
+
+beforeEach(async () => {
+  globalThis.indexedDB = fakeIndexedDB();
+  await saveKeyRecord(keyRecord);
+});
+
+async function unlock() {
+  const { signingKey, decryptionKey, sealedPkcs8 } = await unlockPrivateKey(keyRecord, PASS);
+  await saveSessionKeys({ id: keyRecord.id, signingKey, decryptionKey, sealedPkcs8 });
+}
+
+// The server's blobs: the composer's upload of the attachment, and whatever the plugin uploads.
+function plugin({ uploadFails = false, accounts } = {}) {
+  const blobs = new Map([['upload-1', FILE]]);
+  let uploads = 0;
+  const api = fakeApi({
+    id: 'smime',
+    translations: manifest.locales,
+    handlers: {
+      'jmap.fetchBlob': async (blobId) => {
+        if (!blobs.has(blobId)) throw new Error('blobNotFound');
+        return blobs.get(blobId);
+      },
+      'jmap.uploadBlob': async (bytes, name, type) => {
+        if (uploadFails) throw new Error('Upload refused');
+        const blobId = `blob-${++uploads}`;
+        blobs.set(blobId, new Uint8Array(bytes));
+        return { blobId, size: bytes.byteLength, type };
+      },
+      ...(accounts ? { 'user.getAccounts': async () => accounts } : {}),
+      'ui.setActions': async () => {},
+    },
+  });
+  const mod = { exports: {} };
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, (id) => {
+    if (id === '@plugin-host') return api;
+    if (id === '@plugin-host/ui') return kit;
+    return require(id);
+  });
+  return { api, blobs, hooks: mod.exports.hooks };
+}
+
+// As the composer hands it to onBeforeDraftAutoSave.
+const draft = (over = {}) => ({
+  to: ['Bob <bob@example.org>'],
+  subject: 'Plans',
+  body: SECRET,
+  htmlBody: `<p>${SECRET}</p>`,
+  fromEmail: FROM,
+  identityId: 'identity',
+  attachments: [{ blobId: 'upload-1', name: 'plans.pdf', type: 'application/pdf', size: FILE.length, draftAttachmentId: 'a1' }],
+  ...over,
+});
+
+// The saved draft as Email/get gives it back to onBeforeEditDraft: a text-only message,
+// whose text part is listed as the HTML body too.
+const fetched = (saved) => ({
+  id: 'draft-1',
+  subject: saved.subject,
+  textBody: [{ partId: '1', type: 'text/plain' }],
+  htmlBody: [{ partId: '1', type: 'text/plain' }],
+  bodyValues: { 1: { value: saved.body } },
+  attachments: saved.attachments.map(({ blobId, name, type, size }) => ({ blobId, name, type, size })),
+});
+
+const toasts = (api) => api.calls('toast.error').map((c) => c.args[0]);
+
+describe('saving a draft', () => {
+  it('keeps the text, the HTML and the attachment only encrypted, also with the key locked', async () => {
+    const { blobs, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+
+    expect(saved.subject).toBe('Plans');
+    expect(saved.to).toEqual(['Bob <bob@example.org>']);
+    expect(saved.htmlBody).toBeUndefined();
+    expect(saved.body.startsWith(`${en['draft.note']}\r\n\r\n-----BEGIN CMS-----\r\n`)).toBe(true);
+    const server = JSON.stringify(saved);
+    for (const plain of [SECRET, 'plans.pdf', 'application/pdf']) expect(server).not.toContain(plain);
+
+    expect(saved.attachments).toHaveLength(1);
+    const [part] = saved.attachments;
+    expect(part).toMatchObject({ type: 'application/pkcs7-mime', size: blobs.get(part.blobId).byteLength });
+    expect(part.name).toMatch(/^[0-9a-f-]{36}\.p7m$/);
+    expect(decode(blobs.get(part.blobId))).not.toContain(decode(FILE));
+  });
+
+  // AEAD content encryption belongs in AuthEnvelopedData (RFC 5083/5084), and a reader other
+  // than the plugin can open it: OpenSSL, given the key, gets the text and the attachment back.
+  it('writes AuthEnvelopedData with AES-GCM, which OpenSSL opens with the key', async () => {
+    const { blobs, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    const body = oids(pemBytes(armoredCms(saved.body)));
+    expect(body[0]).toBe(OID_AUTH_ENVELOPED_DATA);
+    expect(body).toContain(OID_AES_256_GCM);
+
+    const dir = mkdtempSync(path.join(tmpdir(), 'smime-draft-'));
+    try {
+      const open = (file, inform) => {
+        execFileSync('openssl', ['cms', '-decrypt', '-binary', '-inform', inform, '-in', path.join(dir, file),
+          '-out', path.join(dir, 'out'), '-recip', path.join(here, 'fixtures/cert.pem'), '-inkey', path.join(here, 'fixtures/key.pem')],
+        { stdio: ['ignore', 'ignore', 'pipe'] });
+        return readFileSync(path.join(dir, 'out'));
+      };
+      writeFileSync(path.join(dir, 'body.txt'), saved.body);
+      const content = JSON.parse(open('body.txt', 'PEM').toString('utf8'));
+      expect(content).toMatchObject({ text: SECRET, html: `<p>${SECRET}</p>`, attachments: [{ name: 'plans.pdf', type: 'application/pdf' }] });
+      writeFileSync(path.join(dir, 'part.p7m'), blobs.get(saved.attachments[0].blobId));
+      expect(new Uint8Array(open('part.p7m', 'DER'))).toEqual(FILE);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('uploads an attachment once for the saves that follow', async () => {
+    const { api, hooks } = plugin();
+    const first = await hooks.onBeforeDraftAutoSave(draft());
+    const second = await hooks.onBeforeDraftAutoSave(draft({ body: `${SECRET} and more` }));
+    expect(api.calls('jmap.uploadBlob')).toHaveLength(1);
+    expect(second.attachments).toEqual(first.attachments);
+    expect(second.body).not.toBe(first.body);
+  });
+
+  it('hands back a draft without the text that the server refuses, when an attachment can\'t be encrypted', async () => {
+    const { api, hooks } = plugin({ uploadFails: true });
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    const server = JSON.stringify(saved);
+    for (const plain of [SECRET, 'plans.pdf', 'application/pdf']) expect(server).not.toContain(plain);
+    expect(saved.attachments).toEqual([{ blobId: 'smime-draft-not-encrypted', name: 'smime-draft.p7m', type: 'application/pkcs7-mime', size: 1 }]);
+    expect(toasts(api)).toEqual([en['draft.notSaved']]);
+  });
+
+  it('leaves the draft as it is without a key', async () => {
+    globalThis.indexedDB = fakeIndexedDB();
+    const { api, hooks } = plugin();
+    expect(await hooks.onBeforeDraftAutoSave(draft())).toBeUndefined();
+    expect(api.calls('jmap.uploadBlob')).toEqual([]);
+  });
+
+  it('encrypts to the account\'s key from an address the key doesn\'t name, but not from another signed-in account', async () => {
+    const accounts = [
+      { id: 'one', serverUrl: 'https://one.example', email: FROM, isActive: true },
+      { id: 'two', serverUrl: 'https://two.example', email: 'me@two.example', username: 'me@two.example', isActive: false },
+    ];
+    const { hooks } = plugin({ accounts });
+    const alias = await hooks.onBeforeDraftAutoSave(draft({ fromEmail: 'info@example.com', attachments: [] }));
+    expect(alias.body).toContain('-----BEGIN CMS-----');
+    expect(alias.body).not.toContain(SECRET);
+    expect(await hooks.onBeforeDraftAutoSave(draft({ fromEmail: 'me@two.example' }))).toBeUndefined();
+  });
+});
+
+describe('opening a saved draft', () => {
+  it('gives the composer the text, the HTML and the attachment back, uploaded again', async () => {
+    const { blobs, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    await unlock();
+    const opened = await hooks.onBeforeEditDraft(fetched(saved));
+
+    expect(opened.id).toBe('draft-1');
+    expect(opened.textBody).toEqual([{ partId: 'text', type: 'text/plain' }]);
+    expect(opened.htmlBody).toEqual([{ partId: 'html', type: 'text/html' }]);
+    expect(opened.bodyValues).toEqual({ text: { value: SECRET }, html: { value: `<p>${SECRET}</p>` } });
+    expect(opened.attachments).toHaveLength(1);
+    const [att] = opened.attachments;
+    expect(att).toMatchObject({ name: 'plans.pdf', type: 'application/pdf', size: FILE.length });
+    expect(att.blobId).not.toBe(saved.attachments[0].blobId);
+    expect(blobs.get(att.blobId)).toEqual(FILE);
+  });
+
+  it('opens a plain-text draft as plain text', async () => {
+    const { hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ htmlBody: undefined, attachments: [] }));
+    await unlock();
+    const opened = await hooks.onBeforeEditDraft(fetched(saved));
+    expect(opened.htmlBody).toEqual([{ partId: 'text', type: 'text/plain' }]);
+    expect(opened.bodyValues).toEqual({ text: { value: SECRET } });
+    expect(opened.attachments).toEqual([]);
+  });
+
+  it('leaves it as it is with the key locked, and says to unlock it', async () => {
+    const { api, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    expect(await hooks.onBeforeEditDraft(fetched(saved))).toBeUndefined();
+    expect(toasts(api)).toEqual([en['banner.locked']]);
+  });
+
+  it('leaves a draft alone that the plugin didn\'t encrypt', async () => {
+    const { api, hooks } = plugin();
+    await unlock();
+    expect(await hooks.onBeforeEditDraft(fetched(draft({ attachments: [] })))).toBeUndefined();
+    expect(toasts(api)).toEqual([]);
+  });
+
+  // CBC lets whoever holds the ciphertext reshape the plaintext; the plugin saves with AES-GCM.
+  it('doesn\'t open a draft encrypted without integrity protection', async () => {
+    const { api, hooks } = plugin();
+    const content = draftContent(draft({ attachments: [] }), []);
+    const cbc = new Uint8Array(await (await smimeEncrypt(content, [], keyRecord.certificate, false)).arrayBuffer());
+    await unlock();
+    expect(await hooks.onBeforeEditDraft(fetched(sealedDraft(draft(), en['draft.note'], cbc, [])))).toBeUndefined();
+    expect(toasts(api)).toEqual([en['banner.encryptedDamaged']]);
+  });
+
+  it('doesn\'t open a draft that was changed on the server', async () => {
+    const { api, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    const changed = new Uint8Array(flipMacByte(pemBytes(armoredCms(saved.body)).buffer));
+    await unlock();
+    expect(await hooks.onBeforeEditDraft(fetched(sealedDraft(draft(), en['draft.note'], changed, [])))).toBeUndefined();
+    expect(toasts(api)).toHaveLength(1);
+  });
+});
+
+describe('sending from an unopened draft', () => {
+  const outgoing = (textBody) => ({ to: ['bob@example.org'], cc: [], bcc: [], subject: 'Plans', textBody, identityId: 'i', fromEmail: FROM });
+
+  it('stops the send, which would hand the recipient the ciphertext', async () => {
+    const { api, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    // What the composer holds after opening the draft with the key locked.
+    expect(await hooks.onBeforeEmailSend(outgoing(saved.body))).toBe(false);
+    expect(toasts(api)).toEqual([en['banner.locked']]);
+  });
+
+  it('sends the text a draft was opened into', async () => {
+    const { api, hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    await unlock();
+    const opened = await hooks.onBeforeEditDraft(fetched(saved));
+    expect(await hooks.onBeforeEmailSend(outgoing(opened.bodyValues.text.value))).toBe(true);
+    expect(toasts(api)).toEqual([]);
+  });
+
+  it('sends a message that carries someone else\'s encrypted text as it is', async () => {
+    // A colleague's draft, encrypted to them, pasted into a message: this key opens nothing of it.
+    const { hooks } = plugin();
+    const cms = await smimeEncrypt(new TextEncoder().encode('x'), [], pemToDer(fixture('ec-p256-cert.pem').toString()), false);
+    const theirs = armoredCms(new TextDecoder().decode(await blobBytes(cms)));
+    expect(await hooks.onBeforeEmailSend(outgoing(`Look:\n\n${theirs}`))).toBe(true);
+  });
+});
