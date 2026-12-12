@@ -22,7 +22,7 @@
  */
 
 import { createElement as h } from 'react';
-import { Badge, Row, Stack, Text } from '@plugin-host/ui';
+import { Badge, Icon, Row, Stack, Text } from '@plugin-host/ui';
 
 // ─── Header access ────────────────────────────────────────────
 
@@ -52,8 +52,30 @@ function toNumber(raw) {
 // ─── Spam parsing ─────────────────────────────────────────────
 //
 // Understands the common emitters: SpamAssassin (X-Spam-Status / -Score /
-// -Level / -Flag) and Rspamd (X-Rspamd-Score / X-Spamd-Result), plus this
-// server's own AI verdict header (X-Spam-LLM).
+// -Level / -Flag) and Rspamd (X-Rspamd-Score / X-Spamd-Result), plus the AI
+// verdict of Stalwart's spam filter: X-Spam-AI in current releases, X-Spam-LLM
+// in older ones.
+
+// Stalwart's X-Spam-AI header, e.g.
+//   "transactional; p=0.90; confidence=0.88; model=qwen3-8b; tier=1"
+// with an optional reason="..." at the end. Read into the same verdict and
+// explanation as X-Spam-LLM. A failed lookup ('error; tier=1; error="..."')
+// gives no verdict.
+// "unsolicited sales" → "Unsolicited sales".
+function sentenceCase(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+}
+
+function parseSpamAi(raw) {
+  const parts = String(raw).replace(/\r?\n/g, '').split(';').map((p) => p.trim());
+  const category = parts[0] || '';
+  if (!/^[\w.:/@+-]+$/.test(category) || category.toLowerCase() === 'error') return null;
+  const reason = parts.find((p) => /^reason=/i.test(p));
+  return {
+    verdict: sentenceCase(category.replace(/_/g, ' ')),
+    explanation: reason ? reason.slice(7).replace(/^"|"$/g, '').replace(/\s+/g, ' ').trim() : '',
+  };
+}
 
 function parseSpam(headers) {
   if (!headers) return null;
@@ -67,10 +89,11 @@ function parseSpam(headers) {
   const rspamdAction =
     getHeader(headers, 'X-Rspamd-Action') || getHeader(headers, 'X-Spam-Action');
   const llmH = getHeader(headers, 'X-Spam-LLM');
+  const aiH = getHeader(headers, 'X-Spam-AI');
 
   // Nothing recognisable → don't render.
   if (!status && scoreH == null && level == null && flag == null &&
-      rspamdScore == null && spamdResult == null && rspamdAction == null && !llmH) {
+      rspamdScore == null && spamdResult == null && rspamdAction == null && !llmH && !aiH) {
     return null;
   }
 
@@ -111,6 +134,9 @@ function parseSpam(headers) {
     const m = String(llmH).trim().match(/^(LEGITIMATE|SPAM|SUSPICIOUS)\s*(?:\((.+)\))?\s*$/i);
     if (m) llm = { verdict: m[1].toUpperCase(), explanation: (m[2] || '').trim() };
   }
+  // Its categories (PHISHING, TRANSACTIONAL, ...) don't move the verdict below:
+  // Stalwart already counts them in the score.
+  if (!llm && aiH) llm = parseSpamAi(aiH);
 
   // Overall verdict. Explicit flags win; then score-vs-threshold; then the AI
   // header; otherwise treat as clean.
@@ -173,7 +199,9 @@ export function spamRows(spam) {
   if (typeof spam.stars === 'number' && spam.stars > 0) rows.push(['Level', h(Text, null, '★'.repeat(spam.stars))]);
   if (spam.action) rows.push(['Action', h(Text, null, spam.action)]);
   if (spam.llm) {
-    rows.push(['AI verdict', h(Text, null, spam.llm.explanation ? `${spam.llm.verdict} · ${spam.llm.explanation}` : spam.llm.verdict)]);
+    rows.push(['AI verdict', h(Row, { gap: 2, wrap: false, align: 'center' },
+      h(Icon, { name: 'brain', size: 'sm' }),
+      h(Text, null, spam.llm.explanation ? `${spam.llm.verdict} · ${spam.llm.explanation}` : spam.llm.verdict))]);
   }
   // The exact header we parsed — proof we're reading raw source.
   if (spam.raw) rows.push(['Header', h(Text, { size: 'xs' }, spam.raw)]);
