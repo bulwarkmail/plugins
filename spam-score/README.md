@@ -11,7 +11,8 @@ theme's success, warning or danger colour:
 - **Score** — the filter score and the spam threshold (e.g. `1.50 / 5.00`)
 - **Level** — SpamAssassin's `★` level
 - **Action** — the Rspamd action, when present (e.g. *add header*, *reject*)
-- **AI verdict** — the `X-Spam-LLM` verdict and explanation, when present
+- **AI verdict** — the AI verdict of Stalwart's spam filter and its explanation, when present
+  (`X-Spam-AI`, or `X-Spam-LLM` from older releases)
 - **Header** — the exact raw header line the score was read from
 
 ## How it works
@@ -42,7 +43,7 @@ The `EmailReadView` handed to email slots now carries:
 
 This plugin reads the spam headers straight off `email.headers`
 (`X-Spam-Status`, `X-Spam-Score`, `X-Spam-Level`, `X-Spam-Flag`,
-`X-Rspamd-Score`, `X-Spamd-Result`, `X-Spam-LLM`), with no host-side spam parsing
+`X-Rspamd-Score`, `X-Spamd-Result`, `X-Spam-AI`, `X-Spam-LLM`), with no host-side spam parsing
 required. The same data could be parsed out of `email.source`.
 
 ## Settings
