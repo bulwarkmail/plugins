@@ -30,7 +30,6 @@ describe('spam analysis section', () => {
       'X-Spam-AI': ' transactional; p=0.90; confidence=0.88; model=claude-haiku-4-5;\r\n\t tier=1',
     } }, category: null }));
     expect(screen.getByText('Transactional')).toBeTruthy();
-    expect(document.querySelector('[data-icon="brain"]')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/p=|confidence|haiku/);
   });
 

@@ -22,7 +22,7 @@
  */
 
 import { createElement as h } from 'react';
-import { Badge, Icon, Row, Stack, Text } from '@plugin-host/ui';
+import { Badge, Row, Stack, Text } from '@plugin-host/ui';
 
 // ─── Header access ────────────────────────────────────────────
 
@@ -199,9 +199,7 @@ export function spamRows(spam) {
   if (typeof spam.stars === 'number' && spam.stars > 0) rows.push(['Level', h(Text, null, '★'.repeat(spam.stars))]);
   if (spam.action) rows.push(['Action', h(Text, null, spam.action)]);
   if (spam.llm) {
-    rows.push(['AI verdict', h(Row, { gap: 2, wrap: false, align: 'center' },
-      h(Icon, { name: 'brain', size: 'sm' }),
-      h(Text, null, spam.llm.explanation ? `${spam.llm.verdict} · ${spam.llm.explanation}` : spam.llm.verdict))]);
+    rows.push(['AI verdict', h(Text, null, spam.llm.explanation ? `${spam.llm.verdict} · ${spam.llm.explanation}` : spam.llm.verdict)]);
   }
   // The exact header we parsed — proof we're reading raw source.
   if (spam.raw) rows.push(['Header', h(Text, { size: 'xs' }, spam.raw)]);
