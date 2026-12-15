@@ -172,6 +172,15 @@ const hasPkcs7Attachment = (email) => (email.attachments || [])
  */
 export function bannerRows(status, { t } = {}) {
   const rows = [];
+  if (status.headerProtection) {
+    const fields = status.headerProtection.differences.join(', ');
+    rows.push({
+      icon: fields ? 'alert-triangle' : 'shield-check',
+      eyebrow: t('banner.protectedHeaders'),
+      text: fields ? t('banner.headerDifferences', { fields }) : t('banner.protectedHeaders'),
+      tone: fields ? 'warning' : 'info',
+    });
+  }
   if (status.isEncrypted) {
     const eyebrow = t('banner.encryption');
     if (status.decryptionSuccess) rows.push({ icon: 'lock-open', eyebrow, text: t('banner.decrypted'), tone: 'success' });

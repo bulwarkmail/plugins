@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+- Mail Stalwart encrypts to newer keys opens: X25519 and X448 certificates (key agreement with HKDF or the X9.63 KDF, RFC 8418) and ML-KEM-512, -768 and -1024 certificates, the post-quantum ones (RFC 9629, RFC 9936). PKCS#12 files with those keys import, ML-KEM keys as seed, expanded key or both
+- Mail encrypted with AES-192-GCM opens
+- Signatures made with RSA-PSS, Ed25519, Ed448 and ML-DSA-44, -65 and -87 verify, the issuers' signatures in the chain included
+- Signing with Ed25519 and Ed448 keys (RFC 8419) and ML-DSA-44, -65 and -87 keys (RFC 9882), imported from PKCS#12; an ML-DSA key as seed, expanded key or both (RFC 9881)
+- Signed mail now carries SMIMECapabilities and the encryption key preference; the ones in other people's signed mail are kept, so replies go to the key and the encryption they asked for
+- Protected headers (RFC 9788): the protected Subject, From, To, Cc and Date show above the message, outer headers that differ are pointed out, and the copy of those headers at the top of the body (the legacy display element) is left out, so it isn't shown twice
+- Addresses in a certificate's SmtpUTF8Mailbox name match the From address
+- Encrypting to X25519, X448 and ML-KEM certificates, and to RSA certificates whose key is an RSA-OAEP key
+- When every recipient, and the sender's own certificate, is known to read AES-GCM, encrypted mail goes out with AES-GCM in AuthEnvelopedData, which can't be altered unnoticed. Everyone else still gets AES-CBC, which every mail program reads
+
+### Fixed
+- Detached signed mail named SHA-256 as its digest (`micalg`) whatever the signature used; it now names the one used
+
 ## 1.6.0 (2026-11-20)
 
 ### Changed

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e/playwright.config.mjs",
     "docs": "node scripts/gen-docs.mjs",
-    "docs:check": "node scripts/gen-docs.mjs --check"
+    "docs:check": "node scripts/gen-docs.mjs --check",
+    "test:stalwart": "sh interop/stalwart/build.sh && STALWART_INTEROP=required vitest run smime/test/stalwart-interop.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",
