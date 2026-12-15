@@ -6,6 +6,8 @@
  *
  *   • onComposeSend   (intercept)  → build MIME, sign/encrypt, api.jmap.sendRaw
  *   • onRenderEmailBody (transform) → api.jmap.fetchBlob, decrypt/verify, replace body
+ *   • onBeforeDraftAutoSave / onBeforeEditDraft → drafts encrypted to the user's own
+ *                                     certificate (drafts.js)
  *   • composer Options menu         → per-message Sign / Encrypt check items
  *                                     (api.ui.setActions, src/compose-actions.js)
  *   • email-banner slot             → signature / encryption status
@@ -24,7 +26,7 @@ import {
   buildMimeMessage, buildMimeEntity, wrapCmsAsSmimeMessage, wrapDetachedSignedMessage, base64Encode,
 } from './mime-builder.js';
 import { smimeSign, smimeSignDetached } from './smime-sign.js';
-import { smimeEncrypt } from './smime-encrypt.js';
+import { smimeEncrypt, smimeAuthEncrypt } from './smime-encrypt.js';
 import { smimeVerify, smimeVerifyDetached } from './smime-verify.js';
 import {
   smimeDecrypt, findDecryptionCandidates, normalizeCmsBytes, isSignedData, SmimeKeyLockedError, SmimeNoKeyError,
@@ -54,6 +56,9 @@ import {
 } from './key-storage.js';
 import { unlockedDecryptMaps, forgetRebuiltKeys } from './session-keys.js';
 import { certValidNow, createOsKeys, keystoreCode, keystoreStops, senderKeys } from './os-keys.js';
+import {
+  PART_TYPE, draftContent, sealedDraft, draftCms, parseDraftContent, openedDraft, armoredCms,
+} from './drafts.js';
 
 const t = translator(host);
 const osKeys = createOsKeys(host);
@@ -1088,6 +1093,159 @@ function innerContentType(bytes) {
   return m ? m[1].trim() : '';
 }
 
+// ─── Drafts ────────────────────────────────────────────────────────────
+
+// A draft is saved encrypted to the user's own certificate (drafts.js), so the server
+// never keeps what the user writes. Saving needs only the certificate, also with the key
+// locked; opening the draft again needs the key unlocked.
+//
+// The webmail gives onBeforeDraftAutoSave 5 seconds. When the hook throws or runs out of
+// time, or returns false on a save other than the autosave while typing (on close, before
+// sending), it saves the draft as the composer has it, in plain text. So the hook never
+// throws, settles sooner, and when it can't encrypt everything it hands back a draft
+// without the plain text that the server refuses: the save fails, and the composer keeps
+// the text and says it isn't saved.
+const DRAFT_SAVE_MS = 4000;
+// An upload stays on the server for an hour (Stalwart's uploadTtl) unless a message uses
+// it. An attachment's encrypted part is uploaded again after half that.
+const DRAFT_PART_MS = 30 * 60_000;
+// No server has a blob of this id.
+const REFUSED_PART = { blobId: 'smime-draft-not-encrypted', name: 'smime-draft.p7m', type: PART_TYPE, size: 1 };
+const DRAFT_TOAST_MS = 60_000;
+const draftParts = new Map();
+let draftToastAt = 0;
+
+async function isOtherAccountAddress(email) {
+  if (typeof host.user?.getAccounts !== 'function') return false;
+  const accounts = await host.user.getAccounts().catch(() => null);
+  return Array.isArray(accounts) && accounts.some((a) => a && !a.isActive
+    && [a.email, a.username].some((v) => typeof v === 'string' && v.toLowerCase() === email));
+}
+
+// The key a draft is encrypted to: the From address's own, or else one of this account's
+// keys (an alias, a sub-address). None for the address of another signed-in account: its
+// drafts go to its own server, which this account's uploads don't reach.
+async function draftKey(fromEmail) {
+  const imported = await listKeyRecords();
+  const own = senderKeys(fromEmail, imported, []).encrypting;
+  if (own) return own;
+  if (imported.length === 0 || await isOtherAccountAddress(fromEmail)) return null;
+  const openers = imported.filter((r) => r.capabilities?.canEncrypt !== false);
+  return openers.find(certValidNow) ?? openers[0] ?? imported[0];
+}
+
+// An attachment's encrypted part, uploaded once and taken again by the saves after.
+function draftPart(att, record) {
+  const key = `${record.id} ${att.blobId}`;
+  const known = draftParts.get(key);
+  if (known && Date.now() - known.at < DRAFT_PART_MS) return known;
+  const part = { at: Date.now(), name: known ? known.name : `${generateUUID()}.p7m` };
+  part.upload = (async () => {
+    const raw = await host.jmap.fetchBlob(att.blobId, { name: att.name, type: att.type });
+    const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+    const cms = await blobToBytes(await smimeAuthEncrypt(bytes, [record.certificate], useAes128()));
+    const { blobId, size } = await host.jmap.uploadBlob(bytesArrayBuffer(cms), part.name, PART_TYPE);
+    return { blobId, size, name: part.name };
+  })();
+  part.upload.catch(() => { if (draftParts.get(key) === part) draftParts.delete(key); });
+  draftParts.set(key, part);
+  return part;
+}
+
+function within(ms, promise) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`attachments not encrypted within ${ms} ms`)), Math.max(0, ms));
+  });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
+async function onBeforeDraftAutoSave(draft) {
+  const started = Date.now();
+  if (!draft || typeof draft !== 'object' || !(await isCapable())) return undefined;
+  const note = t('draft.note');
+  let cms = null;
+  try {
+    const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
+    if (!record) return undefined; // no key of the user's: saved as before
+    const parts = (draft.attachments || []).map((att) => draftPart(att, record));
+    const content = draftContent(draft, parts.map((p) => p.name));
+    cms = await blobToBytes(await smimeAuthEncrypt(content, [record.certificate], useAes128()));
+    const uploaded = await within(DRAFT_SAVE_MS - (Date.now() - started), Promise.all(parts.map((p) => p.upload)));
+    return sealedDraft(draft, note, cms, uploaded);
+  } catch (err) {
+    host.log.warn('S/MIME: draft not encrypted, so not saved', err);
+    if (Date.now() - draftToastAt > DRAFT_TOAST_MS) {
+      draftToastAt = Date.now();
+      host.toast.error(t('draft.notSaved'));
+    }
+    return { ...sealedDraft(draft, note, cms, []), attachments: [REFUSED_PART] };
+  }
+}
+
+// Not the draft this plugin saved: AuthEnvelopedData's tag shows that nobody changed it
+// (see smimeAuthEncrypt).
+class DamagedDraftError extends Error {}
+
+async function decryptDraftPart(cmsBytes, keys) {
+  const result = await smimeDecrypt({ cmsBytes: normalizeCmsBytes(cmsBytes), ...keys });
+  if (!result.integrity) throw new DamagedDraftError();
+  return result;
+}
+
+// What the banner says about such a message says it about the draft too.
+const DRAFT_OPEN_ERRORS = [
+  [SmimeKeyLockedError, 'banner.locked'],
+  [SmimeNoKeyError, 'banner.undecryptable'],
+  [DamagedDraftError, 'banner.encryptedDamaged'],
+];
+
+async function onBeforeEditDraft(email) {
+  const pem = draftCms(email);
+  if (!pem || !(await isCapable())) return undefined;
+  try {
+    const keys = await unlockedDecryptMaps();
+    const opened = await decryptDraftPart(bytesArrayBuffer(new TextEncoder().encode(pem)), keys);
+    const content = parseDraftContent(opened.mimeBytes);
+    if (!content) return undefined;
+    await markSessionKeysUsed(opened.keyRecordId).catch(() => {});
+    const parts = new Map((email.attachments || []).filter((p) => p && p.blobId && p.name).map((p) => [p.name, p.blobId]));
+    const attachments = await Promise.all(content.attachments.map(async (att) => {
+      const blobId = parts.get(att.part);
+      if (!blobId) throw new DamagedDraftError();
+      const raw = await host.jmap.fetchBlob(blobId);
+      const file = await decryptDraftPart(bytesArrayBuffer(raw instanceof Uint8Array ? raw : new Uint8Array(raw)), keys);
+      // The composer sends it under the name and type below; the upload's own are not kept.
+      const uploaded = await host.jmap.uploadBlob(bytesArrayBuffer(file.mimeBytes), 'attachment', 'application/octet-stream');
+      return {
+        blobId: uploaded.blobId,
+        name: att.name,
+        type: att.type || 'application/octet-stream',
+        size: uploaded.size,
+        ...(att.cid ? { cid: att.cid } : {}),
+        ...(att.disposition ? { disposition: att.disposition } : {}),
+      };
+    }));
+    return openedDraft(email, content, attachments);
+  } catch (err) {
+    const known = DRAFT_OPEN_ERRORS.find(([type]) => err instanceof type);
+    if (!known) host.log.warn('S/MIME: opening an encrypted draft failed', err);
+    host.toast.error(known ? t(known[1]) : t('draft.openFailed', { error: errorMessage(t, err) }));
+    return undefined;
+  }
+}
+
+// A draft the plugin couldn't open (key locked) went into the composer as the note and
+// the CMS. Sending it would hand the recipient the ciphertext, which no mail program
+// opens: it goes only when the draft could be opened, into the text it holds.
+async function isUnopenedDraft(email) {
+  const pem = armoredCms(email && email.textBody);
+  if (!pem) return false;
+  const { keyRecords } = await unlockedDecryptMaps();
+  const der = normalizeCmsBytes(bytesArrayBuffer(new TextEncoder().encode(pem)));
+  return findDecryptionCandidates(der, keyRecords).length > 0;
+}
+
 // ─── UI ────────────────────────────────────────────────────────────────
 
 const composeDeps = {
@@ -1121,6 +1279,10 @@ async function onBeforeEmailSend(email) {
   try {
     if (!email || typeof email !== 'object') return true;
     if (!(await isCapable())) return true;
+    if (await isUnopenedDraft(email)) {
+      host.toast.error(t('banner.locked'));
+      return false;
+    }
     // Resolve the sign intent the way onComposeSend does: the Options menu's
     // stored intent, falling back to prefs. (Encrypt needs no private key.)
     const stored = (await host.storage.get(INTENT_KEY)) || {};
@@ -1148,6 +1310,8 @@ export const hooks = {
   onBeforeEmailSend,
   onComposeSend,
   onRenderEmailBody,
+  onBeforeDraftAutoSave,
+  onBeforeEditDraft,
   // Wipe unlocked keys from the shared session store on sign-out / account switch.
   async onAfterLogout() {
     osKeys.forget();
