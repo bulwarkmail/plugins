@@ -84,17 +84,14 @@ export function makeSettings(React, api) {
     useEffect(() => {
       let live = true;
       void (async () => {
-        const [stored, pins, supported] = await Promise.all([
-          api.storage.get('config'),
-          api.storage.get('senderOverrides'),
-          api.sieve.isSupported().catch(() => false),
-        ]);
+        // Drawn as soon as storage answers; the Sieve check follows.
+        void api.sieve.isSupported().then((supported) => { if (live) setSieve(!!supported); }, () => { if (live) setSieve(false); });
+        const [stored, pins] = await Promise.all([api.storage.get('config'), api.storage.get('senderOverrides')]);
         if (!live) return;
         const next = normalizeConfig(stored);
         latest.current = { config: next, overrides: pins || {} };
         setConfig(next);
         setOverrides(pins || {});
-        setSieve(!!supported);
       })();
       // A move in the message list adds a sender while the page is open.
       const stop = api.storage.onChange('senderOverrides', ({ value }) => {
