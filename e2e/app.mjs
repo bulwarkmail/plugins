@@ -20,12 +20,17 @@ export function savedSession() {
 export async function openApp(page, { width = 1280, plugin, path = '/mail/folder/inbox', theme = 'light' } = {}) {
   await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
   await preparePage(page, { theme });
+  // The sandbox logs each plugin once its activate() has run and its hooks are in.
+  const activated = plugin ? page.waitForEvent('console', { predicate: (m) => m.text().includes(`"${plugin}" activated`), timeout: 180_000 }) : null;
   await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
   if (new URL(page.url()).pathname.includes('/login')) {
     await signIn(page);
     if (path !== '/') await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
   }
-  if (plugin) await waitForPlugin(page, plugin, 120_000);
+  if (plugin) {
+    await waitForPlugin(page, plugin, 120_000);
+    await activated;
+  }
 }
 
 /** On a phone, the drawer with the folders and the plugins' sidebar sections. */
@@ -47,8 +52,14 @@ export async function expectRow(page, plugin, label, detail) {
   return row;
 }
 
-/** Open a message of the list by its subject. */
+/** Open a message of the list by its subject, scrolling the list down to it. */
 export async function openMessage(page, subject) {
-  await page.locator('[data-testid="email-list-item"]', { hasText: subject }).first().click();
+  const row = page.locator('[data-testid="email-list-item"]', { hasText: subject }).first();
+  await page.locator('[data-testid="email-list-item"]').first().waitFor({ timeout: 60_000 });
+  for (let i = 0; i < 8 && !(await row.isVisible().catch(() => false)); i++) {
+    await page.locator('[data-testid="email-list-item"]').last().evaluate((el) => el.scrollIntoView({ block: 'end' })).catch(() => {});
+    await page.waitForTimeout(800);
+  }
+  await row.click();
   await expect(page.getByRole('heading', { name: subject }).first()).toBeVisible({ timeout: 60_000 });
 }

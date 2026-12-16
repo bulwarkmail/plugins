@@ -154,10 +154,8 @@ export const hooks = {
 export async function activate(api) {
   pluginApi = api;
   confirmed = [];
-  try {
-    readAdminThreshold(await api.config.get());
-  } catch (err) {
-    api.log.warn('could not read the organisation threshold', err);
-  }
+  // Not awaited: the host puts the hooks in once activate returns, and a
+  // reply-all before that would not be asked about at all.
+  Promise.resolve(api.config.get()).then(readAdminThreshold, (err) => api.log.warn('could not read the organisation threshold', err));
   api.config.onChange(readAdminThreshold);
 }
