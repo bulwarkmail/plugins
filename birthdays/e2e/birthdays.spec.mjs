@@ -20,10 +20,13 @@ function dayFromToday(days) {
 }
 const partial = ({ month, day }, year) => (year ? { year, month, day } : { month, day });
 
-const widget = (page) => page.frameLocator('iframe[title="plugin-birthdays-slot"]');
-/** The host's header of the plugin's sidebar section (like Folders and Tags). */
-const sectionHeader = (page) => page.locator('[data-plugin-sidebar-section="birthdays"] > button[aria-expanded]');
-const row = (page, name) => widget(page).locator('[role="listitem"]', { hasText: name });
+/** The sidebar section the host draws from the plugin's rows (no frame). */
+const section = (page) => page.locator('[data-plugin-sidebar-section="birthdays"][data-plugin-sidebar-rows]').filter({ visible: true }).first();
+/** The host's header of the section (like Folders and Tags). */
+const sectionHeader = (page) => section(page).locator('button[aria-expanded]').first();
+const row = (page, name) => section(page).locator('[role="listitem"]', { hasText: name });
+/** The row's button, which carries the tooltip. */
+const rowButton = (page, name) => row(page, name).locator('[title]').first();
 
 /**
  * The account's synced settings would switch the theme after sign-in; pin
@@ -54,10 +57,9 @@ async function openPanel(page) {
 }
 
 async function setCalendarOption(page, on) {
-  await page.goto(`${BASE}/settings`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Plugins', exact: true }).first().click();
-  const card = page.getByRole('button', { name: /Birthday reminders/ }).first();
-  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
+  // Settings > Add-ons > the plugin's page, where the host draws the schema's fields.
+  await page.goto(`${BASE}/settings/addons`, { waitUntil: 'domcontentloaded' });
+  await page.locator('main').getByText('Birthday reminders', { exact: true }).filter({ visible: true }).first().click();
   const toggle = page.getByRole('switch', { name: 'Add birthdays to my calendar' });
   if ((await toggle.getAttribute('aria-checked')) !== String(on)) await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', String(on));
@@ -102,15 +104,16 @@ test.describe('birthday reminders', () => {
       ]);
       await open(page, theme);
 
-      // The host draws the header with the plugin's translated title; the
-      // plugin draws no heading of its own.
-      await expect(sectionHeader(page)).toHaveText('Upcoming birthdays', { timeout: 30_000 });
+      // The host draws the header with the plugin's translated title and the
+      // rows like its folders; no frame.
+      await expect(sectionHeader(page)).toContainText('Upcoming birthdays', { timeout: 30_000 });
       await expect(sectionHeader(page)).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('iframe[title^="plugin-birthdays"]').filter({ visible: true })).toHaveCount(0);
       const ada = row(page, `Ada Today ${RUN}`);
-      await expect(ada).toHaveText(`Ada Today ${RUN}Today`, { timeout: 30_000 });
-      await expect(ada.getByRole('button')).toHaveAttribute('title', /Today · .* · turns 36\nSend Ada Today .* a birthday greeting/);
-      await expect(row(page, `Ben Soon ${RUN}`).getByRole('button')).toHaveAttribute('title', /In 2 days/);
-      await expect(widget(page).getByRole('heading')).toHaveCount(0);
+      await expect(ada).toContainText(`Ada Today ${RUN}`, { timeout: 30_000 });
+      await expect(ada).toContainText('Today');
+      await expect(rowButton(page, `Ada Today ${RUN}`)).toHaveAttribute('title', /Today, .*, turns 36\nSend Ada Today .* a birthday greeting/);
+      await expect(rowButton(page, `Ben Soon ${RUN}`)).toHaveAttribute('title', /In 2 days/);
       // 60 days ahead is outside the default 30-day window.
       await expect(row(page, `Cy Later ${RUN}`)).toHaveCount(0);
 
@@ -148,7 +151,7 @@ test.describe('birthday reminders', () => {
       await expect(dora).toBeVisible({ timeout: 30_000 });
       await expect(dora).toContainText('Tomorrow');
       // The whole row is the button, like a folder row.
-      await dora.getByRole('button', { name: new RegExp(`Dora Greet ${RUN}`) }).click();
+      await rowButton(page, `Dora Greet ${RUN}`).click();
 
       const subject = page.locator('input[placeholder="Subject"]');
       await expect(subject).toHaveValue('Happy birthday, Dora!', { timeout: 20_000 });
@@ -168,13 +171,27 @@ test.describe('birthday reminders', () => {
     await expect(row(page, `Hal Fold ${RUN}`)).toBeVisible({ timeout: 30_000 });
     await sectionHeader(page).click();
     await expect(sectionHeader(page)).toHaveAttribute('aria-expanded', 'false');
-    // A folded section has no iframe at all.
-    await expect(page.locator('iframe[title="plugin-birthdays-slot"]')).toHaveCount(0);
+    await expect(row(page, `Hal Fold ${RUN}`)).toHaveCount(0);
     await page.reload();
     await waitForPlugin(page, ID);
     await expect(sectionHeader(page)).toHaveAttribute('aria-expanded', 'false', { timeout: 30_000 });
     await sectionHeader(page).click();
     await expect(row(page, `Hal Fold ${RUN}`)).toBeVisible({ timeout: 30_000 });
+  });
+
+  test('the section shows from the first paint of the next page load', async ({ page }) => {
+    contactIds = await createContacts([
+      { name: `Ivy Remembered ${RUN}`, email: `ivy-${RUN}@example.org`, date: partial(dayFromToday(6)) },
+    ]);
+    await open(page);
+    await expect(row(page, `Ivy Remembered ${RUN}`)).toBeVisible({ timeout: 30_000 });
+    // Hold the contacts back: the remembered rows show without them.
+    await page.route('**/jmap**', async (route) => {
+      if ((route.request().postData() ?? '').includes('ContactCard/')) await new Promise((r) => setTimeout(r, 15_000));
+      await route.continue().catch(() => {});
+    });
+    await page.reload();
+    await expect(row(page, `Ivy Remembered ${RUN}`)).toBeVisible({ timeout: 10_000 });
   });
 
   test('the section fits a phone screen, in the menu', async ({ page }) => {
@@ -186,11 +203,12 @@ test.describe('birthday reminders', () => {
     await page.getByRole('button', { name: 'Toggle menu' }).first().click();
     const gus = row(page, `Gus Phone ${RUN}`);
     await expect(gus).toBeVisible({ timeout: 30_000 });
-    await expect(gus.getByRole('button')).toHaveAttribute('title', /turns/);
-    await expect(gus.getByRole('button')).toBeVisible();
-    const box = await page.locator('iframe[title="plugin-birthdays-slot"]').boundingBox();
+    await expect(rowButton(page, `Gus Phone ${RUN}`)).toHaveAttribute('title', /turns/);
+    const box = await rowButton(page, `Gus Phone ${RUN}`).boundingBox();
     expect(box.x + box.width).toBeLessThanOrEqual(390);
-    await page.locator('iframe[title="plugin-birthdays-slot"]').scrollIntoViewIfNeeded();
+    // A thumb-sized row, like the folders on a phone.
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await section(page).scrollIntoViewIfNeeded();
     // Let the reminder toast go, it covers the bottom of the menu.
     await page.waitForTimeout(7000);
     await shoot(page, ID, 'phone', 'light');
@@ -236,5 +254,23 @@ test.describe('birthday reminders', () => {
     // Turning the option off removes the events.
     await setCalendarOption(page, false);
     await expect.poll(async () => (await ourEvents(contactIds)).length, { timeout: 90_000 }).toBe(0);
+  });
+
+  test('removing the plugin takes its birthday events out of the calendar', async ({ page }) => {
+    contactIds = await createContacts([{ name: `Kai Uninstall ${RUN}`, date: partial(dayFromToday(9)) }]);
+    await open(page);
+    await setCalendarOption(page, true);
+    await expect.poll(async () => (await ourEvents(contactIds)).length, { timeout: 90_000 }).toBe(1);
+    await uninstallPlugin(admin, ID);
+    try {
+      // The open app finds the plugin gone at its next policy refresh, which
+      // the tab coming back into view starts (at most once a minute).
+      await expect.poll(async () => {
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))).catch(() => {});
+        return (await ourEvents(contactIds)).length;
+      }, { timeout: 180_000, intervals: [15_000] }).toBe(0);
+    } finally {
+      await installPlugin(admin, ID);
+    }
   });
 });

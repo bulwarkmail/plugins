@@ -69,12 +69,12 @@ export function shortWhen(entry, i18n) {
   return shortMonthDay(entry.date, locale);
 }
 
-/** "Today · October 14 · turns 36" for one upcoming birthday. */
+/** "Today, October 14, turns 36" for one upcoming birthday. */
 export function whenLine(entry, i18n) {
   const locale = i18n.getLocale ? i18n.getLocale() : 'en';
   const parts = [capitalize(relativeDays(entry.daysUntil, locale), locale), monthDay(entry.date, locale)];
   if (entry.age) parts.push(ageText(entry.age, i18n));
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /**

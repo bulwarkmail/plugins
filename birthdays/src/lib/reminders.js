@@ -67,7 +67,7 @@ function bodyFor(reminder, i18n) {
   const locale = i18n.getLocale ? i18n.getLocale() : 'en';
   const parts = [monthDay(reminder.date, locale)];
   if (reminder.age) parts.push(ageText(reminder.age, i18n));
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /** The notifications to show for the due reminders. */

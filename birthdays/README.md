@@ -4,6 +4,8 @@ Shows upcoming birthdays from your contacts in the mail sidebar, reminds you
 of them, opens a birthday greeting with one click and, if you want, keeps
 birthday events in your calendar.
 
+Needs Bulwark Mail 1.24.0 or later.
+
 ![Sidebar section](screenshots/sidebar-light.png)
 
 ## What it does
@@ -11,13 +13,18 @@ birthday events in your calendar.
 - **Sidebar section.** "Upcoming birthdays", below Folders and Tags and folded
   the same way, lists the birthdays of the next 30 days (setting), soonest
   first: the name, then "Today", "Tomorrow" or the date. The tooltip has the
-  whole line ("Today · October 14 · turns 36"). It reads every address book of your
-  account, refreshes every 10 minutes and when you come back to the tab. Five
-  rows are shown, the rest behind "Show all".
+  whole line ("Today, October 14, turns 36"). The webmail draws the rows
+  itself, like its folders, and shows the last ones as soon as the page
+  loads; the plugin brings them up to date when it has read your contacts
+  (at start, every hour, when the day changes and after you change a
+  contact). It reads every address book of your account. Five rows are
+  shown, the rest behind "Show all". On a phone the section is in the menu
+  with the folders.
 - **Reminders.** A notification on the day ("It's Ada's birthday today") and
   one when the birthday comes within 3 days (setting; "Ben's birthday is in 2
   days"). Each contact gets at most one reminder a day, and the early one only
-  once per birthday, also with several tabs open. More than three at once are
+  once per birthday, also with several tabs or browsers open: the record of
+  what was shown is kept with your account. More than three at once are
   summed up in one notification ("Birthdays today: Ada, Ben, ..."). It is a
   system notification when you allowed them for the webmail, otherwise a toast.
   Reminders are checked when the webmail starts, when the day changes, every
@@ -26,17 +33,17 @@ birthday events in your calendar.
 - **Send greeting.** Click a contact with an email address in the list (the
   tooltip says "Send Ada a birthday greeting"). It opens the composer addressed to them, with "Happy
   birthday, Ada!" as subject and a short line to start from, in your language.
-  Nothing is sent until you press Send. Clicking a system notification for one
-  contact does the same; a summary notification just brings the webmail to the
-  front.
+  Nothing is sent until you press Send. A contact without an address says so
+  when you click it. Clicking a system notification for one contact does the
+  same; a summary notification just brings the webmail to the front.
 - **Birthdays in the calendar** (off by default). With "Add birthdays to my
   calendar" on, the plugin keeps one all-day event per contact on the next
   birthday in your default calendar ("Ada's birthday"), so phones and other
   CalDAV clients show them too. After the day has passed it adds the next
   year's; past ones stay as history. When a birthday changes, the event moves
   (and past events on the old date go); when a contact is deleted or its
-  birthday removed, its events go; turning the setting off removes them all.
-  See "How the calendar events work" below.
+  birthday removed, its events go; turning the setting off removes them all,
+  and so does removing the plugin. See "How the calendar events work" below.
 
 ## Dates
 
@@ -66,16 +73,17 @@ the setting off, or remove the birthday from the contact, instead. Changes you
 make to the title or date are put back, since the contact is the source.
 
 
+## Settings
+
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Show birthdays in the next … days | 30 | How far ahead the sidebar list looks (1-365). |
+| Sidebar looks ahead | 30 days | How far ahead the sidebar list looks (1-365). |
 | Birthday reminders | on | Notifications on the day and a few days before. |
-| Remind me … days before | 3 | When the early reminder comes (0-30). 0 leaves only the one on the day. |
+| Early reminder | 3 days | When the early reminder comes (0-30). 0 leaves only the one on the day. Shown while reminders are on. |
 | Add birthdays to my calendar | off | Keep all-day birthday events in the default calendar. Turning it off removes them. |
 
-The setting labels are in English: the webmail shows `settingsSchema` labels
-as they are and has no way for a plugin to translate them yet. Everything
-else the plugin shows is translated into all 27 webmail languages.
+Everything the plugin shows, the settings included, is translated into all 27
+webmail languages.
 
 ## Permissions
 
@@ -95,8 +103,10 @@ every plugin has.
 
 The plugin sends nothing anywhere outside your mail server. It reads your
 contacts through the webmail and keeps no copy of them; the only things it
-stores (in this browser) are which reminders it has shown, by contact id and
-date, and whether it may have calendar events to clean up. With the calendar
+stores are which reminders it has shown, by contact id and date (with your
+account's settings, so your other browsers know), and, in this browser,
+whether it may have calendar events to clean up. The webmail keeps the last
+sidebar rows (names and dates) in this browser to show them at the next start. With the calendar
 setting on it writes the contact's name and birthday into your own calendar
 on the same server.
 

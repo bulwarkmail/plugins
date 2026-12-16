@@ -72,7 +72,7 @@ describe('markSent', () => {
 describe('notifications', () => {
   it('names the contact, the day and the age', () => {
     const [today, soon] = notificationsFor(dueReminders([ada, ben], '2026-10-14', on, {}), i18n());
-    expect(today).toEqual({ title: 'It’s Ada’s birthday today', body: 'October 14 · turns 36', tag: 'bday:ada' });
+    expect(today).toEqual({ title: 'It’s Ada’s birthday today', body: 'October 14, turns 36', tag: 'bday:ada' });
     expect(soon).toEqual({ title: 'Ben’s birthday is in 2 days', body: 'October 16', tag: 'bday:ben' });
   });
 

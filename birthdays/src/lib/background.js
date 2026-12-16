@@ -1,15 +1,17 @@
 // The background part: reads the contacts when the app starts, once a day
 // and an hour after the last check (contacts change on other devices too),
-// and soon after the user changes a contact here. Each run sends the
-// reminders that are due and, when the user turned it on, brings the
-// birthday events in the calendar up to date. A click on a reminder opens a
-// greeting.
+// and soon after the user changes a contact here. Each run hands the host
+// the sidebar rows, sends the reminders that are due and, when the user
+// turned it on, brings the birthday events in the calendar up to date. A
+// click on a reminder or a row opens a greeting.
 
 import { calendarErrorText, syncCalendar } from './calendar-sync.js';
 import { birthdaysFromContacts } from './contacts.js';
 import { localToday } from './dates.js';
+import { errorText } from './format.js';
 import { greetingFor, sendGreeting } from './greeting.js';
 import { birthdayForTag, dueReminders, markSent, notificationsFor } from './reminders.js';
+import { MORE_ROW, RETRY_ACTION, rowId, sectionFor } from './section.js';
 import { readSettings } from './settings.js';
 
 /** Storage key of the record of sent reminders. */
@@ -37,14 +39,26 @@ export function createBackground(api, { now = () => new Date() } = {}) {
   let timer = null;
   let calendarErrorShown = false;
   let lockRetry = null;
+  let loaded = false;
+  let expanded = false;
+  let readError = '';
+
+  /** Hands the host the sidebar rows; nothing before the first read, so no false "none". */
+  function show() {
+    if (!loaded && !readError) return;
+    const section = sectionFor({
+      birthdays, today: localToday(now()), settings: api.plugin.settings, i18n: api.i18n, expanded, error: loaded ? '' : readError,
+    });
+    Promise.resolve(api.ui.setSidebarSection(section)).catch((err) => api.log.warn('could not show the sidebar section', err));
+  }
 
   async function remind(today) {
     const settings = readSettings(api.plugin.settings);
     const sent = (await api.storage.get(SENT_KEY)) ?? {};
     const due = dueReminders(birthdays, today, settings, sent);
     // Recorded before they are shown: a second open tab reads the record
-    // and stays quiet.
-    await api.storage.set(SENT_KEY, markSent(sent, due, today, birthdays));
+    // and stays quiet. Synced, so the account's other browsers do too.
+    await api.storage.set(SENT_KEY, markSent(sent, due, today, birthdays), { sync: true });
     for (const notification of notificationsFor(due, api.i18n)) {
       try {
         await api.notifications.show(notification);
@@ -96,11 +110,17 @@ export function createBackground(api, { now = () => new Date() } = {}) {
       birthdays = birthdaysFromContacts(await api.contacts.list());
     } catch (err) {
       // No session yet, or the server is away: try again on the next tick.
+      // Rows read earlier stay; without any, the section says why.
       api.log.warn('could not read the contacts', err);
+      readError = errorText(err, api.i18n);
+      show();
       return;
     }
+    loaded = true;
+    readError = '';
     lastDay = today;
     lastRunAt = now().getTime();
+    show();
     await remind(today);
     await calendar(today);
   }
@@ -150,26 +170,41 @@ export function createBackground(api, { now = () => new Date() } = {}) {
       const birthday = birthdayForTag(birthdays, tag);
       if (birthday && greetingFor(birthday, api.i18n)) await sendGreeting(api, birthday);
     },
+    // A click on a sidebar row: a greeting, "Show all" / "Show fewer", or "Try again".
+    onAction: async ({ surface, actionId } = {}) => {
+      if (surface !== 'sidebar-rows') return;
+      if (actionId === MORE_ROW) {
+        expanded = !expanded;
+        show();
+        return;
+      }
+      if (actionId === RETRY_ACTION) {
+        await run();
+        return;
+      }
+      const birthday = birthdays.find((b) => rowId(b.key) === actionId);
+      if (!birthday) return;
+      if (greetingFor(birthday, api.i18n)) await sendGreeting(api, birthday);
+      else api.toast.info(api.i18n.t('greet.noAddress', { name: birthday.name }));
+    },
+    // Removing the plugin takes its birthday events out of the calendar.
+    onUninstall: async () => {
+      if ((await api.storage.get(CALENDAR_KEY)) !== true) return;
+      try {
+        await syncCalendar(api, { birthdays: [], today: localToday(now()), enabled: false });
+      } catch (err) {
+        api.log.warn('could not remove the birthday events', err);
+      }
+    },
   };
-
-  function showSectionTitle() {
-    try {
-      const done = api.ui.setSectionTitle(api.i18n.t('widget.title').slice(0, 40));
-      if (done && typeof done.catch === 'function') done.catch((err) => api.log.warn('could not set the section title', err));
-    } catch (err) {
-      api.log.warn('could not set the section title', err);
-    }
-  }
 
   return {
     hooks,
     activate() {
-      // The host draws the sidebar section's header; give it our title in
-      // the user's language instead of the plugin's name.
-      showSectionTitle();
-      api.i18n.onLocaleChange(() => { showSectionTitle(); });
+      api.i18n.onLocaleChange(() => { show(); });
       let addToCalendar = readSettings(api.plugin.settings).addToCalendar;
       api.plugin.onSettingsChange((settings) => {
+        show();
         const next = readSettings(settings).addToCalendar;
         if (next === addToCalendar) return;
         addToCalendar = next;

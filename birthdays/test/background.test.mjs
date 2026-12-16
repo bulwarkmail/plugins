@@ -35,12 +35,26 @@ describe('background reminders', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
   afterEach(() => vi.useRealTimers());
 
-  it('titles the sidebar section in the user language, and again when it changes', async () => {
-    const { api, bg } = setup();
+  it('hands the host the sidebar rows once the contacts are read, in the user language, and again when it changes', async () => {
+    const { api, bg } = setup({ contacts: [person('1', 'Ada', { month: 10, day: 15 })] });
     bg.activate();
-    expect(api.calls('ui.setSectionTitle').map((c) => c.args)).toEqual([['Upcoming birthdays']]);
+    // Nothing before the first read: no "no birthdays" line that turns out wrong.
+    expect(api.calls('ui.setSidebarSection')).toHaveLength(0);
+    await bg.run();
+    const first = api.calls('ui.setSidebarSection').at(-1).args[0];
+    expect(first.title).toBe('Upcoming birthdays');
+    expect(first.rows.map((r) => [r.label, r.detail])).toEqual([['Ada', 'Tomorrow']]);
     api.setLocale('de');
-    expect(api.calls('ui.setSectionTitle').map((c) => c.args[0])).toEqual(['Upcoming birthdays', 'Anstehende Geburtstage']);
+    expect(api.calls('ui.setSidebarSection').at(-1).args[0]).toMatchObject({ title: 'Anstehende Geburtstage', rows: [{ detail: 'Morgen' }] });
+  });
+
+  it('keeps the record of sent reminders in the account, so other browsers stay quiet', async () => {
+    const { api, bg } = setup({ contacts: [person('1', 'Ada', { month: 10, day: 14 })] });
+    const sets = [];
+    const set = api.storage.set;
+    api.storage.set = (key, value, options) => { sets.push([key, options]); return set(key, value); };
+    await bg.run();
+    expect(sets.find(([key]) => key === SENT_KEY)[1]).toEqual({ sync: true });
   });
 
   it('reminds of birthdays when the app starts, once', async () => {

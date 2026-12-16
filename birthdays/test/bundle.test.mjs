@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';
 import * as React from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import * as kit from '../../test-utils/ui-kit.mjs';
 
@@ -38,15 +38,17 @@ const HOOK_PERMISSIONS = {
   onAfterContactDelete: 'contacts:read',
   onContactsImport: 'contacts:read',
   onNotificationClick: 'ui:notifications',
+  onUninstall: 'app:lifecycle',
+  // Clicks on the plugin's own rows and actions; no permission of its own.
+  onAction: 'ui:observe',
 };
 const IMPLICIT = ['app:lifecycle', 'ui:observe'];
 
 describe('built plugin', () => {
-  it('exports the sidebar section, its hooks and activate, each with a declared permission', async () => {
+  it('exports its hooks and activate, each with a declared permission, and no frame', async () => {
     const api = fakeApi({ translations: manifest.locales, handlers: { 'contacts.list': async () => [] } });
     const plugin = await load(api);
-    expect(Object.keys(plugin.slots)).toEqual(['sidebar-section']);
-    expect(typeof plugin.slots['sidebar-section'].component).toBe('function');
+    expect(plugin.slots).toBeUndefined();
     expect(manifest.permissions).toContain('ui:sidebar-widget');
     for (const name of Object.keys(plugin.hooks)) {
       const permission = HOOK_PERMISSIONS[name];
@@ -68,8 +70,11 @@ describe('built plugin', () => {
       },
     });
     const plugin = await load(api);
-    await act(async () => { render(React.createElement(plugin.slots['sidebar-section'].component)); });
-    await act(async () => { fireEvent.click(screen.getByTitle(/Send Ada Lovelace a birthday greeting/)); });
+    plugin.activate();
+    await new Promise((r) => setTimeout(r, 0));
+    const row = api.calls('ui.setSidebarSection').at(-1).args[0].rows[0];
+    expect(row.title).toMatch(/Send Ada Lovelace a birthday greeting/);
+    await plugin.hooks.onAction({ surface: 'sidebar-rows', actionId: row.id, context: { place: 'row' } });
     expect(api.calls('compose.open').map((c) => c.args[0].subject)).toEqual(['Happy birthday, Ada!']);
   });
 
