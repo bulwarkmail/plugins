@@ -1,5 +1,6 @@
 // The plugin's own UI, drawn with the app's UI kit:
-//   - EmailBanner: signature / encryption status as reader info bars
+//   - DetailsDialog: a signed message's certificate details (the reader
+//     notices themselves are data, notices.js)
 //   - SettingsSection: key import, unlock/lock, recipient certificates,
 //     defaults for new messages
 // Sign / Encrypt in the composer are Options menu items (compose-actions.js).
@@ -10,7 +11,7 @@
 
 import * as React from 'react';
 import {
-  Alert, BarButton, Button, EmptyState, Icon, InfoBar, List, ListRow, Badge,
+  Alert, Button, Icon, List, ListRow, Badge,
   Row, RowAction, Section, SettingRow, Stack, Switch, Text,
 } from '@plugin-host/ui';
 import { errorMessage, errorText, localeOf, translator } from './i18n.js';
@@ -144,28 +145,12 @@ function commonName(name) {
   return m ? m[1].trim() : String(name || '');
 }
 
-const BANNER_TONE = { success: 'success', warning: 'warning', destructive: 'danger', info: 'info' };
-
 // Stored by the render hook when the OS's store had no answer for it. Each comes with a way to retry.
 const OS_DECRYPT_BANNERS = {
   'os-cancelled': 'banner.osCancelled',
   'os-busy': 'banner.osBusy',
   'os-pending': 'banner.osPending',
 };
-// The hook is at work, or renders again by itself once the dialog is answered.
-const stillWaiting = (status) => status?.inProgress === true || status?.decryptionError === 'os-pending';
-// A verdict from this opening, so nothing newer can be on its way.
-const settled = (status, since) => !!status && !stillWaiting(status) && (status.at ?? 0) >= since;
-
-// How long the banner waits between looks for the render hook's result: often at
-// first, then less often. It doesn't give up: a PIN can take as long as it takes.
-const VERIFY_WAIT_MS = [100, 150, 250, 400, 600, 1000, 1500, 2000];
-const VERIFY_WAIT_LATER_MS = 3000;
-
-const PKCS7_PART = /^application\/(x-)?pkcs7-(signature|mime)$/;
-const hasPkcs7Attachment = (email) => (email.attachments || [])
-  .some((att) => PKCS7_PART.test(String(att.type || '').split(';')[0].trim().toLowerCase()));
-
 /**
  * The info bars for a stored verify status. Exported for tests. Callers may still pass
  * `warnSelfSigned` (the former setting); it changes nothing.
@@ -217,66 +202,19 @@ export function bannerRows(status, { t } = {}) {
 export function makeUi(host, deps) {
   const t = translator(host);
 
-  function EmailBanner(props) {
-    const email = props && props.email;
-    const [status, setStatus] = useState(null);
-    const [loaded, setLoaded] = useState(false);
+  /**
+   * The certificate details of a signed message, in the plugin's dialog
+   * (the reader notice's "Show certificate details"): the checks, the
+   * certificate's fields and "Trust this certificate". `status` is the
+   * render hook's verdict.
+   */
+  function DetailsDialog(props) {
+    const status = props && props.status;
+    const emailId = props && props.emailId;
     const [busy, setBusy] = useState(false);
-    const [detailsOpen, setDetailsOpen] = useState(false);
-    // Bumped to watch again. The ref holds the time a verdict has to be newer than.
-    const [watch, setWatch] = useState(0);
-    const watchSince = useRef(null);
 
-    // Past the plugin's sharing of a recent result, then the render hook again, then
-    // the watch below until it has the answer.
-    const renderAfresh = useCallback(async () => {
-      if (!email || !email.id) return;
-      await host.storage.set(deps.FRESH_PREFIX + email.id, true);
-      watchSince.current = Date.now();
-      setWatch((n) => n + 1);
-      await host.ui.rerenderEmail();
-    }, [email]);
-
-    // "Unlock now" for the locked-encryption bar: unlock any locked key
-    // (prompting for the storage passphrase), then ask the host to re-run the
-    // render hook so the body decrypts in place — no reload (which would wipe
-    // the just-unlocked in-memory keys).
-    const unlockNow = useCallback(async () => {
-      setBusy(true);
-      try {
-        const recs = await deps.listKeyRecords();
-        const locked = [];
-        for (const r of recs) {
-          const s = await deps.getSessionKeys(r.id);
-          if (!(s && s.decryptionKey)) locked.push(r);
-        }
-        let unlockedAny = false;
-        for (const rec of locked) {
-          const s = await deps.ensureKeyUnlocked(rec);
-          if (s && s.decryptionKey) unlockedAny = true;
-          else break; // cancelled or wrong passphrase — stop prompting
-        }
-        if (!unlockedAny) return;
-
-        await renderAfresh();
-      } finally {
-        setBusy(false);
-      }
-    }, [email, renderAfresh]);
-
-    // "Try again" after a No or a busy store. Stays busy until the watch has the new verdict.
-    const retryNow = useCallback(async () => {
-      setBusy(true);
-      try {
-        await renderAfresh();
-      } catch {
-        setBusy(false);
-      }
-    }, [renderAfresh]);
-
-    // "Trust this certificate": keeps the signer certificate's fingerprint as a trusted
-    // signer certificate, after the user saw which addresses and which fingerprint, and
-    // verifies the message again.
+    // Keeps the signer certificate's fingerprint as a trusted signer certificate, after
+    // the user saw which addresses and which fingerprint, and verifies the message again.
     const trustSigner = useCallback(async () => {
       const cert = status && status.signerCert;
       if (!cert || !cert.fingerprint || !deps.saveTrusted) return;
@@ -300,78 +238,15 @@ export function makeUi(host, deps) {
           emails,
           addedAt: Date.now(),
         });
-        await renderAfresh();
-      } catch {
+        if (emailId) await deps.renderAfresh(emailId);
+        props.onResult?.('trusted');
+      } finally {
         setBusy(false);
       }
-    }, [status, renderAfresh]);
+    }, [status, emailId]);
 
-    useEffect(() => {
-      let alive = true;
-      (async () => {
-        if (!email || !email.id) { setLoaded(true); return; }
-        const key = deps.VERIFY_PREFIX + email.id;
-        const since = watchSince.current ?? Date.now();
-        watchSince.current = null;
-        const stored = await host.storage.get(key);
-        if (!alive) return;
-        // No render-hook result yet: best-effort detect from headers.
-        const ct = email.headers && (email.headers['Content-Type'] || email.headers['content-type']);
-        const det = deps.detectSmime(Array.isArray(ct) ? ct[0] : ct);
-        const guess = det.type === 'enveloped-data' ? { isEncrypted: true }
-          : det.type === 'signed-data' || det.type === 'detached-sig' ? { isSigned: true }
-          : null;
-        setStatus(stored ?? guess);
-        setLoaded(true);
-        // Nothing to guess from the header, but a pkcs7 attachment: the hook may still report
-        // on the message (a signed part inside it, a damaged signed message). Look for its
-        // verdict for a while, not for good, as most such mail gets none.
-        const briefly = !stored && !guess && hasPkcs7Attachment(email);
-        if (!stored && !guess && !briefly) return;
-        // The render hook is often still at work in the background instance when this
-        // banner mounts, and what's stored may be from the last time the message was
-        // open. Keep looking until it has this opening's verdict, so the banner never
-        // sits on an old one.
-        let current = stored;
-        for (let i = 0; !settled(current, since); i++) {
-          if (briefly && !current && i >= VERIFY_WAIT_MS.length) break;
-          await new Promise((resolve) => setTimeout(resolve, VERIFY_WAIT_MS[i] ?? VERIFY_WAIT_LATER_MS));
-          if (!alive) return;
-          let next = null;
-          try { next = await host.storage.get(key); } catch { /* try again */ }
-          if (!alive) return;
-          if (next && JSON.stringify(next) !== JSON.stringify(current)) {
-            setStatus(next);
-            current = next;
-          }
-        }
-        setBusy(false);
-      })();
-      return () => { alive = false; };
-    }, [email && email.id, watch]);
-
-    if (!loaded || !status) return null;
-    const rows = bannerRows(status, { t });
-    if (rows.length === 0) return null;
-
-    return h(React.Fragment, null, rows.map((r, i) => h(InfoBar, {
-      key: i,
-      tone: BANNER_TONE[r.tone] || 'info',
-      icon: r.icon,
-      eyebrow: r.eyebrow,
-      title: r.text,
-    },
-    (r.details || r.action) && h(Row, { gap: 2 },
-      r.details && h(BarButton, {
-        icon: detailsOpen ? 'chevron-up' : 'chevron-down',
-        active: detailsOpen,
-        onClick: () => setDetailsOpen(!detailsOpen),
-      }, detailsOpen ? t('banner.hideDetails') : t('banner.showDetails')),
-      r.action === 'unlock' && h(BarButton, { icon: 'lock-open', busy, onClick: unlockNow }, t('banner.unlockNow')),
-      r.action === 'retry' && h(BarButton, { icon: r.actionLabel ? 'lock-open' : 'refresh', busy, onClick: retryNow }, t(r.actionLabel ?? 'banner.tryAgain')),
-    ),
-    r.details && detailsOpen && h(SignatureDetails, { status, t, locale: localeOf(host), onTrust: deps.saveTrusted ? trustSigner : null, busy }),
-    )));
+    if (!status) return null;
+    return h(SignatureDetails, { status, t, locale: localeOf(host), onTrust: deps.saveTrusted ? trustSigner : null, busy });
   }
 
   function SettingsSection() {
@@ -473,27 +348,28 @@ export function makeUi(host, deps) {
     }
 
     async function unlock(rec) {
+      // The dialog tries the passphrase before it closes; a wrong one is said under the field.
+      let unlocked = false;
       const answers = await host.ui.prompt({
         title: rec.email ? t('unlock.keyTitle', { email: rec.email }) : t('unlock.title'),
         confirmLabel: t('unlock.confirm'),
         fields: [
           { name: 'pass', label: t('unlock.keyPassphrase'), type: 'password', required: true },
         ],
+        validate: async ({ pass }) => {
+          try {
+            const { signingKey, decryptionKey, sealedPkcs8 } = await deps.unlockPrivateKey(rec, pass || '');
+            await deps.saveSessionKeys({ id: rec.id, signingKey, decryptionKey, sealedPkcs8 });
+            unlocked = true;
+            return null;
+          } catch (err) {
+            return { pass: err && err.message ? errorMessage(t, err) : t('unlock.failed') };
+          }
+        },
       });
-      if (!answers) return; // cancelled
-      const pass = answers.pass || '';
-      if (!pass) return;
-      setBusy(true);
-      try {
-        const { signingKey, decryptionKey, sealedPkcs8 } = await deps.unlockPrivateKey(rec, pass);
-        await deps.saveSessionKeys({ id: rec.id, signingKey, decryptionKey, sealedPkcs8 });
-        host.toast.success(rec.email ? t('unlock.done', { email: rec.email }) : t('unlock.doneNoEmail'));
-        await refresh();
-      } catch (err) {
-        host.toast.error(err && err.message ? errorMessage(t, err) : t('unlock.failed'));
-      } finally {
-        setBusy(false);
-      }
+      if (!answers || !unlocked) return; // cancelled
+      host.toast.success(rec.email ? t('unlock.done', { email: rec.email }) : t('unlock.doneNoEmail'));
+      await refresh();
     }
 
     async function lock(rec) {
@@ -660,7 +536,7 @@ export function makeUi(host, deps) {
       osState === 'denied' && h(Alert, { tone: 'warning', icon: 'alert-triangle' }, h(Text, null, t('keys.systemDenied'))),
       (osState === 'failed' || osState === 'pending' || osState === 'busy') && h(Alert, { tone: 'warning', icon: 'alert-triangle' }, h(Text, null, t('keys.systemFailed'))),
       keys.length === 0 && osRecords.length === 0
-        ? h(EmptyState, { compact: true, icon: 'key', title: t('keys.empty') })
+        ? h(Text, { tone: 'muted' }, t('keys.empty'))
         : h(List, { label: t('keys.title') },
           // No unlock and no delete: the key isn't ours, and the OS asks for itself.
           osRecords.map((rec) => h(ListRow, {
@@ -698,7 +574,7 @@ export function makeUi(host, deps) {
         h(Button, { variant: 'secondary', icon: 'upload', busy, onClick: () => certFileRef.current && certFileRef.current.click() }, t('certificates.import')),
         unverified.size > 0 && h(Button, { variant: 'secondary', icon: 'trash', busy, onClick: removeUnverified }, t('certificates.removeUnverified'))),
       certs.length === 0
-        ? h(EmptyState, { compact: true, icon: 'certificate', title: t('certificates.empty') })
+        ? h(Text, { tone: 'muted' }, t('certificates.empty'))
         : h(List, { label: t('certificates.title') },
           certs.map((c) => h(ListRow, {
             key: c.id,
@@ -720,7 +596,7 @@ export function makeUi(host, deps) {
       h(Row, null,
         h(Button, { variant: 'secondary', icon: 'upload', busy, onClick: () => issuerFileRef.current && issuerFileRef.current.click() }, t('issuers.import'))),
       trusted.length === 0 && adminTrusted.length === 0
-        ? h(EmptyState, { compact: true, icon: 'shield-check', title: t('issuers.empty') })
+        ? h(Text, { tone: 'muted' }, t('issuers.empty'))
         : h(List, { label: t('issuers.title') },
           adminTrusted.map((info) => h(ListRow, {
             key: `admin-${info.fingerprint}`,
@@ -753,5 +629,5 @@ export function makeUi(host, deps) {
     );
   }
 
-  return { EmailBanner, SettingsSection };
+  return { DetailsDialog, SettingsSection };
 }

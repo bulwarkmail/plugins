@@ -9,6 +9,7 @@ import { fakeApi as bareFakeApi } from '../../test-utils/fake-api.mjs';
 import { fakeKeystore } from './helpers/fake-keystore.mjs';
 import { createOsKeys } from '../src/os-keys.js';
 import { makeUi, bannerRows } from '../src/ui.js';
+import { noticesFor } from '../src/notices.js';
 import { publishComposeActions } from '../src/compose-actions.js';
 
 const DIR = path.join(process.cwd(), 'smime');
@@ -163,94 +164,18 @@ describe('the banner', () => {
     expect(rows(status)).toEqual([expect.objectContaining({ text: en[key], tone: 'warning', action: 'retry' })]);
   });
 
-  const email = { id: 'm1', headers: {} };
-  const key = 'verify:m1';
-  const verdict = (over) => ({ isEncrypted: true, decryptionSuccess: false, decryptionError: 'os-cancelled', at: Date.now(), ...over });
-  const openBanner = async (context) => {
-    await act(async () => { render(React.createElement(context.EmailBanner, { email })); });
-  };
-
-  it('Try again marks the message to run afresh, renders it again, and shows the new verdict', async () => {
-    let flagged;
-    const context = setup({
-      handlers: {
-        'ui.rerenderEmail': async () => {
-          flagged = await context.api.storage.get('fresh:m1');
-          await context.api.storage.set(key, { isEncrypted: true, decryptionSuccess: true, at: Date.now() });
-        },
-      },
-    });
-    await context.api.storage.set(key, verdict({ at: 1 }));
-    await openBanner(context);
-    const button = await screen.findByRole('button', { name: en['banner.tryAgain'] });
-    await act(async () => { fireEvent.click(button); });
-    await screen.findByText(en['banner.decrypted']);
-    expect(flagged).toBe(true);
-    expect(context.api.calls('ui.rerenderEmail')).toHaveLength(1);
+  it('spins the notice while the hook still works or the consent dialog is up, and offers another try', () => {
+    expect(noticesFor({ isEncrypted: true, inProgress: true }, t)[0]).toMatchObject({ busy: true, title: en['banner.encrypted'] });
+    const [pending] = noticesFor({ isEncrypted: true, decryptionSuccess: false, decryptionError: 'os-pending' }, t);
+    expect(pending).toMatchObject({ busy: true, tone: 'warning', actions: [{ id: 'retry', label: en['banner.tryAgain'], icon: 'refresh', primary: true }] });
+    const [cancelled] = noticesFor({ isEncrypted: true, decryptionSuccess: false, decryptionError: 'os-cancelled' }, t);
+    expect(cancelled.busy).toBeUndefined();
+    expect(cancelled.actions[0].id).toBe('retry');
   });
 
-  it('Try again ends its busy state when the same answer comes again', async () => {
-    const context = setup({
-      handlers: { 'ui.rerenderEmail': async () => { await context.api.storage.set(key, verdict()); } },
-    });
-    await context.api.storage.set(key, verdict({ at: 1 }));
-    await openBanner(context);
-    const button = await screen.findByRole('button', { name: en['banner.tryAgain'] });
-    await act(async () => { fireEvent.click(button); });
-    await waitFor(() => expect(screen.getByRole('button', { name: en['banner.tryAgain'] }).disabled).toBe(false), { timeout: 3000 });
-  });
-
-  it('keeps looking while the consent dialog is up, and picks up the verdict', async () => {
-    const context = setup();
-    await context.api.storage.set(key, verdict({ decryptionError: 'os-pending' }));
-    await openBanner(context);
-    await screen.findByText(en['banner.osPending']);
-    await context.api.storage.set(key, { isEncrypted: true, decryptionSuccess: true, at: Date.now() });
-    await screen.findByText(en['banner.decrypted'], undefined, { timeout: 3000 });
-  });
-
-  it('replaces an old verdict from an earlier opening when the new result comes', async () => {
-    const context = setup();
-    await context.api.storage.set(key, { isEncrypted: true, decryptionSuccess: true, at: Date.now() - 60_000 });
-    await openBanner(context);
-    await screen.findByText(en['banner.decrypted']);
-    await context.api.storage.set(key, verdict());
-    await screen.findByText(en['banner.osCancelled'], undefined, { timeout: 3000 });
-  });
-
-  it('shows no verdict while the message is in progress', async () => {
-    const context = setup();
-    await context.api.storage.set(key, { isEncrypted: true, inProgress: true, at: Date.now() });
-    await openBanner(context);
-    await screen.findByText(en['banner.encrypted']);
-    expect(screen.queryByText(en['banner.decrypted'])).toBeNull();
-  });
-
-  it('watches past half a minute, as a PIN can take longer', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const context = setup();
-      await context.api.storage.set(key, { isEncrypted: true, inProgress: true, at: Date.now() });
-      await openBanner(context);
-      await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
-      await context.api.storage.set(key, { isEncrypted: true, decryptionSuccess: true, at: Date.now() });
-      await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
-      expect(screen.getByText(en['banner.decrypted'])).toBeTruthy();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('stops watching once it has a verdict from this opening', async () => {
-    const context = setup();
-    await context.api.storage.set(key, { isEncrypted: true, inProgress: true, at: Date.now() });
-    await openBanner(context);
-    const fresh = { isEncrypted: true, decryptionSuccess: true, at: Date.now() + 1000 };
-    await context.api.storage.set(key, fresh);
-    await screen.findByText(en['banner.decrypted'], undefined, { timeout: 3000 });
-    await context.api.storage.set(key, verdict({ at: Date.now() + 2000 }));
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    expect(screen.getByText(en['banner.decrypted'])).toBeTruthy();
+  it('asks for the system store with Open', () => {
+    const [ask] = noticesFor({ isEncrypted: true, decryptionSuccess: false, decryptionError: 'os-ask' }, t);
+    expect(ask.actions).toEqual([{ id: 'retry', label: en['banner.openWithSystem'], icon: 'lock-open', primary: true }]);
   });
 
   it('notes missing integrity protection in one line', () => {

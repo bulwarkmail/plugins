@@ -1,81 +1,102 @@
 // The per-message Sign / Encrypt switches, as check items in the composer's
 // Options menu (api.ui.setActions('composer-options-menu')). The host draws
-// them like its own "Plain text" and "Read receipt" items; a click comes back
-// as onAction and flips the stored intent, which onComposeSend reads.
+// them like its own "Plain text" and "Read receipt" items.
 //
-// The intent is stored once for the plugin (INTENT_KEY), not per composer:
-// the send hook gets no composer id to look it up by. A new composer starts
-// from the defaults in Settings again (resetComposeIntent).
+// What setActions declares is the defaults from Settings, which every new
+// composer starts with. A click comes back as onAction with the composer's
+// id; the plugin keeps that composer's choice here and shows it in that
+// composer only (api.ui.setActionState), so two open composers each have
+// their own. The send hooks carry the composer id and read the choice back.
+// `protects` tells the host the item signs or encrypts, so proofreading
+// stops in a composer while one is ticked.
 
 import { translator } from './i18n.js';
 
 export const OPTIONS_SURFACE = 'composer-options-menu';
+/** Where 1.x kept one choice for every composer; removed on start. */
 export const INTENT_KEY = 'composeIntent.v1';
+/** Composers remembered at most; the oldest go first. */
+const MAX_COMPOSERS = 50;
 
-/** The Options menu entries for an intent. `ready` is false without a key. */
+/** composerId -> { sign, encrypt } the user chose in that composer. */
+const chosen = new Map();
+
+/** The Options entries for an intent. `ready` is false without a key. */
 export function composeActions({ intent, ready, detached, t }) {
   const sign = t('compose.sign');
   const encrypt = t('compose.encrypt');
   if (!ready) {
     const noKey = t('compose.noKey');
     return [
-      { id: 'sign', label: sign, icon: 'signature', checked: false, description: noKey, order: 70 },
-      { id: 'encrypt', label: encrypt, icon: 'lock', checked: false, description: noKey, order: 71 },
+      { id: 'sign', label: sign, icon: 'signature', checked: false, description: noKey, order: 70, protects: 'sign' },
+      { id: 'encrypt', label: encrypt, icon: 'lock', checked: false, description: noKey, order: 71, protects: 'encrypt' },
     ];
   }
-  const signHow = intent.encrypt
-    ? t('compose.signInside')
-    : detached
-      ? t('compose.signDetached')
-      : t('compose.signOpaque');
   return [
-    { id: 'sign', label: sign, icon: 'signature', checked: !!intent.sign, description: signHow, order: 70 },
-    {
-      id: 'encrypt',
-      label: encrypt,
-      icon: 'lock',
-      checked: !!intent.encrypt,
-      description: t('compose.encryptHint'),
-      order: 71,
-    },
+    { id: 'sign', label: sign, icon: 'signature', checked: !!intent.sign, description: signDescription(intent, detached, t), order: 70, protects: 'sign' },
+    { id: 'encrypt', label: encrypt, icon: 'lock', checked: !!intent.encrypt, description: t('compose.encryptHint'), order: 71, protects: 'encrypt' },
   ];
 }
 
+function signDescription(intent, detached, t) {
+  if (intent.encrypt) return t('compose.signInside');
+  return detached ? t('compose.signDetached') : t('compose.signOpaque');
+}
+
+async function defaultsOf(deps) {
+  const prefs = await deps.getPrefs();
+  return { sign: !!prefs.defaultSign, encrypt: !!prefs.defaultEncrypt };
+}
+
+/** What a composer sends: the user's choice there, else the defaults from Settings. */
+export async function intentFor(composerId, deps) {
+  if (composerId && chosen.has(composerId)) return { ...chosen.get(composerId) };
+  return defaultsOf(deps);
+}
+
+/** The composer was sent: its choice goes. */
+export function forgetComposer(composerId) {
+  if (composerId) chosen.delete(composerId);
+}
+
+async function hasKey(deps) {
+  try { return (await deps.listKeyRecords()).length > 0 || deps.mayHaveOsKeys?.() === true; } catch { return false; }
+}
+
 /**
- * Reads the stored intent (or the defaults) and whether a key exists, and
- * publishes the entries. `deps`: getPrefs, listKeyRecords, detached(), and
- * optionally mayHaveOsKeys(): OS keys nobody has looked for yet count as there,
- * as looking could bring up the shell's consent dialog when nobody asked for one.
+ * Declares the entries with the defaults from Settings. `deps`: getPrefs,
+ * listKeyRecords, detached(), and optionally mayHaveOsKeys(): OS keys nobody
+ * has looked for yet count as there, as looking could bring up the shell's
+ * consent dialog when nobody asked for one.
  */
 export async function publishComposeActions(host, deps) {
-  const stored = (await host.storage.get(INTENT_KEY)) || {};
-  const prefs = await deps.getPrefs();
-  const intent = {
-    sign: typeof stored.sign === 'boolean' ? stored.sign : !!prefs.defaultSign,
-    encrypt: typeof stored.encrypt === 'boolean' ? stored.encrypt : !!prefs.defaultEncrypt,
-  };
-  let ready = false;
-  try { ready = (await deps.listKeyRecords()).length > 0 || deps.mayHaveOsKeys?.() === true; } catch { ready = false; }
+  const intent = await defaultsOf(deps);
+  const ready = await hasKey(deps);
   await host.ui.setActions(OPTIONS_SURFACE, composeActions({ intent, ready, detached: deps.detached(), t: translator(host) }));
   return { intent, ready };
 }
 
-/** A new message starts from the defaults in Settings. */
-export async function resetComposeIntent(host, deps) {
-  await host.storage.remove(INTENT_KEY);
-  return publishComposeActions(host, deps);
-}
-
 /** onAction for the Options entries. Returns true when it handled the click. */
-export async function handleComposeAction(host, deps, { surface, actionId }) {
+export async function handleComposeAction(host, deps, { surface, actionId, context }) {
   if (surface !== OPTIONS_SURFACE || (actionId !== 'sign' && actionId !== 'encrypt')) return false;
-  const { intent, ready } = await publishComposeActions(host, deps);
-  if (!ready) {
-    host.toast.info(translator(host)('compose.noKey'));
+  const t = translator(host);
+  if (!(await hasKey(deps))) {
+    host.toast.info(t('compose.noKey'));
     return true;
   }
-  const next = { ...intent, [actionId]: !intent[actionId] };
-  await host.storage.set(INTENT_KEY, next);
-  await publishComposeActions(host, deps);
+  const composerId = context?.composerId;
+  if (!composerId) return true;
+  const current = await intentFor(composerId, deps);
+  const next = { ...current, [actionId]: !current[actionId] };
+  chosen.delete(composerId);
+  chosen.set(composerId, next);
+  while (chosen.size > MAX_COMPOSERS) chosen.delete(chosen.keys().next().value);
+  await host.ui.setActionState(OPTIONS_SURFACE, 'sign', { composerId, checked: next.sign, description: signDescription(next, deps.detached(), t) });
+  await host.ui.setActionState(OPTIONS_SURFACE, 'encrypt', { composerId, checked: next.encrypt });
   return true;
+}
+
+/** Tests. */
+export function resetComposers() {
+  chosen.clear();
 }

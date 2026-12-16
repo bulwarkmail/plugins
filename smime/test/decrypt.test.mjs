@@ -166,12 +166,12 @@ describe('a message the plugin can’t decrypt', () => {
   it('names the algorithm instead of blaming the keys', async () => {
     const err = await decrypt(fixture('rc2.p7m')).catch((e) => e);
     expect(err).toBeInstanceOf(UnsupportedAlgorithmError);
-    expect(banner(err)).toBe('Encrypted — unsupported encryption algorithm RC2-CBC');
+    expect(banner(err)).toBe('Encrypted: unsupported encryption algorithm RC2-CBC');
     // No matching key, or one that doesn't fit, still reads as before.
     expect(banner(new Error('No imported S/MIME key matches any recipient in this encrypted message')))
-      .toBe('Encrypted — couldn’t be decrypted with your keys');
+      .toBe('Encrypted: couldn’t be decrypted with your keys');
     expect(banner(await decrypt(flipMacByte(normalizeCmsBytes(fixture('gcm.p7m')))).catch((e) => e)))
-      .toBe('Encrypted — couldn’t be decrypted with your keys');
+      .toBe('Encrypted: couldn’t be decrypted with your keys');
   }, 30_000);
 });
 
