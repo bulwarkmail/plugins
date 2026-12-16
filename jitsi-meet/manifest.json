@@ -3,7 +3,7 @@
   "name": "Jitsi Meet",
   "version": "1.5.0",
   "author": "Bulwark Mail Community",
-  "description": "Adds Add Jitsi meeting and Join as moderator to the calendar event form. Needs the Jitsi sidecar on the server, reachable at /api/jitsi.",
+  "description": "Adds Add Jitsi meeting to the calendar event form and Join as moderator to the event's details. Needs the Jitsi sidecar on the server, reachable at /api/jitsi.",
   "type": "ui-extension",
   "permissions": [
     "calendar:read",

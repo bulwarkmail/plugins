@@ -5,8 +5,9 @@
 ## 1.5.0 (2026-12-16)
 
 ### Changed
-- The buttons are drawn by the event form itself instead of a frame, on phones too, and sized for touch
-- Add Jitsi meeting asks first when the event already has a meeting link
+- The buttons are drawn by the calendar itself instead of a frame, on phones too, and sized for touch
+- Add Jitsi meeting shows only on events without a meeting link, and asks first when the location holds a web address
+- Join as moderator moved from the event form to the event's details, and shows only on events with a link on your Jitsi server
 - Errors say what to do, for example that the administrator has to set up the Jitsi sidecar, instead of showing the HTTP status
 - All texts in 27 languages
 - The plugin no longer asks for permission to change calendar events

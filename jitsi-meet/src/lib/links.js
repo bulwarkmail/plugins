@@ -1,8 +1,8 @@
 // Meeting links in the event. The event goes to every attendee, so its link
 // must never carry a Jitsi token (?jwt=...): whoever holds the token joins
 // as the person it was made for. Before 1.4.0 the sidecar put the
-// organizer's token into the link; those links are cleaned when the event is
-// edited.
+// organizer's token into the link; Join asks the sidecar for the room
+// without it.
 
 /** The link without a `jwt` parameter. Anything that isn't a link comes back as it is. */
 export function withoutJwt(url) {
