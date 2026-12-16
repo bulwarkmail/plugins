@@ -54,15 +54,22 @@ describe('the settings section', () => {
     return api;
   }
 
-  it('names the Nextcloud account with a hint and offers another account', async () => {
-    const api = makeApi();
-    await act(async () => { render(React.createElement(SettingsSection)); });
-    await screen.findByText('Connected to Nextcloud at localhost:18080 as admin.');
-    expect(screen.getByText(/signed in on Nextcloud's page when you connected, not necessarily your mail account/)).toBeTruthy();
+  it('leaves a connected account to the app, which lists it with its own Disconnect', async () => {
+    makeApi();
+    let view;
+    await act(async () => { view = render(React.createElement(SettingsSection)); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect Nextcloud' })).toBeNull();
+    // No note about the old "Nextcloud Attachments" plugin any more.
+    expect(view.container.textContent).not.toMatch(/Nextcloud Attachments/);
+  });
 
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use another Nextcloud account' })); });
-    // Disconnect (revoking the app password), then the sign-in starts again on the same server.
-    expect(api.calls('proxy.disconnect')).toHaveLength(1);
+  it('offers Connect while no account is connected, starting the sign-in on the fixed server', async () => {
+    const api = makeApi();
+    await api.proxy.disconnect('nextcloud');
+    await act(async () => { render(React.createElement(SettingsSection)); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Connect Nextcloud' })); });
     expect(api.calls('proxy.connect')[0].args).toEqual(['nextcloud', { mode: 'signin', server: ORIGIN }]);
     await screen.findByRole('button', { name: 'Connect Nextcloud' });
   });

@@ -38,7 +38,9 @@ test.describe.serial('save to Nextcloud', () => {
       await page.getByRole('menuitem', { name: 'Save to Nextcloud' }).click();
       const dialog = page.getByRole('dialog').filter({ hasText: /Save .* to Nextcloud/ });
       await expect(dialog).toBeVisible();
-      const frame = await pluginFrame(page, 'text=/Choose a folder for invoice/');
+      // The dialog's title names the file; the frame is the folder chooser with New folder.
+      await expect(dialog).toContainText('invoice-2026-10');
+      const frame = await pluginFrame(page, 'button[aria-label="New folder"], button:has-text("New folder")');
       if (theme === 'light') {
         await frame.getByRole('button', { name: 'New folder' }).click();
         await nameNewFolder(page, folder);
@@ -59,8 +61,8 @@ test.describe.serial('save to Nextcloud', () => {
         await page.getByRole('button', { name: /more/i }).first().click();
         await page.getByRole('menuitem', { name: 'Save message to Nextcloud' }).click();
       }
-      const frame2 = await pluginFrame(page, 'text=/Choose a folder for .*\.eml/');
-      await expect(frame2.getByText(/Choose a folder for .*\.eml/)).toBeVisible();
+      await expect(page.getByRole('dialog').filter({ hasText: 'Save the message to Nextcloud' })).toBeVisible({ timeout: 30_000 });
+      const frame2 = await pluginFrame(page, 'button[aria-label="New folder"], button:has-text("New folder")');
       // The last folder is remembered.
       await expect(frame2.getByRole('button', { name: folder, exact: true })).toHaveAttribute('aria-current', 'page');
       await page.getByRole('dialog').filter({ hasText: 'Save the message to Nextcloud' }).getByRole('button', { name: 'Save here' }).click();

@@ -67,6 +67,8 @@ export function errorFromResponse(res) {
   // An API key without the permission the request needs.
   if (status === 403) return new PapraError('error.forbidden', { detail: detail || `HTTP ${status}` }, status);
   if (status === 404) return new PapraError('error.not_found', {}, status);
+  // The same file is in the organization already (document.already_exists).
+  if (status === 409) return new PapraError('error.duplicate', {}, status);
   if (status === 413) return new PapraError('error.too_large', {}, status);
   if (status === 429) return new PapraError('error.rate_limit', { seconds: retryAfter(res.headers) || 60 }, status);
   if (status === 502 || status === 503 || status === 504) return new PapraError('error.unavailable', {}, status);

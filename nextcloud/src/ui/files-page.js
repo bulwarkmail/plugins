@@ -2,9 +2,9 @@
 // Files app: a toolbar with the path, search and actions, the files below.
 // Upload, download, share, and attach a file to a new message.
 
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useMemo, useRef, useState } from 'react';
 import {
-  Alert, EmptyState, Button, ListRow, Page, ProgressBar, RowAction, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
+  Alert, EmptyState, Button, ListRow, Page, ProgressBar, RowAction, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer, useSlotProps,
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { createClient } from '../lib/client.js';
@@ -17,18 +17,9 @@ import { planUpload } from '../lib/save.js';
 import { ConnectionEmpty, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 
-const NARROW = '(max-width: 640px)';
-
+/** On a phone the toolbar folds its labels and the search: the app says which device it is. */
 function useNarrow() {
-  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null;
-  const [narrow, setNarrow] = useState(() => query?.matches ?? false);
-  useEffect(() => {
-    if (!query) return undefined;
-    const on = () => setNarrow(query.matches);
-    query.addEventListener?.('change', on);
-    return () => query.removeEventListener?.('change', on);
-  }, []);
-  return narrow;
+  return useSlotProps()?.deviceType === 'mobile';
 }
 
 /** An upload as a row at the top of the list: name, progress, and what can be done. */
@@ -50,7 +41,7 @@ function UploadRow({ api, job, onResume, onCancel, onDiscard }) {
         h(RowAction, { key: 'resume', icon: 'player-play', label: t('files.resume'), onClick: () => onResume(job) }),
         h(RowAction, { key: 'discard', icon: 'trash', label: t('files.discard'), danger: true, onClick: () => onDiscard(job) }),
       ];
-  return h(ListRow, { title: job.file.name, icon: job.file.name, subtitle: status, actions });
+  return h(ListRow, { title: job.file.name, fileName: job.file.name, subtitle: status, actions });
 }
 
 export function FilesPage() {

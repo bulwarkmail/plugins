@@ -20,7 +20,7 @@ function api({ dialog = null, connected = true, extra = {} } = {}) {
   const a = fakeApi({
     permissions: ['http:proxy'],
     handlers: {
-      'admin.getConfig': () => (connected ? BASE : ''),
+      'config.get': async () => (connected ? { serverUrl: BASE } : {}),
       'proxy.accounts': () => [],
       'proxy.fetch': (cred, url, init) => {
         if (url.endsWith('/api/ui_settings/')) return connected ? proxyResponse('{}') : { status: 404, ok: false, headers: {}, body: '', proxyError: 'no_credential' };
@@ -63,7 +63,7 @@ describe('From Paperless in the composer', () => {
     const { api: a } = api({ extra: { 'ui.openDialog': async () => ({ attached: 2 }) } });
     const attached = await createBackground(a, { setTimer: noTimer }).onAction({ surface: 'composer-attach-menu', actionId: 'from-paperless', context: { composerId: 'c-1' } });
     expect(attached).toBe(2);
-    expect(a.calls('ui.openDialog')[0].args[0]).toMatchObject({ slot: 'plugin-dialog', extraProps: { view: 'browse', composerId: 'c-1' } });
+    expect(a.calls('ui.openDialog')[0].args[0]).toMatchObject({ slot: 'plugin-dialog', extraProps: { view: 'browse', composerId: 'c-1', connection: { state: 'connected', mode: 'shared' } } });
     expect(a.calls('toast.success').map((c) => c.args[0])).toEqual(['composer.attached']);
   });
 
@@ -119,11 +119,11 @@ describe('send flow', () => {
     expect(a.calls('ui.openDialog')[0].args[0].extraProps.groups).toHaveLength(2);
   });
 
-  it('asks to connect first when there is no account, and stops when the user says no', async () => {
-    const { api: a } = api({ connected: false });
+  it("opens the app's Connect dialog at once without an account, and stops when it is cancelled", async () => {
+    const { api: a } = api({ connected: false, extra: { 'proxy.connect': async () => ({ connected: false }) } });
     await createBackground(a, { setTimer: noTimer }).onAction({ actionId: 'send-message', context: { emailId: 'e1' } });
-    expect(a.calls('ui.confirm')).toHaveLength(1);
-    expect(a.calls('proxy.connect')).toHaveLength(0);
+    expect(a.calls('ui.confirm')).toHaveLength(0);
+    expect(a.calls('proxy.connect').map((c) => c.args[0])).toEqual(['personal']);
     expect(a.calls('ui.openDialog')).toHaveLength(0);
     expect(a.calls('email.getRaw')).toHaveLength(0);
   });
@@ -137,6 +137,15 @@ describe('send flow', () => {
     expect(result).toEqual({ sent: 0, failed: 2 });
     expect(a.calls('proxy.fetch').filter((c) => c.args[1].endsWith('post_document/'))).toHaveLength(1);
     expect(a.calls('toast.error')[0].args[0]).toBe('error.token');
+  });
+});
+
+describe('Disconnect in Settings', () => {
+  it('says the token stays valid in Paperless and revokes nothing', async () => {
+    const { api: a } = api();
+    createBackground(a, { setTimer: noTimer }).onDisconnect({ credentialId: 'personal' });
+    expect(a.calls('toast.info').map((c) => c.args[0])).toEqual(['disconnect.token_kept']);
+    expect(a.calls('proxy.fetch')).toHaveLength(0);
   });
 });
 
@@ -200,9 +209,14 @@ describe('when a task finishes', () => {
     a.changeSettings({ notify: false });
     const bg = createBackground(a, { setTimer: noTimer });
     await bg.reportDone({ name: 'x' }, { state: 'failure', error: 'It is a duplicate of y (#3)', duplicateOf: 3 });
-    await bg.reportDone({ name: 'x' }, { state: 'failure', error: 'Unsupported mime type' });
+    await bg.reportDone({ name: 'x' }, { state: 'failure', error: 'Unsupported mime type application/x-foo' });
+    await bg.reportDone({ name: 'x' }, { state: 'failure', error: 'Error while converting document to PDF: Tika server not reachable' });
+    await bg.reportDone({ name: 'x' }, { state: 'failure', error: 'Error occurred while consuming document x: [Errno 13] Permission denied' });
     expect(a.calls('notifications.show')).toHaveLength(0);
-    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(['failed.title: failed.duplicate', 'failed.title: failed.body']);
+    // Paperless' own English text never reaches the user.
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual([
+      'failed.title: failed.duplicate', 'failed.title: failed.unsupported', 'failed.title: failed.needs_tika', 'failed.title: failed.other',
+    ]);
   });
 });
 

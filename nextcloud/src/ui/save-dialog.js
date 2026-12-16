@@ -3,17 +3,15 @@
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import {
-  Alert, DialogButtons, ProgressBar, Row, Stack, Text, ToolbarButton,
+  DialogButtons, ProgressBar, Row, Stack, Text, ToolbarButton,
 } from '@plugin-host/ui';
 import { NcError, errorText } from '../lib/errors.js';
-import { formatSize } from '../lib/format.js';
 import { createFolder } from '../lib/files.js';
 import { SAVE_FOLDER_KEY, saveAttachment, saveMessage } from '../lib/save.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 
 export function SaveDialog({ api, client, onResult, report, kind, emailId, blobId, name, size }) {
   const t = api.i18n.t;
-  const locale = api.i18n.getLocale();
   const [path, setPath] = useState('/');
   const [reloadKey, setReloadKey] = useState(0);
   const [state, setState] = useState({ phase: 'pick' });
@@ -62,7 +60,6 @@ export function SaveDialog({ api, client, onResult, report, kind, emailId, blobI
     if (id === 'save') void save();
   };
   return h(Stack, { gap: 3 },
-    h(Text, null, t('save.choose', { name: size ? `${name} (${formatSize(size, locale)})` : name })),
     h(Row, { gap: 2, wrap: false },
       ...browserBar({ api, browser, path, onNavigate: setPath, compact: true }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, disabled: saving || browser.view !== 'files', onClick: () => void newFolder() })),
@@ -70,7 +67,7 @@ export function SaveDialog({ api, client, onResult, report, kind, emailId, blobI
     saving ? h(Stack, { gap: 2 },
       h(Text, { size: 'xs' }, t('save.saving')),
       h(ProgressBar, { value: state.total ? state.loaded / state.total : null, label: t('picker.progress') })) : null,
-    state.phase === 'error' ? h(Alert, { tone: 'danger', icon: 'alert-triangle' }, errorText(t, state.error)) : null,
+    state.phase === 'error' ? h('div', { role: 'alert' }, h(Text, { tone: 'danger' }, errorText(t, state.error))) : null,
     h(DialogButtons, {
       buttons: [
         { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },

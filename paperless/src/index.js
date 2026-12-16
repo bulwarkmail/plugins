@@ -33,19 +33,25 @@ export const hooks = {
   onInterval() {
     if (background && !background.poller.running) void background.resume();
   },
+  // Disconnect in Settings: the token stays valid in Paperless; the plugin says so.
+  onDisconnect(event) {
+    background?.onDisconnect(event);
+  },
 };
 
 function Dialog(props) {
   if (props.view === 'send') return h(SendDialog, props);
   // From a composer's Attach menu the documents go into that message.
   if (props.composerId) {
-    return h(DocumentBrowser, { inDialog: true, composerId: props.composerId, onClose: (attached) => props.onResult?.({ attached }) });
+    return h(DocumentBrowser, { inDialog: true, composerId: props.composerId, connection: props.connection, onClose: (attached) => props.onResult?.({ attached }) });
   }
-  return h(DocumentBrowser, { inDialog: true, onClose: () => props.onResult?.(null) });
+  return h(DocumentBrowser, { inDialog: true, connection: props.connection, onClose: () => props.onResult?.(null) });
 }
 
 export const slots = {
-  'plugin-dialog': { component: Dialog },
-  'app-page': { component: () => h(DocumentBrowser, {}) },
-  'settings-section': { component: Settings },
+  // The dialogs draw their final layout at once from what was seen last.
+  'plugin-dialog': { component: Dialog, placeholderHeight: 480 },
+  // The page draws the documents seen last at once, then refreshes them.
+  'app-page': { component: () => h(DocumentBrowser, {}), placeholderHeight: 600 },
+  'settings-section': { component: Settings, placeholderHeight: 160 },
 };

@@ -10,7 +10,7 @@
 # Idempotent: skips the download when a matching binary already exists.
 set -euo pipefail
 
-CLI_VERSION="${STALWART_CLI_VERSION:-1.0.6}"
+CLI_VERSION="${STALWART_CLI_VERSION:-1.0.14}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${HERE}/stalwart-cli"
 
@@ -24,6 +24,12 @@ if [ -x "${OUT}" ] && "${OUT}" --version 2>/dev/null | grep -q "${CLI_VERSION}";
   echo "stalwart-cli ${CLI_VERSION} already present at ${OUT}"
   exit 0
 fi
+# Not Linux: the binary can't tell its version here; one that exists is kept
+# (delete it to fetch another version).
+if [ -f "${OUT}" ] && [ "$(uname -s)" != "Linux" ]; then
+  echo "stalwart-cli present at ${OUT}"
+  exit 0
+fi
 
 URL="https://github.com/stalwartlabs/cli/releases/download/v${CLI_VERSION}/stalwart-cli-${TRIPLE}.tar.xz"
 TARBALL="$(mktemp)"
@@ -32,7 +38,20 @@ trap 'rm -f "${TARBALL}"' EXIT
 echo "Downloading ${URL}"
 curl -sfL -o "${TARBALL}" "${URL}"
 
-python3 - "${TARBALL}" "${OUT}" <<'PY'
+# On Windows, python3 can be the Microsoft Store stub that only opens the
+# Store: use the first Python that really runs.
+PYTHON="${PYTHON:-}"
+if [ -z "${PYTHON}" ]; then
+  for candidate in python3 python py; do
+    if "${candidate}" -c 'import lzma, sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+      PYTHON="${candidate}"
+      break
+    fi
+  done
+fi
+[ -n "${PYTHON}" ] || { echo "Python 3 is needed to unpack stalwart-cli" >&2; exit 1; }
+
+"${PYTHON}" - "${TARBALL}" "${OUT}" <<'PY'
 import io, lzma, os, sys, tarfile
 tarball, out = sys.argv[1], sys.argv[2]
 with lzma.open(tarball) as f:
@@ -45,4 +64,7 @@ os.chmod(out, 0o755)
 print(f"wrote {out}")
 PY
 
-"${OUT}" --version
+# The binary is for Linux: only a Linux host can run it to check the version.
+if [ "$(uname -s)" = "Linux" ]; then
+  "${OUT}" --version
+fi

@@ -4,13 +4,37 @@
 
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Breadcrumbs, Button, EmptyState, List, ListRow, Loading, SearchInput, ToolbarButton,
+  Breadcrumbs, EmptyState, ErrorState, List, ListRow, SearchInput, Skeleton, ToolbarButton,
 } from '@plugin-host/ui';
 import { breadcrumb, parentPath } from '../lib/paths.js';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
 const SEARCH_DELAY_MS = 350;
+/** Folders as they were listed last, so a folder draws at once and refreshes (`listing:<path>`). */
+export const LISTING_PREFIX = 'listing:';
+const LISTING_INDEX = 'listings';
+const MAX_LISTINGS = 12;
+const MAX_ENTRIES = 300;
+
+async function readListing(api, origin, path) {
+  try {
+    const value = await api.storage.get(LISTING_PREFIX + path);
+    return value && value.origin === origin && Array.isArray(value.entries) ? value.entries : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeListing(api, origin, path, entries) {
+  try {
+    await api.storage.set(LISTING_PREFIX + path, { origin, entries: entries.slice(0, MAX_ENTRIES) });
+    const index = (await api.storage.get(LISTING_INDEX)) ?? [];
+    const next = [path, ...(Array.isArray(index) ? index.filter((p) => p !== path) : [])];
+    for (const old of next.slice(MAX_LISTINGS)) await api.storage.remove(LISTING_PREFIX + old);
+    await api.storage.set(LISTING_INDEX, next.slice(0, MAX_LISTINGS));
+  } catch { /* storage blocked or full: the next visit loads as before */ }
+}
 
 /**
  * The listing of one place: the folder at `path`, recent files, or search
@@ -37,23 +61,38 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
     return () => clearTimeout(timer);
   }, [query]);
 
+  // What is listed now: a refresh of the same place keeps its rows on screen.
+  const shownKey = useRef('');
   useEffect(() => {
     const mine = ++seq.current;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    const key = `${view} ${view === 'search' ? searched : view === 'files' ? path : ''}`;
+    const same = shownKey.current === key;
+    shownKey.current = key;
+    setState((s) => ({ loading: true, error: null, entries: same ? s.entries : [] }));
+    // A folder seen before draws at once while Nextcloud is asked again.
+    if (view === 'files' && !same) {
+      void readListing(api, client.origin, path).then((entries) => {
+        if (seq.current === mine && entries) setState((s) => (s.loading && !s.entries.length ? { ...s, entries } : s));
+      });
+    }
     const load = view === 'recent'
       ? client.recent({ limit: 50 })
       : view === 'search'
         ? client.search(searched, { limit: 100 })
         : client.list(path, locale);
     load.then(
-      (entries) => { if (seq.current === mine) setState({ loading: false, entries, error: null }); },
+      (entries) => {
+        if (seq.current !== mine) return;
+        setState({ loading: false, entries, error: null });
+        if (view === 'files') void writeListing(api, client.origin, path, entries);
+      },
       (error) => {
         if (seq.current !== mine) return;
         setState({ loading: false, entries: [], error });
         onErrorRef.current?.(error);
       },
     );
-  }, [client, view, path, searched, reloadKey, retry]);
+  }, [client, view, path, searched, reloadKey, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showView = useCallback((next) => {
     setView(next);
@@ -110,12 +149,12 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const shown = mode === 'folder' && flat ? browser.entries.filter((e) => e.isFolder) : browser.entries;
 
   let body;
-  if (browser.loading) {
-    body = h(Loading, { label: t('browser.loading') });
+  if (browser.loading && shown.length === 0) {
+    body = h(Skeleton, { lines: 6, label: t('browser.loading') });
   } else if (browser.error) {
-    body = h(EmptyState, {
-      icon: 'alert-triangle', compact: !columns, title: errorText(t, browser.error),
-      actions: h(Button, { variant: 'secondary', size: 'sm', onClick: browser.reload }, t('browser.retry')),
+    body = h(ErrorState, {
+      compact: !columns, title: t('browser.failed'), description: errorText(t, browser.error),
+      onRetry: browser.reload, retryLabel: t('browser.retry'),
     });
   } else if (shown.length === 0) {
     body = browser.view === 'search'
@@ -127,7 +166,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
     body = shown.map((entry) => {
       const isSelected = selected?.has(entry.path) ?? false;
       const pickable = entry.isFolder || mode !== 'folder';
-      const size = entry.isFolder ? '—' : formatSize(entry.size, locale);
+      const size = entry.isFolder ? '' : formatSize(entry.size, locale);
       const meta = columns ? [size, formatDate(entry.modified, locale)] : entry.isFolder ? undefined : [size];
       const parent = parentPath(entry.path);
       const where = flat ? (parent === '/' ? t('browser.home') : parent) : undefined;
@@ -136,7 +175,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         key: entry.path,
         title: entry.name,
         subtitle: where,
-        icon: entry.isFolder ? 'folder' : entry.name,
+        fileName: entry.name,
         folder: entry.isFolder,
         meta,
         selected: isSelected,
@@ -151,7 +190,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
     });
   }
 
-  const hasRows = !browser.loading && !browser.error && shown.length > 0;
+  const hasRows = !browser.error && shown.length > 0;
   const cols = columns && (hasRows || before) ? [
     { label: t('files.name') },
     { label: t('files.size'), align: 'end' },

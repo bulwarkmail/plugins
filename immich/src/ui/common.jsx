@@ -1,34 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, EmptyState, LinkButton, Stack } from '@plugin-host/ui';
+import { Button, ErrorState } from '@plugin-host/ui';
 import { getApi, t, hostOf } from './host.js';
-import { clientFor, connectPersonal, resolveConnection } from '../lib/connection.js';
+import { CONNECTION_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from '../lib/connection.js';
 import { errorText } from '../lib/errors.js';
 
-/** The connection, resolved once per mount; `refresh` re-checks it. */
-export function useConnection() {
-  const [connection, setConnection] = useState(null);
-  const [loading, setLoading] = useState(true);
+/**
+ * The connection: `initial` (handed over by the background) or the state
+ * remembered last, drawn at once, then checked with the server. It follows
+ * changes made in another frame (the background, the settings page).
+ */
+export function useConnection(initial = null) {
+  const [connection, setConnection] = useState(initial);
+  const [checked, setChecked] = useState(false);
   const refresh = useCallback(async () => {
-    setLoading(true);
     try {
       setConnection(await resolveConnection(getApi()));
     } finally {
-      setLoading(false);
+      setChecked(true);
     }
   }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
-  const client = useMemo(() => (connection?.state === 'connected' ? clientFor(getApi(), connection) : null), [connection]);
-  return { connection, client, loading, refresh };
-}
-
-/** An error in the app's error bar, with "Retry" when there is something to retry. */
-export function ErrorAlert({ error, onRetry }) {
-  if (!error) return null;
-  return (
-    <Alert tone="danger" icon="alert-circle" action={onRetry ? <LinkButton onClick={onRetry}>{t('common.retry')}</LinkButton> : null}>
-      {errorText(t, error)}
-    </Alert>
-  );
+  useEffect(() => {
+    const api = getApi();
+    let live = true;
+    if (!initial) void rememberedConnection(api).then((c) => { if (live && c) setConnection((now) => now || c); });
+    void refresh();
+    const off = api.storage.onChange?.(CONNECTION_KEY, () => { if (live) void rememberedConnection(api).then((c) => { if (live && c) setConnection(c); }); });
+    return () => { live = false; if (typeof off === 'function') off(); };
+  }, [refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = connection?.state === 'connected' ? connection.base : '';
+  const client = useMemo(() => (base ? clientFor(getApi(), connection) : null), [base]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { connection, client, checked, refresh };
 }
 
 /** Runs the host's "Connect" dialog. */
@@ -51,25 +52,28 @@ export function useConnect(connection, onConnected) {
   return { busy, error, connect };
 }
 
-export function connectIntro(connection) {
-  const intro = connection?.suggestedServer
-    ? t('connect.intro_server', { host: hostOf(connection.suggestedServer) })
-    : t('connect.intro');
-  return `${intro} ${t('connect.key_hint')}`;
+/** Where the API key comes from, naming the admin's server when there is one. */
+export function keyHint(connection) {
+  return connection?.suggestedServer
+    ? t('connect.hint_server', { host: hostOf(connection.suggestedServer) })
+    : t('connect.hint');
 }
 
-/** "Connect Immich" for a user without a connection. */
-export function ConnectEmptyState({ connection, onConnected }) {
+/** "Connect Immich" where photos would be: why, and the button that connects. */
+export function NotConnected({ connection, onConnected }) {
   const { busy, error, connect } = useConnect(connection, onConnected);
   return (
-    <Stack gap={4}>
-      <EmptyState
-        icon="photo"
-        title={t('connect.title')}
-        description={connectIntro(connection)}
-        actions={<Button busy={busy} onClick={connect}>{t('connect.button')}</Button>}
-      />
-      <ErrorAlert error={error} />
-    </Stack>
+    <ErrorState
+      compact
+      icon="plug-connected-x"
+      title={t('connect.title')}
+      description={error ? errorText(t, error) : keyHint(connection)}
+      actions={<Button busy={busy} onClick={connect}>{t('connect.button')}</Button>}
+    />
   );
+}
+
+/** Something failed: what, and Try again. */
+export function Failed({ title, error, onRetry }) {
+  return <ErrorState compact title={title} description={errorText(t, error)} onRetry={onRetry} retryLabel={t('common.retry')} />;
 }

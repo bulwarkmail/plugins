@@ -5,7 +5,31 @@
 
 import { CREDENTIAL, ncRequest, ocs } from './client.js';
 import { NcError } from './errors.js';
-import { originOf } from './paths.js';
+import { davUploadsUrl, originOf } from './paths.js';
+import { UPLOADS_KEY } from './chunked.js';
+
+/**
+ * The last known connection, so the page, the dialogs and the settings draw
+ * at once and the background offers the settings row only while it is needed.
+ * `{ connected: false }` or `{ connected: true, conn: { origin, username, userId, displayName } }`.
+ */
+export const CONNECTION_KEY = 'connection';
+
+export async function rememberedConnection(api) {
+  try {
+    const value = await api.storage.get(CONNECTION_KEY);
+    if (value?.connected === true && value.conn && typeof value.conn.origin === 'string' && typeof value.conn.userId === 'string') return value;
+    if (value?.connected === false) return { connected: false };
+  } catch { /* storage blocked: ask the server */ }
+  return null;
+}
+
+export async function rememberConnection(api, conn) {
+  const value = conn ? { connected: true, conn: { origin: conn.origin, username: conn.username ?? '', userId: conn.userId, displayName: conn.displayName ?? '' } } : { connected: false };
+  try {
+    await api.storage.set(CONNECTION_KEY, value);
+  } catch { /* storage blocked */ }
+}
 
 export const POLL_INTERVAL_MS = 2000;
 /** Nextcloud keeps a login flow open for 20 minutes. */
@@ -48,20 +72,27 @@ function userKey(origin, username) {
  */
 export async function getConnection(api, { fixedServer } = {}) {
   const account = await storedAccount(api);
-  if (!account || !account.connected) return null;
+  if (!account || !account.connected) {
+    await rememberConnection(api, null);
+    return null;
+  }
   const fixed = fixedServer === undefined ? await adminServer(api) : fixedServer;
   if (fixed && account.origin !== fixed) throw new NcError('wrong_server');
   const key = userKey(account.origin, account.username);
   const cached = await api.storage.get(key);
   if (cached && typeof cached.userId === 'string' && cached.userId) {
-    return { origin: account.origin, username: account.username ?? '', userId: cached.userId, displayName: cached.displayName ?? '' };
+    const conn = { origin: account.origin, username: account.username ?? '', userId: cached.userId, displayName: cached.displayName ?? '' };
+    await rememberConnection(api, conn);
+    return conn;
   }
   const data = await ocs(api, account.origin, '/ocs/v2.php/cloud/user');
   const userId = typeof data?.id === 'string' && data.id ? data.id : account.username;
   if (!userId) throw new NcError('bad_answer');
   const displayName = typeof data?.displayname === 'string' ? data.displayname : (data?.['display-name'] ?? '');
   await api.storage.set(key, { userId, displayName });
-  return { origin: account.origin, username: account.username ?? '', userId, displayName };
+  const conn = { origin: account.origin, username: account.username ?? '', userId, displayName };
+  await rememberConnection(api, conn);
+  return conn;
 }
 
 /**
@@ -134,13 +165,56 @@ export async function pollLoginFlow(api, { endpoint, token }, { signal, interval
   }
 }
 
+/**
+ * Leave nothing behind on the server while the app password still works:
+ * delete the chunk folders of unfinished uploads, then revoke the app
+ * password itself (Login Flow v2 made it for this webmail only). Best effort,
+ * as an expired password can't do either. Resolves to what it did.
+ */
+export async function cleanUpOnServer(api) {
+  const done = { chunks: 0, revoked: false };
+  const account = await storedAccount(api);
+  if (!account?.connected) return done;
+  const saved = (await api.storage.get(UPLOADS_KEY).catch(() => null)) ?? {};
+  const records = Object.values(saved).filter((r) => r && typeof r.id === 'string' && r.id);
+  if (records.length) {
+    const key = userKey(account.origin, account.username);
+    const cached = await api.storage.get(key).catch(() => null);
+    const userId = cached?.userId || account.username;
+    for (const record of records) {
+      const res = await ncRequest(api, davUploadsUrl(account.origin, userId, record.id), { method: 'DELETE' }, { accept: [404] }).catch(() => null);
+      if (res) done.chunks++;
+    }
+    await api.storage.remove(UPLOADS_KEY).catch(() => {});
+  }
+  try {
+    await ocs(api, account.origin, '/ocs/v2.php/core/apppassword', { method: 'DELETE' });
+    done.revoked = true;
+  } catch { /* expired or already revoked */ }
+  return done;
+}
+
+/** Forget what the plugin keeps about the account in this browser. */
+async function forgetLocal(api) {
+  const account = await storedAccount(api);
+  if (account) await api.storage.remove(userKey(account.origin, account.username)).catch(() => {});
+  await rememberConnection(api, null);
+}
+
 /** Forget the account here and revoke its app password on the server. */
 export async function disconnect(api) {
-  const account = await storedAccount(api);
-  if (account?.connected) {
-    // Best effort: an expired password can't revoke itself.
-    await ocs(api, account.origin, '/ocs/v2.php/core/apppassword', { method: 'DELETE' }).catch(() => {});
-  }
-  if (account) await api.storage.remove(userKey(account.origin, account.username)).catch(() => {});
+  await cleanUpOnServer(api);
+  await forgetLocal(api);
   await api.proxy.disconnect(CREDENTIAL);
+}
+
+/**
+ * Disconnect in Settings (the app deletes the credential right after) and
+ * removing the plugin: clean up on the server while the password works.
+ */
+export async function onDisconnect(api, { credentialId } = {}) {
+  if (credentialId && credentialId !== CREDENTIAL) return null;
+  const done = await cleanUpOnServer(api);
+  await forgetLocal(api);
+  return done;
 }

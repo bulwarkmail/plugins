@@ -215,13 +215,13 @@ describe('PickOne in searchable mode', () => {
   });
 });
 
-describe('PickOne suggested badge', () => {
+describe('PickOne label', () => {
   afterEach(() => {
     setApi(null);
     document.body.innerHTML = '';
   });
 
-  it('renders Combobox and includes label & suggested badge', async () => {
+  it('renders the Combobox under its label, without a pill next to it', async () => {
     fakeApi({ translations: manifest.locales, locale: 'en' });
     setApi(fakeApi({ translations: manifest.locales, locale: 'en' }));
     const ui = await mount(PickOne, {
@@ -229,12 +229,11 @@ describe('PickOne suggested badge', () => {
       items,
       value: 1,
       onChange: () => {},
-      suggested: true,
     });
     const input = ui.$('input[role="combobox"]');
     expect(input).toBeTruthy();
     expect(input.value).toBe('ACME Hosting');
-    expect(ui.text().toLowerCase()).toContain('suggested');
+    expect(ui.text().toLowerCase()).not.toContain('suggested');
     await ui.unmount();
   });
 });

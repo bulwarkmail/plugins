@@ -58,7 +58,11 @@ describe('the Nextcloud page', () => {
       expect(within(toolbar).getByRole('button', { name }), name).toBeTruthy();
     }
     const rows = within(screen.getByRole('list', { name: 'Folder path' })).getAllByRole('listitem');
-    expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Documents—'), expect.stringContaining('notes.txt2 KB')]);
+    // A folder has no size: nothing in its place, not a dash.
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/^Documents(?!—)/), expect.stringContaining('notes.txt2 KB')]);
+    expect(rows[0].textContent).not.toContain('—');
+    // The Files app's icons: a folder, and a file by its name.
+    expect(rows[1].querySelector('[data-file-icon="notes.txt"]')).toBeTruthy();
 
     fireEvent.click(rows[1]);
     const selection = screen.getByRole('toolbar');

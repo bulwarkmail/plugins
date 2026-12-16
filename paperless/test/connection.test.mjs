@@ -8,7 +8,7 @@ describe('resolveConnection', () => {
   it('uses the admin token when the administrator set one up', async () => {
     const api = fakeApi({
       handlers: {
-        'admin.getConfig': (key) => (key === 'serverUrl' ? 'https://dms.example.com/paperless/' : null),
+        'config.get': async () => ({ serverUrl: 'https://dms.example.com/paperless/' }),
         'proxy.fetch': () => proxyResponse('{}'),
       },
     });
@@ -19,7 +19,7 @@ describe('resolveConnection', () => {
   it('falls back to the user\'s own token when the admin set only a server', async () => {
     const api = fakeApi({
       handlers: {
-        'admin.getConfig': () => 'https://dms.example.com/paperless',
+        'config.get': async () => ({ serverUrl: 'https://dms.example.com/paperless' }),
         'proxy.fetch': () => refused('no_credential'),
         'proxy.accounts': () => [{ credentialId: 'personal', origin: 'https://dms.example.com', connected: true }],
       },
@@ -31,7 +31,7 @@ describe('resolveConnection', () => {
   it('is disconnected, with the admin\'s server to suggest, when nothing is connected', async () => {
     const api = fakeApi({
       handlers: {
-        'admin.getConfig': () => 'https://dms.example.com',
+        'config.get': async () => ({ serverUrl: 'https://dms.example.com' }),
         'proxy.fetch': () => refused('no_credential'),
         'proxy.accounts': () => [{ credentialId: 'personal', origin: 'https://dms.example.com', connected: false }],
       },
@@ -40,14 +40,15 @@ describe('resolveConnection', () => {
   });
 
   it('does not ask for a shared token without a server, and reports a broken shared token', async () => {
-    const none = fakeApi({ handlers: { 'admin.getConfig': () => null, 'proxy.accounts': () => [] } });
+    const none = fakeApi({ handlers: { 'config.get': async () => ({}), 'proxy.accounts': () => [] } });
     expect(await resolveConnection(none)).toEqual({ state: 'disconnected', suggestedServer: '' });
     expect(none.calls('proxy.fetch')).toHaveLength(0);
 
-    const broken = fakeApi({ handlers: { 'admin.getConfig': () => 'https://dms.example.com', 'proxy.fetch': () => proxyResponse('{"detail":"Invalid token."}', { status: 401 }) } });
+    const broken = fakeApi({ handlers: { 'config.get': async () => ({ serverUrl: 'https://dms.example.com' }), 'proxy.fetch': () => proxyResponse('{"detail":"Invalid token."}', { status: 401 }) } });
     const result = await resolveConnection(broken);
     expect(result.state).toBe('error');
-    expect(result.error.key).toBe('error.token');
+    // The administrator's token: a user can't connect a new one, only tell them.
+    expect(result.error.key).toBe('error.shared_token');
   });
 });
 
@@ -57,7 +58,7 @@ describe('connectPersonal', () => {
     const api = fakeApi({
       handlers: {
         'proxy.connect': () => { connected = true; return { connected: true }; },
-        'admin.getConfig': () => '',
+        'config.get': async () => ({}),
         'proxy.accounts': () => (connected ? [{ credentialId: 'personal', origin: 'https://p.example', connected: true }] : []),
         'proxy.fetch': () => proxyResponse('{"user":{"username":"anna"}}'),
       },
@@ -71,7 +72,7 @@ describe('connectPersonal', () => {
     const api = fakeApi({
       handlers: {
         'proxy.connect': () => ({ connected: true }),
-        'admin.getConfig': () => '',
+        'config.get': async () => ({}),
         'proxy.accounts': () => [{ credentialId: 'personal', origin: 'https://p.example', connected: true }],
         'proxy.fetch': () => proxyResponse('{"detail":"Invalid token."}', { status: 401 }),
         'proxy.disconnect': async () => true,
@@ -79,7 +80,10 @@ describe('connectPersonal', () => {
     });
     const result = await connectPersonal(api, '');
     expect(result.connected).toBe(false);
-    expect(result.error.key).toBe('error.token');
+    // Just typed: most likely copied wrong, not deleted.
+    expect(result.error.key).toBe('error.token_new');
     expect(api.calls('proxy.disconnect')[0].args).toEqual(['personal']);
+    // Never remembered as connected meanwhile.
+    expect((await api.storage.get('connection')).state).toBe('disconnected');
   });
 });

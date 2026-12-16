@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-12-16)
+
+### Changed
+- The documents page and the dialogs show what you saw last at once and refresh it, instead of a loading spinner and a page that grows
+- On a phone the app's header names the documents page; the plugin no longer checks the screen width itself
+- Each document row shows its file type's icon and has one menu with Open in Paperless and Download; the date sits under the title, so titles keep their width on phones
+- Not connected, a failed list and a failed download each show what went wrong and how to fix it, with Connect or Try again
+- Settings show one row with Connect while no account is connected; the connected account is listed by the webmail with its Disconnect, and Disconnect says that the API token stays valid in Paperless. The Browse documents row is gone: the page is in the navigation
+- The rules have Edit and Delete in one menu next to their switch and open without a box around them
+- The send dialog shows its fields at once, without pills or a checking line; sizes and hints are one line under each file
+- From Paperless and Send to Paperless open the webmail's Connect dialog right away when nothing is connected, without a question first
+- The date filters use the app's date fields
+- Settings and admin settings are translated, and the admin settings check the server address
+- Needs Bulwark 1.24.0 or later
+
+### Fixed
+- A failed import says why in your language (duplicate, file type Paperless can't read, Tika and Gotenberg needed) instead of Paperless' English message
+- When the administrator's shared token stops working, the message says to tell the administrator instead of asking you to connect a new token
+
 ## 1.3.0 (2026-11-24)
 
 ### Added

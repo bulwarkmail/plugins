@@ -6,13 +6,16 @@
 // password never reaches the plugin.
 
 import { setApi } from './lib/host.js';
-import { storedAccount } from './lib/connection.js';
+import {
+  CONNECTION_KEY, getConnection, onDisconnect as cleanUpAccount, rememberedConnection, storedAccount,
+} from './lib/connection.js';
+import { createClient } from './lib/client.js';
+import { NcError, errorText } from './lib/errors.js';
 import { emlName } from './lib/save.js';
 import { applyPickerResult } from './lib/picker-result.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
 import { FilesPage } from './ui/files-page.js';
-import { AddTalkMeetingButton } from './ui/talk-button.js';
 
 const FIRST_RUN_KEY = 'firstRunOffered';
 
@@ -35,10 +38,40 @@ let bg = null;
 /** The buttons and menu entries the host draws for the plugin. */
 export async function registerActions(api) {
   const t = api.i18n.t;
-  await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('save.attachmentAction'), icon: 'cloud-upload' }]);
-  await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('save.messageAction'), icon: 'cloud-upload', order: 200 }]);
-  await api.ui.setActions('composer-attach-menu', [{ id: 'from-nextcloud', label: t('composer.attachMenu'), icon: 'cloud' }]);
+  await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('save.attachmentAction'), icon: 'cloud-upload', static: true }]);
+  await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('save.messageAction'), icon: 'cloud-upload', order: 200, static: true }]);
+  await api.ui.setActions('composer-attach-menu', [{ id: 'from-nextcloud', label: t('composer.attachMenu'), icon: 'cloud', static: true }]);
   await api.ui.setPages([{ id: 'files', title: t('page.title'), icon: 'cloud' }]);
+  await registerTalk(api);
+}
+
+/**
+ * "Add Talk meeting" in the event form, only while the setting is on and
+ * only on events without a meeting link (the host checks that itself).
+ */
+export async function registerTalk(api, settings = api.plugin.settings) {
+  const on = settings?.talkButton === true;
+  await api.ui.setActions('calendar-event-actions', on
+    ? [{ id: 'talk', label: api.i18n.t('talk.add'), icon: 'video', notMeetingLink: '*' }]
+    : []);
+}
+
+/** Settings has the plugin's own row only while there is something to connect. */
+export const CONNECTED_SLOTS = ['plugin-dialog', 'app-page'];
+export const ALL_SLOTS = ['plugin-dialog', 'app-page', 'settings-section'];
+
+export async function offerSlots(api, connected) {
+  await Promise.resolve(api.ui.setOfferedSlots?.(connected ? CONNECTED_SLOTS : ALL_SLOTS)).catch(() => {});
+}
+
+/** The connection as seen last, then as the server has it once the page settled. */
+async function followConnection(api) {
+  const remembered = await rememberedConnection(api);
+  if (remembered) await offerSlots(api, remembered.connected);
+  api.storage.onChange?.(CONNECTION_KEY, ({ value }) => { void offerSlots(api, value?.connected === true); });
+  setTimeout(() => {
+    void getConnection(api).then((conn) => offerSlots(api, !!conn), () => {});
+  }, remembered ? 8000 : 0);
 }
 
 export async function activate(api) {
@@ -46,7 +79,30 @@ export async function activate(api) {
   setApi(api);
   await registerActions(api).catch((err) => api.log.warn('setActions failed', err));
   api.i18n.onLocaleChange(() => { void registerActions(api).catch(() => {}); });
+  api.plugin.onSettingsChange?.((settings) => { void registerTalk(api, settings).catch(() => {}); });
+  await followConnection(api).catch(() => {});
   await offerFirstRun(api).catch(() => {});
+}
+
+/**
+ * The event form's "Add Talk meeting": a public Talk conversation named
+ * after the event; its link goes into the meeting link field.
+ */
+export async function addTalkMeeting(api, eventData = {}) {
+  const t = api.i18n.t;
+  try {
+    const conn = await getConnection(api);
+    if (!conn) throw new NcError('not_connected');
+    const name = String(eventData?.title ?? '').trim() || t('talk.untitled');
+    const url = await createClient(api, conn).createTalkRoom(name, String(eventData?.description ?? '').trim());
+    api.toast.success(t('talk.added'));
+    return { virtualLocation: url };
+  } catch (err) {
+    // Talk answers 404 when the app isn't installed on the server.
+    const message = err instanceof NcError && err.code === 'not_found' ? t('talk.unavailable') : errorText(t, err);
+    api.toast.error(t('talk.error', { message }));
+    return undefined;
+  }
 }
 
 /**
@@ -71,6 +127,7 @@ export async function attachFromNextcloud(api, composerId) {
  */
 export async function onAction(api, { surface, actionId, context } = {}) {
   const t = api.i18n.t;
+  if (surface === 'calendar-event-actions' && actionId === 'talk') return addTalkMeeting(api, context?.eventData);
   if (surface === 'composer-attach-menu' && actionId === 'from-nextcloud') {
     await attachFromNextcloud(api, context?.composerId);
     return;
@@ -128,11 +185,16 @@ export async function offerLargeUpload(api, payload) {
 export const hooks = {
   onAction: (payload) => (bg ? onAction(bg, payload) : undefined),
   onBeforeBlobUpload: (payload) => (bg ? offerLargeUpload(bg, payload) : undefined),
+  // Disconnect in Settings: the app waits for this (5 s), then deletes the credential.
+  onDisconnect: async (payload) => { if (bg) await cleanUpAccount(bg, payload).catch(() => {}); },
+  // Removed by the user (or the administrator while the app is open): the same clean-up.
+  onUninstall: async () => { if (bg) await cleanUpAccount(bg).catch(() => {}); },
 };
 
 export const slots = {
-  'settings-section': { component: SettingsSection },
+  // Only offered while nothing is connected (the app lists a connected account with its own Disconnect).
+  'settings-section': { component: SettingsSection, placeholderHeight: 64 },
   'plugin-dialog': { component: PluginDialog },
-  'app-page': { component: FilesPage },
-  'calendar-event-actions': { component: AddTalkMeetingButton },
+  // The page draws the folder seen last at once, then refreshes it.
+  'app-page': { component: FilesPage, placeholderHeight: 600 },
 };

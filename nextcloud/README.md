@@ -4,24 +4,27 @@ Connects Bulwark Mail to your Nextcloud.
 
 ## Connecting
 
-Open Settings > Plugins > Nextcloud and choose **Connect Nextcloud**. The
+Open Settings > Add-ons > Nextcloud and choose **Connect Nextcloud**. The
 webmail asks you to confirm the server, then opens Nextcloud's own sign-in
 page (Login Flow v2) in a new tab. Sign in there and grant access. Nextcloud
 creates an app password for Bulwark, and the webmail server stores it right
 away. The plugin never sees it: every request goes through the webmail's
 plugin proxy, which adds the password and only talks to that one server.
 
-Settings then show which Nextcloud account is connected ("Connected to
-Nextcloud at cloud.example.com as Alice Example (alice)"). That is the account
-that was signed in on Nextcloud's page when you connected, which doesn't have
-to be your mail account: if someone else was signed in to Nextcloud in that
-browser, their account gets connected. **Use another Nextcloud account**
-disconnects and starts the sign-in again; if Nextcloud's page still shows the
-wrong person, log out there first.
+Settings then list the connected account under Connected accounts, with the
+Nextcloud login ("Nextcloud (alice)"). That is the account that was signed in
+on Nextcloud's page when you connected, which doesn't have to be your mail
+account: if someone else was signed in to Nextcloud in that browser, their
+account gets connected. The account button on the Nextcloud page names it
+too and has **Use another Nextcloud account**, which disconnects and starts
+the sign-in again; if Nextcloud's page still shows the wrong person, log out
+there first.
 
-**Disconnect** deletes the stored password and revokes it in Nextcloud. If
-the app password is revoked in Nextcloud (or expires), the plugin says so and
-offers to sign in again.
+**Disconnect** first deletes the chunks of uploads that never finished and
+revokes the app password in Nextcloud, then deletes the stored password.
+Removing the plugin does the same while the app is open. If the app password
+is revoked in Nextcloud (or expires), the plugin says so and offers to sign in
+again.
 
 Errors are shown in plain words: an expired or revoked app password (with
 **Sign in again** right where it happened), sharing not allowed by the
@@ -104,21 +107,23 @@ so "Attach to new message" does that job.
 ## Talk meetings
 
 With **Talk meeting button** turned on in the settings, the event form shows
-**Add Talk meeting** under the meeting link. It creates a public Nextcloud
-Talk conversation named after the event and puts its link into the event's
-meeting link, so everyone invited can join with it. The button is greyed out
-while the event already has a meeting link. Nextcloud needs the Talk app.
+**Add Talk meeting** under the meeting link, drawn by the webmail like its
+own buttons. It creates a public Nextcloud Talk conversation named after the
+event and puts its link into the event's meeting link, so everyone invited
+can join with it. It isn't offered while the event already has a meeting
+link, nor at all while the setting is off. Nextcloud needs the Talk app; the
+message says so when it is missing.
 
 ## Settings
 
-User settings (Settings > Plugins > Nextcloud):
+User settings (Settings > Add-ons > Nextcloud):
 
 | Setting | Default |
 | --- | --- |
 | Protect share links with a password | off |
-| Share links expire after (days), 0 = never | 14 |
+| Share links expire after, in days (0 = never) | 14 |
 | Offer to send large attachments as a Nextcloud link | on |
-| Large attachment size (MB) | 10 |
+| Large attachment size, in MB (shown while the offer is on) | 10 |
 | Upload folder | Mail attachments |
 | Folder layout (`date`: a subfolder per day, `flat`) | date |
 | Talk meeting button in the event form | off |
@@ -161,12 +166,28 @@ server.
 The `nextcloud` credential is a user credential with Basic auth: the user
 name and app password come from Nextcloud's Login Flow v2.
 
+## Size limits
+
+Attach copies and Save to Nextcloud move whole files through the browser:
+the plugin downloads from Nextcloud through the webmail's proxy and uploads to
+the mail server, or the other way round. The proxy keeps at most 24 MB of one
+answer in memory, and the mail server takes attachments up to 25 MB, so a
+larger file is refused with a message that names it and says what to do
+(share it as a link, or download it and attach it from the computer). Large
+files you attach in the composer don't have this limit: they go to Nextcloud
+in 10 MB chunks and into the message as a share link.
+
 ## What is sent where
 
 Nothing goes to Nextcloud until you connect it. The plugin then only sends
 what you ask it to: folder listings and searches while the picker is open,
 a share request for each file you share as a link, and the large files you
-choose to upload, and the attachments and messages you save.
+choose to upload, and the attachments and messages you save. In this browser
+it keeps the folders it listed last (names, sizes, dates, no files), so a
+folder draws at once and then refreshes; they go with the plugin and with
+sign-out.
+
+Needs Bulwark 1.24.0 or later.
 
 ## Moving from "Nextcloud Attachments"
 
@@ -177,7 +198,7 @@ can't read it (and shouldn't). So the move takes one sign-in per user:
 1. The admin installs this plugin, sets the Nextcloud server under its admin
    settings, and removes the old `nextcloud-attachments` plugin.
 2. On the first start, the plugin shows a short note pointing to Settings >
-   Plugins > Nextcloud. The server is already filled in from the admin
+   Add-ons > Nextcloud. The server is already filled in from the admin
    setting. The user signs in with Nextcloud once; the old app password is
    not carried over. Users can revoke the old one in Nextcloud under
    Settings > Security > Devices & sessions.

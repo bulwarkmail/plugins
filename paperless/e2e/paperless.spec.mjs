@@ -6,6 +6,7 @@ import { test, expect, request as playwrightRequest } from '@playwright/test';
 import {
   BASE, REPO, installPlugin as installOnce, uninstallPlugin, setPluginConfig, preparePage, signIn, waitForPlugin, shoot,
 } from '../../e2e/helpers.mjs';
+import { WIDTHS, savedSession } from '../../e2e/app.mjs';
 
 // Against the Paperless-ngx container from test-env (http://localhost:18010),
 // with the token the seed wrote to test-env/.secrets/paperless.json.
@@ -74,7 +75,10 @@ async function installPlugin(admin, id) {
 }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SLOT = `iframe[title="plugin-${PLUGIN}-slot"]`;
+// The plugin's slot frames (its background frame has the same mark and a title ending in -background).
+const SLOT = `iframe[data-plugin-frame="${PLUGIN}"]:not([title$="-background"])`;
+
+test.use(savedSession());
 
 /** A button the host draws in the plugin dialog's footer (kit DialogButtons). */
 function footerButton(page, name) {
@@ -90,6 +94,12 @@ function docRow(frame, title) {
 async function openedUrl(page, click) {
   const popup = page.waitForEvent('popup');
   await click();
+  // A link check (External Link Warning) may ask first, once or twice.
+  for (let i = 0; i < 2; i++) {
+    const go = page.getByRole('dialog').getByRole('button', { name: /^(Continue|Just this once)$/ }).first();
+    if (!(await go.waitFor({ timeout: 4000 }).then(() => true, () => false))) break;
+    await go.click();
+  }
   const tab = await popup;
   if (tab.url() === 'about:blank') await tab.waitForURL(/^http/).catch(() => {});
   const url = new URL(tab.url());
@@ -157,14 +167,12 @@ async function openMessage(page, subject) {
   await row.click({ position: { x: 4, y: 4 } });
 }
 
-/** The plugin's settings page in Settings. */
+/** The plugin's settings page in Settings, once the plugin runs. */
 async function openSettings(page) {
-  // Client-side, so the running plugin stays loaded.
-  await page.getByRole('link', { name: 'Settings' }).first().click();
-  await page.getByRole('button', { name: 'Paperless-ngx', exact: true }).first().click({ timeout: 60_000 });
-  const frame = page.frameLocator(SLOT).first();
-  await expect(frame.getByRole('heading', { name: 'Paperless-ngx' })).toBeVisible({ timeout: 60_000 });
-  return frame;
+  await page.goto(`${BASE}/settings/${encodeURIComponent(`plugin:${PLUGIN}`)}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator(`[data-plugin-page="${PLUGIN}"]`).first()).toBeVisible({ timeout: 90_000 });
+  await waitForPlugin(page, PLUGIN, 120_000);
+  return page.frameLocator(SLOT).first();
 }
 
 /** Install with the given admin settings, sign in and wait for the plugin. */
@@ -183,8 +191,10 @@ async function start(page, { token = true, theme = 'light' } = {}) {
   await setPluginConfig(admin, PLUGIN, 'serverUrl', PAPERLESS);
   await setPluginConfig(admin, PLUGIN, 'apiToken', token ? TOKEN : '');
   await preparePage(page, { theme });
-  await signIn(page);
-  await waitForPlugin(page, PLUGIN);
+  // A saved sign-in (BULWARK_USER_STATE) spares the mail server's sign-in limit.
+  await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  if (new URL(page.url()).pathname.includes('/login')) await signIn(page);
+  await waitForPlugin(page, PLUGIN, 120_000);
   return admin;
 }
 
@@ -195,41 +205,46 @@ async function expectSendOutcome(page, run) {
 }
 
 test.describe('paperless plugin', () => {
-  test('shared account: browse, filter and attach a document to a new message', async ({ page }) => {
-    const admin = await start(page);
-    try {
-      const settings = await openSettings(page);
-      await expect(settings.getByText('Connected to localhost:18010 with the account your administrator set up.')).toBeVisible();
+  for (const width of WIDTHS) {
+    test(`shared account: the documents page searches, filters and attaches a document to a new message (${width})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+      const admin = await start(page);
+      try {
+        // Settings: the shared account needs nothing from the user; the rules are there.
+        const settings = await openSettings(page);
+        await expect(settings.getByRole('heading', { name: 'Rules for new mail' })).toBeVisible({ timeout: 60_000 });
 
-      await settings.getByRole('button', { name: 'Browse documents' }).click();
-      const dialog = page.frameLocator(SLOT).last();
-      await expect(dialog.getByText(/\d+ documents/)).toBeVisible({ timeout: 30_000 });
-      // Searches as you type, like the Files app.
-      await dialog.getByRole('searchbox', { name: 'Search documents' }).fill('ACME invoice');
-      await expect(dialog.getByText('2 documents')).toBeVisible();
-      // Filters apply at once: the tag "Inbox" leaves the October invoice only.
-      await dialog.getByRole('button', { name: 'Filters' }).click();
-      await dialog.getByRole('checkbox', { name: 'Inbox', exact: true }).check();
-      await expect(dialog.getByText('1 documents')).toBeVisible();
-      await expect(dialog.getByRole('listitem')).toHaveCount(1);
-      // Nothing picked yet: the footer's attach button waits.
-      await expect(footerButton(page, 'Attach to new message')).toBeDisabled();
-      await docRow(dialog, 'ACME invoice 2026-10').click();
-      await expect(dialog.getByRole('img', { name: 'Preview of ACME invoice 2026-10' })).toBeVisible();
-      await expect(footerButton(page, 'All documents')).toBeVisible();
-      await footerButton(page, 'Attach to new message').click();
-      // The composer opens with the PDF attached.
-      await expect(page.getByText(/ACME invoice 2026-10\.pdf/).first()).toBeVisible({ timeout: 30_000 });
-    } finally {
-      await uninstallPlugin(admin, PLUGIN);
-    }
-  });
+        await page.goto(`${BASE}/apps/${PLUGIN}/documents`, { waitUntil: 'domcontentloaded' });
+        const docs = page.frameLocator(SLOT).first();
+        // On a phone the app's header names the page; on a desktop the page does.
+        if (width < 600) await expect(docs.getByRole('heading', { name: 'Paperless', exact: true })).toHaveCount(0, { timeout: 60_000 });
+        else await expect(docs.getByRole('heading', { name: 'Paperless', exact: true })).toBeVisible({ timeout: 60_000 });
+        // Searches as you type, like the Files app.
+        await docs.getByRole('searchbox', { name: 'Search documents' }).fill('ACME invoice');
+        await expect(docs.getByRole('listitem')).toHaveCount(2, { timeout: 30_000 });
+        // Filters apply at once: the tag "Inbox" leaves the October invoice only.
+        await docs.getByRole('button', { name: 'Filters' }).click();
+        await docs.getByRole('combobox', { name: 'With all of these tags' }).click();
+        await page.getByRole('option', { name: 'Inbox', exact: true }).click();
+        // A multiple choice list stays open for more: close it.
+        await docs.getByRole('combobox', { name: 'With all of these tags' }).press('Escape');
+        await expect(docs.getByRole('listitem')).toHaveCount(1, { timeout: 30_000 });
+        await docRow(docs, 'ACME invoice 2026-10').click();
+        await expect(docs.getByRole('img', { name: 'Preview of ACME invoice 2026-10' })).toBeVisible({ timeout: 30_000 });
+        await docs.getByRole('button', { name: 'Attach to new message' }).click();
+        // The composer opens with the PDF attached.
+        await expect(page.getByText(/ACME invoice 2026-10\.pdf/).first()).toBeVisible({ timeout: 60_000 });
+      } finally {
+        await uninstallPlugin(admin, PLUGIN);
+      }
+    });
+  }
 
   test('personal token: a wrong token is refused, the right one connects', async ({ page }) => {
     const admin = await start(page, { token: false });
     try {
       const settings = await openSettings(page);
-      await expect(settings.getByText('Connect your account on localhost:18010', { exact: false })).toBeVisible();
+      await expect(settings.getByText('Your account on localhost:18010.', { exact: false })).toBeVisible({ timeout: 60_000 });
 
       // The host's own dialog takes the token; the plugin never sees it.
       await settings.getByRole('button', { name: 'Connect Paperless' }).click();
@@ -237,15 +252,19 @@ test.describe('paperless plugin', () => {
       await expect(connect.getByLabel('Server address')).toHaveValue(/localhost:18010/);
       await connect.getByLabel('Password or key').fill('not-a-real-token');
       await connect.getByRole('button', { name: 'Connect' }).click();
-      await expect(settings.getByText("Paperless didn't accept the API token.", { exact: false })).toBeVisible({ timeout: 30_000 });
+      await expect(settings.getByText("Paperless didn't accept this API token.", { exact: false })).toBeVisible({ timeout: 30_000 });
 
       await settings.getByRole('button', { name: 'Connect Paperless' }).click();
       await connect.getByLabel('Password or key').fill(TOKEN);
       await connect.getByRole('button', { name: 'Connect' }).click();
-      await expect(settings.getByText('Connected to localhost:18010 as admin.')).toBeVisible({ timeout: 30_000 });
+      // Connected: the app lists the account with its own Disconnect; the rules show.
+      await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible({ timeout: 30_000 });
+      await expect(settings.getByRole('heading', { name: 'Rules for new mail' })).toBeVisible({ timeout: 30_000 });
 
-      await settings.getByRole('button', { name: 'Disconnect' }).click();
-      await expect(settings.getByRole('button', { name: 'Connect Paperless' })).toBeVisible();
+      await page.getByRole('button', { name: 'Disconnect' }).click();
+      // The token is the user's own and stays valid in Paperless: the plugin says so.
+      await expect(page.getByText('Your API token stays valid in Paperless', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveCount(0, { timeout: 30_000 });
     } finally {
       await uninstallPlugin(admin, PLUGIN);
     }
@@ -263,10 +282,8 @@ test.describe('paperless plugin', () => {
       const dialog = page.frameLocator(SLOT).last();
       await expect(dialog.getByLabel(fileName)).toBeChecked({ timeout: 30_000 });
       // ACME Hosting from billing@acme-hosting.example, Invoice from the subject.
-      await expect(dialog.getByLabel('Correspondent')).toHaveValue('1');
-      await expect(dialog.getByLabel('Document type')).toHaveValue('1');
-      await expect(dialog.getByRole('checkbox', { name: 'Invoice', exact: true })).toBeChecked();
-      await expect(dialog.getByText('Checking whether these are already in Paperless…')).toHaveCount(0);
+      await expect(dialog.getByLabel('Correspondent')).toHaveValue('ACME Hosting');
+      await expect(dialog.getByLabel('Document type')).toHaveValue('Invoice');
       await expect(dialog.getByText(/Already in Paperless/)).toHaveCount(0);
       // The buttons are the host's dialog footer, not drawn in the frame.
       await expect(dialog.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
@@ -307,7 +324,7 @@ test.describe('paperless plugin', () => {
       await expect(dialog.getByLabel(fileName)).not.toBeChecked();
       await expect(footerButton(page, 'Send')).toBeDisabled();
       // Bob Example is a correspondent by name.
-      await expect(dialog.getByLabel('Correspondent')).toHaveValue('4');
+      await expect(dialog.getByLabel('Correspondent')).toHaveValue('Bob Example');
       // "Open in Paperless" in the footer opens the copy that is there.
       expect(await openedUrl(page, () => footerButton(page, 'Open in Paperless').click())).toBe(`${PAPERLESS}/documents/${earlier.id}/details`);
       await footerButton(page, 'Cancel').click();
@@ -330,8 +347,8 @@ test.describe('paperless plugin', () => {
       await expect(dialog.getByLabel(/^The whole message/)).not.toBeChecked();
       await expect(dialog.getByText('Paperless needs Tika for this file type')).toBeVisible();
       // "Rechnung" is the German word for invoice.
-      await expect(dialog.getByLabel('Document type')).toHaveValue('1');
-      await expect(dialog.getByLabel('Correspondent')).toHaveValue('2');
+      await expect(dialog.getByLabel('Document type')).toHaveValue('Invoice');
+      await expect(dialog.getByLabel('Correspondent')).toHaveValue('Stadtwerke Hildesheim');
       await footerButton(page, 'Cancel').click();
 
       // Select both and use the selection toolbar.
@@ -369,7 +386,9 @@ test.describe('paperless plugin', () => {
       await settings.getByRole('button', { name: 'Add rule' }).click();
       await settings.getByRole('textbox', { name: /^From/ }).fill('@rules-test.example');
       await settings.getByLabel('Subject contains').fill(run);
-      await settings.getByRole('checkbox', { name: 'Bulwark test', exact: true }).check();
+      await settings.getByRole('combobox', { name: 'Tags' }).click();
+      await page.getByRole('option', { name: 'Bulwark test', exact: true }).click();
+      await settings.getByRole('combobox', { name: 'Tags' }).press('Escape');
       await settings.getByRole('checkbox', { name: 'Run this rule on new mail' }).check();
       await settings.getByRole('button', { name: 'Save rule' }).click();
       await expect(settings.getByText(`Mail from @rules-test.example with “${run}” in the subject`)).toBeVisible();
@@ -403,9 +422,10 @@ test.describe('paperless plugin', () => {
       await expect(frame.getByRole('heading', { name: 'Paperless' })).toBeVisible({ timeout: 60_000 });
       const row = docRow(frame, 'Steuerbescheid 2025');
       await expect(row).toBeVisible({ timeout: 30_000 });
-      // Each row opens its document in Paperless.
+      // Each row's menu opens its document in Paperless.
       const [doc] = await findDocs('Steuerbescheid 2025');
-      expect(await openedUrl(page, () => row.getByRole('button', { name: 'Open in Paperless' }).click())).toBe(`${PAPERLESS}/documents/${doc.id}/details`);
+      await row.getByRole('button', { name: 'Actions for Steuerbescheid 2025' }).click();
+      expect(await openedUrl(page, () => page.getByRole('menuitem', { name: 'Open in Paperless' }).click())).toBe(`${PAPERLESS}/documents/${doc.id}/details`);
       await page.setViewportSize({ width: 390, height: 800 });
       await row.click();
       await expect(frame.getByRole('button', { name: 'Download' })).toBeVisible();
@@ -432,7 +452,7 @@ test('screenshots in light and dark', async ({ page }) => {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await waitForPlugin(page, PLUGIN);
       const settings = await openSettings(page);
-      await expect(settings.getByText('Connected to localhost:18010', { exact: false })).toBeVisible();
+      await expect(settings.getByRole('heading', { name: 'Rules for new mail' })).toBeVisible({ timeout: 60_000 });
       await shoot(page, PLUGIN, 'settings', theme);
 
       await page.getByRole('link', { name: 'Paperless' }).first().click();
@@ -448,8 +468,7 @@ test('screenshots in light and dark', async ({ page }) => {
       await openMessage(page, `Invoice ${run}`);
       await openAttachmentMenu(page);
       const dialog = page.frameLocator(SLOT).last();
-      await expect(dialog.getByLabel('Correspondent')).toHaveValue('1', { timeout: 30_000 });
-      await expect(dialog.getByText('Checking whether these are already in Paperless…')).toHaveCount(0);
+      await expect(dialog.getByLabel('Correspondent')).toHaveValue('ACME Hosting', { timeout: 30_000 });
       await shoot(page, PLUGIN, 'send-dialog', theme);
       await footerButton(page, 'Cancel').click();
     }

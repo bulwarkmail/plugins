@@ -11,7 +11,10 @@
 # global-setup / integration runner). This keeps the build offline-friendly and
 # avoids the base image's apt sources, which are unreachable in sandboxed CI.
 
-FROM stalwartlabs/stalwart:v0.16
+# The Stalwart release under test; docker-compose.yml passes STALWART_IMAGE
+# through. 1.3, as Bulwark refuses Stalwart older than 1.0.3.
+ARG STALWART_IMAGE=stalwartlabs/stalwart:v1.3.0
+FROM ${STALWART_IMAGE}
 
 USER root
 

@@ -2,7 +2,7 @@
 // task follow-up and the rules on new mail. index.js wires it to the host.
 
 import { createClient } from './client.js';
-import { clientFor, connectPersonal, resolveConnection } from './connection.js';
+import { PERSONAL, clientFor, connectPersonal, resolveConnection } from './connection.js';
 import { errorText, toPaperlessError } from './errors.js';
 import { documentLink, titleSearchLink } from './links.js';
 import { PROCESSED_KEY, RULES_KEY, findRule, markProcessed } from './rules.js';
@@ -17,6 +17,17 @@ export const ACTION_ATTACHMENT = 'send-attachment';
 export const ACTION_MESSAGE = 'send-message';
 export const ACTION_BULK = 'send-bulk';
 export const ACTION_COMPOSER = 'from-paperless';
+
+/**
+ * Why Paperless couldn't file a document, as a message key, from the task's
+ * own text (which is Paperless' English and never shown as it is).
+ */
+export function failureKey(error) {
+  const text = String(error || '');
+  if (/tika|gotenberg/i.test(text)) return 'failed.needs_tika';
+  if (/mime ?type|unsupported|not supported|file type/i.test(text)) return 'failed.unsupported';
+  return 'failed.other';
+}
 
 export function createBackground(api, { setTimer = setTimeout } = {}) {
   const t = (key, vars) => api.i18n.t(key, vars);
@@ -74,9 +85,7 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
       await tell({ title: t('done.title'), body: t('done.body', { name }), tag, url });
     } else if (outcome.state === 'failure') {
       const duplicate = outcome.duplicateOf != null || /duplicate/i.test(outcome.error || '');
-      const body = duplicate
-        ? t('failed.duplicate', { name })
-        : t('failed.body', { name, error: outcome.error || t('failed.unknown') });
+      const body = duplicate ? t('failed.duplicate', { name }) : t(failureKey(outcome.error), { name });
       // The copy that is already there.
       const url = outcome.duplicateOf != null && entry.base ? documentLink(entry.base, outcome.duplicateOf) : null;
       const tag = url ? `doc-${outcome.duplicateOf}` : undefined;
@@ -89,13 +98,14 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
     }
   }
 
-  /** A connected state, asking the user to connect when there is none. */
+  /**
+   * A connected state. Without one the app's Connect dialog opens right
+   * away: it names the plugin and the server, so no dialog of ours first.
+   */
   async function ensureConnection() {
     const connection = await resolveConnection(api);
     if (connection.state === 'connected') return connection;
     if (connection.state === 'error') throw connection.error;
-    const go = await api.ui.confirm({ title: t('connect.title'), message: t('connect.needed'), confirmLabel: t('connect.button'), cancelLabel: t('common.cancel') });
-    if (!go) return null;
     const result = await connectPersonal(api, connection.suggestedServer);
     if (!result.connected) {
       if (result.error) throw result.error;
@@ -169,10 +179,18 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
    * picked documents to that message (it asks to connect first when needed).
    */
   async function attachFromPaperless(composerId) {
+    let connection;
+    try {
+      connection = await ensureConnection();
+      if (!connection) return 0;
+    } catch (err) {
+      toastError(err);
+      return 0;
+    }
     const result = await api.ui.openDialog({
       title: t('page.title'),
       slot: 'plugin-dialog',
-      extraProps: { view: 'browse', composerId },
+      extraProps: { view: 'browse', composerId, connection },
       width: 900,
     });
     const attached = Number(result?.attached) || 0;
@@ -229,6 +247,16 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
     }
   }
 
+  /**
+   * The user pressed Disconnect in Settings. The token is the user's own
+   * Paperless token, which other apps may use too: it stays valid, and we
+   * say so. The app deletes the credential once this returns.
+   */
+  function onDisconnect({ credentialId } = {}) {
+    if (credentialId !== PERSONAL) return;
+    api.toast.info(t('disconnect.token_kept'));
+  }
+
   async function onNotificationClick({ tag } = {}) {
     if (typeof tag !== 'string' || !tag.startsWith('doc-')) return;
     const links = (await api.storage.get(LINKS_KEY).catch(() => null)) || {};
@@ -239,10 +267,10 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
   async function registerUi() {
     const label = t('action.send');
     const calls = [
-      api.ui.setActions('attachment-menu', [{ id: ACTION_ATTACHMENT, label, icon: 'archive-restore' }]),
-      api.ui.setActions('reader-actions', [{ id: ACTION_MESSAGE, label, icon: 'archive-restore' }]),
-      api.ui.setActions('message-bulk-actions', [{ id: ACTION_BULK, label, icon: 'archive-restore' }]),
-      api.ui.setActions('composer-attach-menu', [{ id: ACTION_COMPOSER, label: t('composer.attach_menu'), icon: 'archive' }]),
+      api.ui.setActions('attachment-menu', [{ id: ACTION_ATTACHMENT, label, icon: 'archive-restore', static: true }]),
+      api.ui.setActions('reader-actions', [{ id: ACTION_MESSAGE, label, icon: 'archive-restore', static: true }]),
+      api.ui.setActions('message-bulk-actions', [{ id: ACTION_BULK, label, icon: 'archive-restore', static: true }]),
+      api.ui.setActions('composer-attach-menu', [{ id: ACTION_COMPOSER, label: t('composer.attach_menu'), icon: 'archive', static: true }]),
       api.ui.setPages([{ id: 'documents', title: t('page.title'), icon: 'archive' }]),
     ];
     await Promise.all(calls.map((p) => Promise.resolve(p).catch((err) => api.log?.warn?.('setup failed', err?.message))));
@@ -253,5 +281,5 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
     if (open.length) poller.start();
   }
 
-  return { onAction, onNewEmail, onNotificationClick, registerUi, resume, tracker, poller, sendFlow, upload, reportDone };
+  return { onAction, onDisconnect, onNewEmail, onNotificationClick, registerUi, resume, tracker, poller, sendFlow, upload, reportDone };
 }

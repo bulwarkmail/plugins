@@ -4,7 +4,7 @@
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, DialogButtons, Heading, ProgressBar, Row, Spinner, Stack, Text,
+  DialogButtons, Heading, ProgressBar, Row, Spinner, Stack, Text,
 } from '@plugin-host/ui';
 import { attachEntries, shareEntries } from '../lib/attach.js';
 import { NcError, errorText } from '../lib/errors.js';
@@ -112,16 +112,16 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   return h(Stack, { gap: 3 },
     h(Row, { gap: 2, wrap: false }, ...browserBar({ api, browser, path, onNavigate: navigate, compact: true })),
     h(BrowserList, { api, browser, mode: 'files', selected, onNavigate: navigate, onToggle: toggle }),
-    h(Text, { tone: 'muted', size: 'xs' },
-      entries.length ? t('picker.selected', { count: entries.length, size: formatSize(total, locale) }) : t('picker.hint')),
+    // What is picked, once something is (the title already says what to do).
+    entries.length ? h(Text, { tone: 'muted', size: 'xs' }, t('picker.selected', { count: entries.length, size: formatSize(total, locale) })) : null,
     showShare ? h(Stack, { gap: 3 }, h(Heading, { level: 4 }, t('share.options')), h(ShareOptions, { api, client, value: share, onChange: setShare })) : null,
     busy?.kind === 'attach' ? h(Stack, { gap: 2 },
       h(Text, { size: 'xs' }, t('picker.downloading', { name: busy.name ?? '', index: (busy.index ?? 0) + 1, count: busy.count ?? 1 })),
       h(ProgressBar, { value: fraction, label: t('picker.progress') })) : null,
     busy?.kind === 'share' ? h(Spinner, { label: t('picker.sharing') }) : null,
-    error ? h(Alert, { tone: 'danger', icon: 'alert-triangle' }, error.code === 'attach_refused' && error.detail
+    error ? h('div', { role: 'alert' }, h(Text, { tone: 'danger' }, error.code === 'attach_refused' && error.detail
       ? t('error.attach_refused_name', { name: error.detail })
-      : errorText(t, error)) : null,
+      : errorText(t, error))) : null,
     h(DialogButtons, { buttons, onClick: click }),
   );
 }

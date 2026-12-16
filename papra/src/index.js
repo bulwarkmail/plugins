@@ -15,7 +15,7 @@ let background = null;
 export async function activate(api) {
   setApi(api);
   background = createBackground(api);
-  await background.registerUi();
+  await background.start();
   api.i18n.onLocaleChange(() => { void background.registerUi(); });
 }
 
@@ -24,14 +24,20 @@ export const hooks = {
   onAction(event) {
     if (background) void Promise.resolve(background.onAction(event)).catch(() => {});
   },
+  // Disconnect in Settings: the key stays in Papra; the plugin says so.
+  onDisconnect(event) {
+    background?.onDisconnect(event);
+  },
 };
 
 function Dialog(props) {
   if (props.view === 'save') return h(SaveDialog, props);
-  return h(Picker, { composerId: props.composerId, onClose: (attached) => props.onResult?.({ attached }) });
+  return h(Picker, { composerId: props.composerId, base: props.base, onClose: (attached) => props.onResult?.({ attached }) });
 }
 
 export const slots = {
-  'plugin-dialog': { component: Dialog },
-  'settings-section': { component: Settings },
+  // The picker draws its list at once (remembered documents or placeholder lines), so it doesn't grow.
+  'plugin-dialog': { component: Dialog, placeholderHeight: 420 },
+  // Offered while there is something to set: Connect, or the organization when there are several.
+  'settings-section': { component: Settings, placeholderHeight: 64 },
 };

@@ -12,13 +12,21 @@ param([switch]$WithAI)
 $ErrorActionPreference = 'Continue'
 Set-Location $PSScriptRoot
 
-$python = (Get-Command python -ErrorAction SilentlyContinue)
-if ($null -eq $python) { $python = Get-Command python3 }
+# python3 can be the Microsoft Store stub, which only opens the Store: take
+# the first one that runs.
+$python = $null
+foreach ($name in @('python', 'python3', 'py')) {
+    $candidate = Get-Command $name -ErrorAction SilentlyContinue
+    if ($null -eq $candidate) { continue }
+    & $candidate.Source -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>$null
+    if ($LASTEXITCODE -eq 0) { $python = $candidate; break }
+}
+if ($null -eq $python) { throw 'Python 3.8 or newer is needed for the seed scripts' }
+$env:PYTHON = $python.Source
 
 if (-not (Test-Path 'stalwart/stalwart-cli')) {
     Write-Host 'Fetching stalwart-cli for the Stalwart image'
-    # Needs bash (Git Bash). The script ends by running the Linux binary,
-    # which fails on Windows; the file is all the build needs.
+    # Needs bash (Git Bash); it unpacks with the Python found above.
     & bash stalwart/prepare-stalwart-cli.sh
     if (-not (Test-Path 'stalwart/stalwart-cli')) { throw 'stalwart/stalwart-cli is missing' }
 }
