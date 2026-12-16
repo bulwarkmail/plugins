@@ -112,6 +112,24 @@ export async function discardDraft(page) {
   await page.getByText('Draft discarded').first().waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
 }
 
+/**
+ * Open a message of the inbox by its subject: in the list as it is, else in
+ * one of the category tabs (category-tabs sorts the inbox).
+ */
+export async function openInboxMessage(page, subject) {
+  const row = page.locator('[data-testid="email-list-item"]', { hasText: subject }).filter({ visible: true }).first();
+  await page.locator('[data-testid="email-list-item"]').first().waitFor({ timeout: 60_000 });
+  if (!(await row.isVisible().catch(() => false))) {
+    const tabs = page.getByRole('tablist', { name: 'Inbox categories' }).getByRole('tab');
+    for (let i = 0; i < await tabs.count() && !(await row.isVisible().catch(() => false)); i++) {
+      await tabs.nth(i).click();
+      await page.waitForTimeout(1500);
+    }
+  }
+  await row.click();
+  await expect(page.getByRole('heading', { name: subject }).first()).toBeVisible({ timeout: 60_000 });
+}
+
 /** A reader attachment's plugin menu, by file name; resolves once it is open. */
 export async function attachmentMenu(page, file) {
   const att = page.locator('[data-testid="attachment"]').filter({ hasText: file }).filter({ visible: true }).first();
