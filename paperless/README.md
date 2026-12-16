@@ -9,8 +9,8 @@ Send attachments and whole messages from Bulwark to [Paperless-ngx](https://docs
 - **Send to Paperless** on an attachment (its menu), on the open message (reader toolbar) and on several selected messages (selection toolbar). A dialog lists what will be sent: the attachments, and the message itself as `.eml`. Attachments Paperless can read are ticked; the message is ticked only when it has no such attachment.
 - **Suggestions from the sender.** The dialog fills in correspondent, document type, tags and storage path: first what you chose for this sender last time ("Use these for … next time"), else a correspondent whose name, match pattern or domain fits the sender, and a document type and tags named in the subject or file name (also "Rechnung", "facture", "Stromrechnung" for Invoice and so on).
 - **Already in Paperless.** Each file's SHA-256 (Paperless 3) and MD5 (older versions) are compared with the documents in Paperless. A file that is there already is flagged with its title and left unticked; "Open in Paperless" in the dialog opens the copy that is there.
-- **Follows the import.** After the upload the plugin watches the consume task and tells you when the document is filed or why it failed, for example a duplicate or a file type Paperless can't read. The notice has an "Open in Paperless" link to the new document (to the copy already there for a duplicate). When Paperless doesn't name the document, or the plugin stops waiting, the link opens the Paperless document list filtered by the title. Open tasks survive a reload; it gives up after 15 minutes.
-- **Documents page** in the navigation: search title and text, filter by tags, correspondent, document type and date, see a preview and the text, open a document in Paperless, download the original, or attach one or several documents to a new message. The same browser opens from Settings > Paperless-ngx > Browse documents.
+- **Follows the import.** After the upload the plugin watches the consume task and tells you when the document is filed or why it failed: a duplicate, a file type Paperless can't read, a type that needs Tika and Gotenberg, or anything else (then the task list in Paperless says why). The notice has an "Open in Paperless" link to the new document (to the copy already there for a duplicate). When Paperless doesn't name the document, or the plugin stops waiting, the link opens the Paperless document list filtered by the title. Open tasks survive a reload; it gives up after 15 minutes.
+- **Documents page** in the navigation: search title and text, filter by tags, correspondent, document type and date, see a preview and the text, open a document in Paperless, download the original, or attach one or several documents to a new message. The documents you saw last show at once while the page asks Paperless for the current ones. On a phone the app's header names the page.
 - **From Paperless** in the composer's Attach menu: the same document browser, and Attach adds the picked documents to the message you are writing.
 - **Rules for new mail** (Settings > Paperless-ngx): "mail from billing@acme.com (or acme.com) with 'Invoice' in the subject → send the attachments (or the whole message) with these tags, correspondent, type and storage path". A rule is off until you switch it on and only runs on mail that arrives after that, never on mail already in the mailbox. Each message is handled once.
 
@@ -26,7 +26,9 @@ The administrator picks one of three ways in the plugin's admin settings:
 | Server URL only | Each user connects their own API token; the server is filled in. |
 | Nothing | Each user enters their Paperless address and token. |
 
-Users connect in Settings > Paperless-ngx (or when they first press Send to Paperless). The token is typed into Bulwark's own "Connect" dialog and kept on the webmail server; the plugin never sees it. A Paperless API token is in Paperless under the user's profile ("Auth token").
+Users connect in Settings > Add-ons > Paperless-ngx, or when they first use one of its entries. The token is typed into Bulwark's own Connect dialog and kept on the webmail server; the plugin never sees it. A Paperless API token is in Paperless under My Profile ("API Auth Token").
+
+A connected account shows under Connected accounts on the same page, with Disconnect. Disconnecting removes the token from Bulwark only: Paperless has one token per user, which other apps may use too, so it stays valid there, and the plugin says so. When the administrator's shared token stops working, users see that and are asked to tell the administrator.
 
 Paperless can sit under a path (`https://example.com/paperless`) when the administrator enters that URL; a user-entered server must serve Paperless at the root of its address.
 
@@ -49,6 +51,10 @@ The user sees only the documents, tags and so on that they own or that are share
 
 Screenshots in dark mode: [settings](screenshots/settings-dark.png), [documents](screenshots/documents-dark.png), [document](screenshots/document-details-dark.png), [send dialog](screenshots/send-dialog-dark.png).
 
+### Size limit
+
+Documents go through the browser: Attach downloads a document from Paperless through the webmail's proxy and uploads it to the mail server. Anything over 25 MB is refused with a message that names the file and says to attach it from the computer instead.
+
 ### Uploads and reverse proxies
 
 The webmail's plugin proxy forwards uploads as a stream (`Transfer-Encoding: chunked`, no `Content-Length`). Paperless (Django) reads such a request as empty and answers "No file was submitted", which the plugin shows as "Paperless refused the request: document: No file was submitted.". Behind nginx with its default request buffering, uploads work. Paperless served directly, or behind a proxy that streams request bodies (Traefik, Caddy), needs the webmail to send `Content-Length`; until then, searching, previews, downloads and "Already in Paperless" work but sending does not.
@@ -58,7 +64,6 @@ The webmail's plugin proxy forwards uploads as a stream (`Transfer-Encoding: chu
 | Permission | Why |
 | --- | --- |
 | `http:proxy` | Every call to Paperless goes through the webmail's server proxy, which adds the token. |
-| `admin:config` | Reads the server URL the administrator set (non-secret fields only; the shared token stays on the server). |
 | `email:read` | The attachment, reader and selection buttons, and new-mail events for rules. |
 | `email:blob-read` | The bytes of an attachment or of the whole message, to upload them and to compare checksums. |
 | `email:blob-write` | Uploads a Paperless document to the mail server to attach it to a new message. |
@@ -66,7 +71,7 @@ The webmail's plugin proxy forwards uploads as a stream (`Transfer-Encoding: chu
 | `ui:composer-toolbar` | "From Paperless" in the composer's Attach menu, which attaches documents to the message being written. |
 | `ui:message-list`, `ui:toolbar` | The buttons in the selection toolbar and the reader toolbar. |
 | `ui:app-page` | The documents page in the navigation. |
-| `ui:settings-section` | Connection and rules in Settings. |
+| `ui:settings-section` | Connect and the rules in Settings. |
 | `ui:notifications` | "Filed in Paperless" and failures; without permission for system notifications they show in the app. |
 | `ui:download-file` | Downloads a document's original file. |
 
@@ -74,7 +79,11 @@ Credentials: `shared` (admin; secret `apiToken`, origin from `serverUrl`) and `p
 
 ## Privacy
 
-Nothing goes to Paperless without a user action, except mail matched by a rule the user switched on. What goes there: the files the user picked (or the rule names), the title and the metadata picked in the dialog. Checksums of the files in the dialog are sent to look for duplicates. The plugin stores in its own storage: open import tasks, links to filed documents for the notification, the last choice per sender address (if "Use these … next time" is ticked), the rules and the ids of messages a rule handled.
+Nothing goes to Paperless without a user action, except mail matched by a rule the user switched on. What goes there: the files the user picked (or the rule names), the title and the metadata picked in the dialog. Checksums of the files in the dialog are sent to look for duplicates. The plugin stores in its own storage in this browser: open import tasks, links to filed documents for the notification, the last choice per sender address (if "Use these … next time" is ticked), the rules and the ids of messages a rule handled, and, so the page and dialogs draw at once, the titles, dates and ids of the newest documents and the names of tags, correspondents, document types and storage paths it showed last (no document text, no files). It all goes with the plugin and with sign-out.
+
+Rules live in the browser where they were made and run only while the webmail is open there.
+
+Needs Bulwark 1.24.0 or later.
 
 ## Settings
 

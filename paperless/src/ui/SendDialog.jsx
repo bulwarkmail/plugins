@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Checkbox, DialogButtons, Field, Input, LinkButton, Spinner, Stack, Text } from '@plugin-host/ui';
+import { Checkbox, DialogButtons, Field, Input, LinkButton, Row, Skeleton, Stack, Text } from '@plugin-host/ui';
 import { getApi, t, formatSize } from './host.js';
-import { ErrorAlert, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
+import { Failed, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
 import { suggestMetadata } from '../lib/suggest.js';
 
 export const REMEMBERED_KEY = 'remembered';
@@ -37,7 +37,6 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
   const [suggestion, setSuggestion] = useState(null);
   const [remember, setRemember] = useState(true);
   const [duplicates, setDuplicates] = useState({});
-  const [checking, setChecking] = useState(true);
 
   // Suggestions once the lists are in.
   useEffect(() => {
@@ -72,7 +71,6 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
       }
       if (cancelled) return;
       setDuplicates(found);
-      setChecking(false);
       if (Object.keys(found).length) {
         setSelected((prev) => new Set([...prev].filter((k) => !found[k])));
       }
@@ -116,45 +114,45 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
     else if (id === 'send') submit();
   };
 
+  // The file's size and what Paperless will make of it, as one line of text.
+  const hintOf = (item) => {
+    const dup = duplicates[item.key];
+    const notes = [formatSize(item.size)];
+    if (item.support === 'tika') notes.push(t('send.needs_tika'));
+    if (item.support === 'no') notes.push(t('send.unsupported'));
+    if (dup) notes.push(t('send.already', { title: dup.title }));
+    return notes.join(', ');
+  };
+
   return (
     <Stack gap={4}>
-      {connection?.state === 'error' && <ErrorAlert error={connection.error} />}
+      {connection?.state === 'error' && <Failed title={t('browse.unreachable')} error={connection.error} />}
       {groups.map((group) => (
         <div key={group.emailId} role="group" aria-label={group.subject || t('send.no_subject')}>
           <Stack gap={3}>
             <Text tone="muted" truncate>
               {t('send.from_line', { sender: group.sender?.name || group.sender?.email || '?', subject: group.subject || t('send.no_subject') })}
             </Text>
-            {group.items.map((item) => {
-              const dup = duplicates[item.key];
-              return (
-                <Checkbox
-                  key={item.key}
-                  checked={selected.has(item.key)}
-                  onChange={() => toggle(item.key)}
-                  label={item.kind === 'eml' ? t('send.whole_message', { name: item.name }) : item.name}
-                  hint={(
-                    <>
-                      {formatSize(item.size)}
-                      {item.support === 'tika' && <>{' '}<Badge tone="warning">{t('send.needs_tika')}</Badge></>}
-                      {item.support === 'no' && <>{' '}<Badge tone="warning">{t('send.unsupported')}</Badge></>}
-                      {dup && <>{' '}<Badge tone="success">{t('send.already', { title: dup.title })}</Badge></>}
-                    </>
-                  )}
-                />
-              );
-            })}
+            {group.items.map((item) => (
+              <Checkbox
+                key={item.key}
+                checked={selected.has(item.key)}
+                onChange={() => toggle(item.key)}
+                label={item.kind === 'eml' ? t('send.whole_message', { name: item.name }) : item.name}
+                hint={hintOf(item)}
+              />
+            ))}
           </Stack>
         </div>
       ))}
-      {checking && <Spinner size="sm" label={t('send.checking')} />}
       {found.length > 1 && found.map((doc) => (
-        <Alert key={doc.id} tone="success" icon="circle-check" action={<LinkButton icon="external-link" onClick={() => openDoc(doc.id)}>{t('browse.open_in_paperless')}</LinkButton>}>
-          {t('send.already', { title: doc.title })}
-        </Alert>
+        <Row key={doc.id} gap={2}>
+          <Text tone="muted">{t('send.already', { title: doc.title })}</Text>
+          <LinkButton icon="external-link" onClick={() => openDoc(doc.id)}>{t('browse.open_in_paperless')}</LinkButton>
+        </Row>
       ))}
 
-      <ErrorAlert error={taxError} onRetry={reload} />
+      {taxError && <Failed title={t('send.lists_failed')} error={taxError} onRetry={reload} />}
       {single && (
         <Field label={t('field.title')}>
           <Input type="text" value={title} maxLength={128} onChange={(e) => setTitle(e.target.value)}
@@ -162,13 +160,11 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
         </Field>
       )}
       {selected.size > 1 && <Text tone="muted">{t('send.titles_from_names')}</Text>}
-      {!tax && !taxError && <Spinner size="sm" label={t('common.loading')} />}
+      {!tax && !taxError && <Skeleton lines={4} label={t('common.loading')} />}
       {tax && (
         <>
-          <PickOne label={t('field.correspondent')} items={tax.correspondents} value={correspondent} onChange={setCorrespondent}
-            suggested={suggestion?.correspondent != null && suggestion.correspondent === correspondent} />
-          <PickOne label={t('field.document_type')} items={tax.documentTypes} value={documentType} onChange={setDocumentType}
-            suggested={suggestion?.documentType != null && suggestion.documentType === documentType} />
+          <PickOne label={t('field.correspondent')} items={tax.correspondents} value={correspondent} onChange={setCorrespondent} />
+          <PickOne label={t('field.document_type')} items={tax.documentTypes} value={documentType} onChange={setDocumentType} />
           {tax.storagePaths.length > 0 && (
             <PickOne label={t('field.storage_path')} items={tax.storagePaths} value={storagePath} onChange={setStoragePath} />
           )}

@@ -1,34 +1,38 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Combobox, EmptyState, Field, LinkButton, Stack } from '@plugin-host/ui';
+import { Button, Combobox, ErrorState, Field } from '@plugin-host/ui';
 import { getApi, t, hostOf } from './host.js';
-import { clientFor, connectPersonal, resolveConnection } from '../lib/connection.js';
+import { CONNECTION_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from '../lib/connection.js';
 import { errorText } from '../lib/errors.js';
 
-/** The connection, resolved once per mount; `refresh` re-checks it. */
-export function useConnection(initial) {
-  const [connection, setConnection] = useState(initial || null);
-  const [loading, setLoading] = useState(!initial);
+/** The taxonomies seen last (names and matching rules, no documents). */
+export const TAXONOMIES_KEY = 'taxonomies';
+
+/**
+ * The connection: `initial` (handed over by the background) or the state
+ * remembered last, drawn at once, then checked with the server. It follows
+ * changes made in another frame (the background, the settings page).
+ */
+export function useConnection(initial = null) {
+  const [connection, setConnection] = useState(initial);
+  const [checked, setChecked] = useState(false);
   const refresh = useCallback(async () => {
-    setLoading(true);
     try {
       setConnection(await resolveConnection(getApi()));
     } finally {
-      setLoading(false);
+      setChecked(true);
     }
   }, []);
-  useEffect(() => { if (!initial) void refresh(); }, [initial, refresh]);
-  const client = useMemo(() => (connection?.state === 'connected' ? clientFor(getApi(), connection) : null), [connection]);
-  return { connection, client, loading, refresh };
-}
-
-/** An error in the app's error bar, with "Retry" when there is something to retry. */
-export function ErrorAlert({ error, onRetry }) {
-  if (!error) return null;
-  return (
-    <Alert tone="danger" icon="alert-circle" action={onRetry ? <LinkButton onClick={onRetry}>{t('common.retry')}</LinkButton> : null}>
-      {errorText(t, error)}
-    </Alert>
-  );
+  useEffect(() => {
+    const api = getApi();
+    let live = true;
+    if (!initial) void rememberedConnection(api).then((c) => { if (live && c) setConnection((now) => now || c); });
+    void refresh();
+    const off = api.storage.onChange?.(CONNECTION_KEY, () => { if (live) void rememberedConnection(api).then((c) => { if (live && c) setConnection(c); }); });
+    return () => { live = false; if (typeof off === 'function') off(); };
+  }, [refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = connection?.state === 'connected' ? `${connection.credentialId} ${connection.base}` : '';
+  const client = useMemo(() => (key ? clientFor(getApi(), connection) : null), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { connection, client, checked, refresh };
 }
 
 /** Runs the host's "Connect" dialog. */
@@ -51,30 +55,33 @@ export function useConnect(connection, onConnected) {
   return { busy, error, connect };
 }
 
-export function connectIntro(connection) {
+/** Where the token comes from, naming the admin's server when there is one. */
+export function tokenHint(connection) {
   return connection?.suggestedServer
-    ? t('connect.intro_server', { host: hostOf(connection.suggestedServer) })
-    : t('connect.intro');
+    ? t('connect.hint_server', { host: hostOf(connection.suggestedServer) })
+    : t('connect.hint');
 }
 
-/** "Connect Paperless" for a user without a connection, as the Files app's empty state. */
-export function ConnectEmptyState({ connection, onConnected }) {
+/** "Connect Paperless" where the documents would be: why, and the button that connects. */
+export function NotConnected({ connection, onConnected }) {
   const { busy, error, connect } = useConnect(connection, onConnected);
   return (
-    <Stack gap={4}>
-      <EmptyState
-        icon="archive"
-        title={t('connect.title')}
-        description={`${connectIntro(connection)} ${t('connect.token_hint')}`}
-        actions={<Button busy={busy} onClick={connect}>{t('connect.button')}</Button>}
-      />
-      <ErrorAlert error={error} />
-    </Stack>
+    <ErrorState
+      icon="plug-connected-x"
+      title={t('connect.title')}
+      description={error ? errorText(t, error) : tokenHint(connection)}
+      actions={<Button busy={busy} onClick={connect}>{t('connect.button')}</Button>}
+    />
   );
 }
 
+/** Something failed: what, why and Try again. */
+export function Failed({ title, error, onRetry, compact = true }) {
+  return <ErrorState compact={compact} title={title} description={errorText(t, error)} onRetry={onRetry} retryLabel={t('common.retry')} />;
+}
+
 /** A searchable combobox over Paperless objects, with an empty "none" entry. */
-export function PickOne({ label, items, value, onChange, noneLabel, suggested, block = true, placeholder }) {
+export function PickOne({ label, items, value, onChange, noneLabel, block = true, placeholder }) {
   const options = useMemo(() => [
     { value: '', label: noneLabel || t('common.none') },
     ...(items || []).map((it) => ({ value: String(it.id), label: it.name })),
@@ -85,25 +92,24 @@ export function PickOne({ label, items, value, onChange, noneLabel, suggested, b
   }, [onChange]);
 
   const strValue = value == null ? '' : String(value);
-  const fieldLabel = suggested ? <>{label} <Badge tone="success">{t('send.suggested')}</Badge></> : label;
 
   return (
-    <Field label={fieldLabel}>
+    <Field label={label}>
       <Combobox
         block={block}
         value={strValue}
         onChange={handleChange}
         options={options}
+        ariaLabel={typeof label === 'string' ? label : undefined}
         placeholder={placeholder || noneLabel || t('common.none')}
       />
     </Field>
   );
 }
 
-
 /** Tags selector using multiselect Combobox. */
 export function TagPicker({ tags, value = [], onChange, label }) {
-  const options = useMemo(() => (tags || []).map((t) => ({ value: String(t.id), label: t.name })), [tags]);
+  const options = useMemo(() => (tags || []).map((tag) => ({ value: String(tag.id), label: tag.name })), [tags]);
   const stringValues = useMemo(() => (value || []).map(String), [value]);
   const handleChange = useCallback((newVals) => {
     onChange?.(newVals.map(Number));
@@ -118,21 +124,42 @@ export function TagPicker({ tags, value = [], onChange, label }) {
         options={options}
         value={stringValues}
         onChange={handleChange}
+        ariaLabel={name}
         placeholder={name}
       />
     </Field>
   );
 }
 
-/** The taxonomies of a client, loaded once. */
+function cleanTaxonomies(value) {
+  if (!value || typeof value !== 'object') return null;
+  const list = (l) => (Array.isArray(l) ? l.filter((x) => x && Number.isFinite(Number(x.id))) : []);
+  return { tags: list(value.tags), correspondents: list(value.correspondents), documentTypes: list(value.documentTypes), storagePaths: list(value.storagePaths) };
+}
+
+/**
+ * The taxonomies of a client: those seen last on the same server at once,
+ * then Paperless' current ones.
+ */
 export function useTaxonomies(client) {
   const [tax, setTax] = useState(null);
   const [error, setError] = useState(null);
+  const base = client?.base || '';
+  useEffect(() => {
+    if (!base) return undefined;
+    let live = true;
+    void getApi().storage.get(TAXONOMIES_KEY).then((value) => {
+      if (live && value?.base === base) setTax((now) => now || cleanTaxonomies(value.lists));
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [base]);
   const load = useCallback(async () => {
     if (!client) return;
     setError(null);
     try {
-      setTax(await client.taxonomies());
+      const lists = await client.taxonomies();
+      setTax(lists);
+      void getApi().storage.set(TAXONOMIES_KEY, { base: client.base, lists }).catch(() => {});
     } catch (err) {
       setError(err);
     }

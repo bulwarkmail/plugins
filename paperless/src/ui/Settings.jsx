@@ -1,51 +1,50 @@
 import { useEffect, useState } from 'react';
 import {
-  Button, Card, Checkbox, Field, Input, Loading, Row, RowAction, Section, Select, SettingRow, Stack, Switch, Text,
+  Button, Checkbox, Field, Input, Menu, Row, Section, Select, SettingRow, Skeleton, Stack, Switch, Text,
 } from '@plugin-host/ui';
-import { getApi, t, hostOf } from './host.js';
-import { ErrorAlert, PickOne, TagPicker, connectIntro, useConnect, useConnection, useTaxonomies } from './common.jsx';
-import { PERSONAL } from '../lib/connection.js';
+import { getApi, t } from './host.js';
+import { PickOne, TagPicker, tokenHint, useConnect, useConnection, useTaxonomies } from './common.jsx';
 import { RULES_KEY, normalizeRule, normalizeRules } from '../lib/rules.js';
+import { errorText } from '../lib/errors.js';
 
 const EMPTY_RULE = { from: '', subject: '', what: 'attachments', tags: [], correspondent: null, documentType: null, storagePath: null, enabled: false };
 
+/** A rule's fields, in the place of its row (or under the list for a new one). */
 function RuleForm({ initial, tax, onSave, onCancel }) {
   const [rule, setRule] = useState({ ...EMPTY_RULE, ...initial });
   const set = (patch) => setRule((prev) => ({ ...prev, ...patch }));
   const valid = rule.from.trim().length > 0;
   return (
     <div role="group" aria-label={t('rules.form')}>
-      <Card title={t('rules.form')}>
-        <Stack gap={4}>
-          <Field label={t('rules.from')} required>
-            <Input type="text" required value={rule.from} placeholder={t('rules.from_placeholder')} onChange={(e) => set({ from: e.target.value })} />
-          </Field>
-          <Field label={t('rules.subject')}>
-            <Input type="text" value={rule.subject} placeholder={t('rules.subject_placeholder')} onChange={(e) => set({ subject: e.target.value })} />
-          </Field>
-          <Field label={t('rules.what')}>
-            <Select block value={rule.what} onChange={(v) => set({ what: v })} options={[
-              { value: 'attachments', label: t('rules.what_attachments') },
-              { value: 'message', label: t('rules.what_message') },
-            ]} />
-          </Field>
-          {tax && (
-            <>
-              <PickOne label={t('field.correspondent')} items={tax.correspondents} value={rule.correspondent} onChange={(v) => set({ correspondent: v })} />
-              <PickOne label={t('field.document_type')} items={tax.documentTypes} value={rule.documentType} onChange={(v) => set({ documentType: v })} />
-              {tax.storagePaths.length > 0 && (
-                <PickOne label={t('field.storage_path')} items={tax.storagePaths} value={rule.storagePath} onChange={(v) => set({ storagePath: v })} />
-              )}
-              <TagPicker tags={tax.tags} value={rule.tags} onChange={(v) => set({ tags: v })} />
-            </>
-          )}
-          <Checkbox checked={rule.enabled} onChange={(v) => set({ enabled: v })} label={t('rules.enable')} />
-          <Row justify="end">
-            <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
-            <Button disabled={!valid} onClick={() => onSave(rule)}>{t('rules.save')}</Button>
-          </Row>
-        </Stack>
-      </Card>
+      <Stack gap={4}>
+        <Field label={t('rules.from')} required>
+          <Input type="text" required value={rule.from} placeholder={t('rules.from_placeholder')} onChange={(e) => set({ from: e.target.value })} />
+        </Field>
+        <Field label={t('rules.subject')}>
+          <Input type="text" value={rule.subject} placeholder={t('rules.subject_placeholder')} onChange={(e) => set({ subject: e.target.value })} />
+        </Field>
+        <Field label={t('rules.what')}>
+          <Select block value={rule.what} onChange={(v) => set({ what: v })} options={[
+            { value: 'attachments', label: t('rules.what_attachments') },
+            { value: 'message', label: t('rules.what_message') },
+          ]} />
+        </Field>
+        {tax && (
+          <>
+            <PickOne label={t('field.correspondent')} items={tax.correspondents} value={rule.correspondent} onChange={(v) => set({ correspondent: v })} />
+            <PickOne label={t('field.document_type')} items={tax.documentTypes} value={rule.documentType} onChange={(v) => set({ documentType: v })} />
+            {tax.storagePaths.length > 0 && (
+              <PickOne label={t('field.storage_path')} items={tax.storagePaths} value={rule.storagePath} onChange={(v) => set({ storagePath: v })} />
+            )}
+            <TagPicker tags={tax.tags} value={rule.tags} onChange={(v) => set({ tags: v })} />
+          </>
+        )}
+        <Checkbox checked={rule.enabled} onChange={(v) => set({ enabled: v })} label={t('rules.enable')} />
+        <Row justify="end">
+          <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
+          <Button disabled={!valid} onClick={() => onSave(rule)}>{t('rules.save')}</Button>
+        </Row>
+      </Stack>
     </div>
   );
 }
@@ -59,7 +58,7 @@ function describeRule(rule, tax) {
   if (type) parts.push(`${t('field.document_type')}: ${type}`);
   const tagNames = names(tax?.tags, rule.tags);
   if (tagNames.length) parts.push(`${t('field.tags')}: ${tagNames.join(', ')}`);
-  return parts.join(' · ');
+  return parts.join('; ');
 }
 
 function Rules({ client }) {
@@ -95,8 +94,8 @@ function Rules({ client }) {
 
   return (
     <Section title={t('rules.title')} description={t('rules.intro')}>
-      <ErrorAlert error={error} />
-      {!rules && <Loading />}
+      {error && <div role="alert"><Text tone="danger">{errorText(t, error)}</Text></div>}
+      {!rules && <Skeleton lines={2} />}
       {rules && rules.length === 0 && editing !== 'new' && <Text tone="muted">{t('rules.none')}</Text>}
       {rules?.length > 0 && (
         <div>
@@ -111,9 +110,15 @@ function Rules({ client }) {
               description={describeRule(rule, tax)}
             >
               <Row gap={1} wrap={false}>
-                <RowAction icon="pencil" label={t('common.edit')} onClick={() => setEditing(rule.id)} />
-                <RowAction icon="trash" danger label={t('rules.delete', { from: rule.from })} onClick={() => save(rules.filter((r) => r.id !== rule.id))} />
                 <Switch checked={rule.enabled} label={t('rules.toggle', { from: rule.from })} onChange={(on) => upsert({ ...rule, enabled: on })} />
+                <Menu
+                  variant="row"
+                  label={t('rules.menu', { from: rule.from })}
+                  items={[
+                    { id: 'edit', label: t('common.edit'), icon: 'pencil', onSelect: () => setEditing(rule.id) },
+                    { id: 'delete', label: t('common.delete'), icon: 'trash', danger: true, onSelect: () => save(rules.filter((r) => r.id !== rule.id)) },
+                  ]}
+                />
               </Row>
             </SettingRow>
           )))}
@@ -126,64 +131,33 @@ function Rules({ client }) {
   );
 }
 
-function connectedText(connection, who) {
-  if (connection.mode === 'shared') return t('settings.connected_shared', { host: hostOf(connection.base) });
-  return who ? t('settings.connected_as', { host: hostOf(connection.base), user: who }) : t('settings.connected', { host: hostOf(connection.base) });
-}
-
-/** The plugin's page in Settings: connection, browse, rules. */
+/**
+ * The plugin's part of its Settings page. Not connected: where the token
+ * comes from, and Connect. The shared account failing: why, and Try again.
+ * Connected: the rules (the app lists a personal account with its own
+ * Disconnect; the shared one is the administrator's).
+ */
 export function Settings() {
-  const { connection, client, loading, refresh } = useConnection();
-  const { busy, error: connectError, connect } = useConnect(connection, () => refresh());
-  const [who, setWho] = useState('');
-  const [error, setError] = useState(null);
-  const api = getApi();
+  const { connection, client, refresh } = useConnection();
+  const { busy, error, connect } = useConnect(connection, () => refresh());
 
-  useEffect(() => {
-    if (!client) return;
-    client.whoAmI().then((w) => setWho(w.username)).catch((err) => setError(err));
-  }, [client]);
-
-  const disconnect = async () => {
-    await api.proxy.disconnect(PERSONAL).catch(() => {});
-    setWho('');
-    setError(null);
-    await refresh();
-  };
-
-  const browse = () => api.ui.openDialog({ title: t('page.title'), slot: 'plugin-dialog', extraProps: { view: 'browse' }, width: 900 });
-
-  return (
-    <Stack gap={6}>
-      <Section title={t('settings.title')}>
-        {loading && <Loading />}
-        {!loading && connection?.state === 'disconnected' && (
-          <>
-            <SettingRow label={t('settings.connection')} description={`${connectIntro(connection)} ${t('connect.token_hint')}`}>
-              <Button busy={busy} onClick={connect}>{t('connect.button')}</Button>
-            </SettingRow>
-            <ErrorAlert error={connectError} />
-          </>
-        )}
-        {!loading && connection?.state === 'error' && (
-          <>
-            <ErrorAlert error={connection.error} onRetry={refresh} />
-            {connection.mode === 'shared' && <Text tone="muted">{t('settings.shared_error')}</Text>}
-          </>
-        )}
-        {!loading && connection?.state === 'connected' && (
-          <div>
-            <SettingRow label={t('settings.connection')} description={connectedText(connection, who)}>
-              {connection.mode === 'personal' && <Button variant="secondary" onClick={disconnect}>{t('settings.disconnect')}</Button>}
-            </SettingRow>
-            <SettingRow label={t('browse.results')} description={t('settings.documents_hint')}>
-              <Button variant="secondary" icon="archive" onClick={browse}>{t('settings.browse')}</Button>
-            </SettingRow>
-          </div>
-        )}
-        <ErrorAlert error={error} />
-      </Section>
-      {!loading && connection?.state === 'connected' && <Rules client={client} />}
-    </Stack>
-  );
+  if (!connection) return <Skeleton lines={2} />;
+  if (connection.state === 'disconnected') {
+    return (
+      <Stack gap={2}>
+        <SettingRow label={t('settings.account')} description={tokenHint(connection)}>
+          <Button busy={busy} onClick={connect}>{t('connect.button')}</Button>
+        </SettingRow>
+        {error && <div role="alert"><Text tone="danger">{errorText(t, error)}</Text></div>}
+      </Stack>
+    );
+  }
+  if (connection.state === 'error') {
+    return (
+      <SettingRow label={t('settings.account')} description={errorText(t, connection.error)}>
+        <Button variant="secondary" onClick={() => refresh()}>{t('common.retry')}</Button>
+      </SettingRow>
+    );
+  }
+  return <Rules client={client} />;
 }

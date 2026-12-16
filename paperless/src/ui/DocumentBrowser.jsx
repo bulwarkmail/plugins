@@ -1,29 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Button, DialogButtons, EmptyState, Field, Heading, Input, LinkButton, List, ListRow, Loading, Page, PageHeader, Row, RowAction,
-  SearchInput, Spinner, Stack, Text,
+  Button, DateField, DetailList, DetailRow, DialogButtons, EmptyState, Field, Heading, LinkButton, List, ListRow, Menu, Page, PageHeader,
+  ProgressBar, Row, SearchInput, Skeleton, Stack, Text,
 } from '@plugin-host/ui';
 import { getApi, t, formatDate } from './host.js';
-import { ConnectEmptyState, ErrorAlert, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
+import { Failed, NotConnected, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
 import { attachDocuments, attachToComposer, downloadDocument } from '../lib/documents.js';
 
 const nameOf = (list, id) => list?.find((x) => x.id === id)?.name || '';
 const EMPTY_FILTERS = { text: '', tags: [], correspondent: null, documentType: null, from: '', to: '' };
 /** Wait this long after the last key press before searching. */
 const SEARCH_DELAY_MS = 300;
-/** On a phone the app's own header above the page already names it. */
-const PHONE = '(max-width: 640px)';
+/** The newest documents as the list showed them last (no text, no files). */
+export const RECENT_KEY = 'recent';
+const RECENT_FIELDS = ['id', 'title', 'correspondent', 'document_type', 'tags', 'created', 'original_file_name', 'mime_type', 'page_count'];
 
-function usePhone() {
-  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(PHONE) : null;
-  const [phone, setPhone] = useState(() => query?.matches ?? false);
-  useEffect(() => {
-    if (!query) return undefined;
-    const on = () => setPhone(query.matches);
-    query.addEventListener?.('change', on);
-    return () => query.removeEventListener?.('change', on);
-  }, []);
-  return phone;
+const isDefault = (f) => !f.text.trim() && !f.tags.length && f.correspondent == null && f.documentType == null && !f.from && !f.to;
+
+function slim(doc) {
+  const out = {};
+  for (const k of RECENT_FIELDS) if (doc[k] !== undefined) out[k] = doc[k];
+  return out;
 }
 
 /** The image itself for picture documents, else Paperless' thumbnail of the first page. */
@@ -42,21 +39,13 @@ function Preview({ client, doc }) {
     return () => { cancelled = true; if (made) URL.revokeObjectURL(made); };
   }, [client, doc.id, doc.mime_type]);
   if (!url) return null;
+  // The kit has no thumbnail yet: the picture at most 240 px wide, with the app's border colour.
   return (
     <img
       src={url}
       alt={t('browse.preview_of', { title: doc.title })}
       style={{ display: 'block', width: 240, maxWidth: '100%', height: 'auto', borderRadius: 6, border: '1px solid var(--color-border)' }}
     />
-  );
-}
-
-function Fact({ label, children }) {
-  return (
-    <Stack gap={0}>
-      <Text size="xs" tone="muted">{label}</Text>
-      <Text>{children || '-'}</Text>
-    </Stack>
   );
 }
 
@@ -68,21 +57,19 @@ function DocumentDetails({ client, doc, tax }) {
     <Stack gap={6}>
       <Row gap={6} align="start">
         <Preview client={client} doc={doc} />
-        <Stack gap={3}>
-          <Fact label={t('field.correspondent')}>{nameOf(tax?.correspondents, doc.correspondent)}</Fact>
-          <Fact label={t('field.document_type')}>{nameOf(tax?.documentTypes, doc.document_type)}</Fact>
-          <Fact label={t('field.created')}>{formatDate(doc.created)}</Fact>
-          <Fact label={t('field.tags')}>{tagNames}</Fact>
-          <Fact label={t('field.file')}>{doc.original_file_name}</Fact>
-        </Stack>
+        <DetailList>
+          <DetailRow label={t('field.correspondent')}>{nameOf(tax?.correspondents, doc.correspondent) || '-'}</DetailRow>
+          <DetailRow label={t('field.document_type')}>{nameOf(tax?.documentTypes, doc.document_type) || '-'}</DetailRow>
+          <DetailRow label={t('field.created')}>{formatDate(doc.created) || '-'}</DetailRow>
+          <DetailRow label={t('field.tags')}>{tagNames || '-'}</DetailRow>
+          <DetailRow label={t('field.file')}>{doc.original_file_name || '-'}</DetailRow>
+        </DetailList>
       </Row>
       {lines.length > 0 && (
         <div role="region" aria-label={t('browse.text')}>
           <Stack gap={2}>
             <Heading level={4}>{t('browse.text')}</Heading>
-            <Stack gap={1}>
-              {lines.map((line, i) => <Text key={i} tone="muted">{line}</Text>)}
-            </Stack>
+            <Text tone="muted" preLine>{lines.join('\n')}</Text>
           </Stack>
         </div>
       )}
@@ -92,31 +79,42 @@ function DocumentDetails({ client, doc, tax }) {
 
 /**
  * Search Paperless and use documents in mail. The app page (Page with a
- * header, at the app's content width) and the "Browse documents" dialog
- * (the same content, its buttons in the dialog footer). Opened from a
- * composer's Attach menu (`composerId`), Attach adds the documents to that
- * message instead of opening a new one; `onClose(count)` then says how many
- * went in.
+ * header, at the app's content width; on a phone the app's own header names
+ * it) and the "Browse documents" dialog (the same content, its buttons in
+ * the dialog footer). Opened from a composer's Attach menu (`composerId`),
+ * Attach adds the documents to that message instead of opening a new one;
+ * `onClose(count)` then says how many went in. The newest documents seen
+ * last are drawn at once and replaced by what Paperless has now.
  */
-export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) {
-  const { connection, client, loading, refresh } = useConnection();
+export function DocumentBrowser({ onClose, inDialog = false, composerId = '', connection: initial = null }) {
+  const { connection, client, refresh } = useConnection(initial);
   const { tax } = useTaxonomies(client);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
-  const [results, setResults] = useState([]);
-  const [count, setCount] = useState(0);
+  const [results, setResults] = useState(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [searched, setSearched] = useState(false);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [open, setOpen] = useState(null);
   const [picked, setPicked] = useState(() => new Set());
-  const [busy, setBusy] = useState('');
-  const phone = usePhone();
+  const [progress, setProgress] = useState(null);
   const api = getApi();
   const attachedCount = useRef(0);
+  const searchedOnce = useRef(false);
   const close = () => onClose?.(attachedCount.current);
+
+  // What the list showed last on this server, until Paperless answers.
+  const base = client?.base || '';
+  useEffect(() => {
+    if (!base) return undefined;
+    let live = true;
+    void api.storage.get(RECENT_KEY).then((value) => {
+      if (live && value?.base === base && Array.isArray(value.results)) setResults((now) => now ?? value.results);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Only the latest search may fill the list: an earlier, slower one must
   // not overwrite it.
@@ -129,34 +127,36 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
     try {
       const res = await client.searchDocuments(f, nextPage);
       if (mine !== seq.current) return;
-      setResults((prev) => (nextPage === 1 ? res.results : [...prev, ...res.results]));
-      setCount(res.count);
+      setResults((prev) => (nextPage === 1 ? res.results : [...(prev ?? []), ...res.results]));
       setHasMore(res.hasMore);
       setPage(nextPage);
-      setSearched(true);
+      if (nextPage === 1 && isDefault(f)) void api.storage.set(RECENT_KEY, { base: client.base, results: res.results.map(slim) }).catch(() => {});
     } catch (err) {
       if (mine === seq.current) setError(err);
     } finally {
       if (mine === seq.current) setSearching(false);
     }
-  }, [client]);
+  }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Search as the user types or changes a filter, like the Files app's search box.
   const filterKey = JSON.stringify(filters);
   useEffect(() => {
     if (!client) return undefined;
-    const timer = setTimeout(() => { void run(1, filters); }, searched ? SEARCH_DELAY_MS : 0);
+    const delay = searchedOnce.current ? SEARCH_DELAY_MS : 0;
+    searchedOnce.current = true;
+    const timer = setTimeout(() => { void run(1, filters); }, delay);
     return () => clearTimeout(timer);
   }, [client, filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (patch) => { setOpen(null); setFilters((prev) => ({ ...prev, ...patch })); };
-  const pickedDocs = results.filter((d) => picked.has(d.id));
-  const filtered = filters.tags.length > 0 || filters.correspondent != null || filters.documentType != null || !!filters.from || !!filters.to;
+  const list = results ?? [];
+  const pickedDocs = list.filter((d) => picked.has(d.id));
+  const filtered = !isDefault({ ...filters, text: '' });
 
   const attach = async (docs) => {
-    setBusy(t('common.working'));
-    setError(null);
-    const onProgress = (i, n) => setBusy(t('browse.attaching', { current: i + 1, total: n }));
+    setProgress({ current: 1, total: docs.length });
+    setActionError(null);
+    const onProgress = (i, n) => setProgress({ current: i + 1, total: n });
     try {
       if (composerId) {
         // Documents already in the message leave the selection, so trying
@@ -173,21 +173,21 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
       }
       if (inDialog) close();
     } catch (err) {
-      setError(err);
+      setActionError(err);
     } finally {
-      setBusy('');
+      setProgress(null);
     }
   };
 
   const download = async (doc) => {
-    setBusy(t('common.working'));
-    setError(null);
+    setProgress({ current: 1, total: 1 });
+    setActionError(null);
     try {
       await downloadDocument(api, client, doc);
     } catch (err) {
-      setError(err);
+      setActionError(err);
     } finally {
-      setBusy('');
+      setProgress(null);
     }
   };
 
@@ -201,29 +201,27 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
   const wrap = (header, body) => (inDialog
     ? <Stack gap={4}>{body}</Stack>
     : <Page wide>{header}{body}</Page>);
-  const pageHeader = (actions) => (phone
-    ? actions && <Row>{actions}</Row>
-    : <PageHeader title={t('page.title')} icon="archive" actions={actions} />);
+  // On a phone the app's header names the page; the kit leaves the title out then.
+  const pageHeader = (actions) => <PageHeader title={t('page.title')} icon="archive" actions={actions || undefined} />;
 
-  if (loading) return wrap(pageHeader(), <Loading label={t('common.loading')} />);
   if (connection?.state === 'disconnected') {
-    return wrap(pageHeader(), <ConnectEmptyState connection={connection} onConnected={() => refresh()} />);
+    return wrap(pageHeader(), <NotConnected connection={connection} onConnected={() => refresh()} />);
   }
   if (connection?.state === 'error') {
-    return wrap(pageHeader(), <ErrorAlert error={connection.error} onRetry={refresh} />);
+    return wrap(pageHeader(), <Failed compact={inDialog} title={t('browse.unreachable')} error={connection.error} onRetry={refresh} />);
   }
 
   const status = (
     <>
-      <ErrorAlert error={error} />
-      {busy && <Spinner size="sm" label={busy} />}
+      {actionError && <Failed title={t('browse.document_failed')} error={actionError} />}
+      {progress && <ProgressBar value={progress.current / progress.total} label={t('browse.attaching', progress)} />}
     </>
   );
 
   // ─── One document ───
   if (open) {
     const back = () => setOpen(null);
-    const subtitle = [nameOf(tax?.correspondents, open.correspondent), formatDate(open.created)].filter(Boolean).join(' · ');
+    const subtitle = [nameOf(tax?.correspondents, open.correspondent), formatDate(open.created)].filter(Boolean).join(', ');
     if (inDialog) {
       return (
         <Stack gap={4}>
@@ -237,8 +235,8 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
             buttons={[
               { id: 'back', label: t('browse.back'), variant: 'secondary' },
               { id: 'open', label: t('browse.open_in_paperless'), variant: 'secondary' },
-              { id: 'download', label: t('browse.download'), variant: 'secondary', disabled: !!busy },
-              { id: 'attach', label: attachLabel(0), variant: 'primary', busy: !!busy },
+              { id: 'download', label: t('browse.download'), variant: 'secondary', disabled: !!progress },
+              { id: 'attach', label: attachLabel(0), variant: 'primary', busy: !!progress },
             ]}
             onClick={(id) => {
               if (id === 'back') back();
@@ -255,17 +253,15 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
         <Row>
           <Button variant="ghost" size="sm" icon="arrow-left" onClick={back}>{t('browse.back')}</Button>
         </Row>
-        <PageHeader
-          title={open.title}
-          description={subtitle}
-          actions={(
-            <>
-              <Button variant="secondary" icon="external-link" onClick={() => openInPaperless(open)}>{t('browse.open_in_paperless')}</Button>
-              <Button variant="secondary" icon="download" disabled={!!busy} onClick={() => download(open)}>{t('browse.download')}</Button>
-              <Button icon="paperclip" busy={!!busy} onClick={() => attach([open])}>{t('browse.attach')}</Button>
-            </>
-          )}
-        />
+        <Stack gap={1}>
+          <Heading level={3}>{open.title}</Heading>
+          {subtitle && <Text tone="muted">{subtitle}</Text>}
+        </Stack>
+        <Row gap={2}>
+          <Button icon="paperclip" busy={!!progress} onClick={() => attach([open])}>{t('browse.attach')}</Button>
+          <Button variant="secondary" icon="download" disabled={!!progress} onClick={() => download(open)}>{t('browse.download')}</Button>
+          <Button variant="secondary" icon="external-link" onClick={() => openInPaperless(open)}>{t('browse.open_in_paperless')}</Button>
+        </Row>
         {status}
         <DocumentDetails client={client} doc={open} tax={tax} />
       </Page>
@@ -273,10 +269,10 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
   }
 
   // ─── The list ───
-  const selectionActions = picked.size > 0 && (
+  const selectionActions = picked.size > 0 && !inDialog && (
     <>
       <Button variant="ghost" onClick={() => setPicked(new Set())}>{t('browse.clear_selection')}</Button>
-      <Button icon="paperclip" busy={!!busy} disabled={pickedDocs.length === 0} onClick={() => attach(pickedDocs)}>
+      <Button icon="paperclip" busy={!!progress} disabled={pickedDocs.length === 0} onClick={() => attach(pickedDocs)}>
         {t('browse.attach_count', { count: picked.size })}
       </Button>
     </>
@@ -285,8 +281,10 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
   const body = (
     <Stack gap={4}>
       <div role="search">
-        <Row gap={2}>
-          <SearchInput value={filters.text} onChange={(text) => set({ text })} label={t('browse.search_label')} placeholder={t('browse.search_placeholder')} />
+        <Row gap={2} wrap={false}>
+          <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+            <SearchInput className="w-full" value={filters.text} onChange={(text) => set({ text })} label={t('browse.search_label')} placeholder={t('browse.search_placeholder')} />
+          </div>
           <Button variant={showFilters || filtered ? 'secondary' : 'ghost'} icon="filter" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
             {t('browse.filters')}
           </Button>
@@ -294,16 +292,18 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
       </div>
       {showFilters && tax && (
         <Stack gap={4}>
-          <Row gap={4} align="start">
-            <PickOne label={t('field.correspondent')} items={tax.correspondents} value={filters.correspondent} block={false}
+          <Row gap={4} fill>
+            <PickOne label={t('field.correspondent')} items={tax.correspondents} value={filters.correspondent}
               onChange={(v) => set({ correspondent: v })} noneLabel={t('common.any')} />
-            <PickOne label={t('field.document_type')} items={tax.documentTypes} value={filters.documentType} block={false}
+            <PickOne label={t('field.document_type')} items={tax.documentTypes} value={filters.documentType}
               onChange={(v) => set({ documentType: v })} noneLabel={t('common.any')} />
+          </Row>
+          <Row gap={4} fill>
             <Field label={t('browse.from')}>
-              <Input type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} />
+              <DateField value={filters.from} onChange={(from) => set({ from })} />
             </Field>
             <Field label={t('browse.to')}>
-              <Input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} />
+              <DateField value={filters.to} min={filters.from || undefined} onChange={(to) => set({ to })} />
             </Field>
           </Row>
           <TagPicker tags={tax.tags} value={filters.tags} onChange={(v) => set({ tags: v })} label={t('browse.with_tags')} />
@@ -315,35 +315,38 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
         </Stack>
       )}
       {status}
-      <div aria-live="polite">
-        <Text tone="muted" size="xs">
-          {searching ? t('browse.searching') : picked.size > 0 ? `${t('browse.count', { count })} · ${t('browse.selected', { count: picked.size })}` : t('browse.count', { count })}
-        </Text>
-      </div>
-      {searched && results.length === 0 && !searching && !error && (
+      {error && <Failed title={t('browse.list_failed')} error={error} onRetry={() => run(1, filters)} />}
+      {results === null && !error && <Skeleton lines={8} label={t('common.loading')} />}
+      {results !== null && list.length === 0 && !searching && !error && (
         <EmptyState compact icon="file-search" title={t('browse.none')} />
       )}
-      {results.length > 0 && (
+      {list.length > 0 && (
         <List label={t('browse.results')}>
-          {results.map((doc) => (
+          {list.map((doc) => (
             <ListRow
               key={doc.id}
-              icon={doc.original_file_name || `${doc.title}.pdf`}
+              fileName={doc.original_file_name || `${doc.title}.pdf`}
               title={doc.title}
+              // Date first, then who and what: one line under the title, which keeps the row's width on a phone.
               subtitle={[
+                formatDate(doc.created),
                 nameOf(tax?.correspondents, doc.correspondent),
                 nameOf(tax?.documentTypes, doc.document_type),
                 ...(doc.tags || []).map((id) => nameOf(tax?.tags, id)),
-              ].filter(Boolean).join(' · ')}
-              meta={[formatDate(doc.created)]}
+              ].filter(Boolean).join(', ')}
               checked={picked.has(doc.id)}
               onCheck={() => togglePick(doc.id)}
+              checkLabel={t('browse.select', { title: doc.title })}
               onClick={() => setOpen(doc)}
               actions={(
-                <>
-                  <RowAction icon="external-link" label={t('browse.open_in_paperless')} onClick={() => openInPaperless(doc)} />
-                  <RowAction icon="download" label={t('browse.download')} onClick={() => download(doc)} />
-                </>
+                <Menu
+                  variant="row"
+                  label={t('browse.document_menu', { title: doc.title })}
+                  items={[
+                    { id: 'open', label: t('browse.open_in_paperless'), icon: 'external-link', onSelect: () => openInPaperless(doc) },
+                    { id: 'download', label: t('browse.download'), icon: 'download', onSelect: () => { void download(doc); } },
+                  ]}
+                />
               )}
             />
           ))}
@@ -358,7 +361,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
         <DialogButtons
           buttons={[
             { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
-            { id: 'attach', label: attachLabel(picked.size), variant: 'primary', disabled: pickedDocs.length === 0, busy: !!busy },
+            { id: 'attach', label: attachLabel(picked.size), variant: 'primary', disabled: pickedDocs.length === 0, busy: !!progress },
           ]}
           onClick={(id) => {
             if (id === 'cancel') close();
@@ -369,5 +372,5 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '' }) 
     </Stack>
   );
 
-  return wrap(pageHeader(selectionActions || null), body);
+  return wrap(pageHeader(selectionActions), body);
 }
