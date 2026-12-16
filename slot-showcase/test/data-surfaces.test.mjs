@@ -32,7 +32,7 @@ describe('slot showcase data surfaces', () => {
 
   it('answers notices and detail rows per message', () => {
     expect(readerNotices({ subject: 'Hello' }).map((n) => n.id)).toEqual(['showcase']);
-    expect(readerNotices({ subject: 'Verify your account now' }).map((n) => n.tone)).toEqual(['info', 'warning']);
+    expect(readerNotices({ subject: 'Your account is limited' }).map((n) => n.tone)).toEqual(['info', 'warning']);
     const groups = detailRows({ id: 'e1', attachments: [] });
     expect(groups[0].category).toBe('authentication_security');
     expect(groups[1].rows.find((r) => r.link).link).toMatch(/^https:/);

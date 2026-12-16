@@ -72,7 +72,7 @@ export function readerNotices(email) {
     ],
     dismissible: true,
   }];
-  if (/phish|verify your account/i.test(email.subject ?? '')) {
+  if (/account is limited|verify your account/i.test(email.subject ?? '')) {
     notices.push({ id: 'showcase-warning', tone: 'warning', title: 'Showcase warning', text: 'Warnings and dangers come first.' });
   }
   return notices;
