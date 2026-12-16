@@ -193,7 +193,8 @@ test('a new shipping mail is followed and its status change notifies', async ({ 
       }
     }, CHANGING);
     const next = STEPS[firstPoll];
-    await expect(page.getByText(`Parcel update: ${next}`)).toBeVisible({ timeout: 90_000 });
+    // The toast; the screen reader's live region repeats it with the details.
+    await expect(page.getByText(`Parcel update: ${next}`, { exact: true })).toBeVisible({ timeout: 90_000 });
     await shoot(page, ID, 'status-notification', 'light');
     await expect(item).toContainText(next, { timeout: 30_000 });
     expect(await polls(service, CHANGING)).toBe(before + 2);
