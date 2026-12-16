@@ -1,8 +1,12 @@
 // E-invoices for Bulwark: XRechnung and ZUGFeRD / Factur-X shown as a
 // readable invoice, and forwarded to accounting in one click.
+//
+// Above a message with an e-invoice the host draws a reader notice
+// (onReaderNotices); the list badge is a keyword badge; the readable
+// invoice is the plugin's dialog.
 
 import { setApi } from './ui/host.js';
-import { Banner, openInvoiceDialog, tagInvoice } from './ui/Banner.jsx';
+import { openInvoiceDialog, tagInvoice } from './lib/open.js';
 import { InvoiceView } from './ui/InvoiceView.jsx';
 import { createBackground } from './lib/background.js';
 
@@ -14,6 +18,7 @@ export async function activate(api) {
     openDialog: (props) => openInvoiceDialog(api, props),
     tag: (email) => tagInvoice(api, email),
   });
+  await background.load();
   await background.registerUi();
   api.i18n.onLocaleChange(() => { void background.registerUi(); });
   api.plugin.onSettingsChange(() => { void background.registerUi(); });
@@ -28,16 +33,11 @@ export const hooks = {
   onNewEmailReceived(email) {
     if (background) void background.onNewEmail(email);
   },
-  onEmailListItemRender(badges, context) {
-    return background ? background.badges(badges, context) : undefined;
+  onReaderNotices(_notices, { email } = {}) {
+    return background ? background.readerNotices(email) : [];
   },
 };
 
 export const slots = {
-  'email-banner': {
-    component: Banner,
-    // The banner reads the attachments; without any there is nothing to do.
-    shouldShow: ({ email }) => !!email && (email.hasAttachment || (email.attachments || []).length > 0),
-  },
   'plugin-dialog': { component: InvoiceView },
 };

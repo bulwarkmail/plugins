@@ -6,7 +6,7 @@ Since 2025, businesses in Germany have to be able to receive e-invoices. An e-in
 
 ## What it does
 
-- **A bar above the message** when it holds an e-invoice: who it is from, the amount due and the due date, with **Show invoice** and **Forward to accounting**. When it was forwarded already, the bar says when and to whom.
+- **A notice above the message** when it holds an e-invoice: who it is from, the amount due and the due date, with **Show invoice** and **Forward to accounting**. It says when the invoice is overdue, when its figures don't add up, and when it was forwarded already. Bulwark draws it like its own notices, on phones too; the plugin remembers what it found, so the notice is there at once when you open the message again.
 - **The invoice, readable.** Seller and buyer with VAT ID and tax number, invoice and delivery dates, buyer reference (Leitweg-ID), order and contract numbers, the items with quantity, unit price and VAT rate, discounts and surcharges, the VAT breakdown, the totals down to the amount due, the bank details (IBAN, BIC, reference), payment terms, notes, and the documents an XRechnung carries (download them from the dialog). Codes are shown as words: "SEPA credit transfer", "Reverse charge", "8 h".
 - **Checks the sums.** Do the items add up to the total, the VAT amounts to the VAT total, net and VAT to the gross amount? Does the seller give a VAT ID or tax number, an XRechnung the buyer reference? Is the invoice overdue? It also says when an invoice uses the MINIMUM or BASIC WL profile, which don't count as e-invoices in Germany. This is a check of the amounts, not a validation against the XRechnung rules.
 - **Print** the readable invoice, or save it as a PDF from the print dialog.
@@ -38,11 +38,11 @@ Bookkeeping services with a receipt inbox, such as DATEV Unternehmen online, lex
 | `email:blob-read` | Reads the XML or PDF attachment to find the invoice. |
 | `email:forward` | Forwards the message to the accounting address. Bulwark asks before the first forward to an address and lists allowed addresses in Settings > Add-ons, where you can remove them. |
 | `email:write` | Marks e-invoices with the `$einvoice` keyword for the badge and the filter. |
-| `ui:email-banner` | The bar above the message. |
+| `ui:email-banner` | The notice above the message. |
 | `ui:message-list` | The "E-invoices" filter in the list header. |
 | `ui:download-file` | Saves documents an XRechnung carries. |
 
-Needs Bulwark 1.20 or later (`api.email.forward`, `api.ui.print` and the kit's `Table`).
+Needs Bulwark 1.24.0 or later (reader notices and keyword badges).
 
 ## How it reads the PDF
 

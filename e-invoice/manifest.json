@@ -1,7 +1,7 @@
 {
   "id": "e-invoice",
   "name": "E-Invoices",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Bulwark Mail Community",
   "description": "Shows XRechnung and ZUGFeRD / Factur-X invoices as a readable invoice, checks that their sums add up, prints them, and forwards them to your accounting address in one click. Reads the invoice from the XML attachment or from the XML inside the PDF.",
   "type": "ui-extension",
@@ -15,7 +15,7 @@
     "ui:download-file"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.20.0",
+  "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
   "screenshots": [
     "media/screenshots/1-banner.webp",
@@ -42,6 +42,9 @@
       "type": "string",
       "label": "settings.address",
       "description": "settings.address_hint",
+      "placeholder": "rechnungseingang@example.com",
+      "pattern": "[^\\s@<>()\",;:]+@[^\\s@<>()\",;:]+\\.[^\\s@<>()\",;:]+",
+      "error": "settings.address_error",
       "default": ""
     },
     "forwardWhat": {
@@ -75,10 +78,10 @@
       "settings.auto_forward": "Forward new e-invoices automatically",
       "settings.auto_forward_hint": "While Bulwark is open, e-invoices that arrive go to the accounting address on their own. The first forward still asks you to allow the address.",
       "settings.tag": "Mark e-invoices in the message list",
+      "settings.address_error": "Enter one email address, like rechnungseingang@example.com.",
       "settings.tag_hint": "Adds an \"E-invoice\" badge and a filter for them.",
 
       "dialog.title": "E-invoice",
-      "dialog.close": "Close",
       "dialog.print": "Print",
       "dialog.forward": "Forward to accounting",
       "dialog.forward_again": "Forward again",
@@ -87,11 +90,11 @@
       "banner.forward": "Forward to accounting",
       "banner.forward_again": "Forward again",
       "banner.forwarded": "Forwarded to {address} on {date}",
-      "banner.warnings": "{count} to check",
+      "notice.warnings": "Some figures don't add up. Open the invoice to see what to check.",
 
       "action.show": "Show as invoice",
       "action.not_invoice": "{name} is not an e-invoice",
-      "action.failed": "The invoice could not be read: {error}",
+      "action.failed": "The invoice couldn't be read. Open the attachment itself to see it.",
       "filter.label": "E-invoices",
       "badge.list": "E-invoice",
       "badge.list_title": "XRechnung or ZUGFeRD invoice",
@@ -188,7 +191,8 @@
 
       "attachment.unnamed": "Document",
       "attachment.download": "Download",
-      "attachment.download_failed": "The document could not be saved: {error}",
+      "attachment.download_failed": "The document couldn't be saved. Try again.",
+      "print.failed": "The invoice couldn't be printed. Try again.",
       "print.footer": "Shown from the e-invoice data ({format}, {file}). The XML file is the legally binding invoice.",
 
       "check.missing": "The invoice lacks: {fields}.",
@@ -297,10 +301,10 @@
       "settings.auto_forward": "Neue E-Rechnungen automatisch weiterleiten",
       "settings.auto_forward_hint": "Solange Bulwark geöffnet ist, gehen eingehende E-Rechnungen von selbst an die Buchhaltung. Die erste Weiterleitung fragt trotzdem, ob Sie die Adresse erlauben.",
       "settings.tag": "E-Rechnungen in der Nachrichtenliste markieren",
+      "settings.address_error": "Geben Sie eine E-Mail-Adresse ein, zum Beispiel rechnungseingang@example.com.",
       "settings.tag_hint": "Zeigt ein Etikett „E-Rechnung“ und einen Filter dafür.",
 
       "dialog.title": "E-Rechnung",
-      "dialog.close": "Schließen",
       "dialog.print": "Drucken",
       "dialog.forward": "An Buchhaltung weiterleiten",
       "dialog.forward_again": "Erneut weiterleiten",
@@ -309,11 +313,11 @@
       "banner.forward": "An Buchhaltung weiterleiten",
       "banner.forward_again": "Erneut weiterleiten",
       "banner.forwarded": "Am {date} an {address} weitergeleitet",
-      "banner.warnings": "{count} zu prüfen",
+      "notice.warnings": "Einige Beträge gehen nicht auf. Öffnen Sie die Rechnung, um zu sehen, was zu prüfen ist.",
 
       "action.show": "Als Rechnung anzeigen",
       "action.not_invoice": "{name} ist keine E-Rechnung",
-      "action.failed": "Die Rechnung konnte nicht gelesen werden: {error}",
+      "action.failed": "Die Rechnung konnte nicht gelesen werden. Öffnen Sie den Anhang selbst, um ihn anzusehen.",
       "filter.label": "E-Rechnungen",
       "badge.list": "E-Rechnung",
       "badge.list_title": "XRechnung oder ZUGFeRD-Rechnung",
@@ -410,7 +414,8 @@
 
       "attachment.unnamed": "Dokument",
       "attachment.download": "Herunterladen",
-      "attachment.download_failed": "Das Dokument konnte nicht gespeichert werden: {error}",
+      "attachment.download_failed": "Das Dokument konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+      "print.failed": "Die Rechnung konnte nicht gedruckt werden. Versuchen Sie es erneut.",
       "print.footer": "Aus den Daten der E-Rechnung dargestellt ({format}, {file}). Rechtlich maßgeblich ist die XML-Datei.",
 
       "check.missing": "Der Rechnung fehlt: {fields}.",

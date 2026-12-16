@@ -1,3 +1,17 @@
 # Changelog
 
 ## Unreleased
+
+## 1.1.0 (2026-12-16)
+
+### Changed
+- The invoice above the message is a notice like the reader's own, on phones too, without the small format line above it; it says when the invoice is overdue and when its figures don't add up
+- A message whose invoice was found shows its notice at once when you open it again, also after a reload, without reading the attachment again
+- The list badge is drawn by Bulwark from the message's keyword, without asking the plugin for every row
+- The invoice dialog lists what the checks found as plain lines instead of boxes, drops the format line with its middle dot (the format is under Details) and the Close button next to the dialog's own
+- Errors say what to do instead of showing the raw error
+- The accounting address setting has an example and says when what you typed isn't an address
+- Needs Bulwark 1.24.0 or later
+
+### Fixed
+- Show as invoice in the attachment menu reads attachments of messages in team and shared mailboxes
