@@ -12,6 +12,11 @@
 // the call and returns what `handlers['anything.method']` returns (undefined
 // without a handler). storage, i18n and plugin.settings work for real.
 //
+// Change events work too: `storage.onChange` hears this fake's own set and
+// remove, `config.onChange` (and `admin.onConfigChange`) hear
+// `api.changeConfig(next)`, which from then on is also what `config.get`
+// answers when no handler is given.
+//
 // `hostFeatures: { externalMailWarnings: true }` adds api.host as Bulwark
 // 1.19 and later have it; `api.setHostFeatures(next)` changes it like the
 // host does. Without the option api.host is missing, as on older hosts.
@@ -34,16 +39,33 @@ export function fakeApi({
   const settingsListeners = [];
   const localeListeners = [];
   const hostListeners = [];
+  const storageListeners = [];
+  const configListeners = [];
+  let config = null;
   let currentLocale = locale;
   let currentDateLocale = dateLocale;
   let currentTimeFormat = timeFormat;
   let currentTimeZone = timeZone;
   let currentFirstDayOfWeek = firstDayOfWeek;
 
+  const storageChanged = (change) => {
+    for (const { match, fn } of [...storageListeners]) if (match(change.key)) fn(change);
+  };
+
+  const onConfig = (fn) => {
+    configListeners.push(fn);
+    return () => { const i = configListeners.indexOf(fn); if (i >= 0) configListeners.splice(i, 1); };
+  };
+
   const call = (method, args) => {
     log.push({ method, args });
     const handler = handlers[method];
-    return handler ? handler(...args) : undefined;
+    if (handler) return handler(...args);
+    if (method === 'config.onChange' || method === 'admin.onConfigChange') return onConfig(args[0]);
+    if (config && (method === 'config.get' || method === 'admin.getConfig')) {
+      return Promise.resolve(args[0] === undefined ? { ...config } : (config[args[0]] ?? null));
+    }
+    return undefined;
   };
 
   const lookup = (key) => {
@@ -79,9 +101,25 @@ export function fakeApi({
     },
     storage: {
       get: async (key) => (store.has(key) ? structuredClone(store.get(key)) : null),
-      set: async (key, value) => { store.set(key, structuredClone(value)); },
-      remove: async (key) => { store.delete(key); },
+      set: async (key, value) => {
+        const same = store.has(key) && JSON.stringify(store.get(key)) === JSON.stringify(value);
+        store.set(key, structuredClone(value));
+        if (!same) storageChanged({ key, value: structuredClone(value), removed: false });
+      },
+      remove: async (key) => {
+        if (!store.has(key)) return;
+        store.delete(key);
+        storageChanged({ key, value: null, removed: true });
+      },
       keys: async () => [...store.keys()],
+      // As the host: (listener), (key, listener) or ({ prefix }, listener).
+      onChange(filter, listener) {
+        const entry = typeof filter === 'function' ? { match: () => true, fn: filter }
+          : typeof filter === 'string' ? { match: (k) => k === filter, fn: listener }
+            : { match: (k) => k.startsWith(String(filter?.prefix ?? '')), fn: listener };
+        storageListeners.push(entry);
+        return () => { const i = storageListeners.indexOf(entry); if (i >= 0) storageListeners.splice(i, 1); };
+      },
     },
     i18n: {
       get locale() { return currentLocale; },
@@ -136,6 +174,7 @@ export function fakeApi({
       };
       if (name === 'changeSettings') return (next) => { Object.assign(target.plugin.settings, next); for (const fn of settingsListeners) fn({ ...target.plugin.settings }); };
       if (name === 'storageSnapshot') return () => Object.fromEntries(store);
+      if (name === 'changeConfig') return (next) => { config = { ...next }; for (const fn of [...configListeners]) fn({ ...config }); };
       if (name === 'setHostFeatures') return (next) => { Object.assign(target.host.features, next); for (const fn of hostListeners) fn(target.host.features); };
       if (typeof name !== 'string') return undefined;
       if (name in target) return target[name];
