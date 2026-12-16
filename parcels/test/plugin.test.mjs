@@ -74,19 +74,10 @@ function api17({ settings = {}, locale = 'en', statuses = ['InfoReceived', 'InTr
 }
 
 describe('the bundle', () => {
-  it('offers the reader card, the deliveries section, its dialogs and the hooks', () => {
+  it('has frames only for its dialogs; the rest is host-drawn data from the hooks', () => {
     const plugin = load(fakeApi());
-    expect(Object.keys(plugin.slots)).toEqual(['email-banner', 'sidebar-section', 'sidebar-section-actions', 'plugin-dialog']);
-    for (const slot of Object.values(plugin.slots)) expect(typeof slot.component).toBe('function');
-    expect(Object.keys(plugin.hooks).sort()).toEqual(['onInterval', 'onNewEmailReceived']);
-  });
-
-  it('shows the reader card only on messages with a tracking number', () => {
-    const { shouldShow } = load(fakeApi()).slots['email-banner'];
-    expect(shouldShow({ email: SHIPPING })).toBe(true);
-    expect(shouldShow({ email: NEWSLETTER })).toBe(false);
-    expect(shouldShow({ email: null })).toBe(false);
-    expect(shouldShow({})).toBe(false);
+    expect(Object.keys(plugin.slots)).toEqual(['plugin-dialog']);
+    expect(Object.keys(plugin.hooks).sort()).toEqual(['onAction', 'onInterval', 'onNewEmailReceived', 'onReaderNotices', 'onWindowFocus']);
   });
 
   it('picks up parcels from new shipping mail, without opening other mail', async () => {
@@ -124,7 +115,7 @@ describe('the bundle', () => {
     expect(shown).toHaveLength(1);
     expect(shown[0].args[0]).toEqual({
       title: 'Paket-Update: Unterwegs',
-      body: 'DHL 00340434161094042557 · Your order has shipped · Now InTransit',
+      body: 'DHL 00340434161094042557, Your order has shipped, Now InTransit',
       tag: 'parcel-00340434161094042557',
     });
     // A poll right after is skipped (30 minutes per parcel).

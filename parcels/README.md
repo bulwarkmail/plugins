@@ -2,19 +2,20 @@
 
 Finds tracking numbers in your mail and shows where each parcel is.
 
-- **Reader card**: above the text of a shipping mail, one info bar per
-  parcel, like the reader's own bars: the carrier, the current status and the
-  latest scan ("The shipment has been processed in the parcel center ·
-  Hannover, DE"), the tracking number and the expected delivery day when the
-  carrier gives one, then *Track at <carrier>* (the carrier's own tracking
-  page), *Refresh* and *Mark received*.
-- **Deliveries** section in the mail sidebar, below the folders and tags:
-  every parcel you follow that you haven't marked received, newest activity
-  first, one row each with a short status. A small **Refresh** button appears
-  on the same line as the Deliveries heading alongside the most recent check time, so all
-  active parcels can be updated without finding each original email. A row
-  opens the parcel with its full status, *Track* and *Mark received*.
-  *Add tracking number* at the end follows a number by hand.
+- **Reader notices**: above the text of a shipping mail, one notice per
+  parcel, drawn by Bulwark like the reader's own: the current status, the
+  carrier and number, the latest scan ("The shipment has been processed in
+  the parcel center, Hannover, DE"), when it happened and the expected
+  delivery day when the carrier gives one, then *Track at <carrier>* (the
+  carrier's own tracking page) and *Mark received*. The notice shows what is
+  stored at once and updates itself when a fresh lookup comes back.
+- **Deliveries** section in the mail sidebar, below the folders and tags,
+  drawn by Bulwark like the folder rows: every parcel you follow that you
+  haven't marked received, newest activity first, one row each with a short
+  status. **Refresh** and **Add tracking number** are buttons in the
+  section's header; Refresh's tooltip says when the parcels were last
+  checked. A row opens the parcel with its full status, *Track* and *Mark
+  received*.
 - **Notifications** when a parcel's status changes (for example from *In
   transit* to *Out for delivery*), as a system notification when you allowed
   them for the webmail, otherwise as a message in the app.
@@ -26,6 +27,8 @@ Finds tracking numbers in your mail and shows where each parcel is.
 ![Adding a tracking number](screenshots/add-dialog-light.png)
 ![A parcel opened from the sidebar](screenshots/parcel-dialog-light.png)
 ![Reader card on a phone](screenshots/reader-card-phone-light.png)
+
+Needs Bulwark 1.24.0 or later (reader notices and sidebar rows drawn by Bulwark).
 
 ## Carriers and number formats
 
@@ -98,7 +101,7 @@ status isn't set up.
 - Opening webmail and returning to its browser tab also checks parcels whose
   last request is **at least 5 minutes old**. Repeated focus/visit events
   within five minutes do not cause duplicate lookups.
-- The **Refresh** icon in Deliveries checks all eligible parcels on demand,
+- The **Refresh** button in Deliveries checks all eligible parcels on demand,
   subject to a **10-second per-parcel minimum**, provider Retry-After backoff
   and the existing per-round limit. Received, stopped, expired and delivered
   parcels are never polled.
@@ -152,8 +155,8 @@ For each user (Settings → Plugins → Package tracking):
 | Permission | Why |
 | --- | --- |
 | `email:read` | Read the open message (and new shipping mail) to find tracking numbers. |
-| `ui:email-banner` | The reader card. |
-| `ui:sidebar-widget` | The deliveries section in the sidebar (and its title). |
+| `ui:email-banner` | The notices above the message. |
+| `ui:sidebar-widget` | The deliveries section in the sidebar. |
 | `ui:notifications` | Tell you when a status changes. |
 | `http:proxy` | Ask 17TRACK / DHL with the keys the administrator stored on the server. |
 
