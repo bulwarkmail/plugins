@@ -3,12 +3,13 @@
  *
  * Renders a persistent top-of-app banner whenever the active session is a
  * Stalwart master-user impersonation. The host says so with the
- * `impersonated` slot prop; older hosts don't pass it, so a username in
- * Stalwart's impersonation syntax "<target>%<master>" counts as well.
+ * `impersonated` slot prop; a username in Stalwart's impersonation syntax
+ * "<target>%<master>" (someone signing in with it themselves) counts too.
  *
- * v2 status: improved. Slot iframes now have full api access, so:
- *   - The banner reads admin-managed config (returnUrl, returnLabel,
- *     actorRoleLabel) directly via api.admin.getConfig at mount time.
+ *   - The banner reads the administrator's settings (returnUrl, returnLabel,
+ *     actorRoleLabel) with api.config.get, which needs no permission, and
+ *     follows their changes with api.config.onChange. Empty labels fall
+ *     back to the plugin's translations.
  *   - The "Back to platform" button uses api.ui.openExternalUrl instead of
  *     window.open, and signs out through api.user.logout (auth:emit): the
  *     sandbox cannot call /api/auth/session itself.
@@ -23,11 +24,10 @@
  *   - The username comes from the app-top-banner slot props, which the host
  *     only passes with account:read.
  *   - The strip is the app's info bar (src/lib/banner.js), coloured by the
- *     app's theme. The old colour settings are gone: a fixed colour ignored
- *     dark and custom themes.
- *   - The admin page is still NOT exported, because the host hasn't mounted
- *     the 'admin-plugin-page' slot type yet. Admins configure via the
- *     existing plugin-config table (configSchema in the manifest).
+ *     app's theme. On a phone it says less and folds its buttons into one
+ *     menu, so it stays one line.
+ *   - Admins set the address and labels on the plugin's admin page, drawn by
+ *     the host from configSchema.
  */
 
 const { createElement: h, useEffect, useState } = require('react');
@@ -35,8 +35,8 @@ const slotApi = require('@plugin-host');
 
 import { ImpersonationBar } from './lib/banner.js';
 
-const DEFAULT_RETURN_LABEL = 'Back to platform';
-const DEFAULT_ACTOR_ROLE_LABEL = 'as Platform Admin';
+/** Below this frame width the banner takes its phone form. */
+const NARROW_PX = 600;
 
 function looksLikeImpersonation(username) {
   return typeof username === 'string' && username.includes('%');
@@ -70,33 +70,29 @@ function ImpersonationBanner(props) {
   const canReturnToAccount = props?.canReturn === true;
   const [busy, setBusy] = useState(false);
   const [returningToAccount, setReturningToAccount] = useState(false);
-  const [cfg, setCfg] = useState({
-    returnUrl: pickString(props?.returnUrl, ''),
-    returnLabel: DEFAULT_RETURN_LABEL,
-    actorRoleLabel: DEFAULT_ACTOR_ROLE_LABEL,
-  });
+  const [cfg, setCfg] = useState({ returnUrl: '', returnLabel: '', actorRoleLabel: '' });
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_PX);
 
-  // Pull admin-managed labels from plugin config. The host's
-  // extraProps may also include a returnUrl override (legacy); admin config
-  // wins because it is the canonical source.
+  // The administrator's settings, and every change to them.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const all = await slotApi.admin.getAllConfig().catch(() => null);
-        if (cancelled) return;
-        if (all && typeof all === 'object') {
-          setCfg((prev) => ({
-            returnUrl: pickString(all.returnUrl, prev.returnUrl),
-            returnLabel: pickString(all.returnLabel, DEFAULT_RETURN_LABEL),
-            actorRoleLabel: pickString(all.actorRoleLabel, DEFAULT_ACTOR_ROLE_LABEL),
-          }));
-        }
-      } catch (err) {
-        slotApi.log.warn('impersonation-notice: could not read admin config', err);
-      }
-    })();
-    return () => { cancelled = true; };
+    const apply = (all) => {
+      if (cancelled || !all || typeof all !== 'object') return;
+      setCfg({
+        returnUrl: pickString(all.returnUrl, ''),
+        returnLabel: pickString(all.returnLabel, ''),
+        actorRoleLabel: pickString(all.actorRoleLabel, ''),
+      });
+    };
+    Promise.resolve(slotApi.config.get()).then(apply, (err) => slotApi.log.warn('impersonation-notice: could not read the settings', err));
+    const off = slotApi.config.onChange(apply);
+    return () => { cancelled = true; if (typeof off === 'function') off(); };
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => setNarrow(window.innerWidth < NARROW_PX);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   if (!mailbox) return null;
@@ -136,6 +132,8 @@ function ImpersonationBanner(props) {
   }
 
   return h(ImpersonationBar, {
+    t: (key, vars) => slotApi.i18n.t(key, vars),
+    narrow,
     mailbox,
     actorRoleLabel: cfg.actorRoleLabel,
     returnLabel: cfg.returnLabel,
@@ -159,11 +157,6 @@ export const slots = {
     component: ImpersonationBanner,
     shouldShow,
     order: 50,
+    placeholderHeight: 37,
   },
 };
-
-// ─── Activate ─────────────────────────────────────────────────
-
-export async function activate(api) {
-  api.log.info('Impersonation Notice plugin activated');
-}

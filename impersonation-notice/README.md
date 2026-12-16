@@ -1,12 +1,16 @@
-# Impersonation Notice
+# Impersonation notice
 
-Persistent top-of-app banner shown while a Stalwart master-user impersonation session is active. Pairs with Bulwark's built-in `/api/auth/impersonate` JWT route (Bulwark ≥ 1.6.7).
+Persistent top-of-app banner shown while a Stalwart master-user impersonation session is active. Pairs with Bulwark's built-in `/api/auth/impersonate` JWT route.
+
+Needs Bulwark Mail 1.24.0 or later.
 
 ## What it does
 
 When the active session is an impersonation, the plugin renders a strip across the very top of the app, above the navigation rail, sidebar and content, showing the mailbox being viewed and an optional "Back to platform" button.
 
-Newer Bulwark versions tell the plugin so directly. Since Bulwark 1.11.1 the impersonated session signs in with the plain mailbox, so on versions without that flag the banner only shows for a username in Stalwart's master-user syntax `<target>%<master>`, for example when someone signs in with it on the login page. Detection is automatic; admins only configure the platform return URL and the banner text. The strip is the app's own one-line info bar in the warning tone, so it follows light, dark and custom themes. (The colour settings of 1.3 and older are gone; values saved for them are ignored.)
+Bulwark tells the plugin so directly; a username in Stalwart's master-user syntax `<target>%<master>` (someone signing in with it on the login page) counts too. Detection is automatic; admins only configure the platform return URL and the banner text. The strip is the app's own one-line info bar in the warning tone, so it follows light, dark and custom themes. Its text is in the user's language.
+
+On a phone the strip stays one line: it says "Viewing alice@example.org" and puts its buttons into one menu.
 
 ## Returning to your own account
 
@@ -24,13 +28,15 @@ The cryptographic configuration (signing secret, master credentials) lives in th
 
 ## Admin settings
 
-| Key                | Default             | Notes                                                                                  |
-| ------------------ | ------------------- | -------------------------------------------------------------------------------------- |
-| `returnUrl`        | _empty_             | Opened in a new tab by "Back to platform", which also signs out of the impersonated session. Empty hides the button. |
-| `returnLabel`      | `Back to platform`  | Button label.                                                                          |
-| `actorRoleLabel`   | `as Platform Admin` | Suffix appended to the mailbox in the banner copy.                                     |
+On the plugin's page in the admin dashboard:
 
-All settings are organisation-wide (`api.admin.setConfig`). Per-user override is intentionally not exposed.
+| Setting | Default | Notes |
+| --- | --- | --- |
+| Platform address (`returnUrl`) | _empty_ | An `https://` address, opened in a new tab by "Back to platform", which also signs out of the impersonated session. Empty hides the button. |
+| Button label (`returnLabel`) | _empty_ | Empty shows "Back to platform" in each user's language. |
+| Role after the mailbox (`actorRoleLabel`) | _empty_ | For example "as Platform Admin": "You are viewing alice@example.org as Platform Admin". Empty shows none. |
+
+All settings are organisation-wide. The banner reads them with `api.config.get`, which needs no permission, and picks up a change without a reload (`api.config.onChange`).
 
 ## Permissions
 
@@ -38,14 +44,7 @@ All settings are organisation-wide (`api.admin.setConfig`). Per-user override is
 - `auth:emit` — sign out when "Back to platform" is clicked
 - `auth:impersonation-return` (optional, Bulwark releases after 1.21.0) — the "Return to my account" button: the `canReturn` prop and `api.user.returnToOwnAccount()`
 - `ui:app-top-banner` — render the strip
-- `ui:admin-page` — configuration UI
-- `admin:config` — read/write org-wide settings
 
 ## Building
 
-```sh
-npm install
-npm run build
-```
-
-Outputs `dist/index.js`. Zip the manifest, the `dist/` folder, and the optional `media/` folder for distribution.
+From the repository root: `node scripts/build.mjs impersonation-notice` writes `impersonation-notice/impersonation-notice.zip`.

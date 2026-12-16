@@ -40,11 +40,14 @@ function load(api) {
   return mod.exports.default ?? mod.exports;
 }
 
+const MANIFEST = JSON.parse(readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
+
 function setUp({ config = {}, returnToOwnAccount = async () => {} } = {}) {
   const api = fakeApi({
     id: 'impersonation-notice',
+    translations: MANIFEST.locales,
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'user.returnToOwnAccount': returnToOwnAccount,
     },
   });
@@ -113,6 +116,14 @@ describe('Return to my account', () => {
       fireEvent.click(button());
     });
     expect(api.calls('user.returnToOwnAccount')).toHaveLength(2);
+  });
+
+  it('shows the platform button as soon as the administrator sets the address, without a reload', async () => {
+    const { api, slot } = setUp();
+    await show(slot, impersonated);
+    expect(screen.queryByRole('button', { name: 'Back to platform' })).toBeNull();
+    await act(async () => { api.changeConfig({ returnUrl: 'https://platform.example/admin' }); });
+    expect(screen.getByRole('button', { name: 'Back to platform' })).toBeTruthy();
   });
 
   it('asks for the permission as optional, so older webmails still install the plugin', () => {

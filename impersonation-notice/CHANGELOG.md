@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.6.0 (2026-12-16)
+
+### Changed
+- On a phone the banner stays one line: it says "Viewing alice@example.org" and puts its buttons into one menu
+- The banner and the admin settings are in 27 languages; an empty button label shows "Back to platform" in each user's language
+- The role after the mailbox is empty by default; set it on the admin page to show one
+- The platform address must start with https://, with an example in the field
+- A change on the admin page reaches open banners without a reload
+- The plugin no longer asks for the admin settings permission; it reads the settings anyone may read
+
 ## 1.5.0 (2026-11-08)
 
 ### Added

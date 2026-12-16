@@ -5,6 +5,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { build } from 'esbuild';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
@@ -38,21 +39,22 @@ function load(api) {
 // The banner's text, as the first render puts it on the page.
 const text = (el) => renderToStaticMarkup(el).replace(/<[^>]+>/g, '');
 
-const api = () => fakeApi({ id: 'impersonation-notice', handlers: { 'admin.getAllConfig': async () => ({}) } });
+const MANIFEST = JSON.parse(readFileSync(path.join(here, '../manifest.json'), 'utf8'));
+const api = () => fakeApi({ id: 'impersonation-notice', translations: MANIFEST.locales, handlers: { 'config.get': async () => ({}) } });
 
 describe('when the banner shows', () => {
   it('shows for a session the host marks as impersonated, whose username is the plain mailbox', () => {
     const slot = load(api()).slots['app-top-banner'];
     const props = { username: 'alice@example.org', impersonated: true };
     expect(slot.shouldShow(props)).toBe(true);
-    expect(text(React.createElement(slot.component, props))).toBe('You are viewing alice@example.org as Platform Admin');
+    expect(text(React.createElement(slot.component, props))).toBe('You are viewing alice@example.org');
   });
 
   it('still shows for a target%master username from a host without the flag', () => {
     const slot = load(api()).slots['app-top-banner'];
     const props = { username: 'alice@example.org%admin' };
     expect(slot.shouldShow(props)).toBe(true);
-    expect(text(React.createElement(slot.component, props))).toBe('You are viewing alice@example.org as Platform Admin');
+    expect(text(React.createElement(slot.component, props))).toBe('You are viewing alice@example.org');
   });
 
   it('stays hidden for an ordinary session', () => {
