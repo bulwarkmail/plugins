@@ -172,6 +172,8 @@ function States() {
 function TextAndData() {
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState([]);
+  // A pretend answer that takes a while: Send turns into Stop meanwhile.
+  const [thinking, setThinking] = useState(false);
   return h(Group, { title: 'Text and data' },
     h(Heading, { level: 2 }, 'Heading 2'),
     h(Heading, { level: 3 }, 'Heading 3'),
@@ -194,7 +196,14 @@ function TextAndData() {
     h(DiffView, { parts: [{ type: 'same', text: 'Hi ' }, { type: 'del', text: 'Bob' }, { type: 'add', text: 'Robert' }, { type: 'same', text: ', thanks for the notes.' }] }),
     h(Markdown, null, ANSWER),
     ...sent.map((m, i) => h(Text, { key: i, preLine: true }, m)),
-    h(ChatInput, { value: message, onChange: setMessage, onSend: (v) => { setSent([...sent, v]); setMessage(''); }, placeholder: 'Ask about this message', label: 'Ask the assistant' }));
+    h(ChatInput, {
+      value: message, onChange: setMessage, placeholder: 'Ask about this message', label: 'Ask the assistant',
+      onSend: (v) => { setSent([...sent, v]); setMessage(''); setThinking(true); setTimeout(() => setThinking(false), 3000); },
+      busy: thinking, onStop: () => setThinking(false),
+      // Keys reach the plugin first; a prevented Enter doesn't send (here: Escape clears the box).
+      onKeyDown: (e) => { if (e.key === 'Escape' && message) { e.preventDefault(); setMessage(''); } },
+      fieldProps: { title: 'Enter sends, Shift+Enter starts a new line' },
+    }));
 }
 
 const GROUPS = { buttons: Buttons, fields: Fields, choices: Choices, rows: Rows, status: Status, states: States, text: TextAndData };

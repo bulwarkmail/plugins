@@ -107,14 +107,18 @@ export async function activateDataSurfaces(api) {
 /** Meeting links the showcase's Join button is for. */
 const SHOWCASE_ROOMS = 'https://meet.example.com/';
 
-/** onReaderNotices: one notice per message, a warning for a message with failed checks. */
-export function readerNotices(email) {
+/**
+ * onReaderNotices: one notice per message, a warning for a message with
+ * failed checks. `deviceType` ("mobile" | "tablet" | "desktop") is the
+ * layout the reader is in; it is asked again when that changes.
+ */
+export function readerNotices(email, deviceType = 'desktop') {
   const notices = [{
     id: 'showcase',
     tone: 'info',
     icon: 'flask-2',
     title: 'Showcase notice',
-    text: `Drawn by the host for "${email.subject || 'this message'}".`,
+    text: `Drawn by the host for "${email.subject || 'this message'}" (${deviceType}).`,
     actions: [
       { id: 'notice-translate', label: 'Translate here', icon: 'language', primary: true },
       { id: 'notice-later', label: 'Later' },

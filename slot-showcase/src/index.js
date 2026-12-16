@@ -132,8 +132,8 @@ export const hooks = {
     api.toast.info(`${surface} (${actionId}): ${keys.length ? keys.join(', ') : 'no context'}`);
   },
   // Notices for each message the reader shows, drawn by the host.
-  onReaderNotices(_notices, { email }) {
-    return readerNotices(email);
+  onReaderNotices(_notices, { email, deviceType }) {
+    return readerNotices(email, deviceType);
   },
   // Rows in the message details, drawn like the panel's own.
   onEmailDetailRows(_groups, { email }) {

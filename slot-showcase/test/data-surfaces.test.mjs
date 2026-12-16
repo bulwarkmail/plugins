@@ -36,6 +36,8 @@ describe('slot showcase data surfaces', () => {
 
   it('answers notices and detail rows per message', () => {
     expect(readerNotices({ subject: 'Hello' }).map((n) => n.id)).toEqual(['showcase']);
+    // The device the reader is laid out for reaches the notice.
+    expect(readerNotices({ subject: 'Hello' }, 'mobile')[0].text).toBe('Drawn by the host for "Hello" (mobile).');
     expect(readerNotices({ subject: 'Your account is limited' }).map((n) => n.tone)).toEqual(['info', 'warning']);
     const groups = detailRows({ id: 'e1', attachments: [] });
     expect(groups[0].category).toBe('authentication_security');
