@@ -36,19 +36,15 @@ export function davPath(p) {
   return `/remote.php/dav/files/${NC_USER}${p.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-/** Open the plugin's page in Settings and return its frame. */
-export async function openSettings(page, theme) {
-  await waitForPlugin(page, PLUGIN);
-  // A client-side navigation keeps the running plugins.
-  await page.getByRole('link', { name: 'Settings' }).click();
-  if (theme) {
-    // The theme syncs through the server, so another run (or another
-    // plugin's test as alice) may have changed it: pick it here.
-    await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-    await page.getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true }).click();
-  }
-  await page.getByRole('button', { name: 'Nextcloud', exact: true }).click();
-  return pluginFrame(page, 'text=Nextcloud account');
+/**
+ * Open the plugin's page in Settings while no account is connected and
+ * return the frame with its Connect row (a connected account the webmail
+ * lists itself; the plugin then has no row there).
+ */
+export async function openSettings(page) {
+  await page.goto(`${BASE}/settings/${encodeURIComponent(`plugin:${PLUGIN}`)}`, { waitUntil: 'domcontentloaded' });
+  await waitForPlugin(page, PLUGIN, 120_000);
+  return pluginFrame(page, 'button:has-text("Connect Nextcloud")', 60_000);
 }
 
 /** Forget the plugin's stored Nextcloud account for the signed-in user. */
@@ -134,18 +130,22 @@ export async function admin() {
   }
 }
 
-/** Connect Nextcloud through Settings if it isn't yet, then go back to mail. */
-export async function ensureConnected(page, theme) {
-  const frame = await openSettings(page, theme);
-  const connect = frame.getByRole('button', { name: 'Connect Nextcloud' });
-  const again = frame.getByRole('button', { name: 'Sign in again' });
-  const connected = frame.getByText(/Connected to Nextcloud at localhost:18080/);
-  await expect(connect.or(again).or(connected)).toBeVisible({ timeout: 30_000 });
-  if (!(await connected.isVisible())) {
-    await connectThroughLoginFlow(page, frame, (await again.isVisible()) ? 'Sign in again' : 'Connect Nextcloud');
-    await expect(connected).toBeVisible({ timeout: 30_000 });
+/**
+ * Connect Nextcloud through Settings if it isn't yet (connected, the webmail
+ * lists the account with Disconnect and the plugin has no row), then go
+ * back to mail.
+ */
+export async function ensureConnected(page) {
+  await page.goto(`${BASE}/settings/${encodeURIComponent(`plugin:${PLUGIN}`)}`, { waitUntil: 'domcontentloaded' });
+  await waitForPlugin(page, PLUGIN, 120_000);
+  const listed = page.getByRole('button', { name: 'Disconnect' });
+  if (!(await listed.waitFor({ timeout: 8000 }).then(() => true, () => false))) {
+    const frame = await pluginFrame(page, 'button:has-text("Connect Nextcloud")', 60_000);
+    await connectThroughLoginFlow(page, frame);
+    await expect(listed).toBeVisible({ timeout: 60_000 });
   }
-  await page.getByRole('button', { name: 'Back to Mail' }).click();
+  await page.goto(`${BASE}/mail/folder/inbox`, { waitUntil: 'domcontentloaded' });
+  await waitForPlugin(page, PLUGIN, 120_000);
 }
 
 const JMAP = process.env.STALWART_URL || 'http://localhost:18025';

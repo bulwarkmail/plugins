@@ -1,9 +1,26 @@
 import { test, expect } from '@playwright/test';
 import { installPlugin, uninstallPlugin, setPluginConfig, preparePage, signIn, waitForPlugin, shoot } from '../../e2e/helpers.mjs';
-import { NC_URL, PLUGIN, admin, connectThroughLoginFlow, forgetAccount, openSettings, pluginFrame } from './nc-helpers.mjs';
+import { WIDTHS, savedSession } from '../../e2e/app.mjs';
+import { NC_URL, PLUGIN, admin, connectThroughLoginFlow, forgetAccount, ncFetch, openSettings, pluginFrame } from './nc-helpers.mjs';
 
-// Connect with Login Flow v2 against the Nextcloud container, switch to
-// another sign-in, then disconnect.
+// Connect with Login Flow v2 against the Nextcloud container, at a phone and
+// a desktop width. Connected, the webmail lists the account with its own
+// Disconnect; pressing it revokes the app password on Nextcloud (the
+// plugin's onDisconnect) before the webmail forgets it.
+
+/**
+ * Alice's devices and sessions in Nextcloud (Settings > Security), read with
+ * the seeded app password. The Login Flow v2 app password is one of them.
+ */
+async function nextcloudTokens() {
+  const res = await ncFetch('/index.php/settings/personal/authtokens', { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`authtokens: HTTP ${res.status}`);
+  const list = await res.json();
+  return (Array.isArray(list) ? list : list.tokens ?? []).map((t) => t.id);
+}
+
+test.use(savedSession());
+
 test.describe.serial('connect', () => {
   let api;
   test.beforeAll(async () => {
@@ -16,44 +33,52 @@ test.describe.serial('connect', () => {
     if (api) await uninstallPlugin(api, PLUGIN);
   });
 
-  for (const theme of ['light', 'dark']) {
-    test(`connect and disconnect Nextcloud from Settings (${theme})`, async ({ page }) => {
-      await preparePage(page, { theme });
-      await signIn(page);
-      await waitForPlugin(page, PLUGIN);
+  for (const width of WIDTHS) {
+    test(`connect in Settings, and Disconnect revokes the app password on Nextcloud (${width})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+      await preparePage(page);
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      if (new URL(page.url()).pathname.includes('/login')) await signIn(page);
+      await waitForPlugin(page, PLUGIN, 120_000);
       await forgetAccount(page);
 
-      const frame = await openSettings(page, theme);
+      // Not connected: the plugin's one row, with the admin's server.
+      const frame = await openSettings(page);
       await expect(frame.getByRole('button', { name: 'Connect Nextcloud' })).toBeVisible();
       await expect(frame.getByText('Server: localhost:18080')).toBeVisible();
-      await shoot(page, PLUGIN, 'settings-disconnected', theme);
+      // No note about the old "Nextcloud Attachments" plugin.
+      await expect(frame.getByText(/Nextcloud Attachments/)).toHaveCount(0);
+      await shoot(page, PLUGIN, `settings-disconnected-${width}`);
 
+      const before = await nextcloudTokens();
       await connectThroughLoginFlow(page, frame);
-      // The display name comes from Nextcloud's user API, called with the
-      // captured app password. It is named as the Nextcloud account, so it
-      // can't be taken for the mail account.
-      const connected = frame.getByText('Connected to Nextcloud at localhost:18080 as Alice Example (alice).');
-      await expect(connected).toBeVisible({ timeout: 30_000 });
-      await expect(frame.getByText(/not necessarily your mail account/)).toBeVisible();
-      await shoot(page, PLUGIN, 'settings-connected', theme);
 
-      // "Use another Nextcloud account" disconnects and signs in again.
-      await connectThroughLoginFlow(page, frame, 'Use another Nextcloud account');
-      await expect(connected).toBeVisible({ timeout: 30_000 });
+      // Connected: the webmail lists the account (with the Nextcloud login) and its Disconnect.
+      const disconnect = page.getByRole('button', { name: 'Disconnect' });
+      await expect(disconnect).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByText('Nextcloud (alice)')).toBeVisible();
+      // The plugin's row is gone: nothing left to set there.
+      await expect.poll(async () => {
+        try { await pluginFrame(page, 'button:has-text("Connect Nextcloud")', 1000); return 1; } catch { return 0; }
+      }, { timeout: 20_000 }).toBe(0);
+      const connected = await nextcloudTokens();
+      expect(connected.length).toBe(before.length + 1);
+      await shoot(page, PLUGIN, `settings-connected-${width}`);
 
-      await frame.getByRole('button', { name: 'Disconnect' }).click();
-      await expect(frame.getByRole('button', { name: 'Connect Nextcloud' })).toBeVisible();
+      await disconnect.click();
+      await expect(disconnect).toHaveCount(0, { timeout: 30_000 });
+      // Revoked on Nextcloud, not only forgotten here.
+      await expect.poll(async () => (await nextcloudTokens()).length, { timeout: 30_000 }).toBe(before.length);
       const accounts = await page.evaluate(async () => (await (await fetch('/api/plugin-secrets?plugin=nextcloud')).json()).credentials);
       expect(accounts).toEqual([]);
+      // The Connect row is back.
+      await pluginFrame(page, 'button:has-text("Connect Nextcloud")', 30_000);
 
-      // Without an account the Nextcloud page says so in the middle and offers to connect.
-      await page.getByRole('button', { name: 'Back to Mail' }).click();
-      await page.getByRole('link', { name: 'Nextcloud' }).click();
-      await expect(page).toHaveURL(/\/apps\/nextcloud\/files/);
-      // The settings frame says the same thing in a row; the page's empty state is the only h3 with it.
-      const pageFrame = await pluginFrame(page, "h3:has-text(\"Nextcloud isn't connected\")");
+      // Without an account the Nextcloud page says so and offers to connect.
+      await page.goto('/apps/nextcloud/files', { waitUntil: 'domcontentloaded' });
+      const pageFrame = await pluginFrame(page, "h3:has-text(\"Nextcloud isn't connected\")", 60_000);
       await expect(pageFrame.getByRole('button', { name: 'Connect Nextcloud' })).toBeVisible();
-      await shoot(page, PLUGIN, 'files-page-disconnected', theme);
+      await shoot(page, PLUGIN, `files-page-disconnected-${width}`);
     });
   }
 });

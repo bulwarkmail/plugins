@@ -44,7 +44,6 @@ test.describe.serial('errors', () => {
     await host.getByRole('button', { name: /continue/i }).click();
     const popup = await popupPromise;
     await approveInNextcloud(popup);
-    await expect(frame.getByText('Choose one or more files.')).toBeVisible({ timeout: 30_000 });
-    await expect(frame.getByRole('listitem').filter({ hasText: 'Documents' })).toBeVisible();
+    await expect(frame.getByRole('listitem').filter({ hasText: 'Documents' })).toBeVisible({ timeout: 30_000 });
   });
 });
