@@ -9,6 +9,9 @@
 // - Every action surface gets one or two buttons; a click shows a toast with
 //   the surface and the context keys the host passed.
 // - Day labels on today and a few days after, and one page of its own.
+// - Host-drawn data surfaces (src/lib/data-surfaces.js): reader notices,
+//   sidebar rows, detail rows, keyword badges, event form buttons, and
+//   slots offered without a reload.
 // - Examples of the newer host API (src/lib/api-demos.js): structured
 //   confirm, a prompt that checks its answer, translation, header fields,
 //   storage and config change events, per-composer action state, the
@@ -18,6 +21,7 @@
 
 import { SURFACES, describeProps } from './lib/surfaces.js';
 import { DEMO_COMMANDS, countClick, demoConfirm, demoHeaders, demoPrompt, demoTranslate, describeContext, listen } from './lib/api-demos.js';
+import { DATA_COMMANDS, activateDataSurfaces, dataAction, detailRows, readerNotices } from './lib/data-surfaces.js';
 
 const api = require('@plugin-host');
 
@@ -34,6 +38,7 @@ const ACTIONS = {
     { id: 'open-dialog', label: 'Slot showcase: open the dialog', icon: 'layout-grid' },
     { id: 'notify', label: 'Slot showcase: send a notification', icon: 'bell' },
     ...DEMO_COMMANDS,
+    ...DATA_COMMANDS,
   ],
   'top-bar-actions': [{ id: 'top', label: 'Showcase', icon: 'flask-2' }],
   'message-row-actions': [{ id: 'row', label: 'Showcase row action', icon: 'flask-2' }],
@@ -87,6 +92,7 @@ export async function activate() {
     { id: 'showcase', title: 'Showcase', icon: 'layout-grid' },
     { id: 'kit', title: 'Kit gallery', icon: 'color-swatch' },
   ]);
+  await activateDataSurfaces(api);
   try {
     await api.ui.setSectionTitle('Showcase section');
   } catch (err) {
@@ -96,6 +102,8 @@ export async function activate() {
 
 export const hooks = {
   async onAction({ surface, actionId, context }) {
+    const data = await dataAction(api, { surface, actionId, context }, Object.keys(slots));
+    if (data.handled) return data.answer;
     if (actionId === 'open-dialog') {
       const result = await api.ui.openDialog({ title: 'Slot showcase', slot: 'plugin-dialog', extraProps: { opened: 'from the command palette' } });
       api.toast.info(`plugin-dialog resolved: ${JSON.stringify(result)}`);
@@ -122,6 +130,14 @@ export const hooks = {
     }
     const keys = describeProps(context);
     api.toast.info(`${surface} (${actionId}): ${keys.length ? keys.join(', ') : 'no context'}`);
+  },
+  // Notices for each message the reader shows, drawn by the host.
+  onReaderNotices(_notices, { email }) {
+    return readerNotices(email);
+  },
+  // Rows in the message details, drawn like the panel's own.
+  onEmailDetailRows(_groups, { email }) {
+    return detailRows(email);
   },
   onNotificationClick({ tag }) {
     api.toast.info(`Notification clicked: ${tag}`);
