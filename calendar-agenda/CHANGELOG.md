@@ -5,7 +5,8 @@
 ## 1.5.0 (2026-12-16)
 
 ### Changed
-- In the left sidebar the agenda is rows drawn by the webmail like its folders: they show as soon as the page loads, one row per event with its time, and a click opens the calendar
+- In the left sidebar the agenda is rows drawn by the webmail like its folders: they show as soon as the page loads, grouped under Today, Tomorrow and the date, one row per event with its calendar's colour and its time
+- A click on an event opens it in the calendar, in every place the agenda shows
 - Changing the place in the settings applies at once, without reloading the page
 - The events are read once in the background and every place draws them from there, at once, without a loading line
 - Days and times follow the time zone set in the webmail

@@ -90,6 +90,7 @@ export function toAgendaEvent(view, colors = new Map()) {
     allDay,
     cancelled: view.status === 'cancelled',
     location: view.location || '',
+    calendarId: view.calendarId || '',
     color: colors.get(view.calendarId) || '',
   };
   if (allDay) {
@@ -229,7 +230,21 @@ export function messageFor(state, fmt, days) {
   return null;
 }
 
-/** The left-sidebar agenda as host-drawn rows. Cancelled events are left out. */
+/** A sidebar row's id for an event (the host takes up to 64 plain characters). */
+export function rowId(ev) {
+  return `ev:${String(ev.id).replace(/[^a-z0-9_.:-]/gi, '_').slice(0, 59)}`;
+}
+
+/** The stored event a sidebar row stands for, or null. */
+export function eventForRow(state, id) {
+  return (state?.events ?? []).find((ev) => rowId(ev) === id) ?? null;
+}
+
+/**
+ * The left-sidebar agenda as host-drawn rows under a heading per day
+ * ("Today", "Tomorrow", then dates), each with its calendar's colour dot.
+ * Cancelled events are left out.
+ */
 export function sectionFor(state, fmt, days) {
   const events = (state?.events ?? []).filter((ev) => !ev.cancelled).slice(0, SIDEBAR_ROWS);
   const message = state?.error ? messageFor(state, fmt, days) : fmt.t('state.empty', { days });
@@ -237,15 +252,31 @@ export function sectionFor(state, fmt, days) {
     title: fmt.t('header.title'),
     order: 15,
     rows: state?.error ? [] : events.map((ev) => ({
-      id: `ev:${String(ev.id).replace(/[^a-z0-9_.:-]/gi, '_').slice(0, 59)}`,
-      icon: 'calendar-event',
+      id: rowId(ev),
+      // The calendar's colour dot in the icon's place; the icon for an event
+      // stored before the agenda kept calendar ids.
+      ...(ev.calendarId ? { calendarId: ev.calendarId } : { icon: 'calendar-event' }),
+      group: fmt.dayLabel(fmt.day(ev)),
       label: fmt.titleOf(ev),
-      detail: fmt.when(ev),
+      detail: fmt.timeLabel(ev),
       title: fmt.tooltip(ev),
     })),
     actions: state?.error && state.error !== 'unauth' ? [{ id: RETRY_ACTION, label: fmt.t('state.retry'), icon: 'refresh' }] : [],
     empty: message,
   };
+}
+
+/**
+ * Open an event as a click on it in the calendar does; the agenda view when
+ * the calendar can't take it yet or the event is gone.
+ */
+export async function openEvent(api, ev) {
+  try {
+    if (await api.ui.openEvent(ev.id)) return;
+  } catch (err) {
+    api.log.warn('calendar-agenda: openEvent failed', err);
+  }
+  await api.ui.openCalendar({ view: 'agenda' });
 }
 
 // ─── Frames ─────────────────────────────────────────────────
@@ -290,6 +321,7 @@ export function makeAgenda(React, api, { slot = 'side-panel', now } = {}) {
           icon: h(ColorDot, { color: ev.color || DEFAULT_COLOR }),
           title: titleOf(ev),
           subtitle: [fmt.timeLabel(ev), ev.location].filter(Boolean).join(', '),
+          onClick: () => { void openEvent(api, ev); },
         }))))));
     }
     return h(Panel, null, heading, body);

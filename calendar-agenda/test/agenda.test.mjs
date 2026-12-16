@@ -103,19 +103,31 @@ describe('reading the agenda', () => {
 describe('sidebar rows', () => {
   const stored = async (api) => ({ events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
 
-  it('hands the host one row per event with its time, and leaves cancelled ones out', async () => {
+  it('hands the host one row per event under a heading per day, with its time, and leaves cancelled ones out', async () => {
     const api = apiFor();
     const section = sectionFor(await stored(api), makeFormat(api, clock), 7);
     expect(section.title).toBe('Agenda');
-    expect(section.rows.map((r) => [r.label, r.detail])).toEqual([['Standup', '10:00'], ['Offsite', 'Thu']]);
+    expect(section.rows.map((r) => [r.group, r.label, r.detail])).toEqual([['Today', 'Standup', '10:00'], ['Tomorrow', 'Offsite', 'All day']]);
     // The tooltip has the day, the time and the place, without middle dots.
     expect(section.rows[0].title).toBe('Standup\nToday 10:00, Room 1');
   });
 
-  it('names later days by weekday within the week and by date after it', async () => {
+  it('marks each row with its calendar\'s colour dot instead of an icon', async () => {
+    const api = apiFor();
+    const [row] = sectionFor(await stored(api), makeFormat(api, clock), 7).rows;
+    expect(row.calendarId).toBe('cal');
+    expect(row.icon).toBeUndefined();
+    // An agenda stored by the version before has no calendar ids: the icon stays.
+    const old = sectionFor({ events: [{ id: 'x', title: 'Old', allDay: true, date: '2026-10-14', days: 1 }] }, makeFormat(api, clock), 7).rows[0];
+    expect(old).toMatchObject({ icon: 'calendar-event' });
+    expect(old.calendarId).toBeUndefined();
+  });
+
+  it('heads later days with their date', async () => {
     const api = apiFor({ getEvents: async () => [allDay('f', 'Friday', '2026-10-16'), timed('n', 'Next week', '2026-10-21T08:00:00Z', 30)], settings: { daysAhead: 14 } });
     const list = await loadAgenda(api, { days: 14, limit: 50, now: NOW });
-    expect(sectionFor({ events: list }, makeFormat(api, clock), 14).rows.map((r) => r.detail)).toEqual(['Fri', 'Oct 21 10:00']);
+    expect(sectionFor({ events: list }, makeFormat(api, clock), 14).rows.map((r) => [r.group, r.detail]))
+      .toEqual([['Fri, Oct 16', 'All day'], ['Wed, Oct 21', '10:00']]);
   });
 
   it('says why when there is nothing to show, without raw errors', () => {
@@ -154,6 +166,18 @@ describe('frames', () => {
     await show('email-detail-sidebar', api);
     expect(document.querySelector('[data-color]').getAttribute('data-color')).toBe('#ef4444');
     expect(document.querySelector('del').textContent).toBe('Dropped');
+  });
+
+  it('opens the clicked event in the calendar', async () => {
+    const api = fakeApi({
+      translations: manifest.locales, settings: { daysAhead: 7 }, timeZone: ZONE, timeFormat: '24h',
+      handlers: { 'calendar.getEvents': async () => events, 'calendar.listCalendars': async () => calendars, 'ui.openEvent': async () => true },
+    });
+    await api.storage.set(AGENDA_KEY, { events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
+    await show('side-panel', api, { hostShowsTitle: true });
+    await act(async () => { fireEvent.click(screen.getByText('Offsite')); });
+    expect(api.calls('ui.openEvent').map((c) => c.args)).toEqual([['b']]);
+    expect(api.calls('ui.openCalendar')).toHaveLength(0);
   });
 
   it('shows a failure with Try again, which asks the background to read again', async () => {

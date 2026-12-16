@@ -4,6 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { BASE, adminApi, installPlugin } from '../../e2e/helpers.mjs';
 import { WIDTHS, openApp, openDrawer, savedSession, sidebarRows } from '../../e2e/app.mjs';
+import { createEvents, dayFromNow, deleteEvents, eventsTitled } from '../../e2e/calendar.mjs';
 
 const ID = 'calendar-agenda';
 const EVENT = process.env.AGENDA_EVENT || 'Team standup';
@@ -44,5 +45,23 @@ for (const width of WIDTHS) {
     await expect(sidebarRows(page, ID)).toHaveCount(0);
 
     await setPlace(page, 'Left sidebar');
+  });
+
+  test(`groups the rows under Tomorrow and opens the clicked event (${width})`, async ({ page }) => {
+    const title = `Agenda e2e ${width}`;
+    await deleteEvents(await eventsTitled(title));
+    const [id] = await createEvents([{ title, start: `${dayFromNow(1)}T10:00:00` }]);
+    try {
+      await openApp(page, { width, plugin: ID, path: '/mail/folder/inbox' });
+      if (width < 600) await openDrawer(page);
+      const group = sidebarRows(page, ID).locator('[data-plugin-sidebar-group]', { hasText: 'Tomorrow' }).first();
+      const row = group.locator('[role="listitem"]', { hasText: title }).first();
+      await expect(row).toBeVisible({ timeout: 90_000 });
+      await row.click();
+      await expect(page).toHaveURL(new RegExp(`/calendar/event/${id}`), { timeout: 30_000 });
+      await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    } finally {
+      await deleteEvents([id]);
+    }
   });
 }

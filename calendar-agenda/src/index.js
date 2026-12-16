@@ -19,7 +19,8 @@ const React = require('react');
 const api = require('@plugin-host');
 
 import {
-  AGENDA_KEY, FRAME_SLOTS, REFRESH_KEY, RETRY_ACTION, dayKey, errorKind, loadAgenda, makeAgenda, makeFormat, sectionFor, slotForPosition,
+  AGENDA_KEY, FRAME_SLOTS, REFRESH_KEY, RETRY_ACTION, dayKey, errorKind, eventForRow, loadAgenda, makeAgenda, makeFormat, openEvent,
+  sectionFor, slotForPosition,
 } from './lib/agenda.js';
 
 export const slots = {
@@ -101,7 +102,9 @@ export const hooks = {
   },
   async onAction({ surface, actionId } = {}) {
     if (surface !== 'sidebar-rows') return;
-    if (actionId === RETRY_ACTION) await refresh();
+    if (actionId === RETRY_ACTION) return refresh();
+    const ev = eventForRow(state, actionId);
+    if (ev) await openEvent(api, ev);
     else await api.ui.openCalendar({ view: 'agenda' });
   },
 };

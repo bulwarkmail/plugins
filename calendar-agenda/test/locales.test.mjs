@@ -90,7 +90,10 @@ describe('the agenda in another language', () => {
       { id: 'b', title: 'Offsite', allDay: true, date: '2026-10-15', days: 1 },
     ] }, f, 7);
     expect(section.title).toBe('‹header.title›');
-    expect(section.rows.map((r) => [r.label, r.detail])).toEqual([['‹event.untitled›', '‹event.all_day›'], ['Offsite', expect.not.stringMatching(/Tomorrow/)]]);
+    expect(section.rows.map((r) => [r.group, r.label, r.detail])).toEqual([
+      ['‹day.today›', '‹event.untitled›', '‹event.all_day›'],
+      ['‹day.tomorrow›', 'Offsite', '‹event.all_day›'],
+    ]);
   });
 
   it.each([

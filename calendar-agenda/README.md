@@ -3,13 +3,13 @@
 Shows your upcoming calendar events where you want them: in the mail sidebar (the default),
 beside an open message, in the side panel or in a bar at the top of the app.
 
-- **Left sidebar:** one row per event under "Agenda", like the folders: the title and, at the
-  row's end, the time today, "Tomorrow", the weekday within the week or the date after it. The
-  tooltip has the day, time and place. A click opens the calendar. Cancelled events are left out.
+- **Left sidebar:** rows under "Agenda", like the folders, grouped under Today, Tomorrow and then
+  the date: each with its calendar's colour dot, the title and, at the row's end, the time. The
+  tooltip has the day, time and place. A click opens the event. Cancelled events are left out.
   On a phone the section is in the menu with the folders.
 - **Email reading pane** and **Side panel:** the events per day with their calendar's colour, the
-  time and the place; cancelled ones struck through. On a phone they open over the screen from the
-  message's More menu (reading pane) or the panel button (side panel).
+  time and the place; cancelled ones struck through. A click opens the event. On a phone they open
+  over the screen from the message's More menu (reading pane) or the panel button (side panel).
 - **Top banner:** a bar naming the next three events (the next one on a phone).
 
 Changing the place in the settings applies at once. Days and times follow the time zone and the

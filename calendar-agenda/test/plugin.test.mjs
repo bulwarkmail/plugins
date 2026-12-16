@@ -56,6 +56,30 @@ describe('the place setting', () => {
     expect(api.calls('calendar.getEvents')).toHaveLength(2);
   });
 
+  it('opens the event of a clicked row, and the agenda view when the calendar can\'t take it', async () => {
+    const api = apiFor();
+    const plugin = await loadPlugin('calendar-agenda', api);
+    await plugin.activate();
+    await new Promise((r) => setTimeout(r, 0));
+    const [, review] = api.calls('ui.setSidebarSection').at(-1).args[0].rows;
+    await plugin.hooks.onAction({ surface: 'sidebar-rows', actionId: review.id });
+    expect(api.calls('ui.openEvent').map((c) => c.args)).toEqual([['b']]);
+    // The fake answers undefined, as a host that can't move the tab yet answers false.
+    expect(api.calls('ui.openCalendar').map((c) => c.args)).toEqual([[{ view: 'agenda' }]]);
+
+    const opened = fakeApi({
+      translations: manifest.locales, settings: { daysAhead: 7 }, timeZone: 'UTC',
+      handlers: { 'calendar.getEvents': async () => events, 'calendar.listCalendars': async () => [], 'ui.openEvent': async () => true },
+    });
+    const again = await loadPlugin('calendar-agenda', opened);
+    await again.activate();
+    await new Promise((r) => setTimeout(r, 0));
+    const [standup] = opened.calls('ui.setSidebarSection').at(-1).args[0].rows;
+    await again.hooks.onAction({ surface: 'sidebar-rows', actionId: standup.id });
+    expect(opened.calls('ui.openEvent').map((c) => c.args)).toEqual([['a']]);
+    expect(opened.calls('ui.openCalendar')).toHaveLength(0);
+  });
+
   it('asks for no permission it does not use', () => {
     expect(manifest.permissions).not.toContain('contacts:read');
   });
