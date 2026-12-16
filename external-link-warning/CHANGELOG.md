@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.1.0 (2026-12-16)
+
+### Changed
+- "Always trust <domain>" is a checkbox in the warning instead of a second question after Continue; the domains ticked there follow you to your other devices, and turning "Offer to always trust a domain" off forgets them
+- Google's verdict is shown in Bulwark's own warning dialog with the advisory link, instead of a dialog of the plugin's
+- Your trusted domains and the organisation's are lists of domains; what was typed before is kept
+- The administrator's settings take effect without a reload, and the admin page shows the service fields only for the checks that use them
+- The user settings come in all 30 languages
+- Needs Bulwark 1.24.0 or later
+
 ## 2.0.0 (2026-11-01)
 
 ### Added

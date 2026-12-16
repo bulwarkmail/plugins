@@ -4,8 +4,10 @@
  * check service and/or Google Safe Browsing first.
  *
  * Trusted domains (merged): the admin's list (configSchema trustedDomains),
- * the user's own (settings trustedDomainsCsv), and domains the user chose
- * to always trust on this device (plugin storage).
+ * the user's own (settings trustedDomainsCsv, a list of domains), and
+ * domains the user chose to always trust with the warning's checkbox
+ * (plugin storage, kept with the account's settings; turning "Offer to
+ * always trust" off forgets them).
  *
  * The checks (configSchema lookup, see src/lib/lookup.js):
  *   - the company endpoint gets the full URL (src/lib/endpoint.js);
@@ -13,7 +15,8 @@
  *     is off while the host's no-third-party mode is on.
  * Both go through the host's plugin proxy, which adds the token or key; the
  * plugin never sees them and reads only the admin's non-secret settings
- * (api.config.get). Verdicts are cached in memory only.
+ * (api.config.get, kept current by api.config.onChange). Verdicts are
+ * cached in memory only.
  *
  * The host's link hook fails open (a handler that throws or times out lets
  * the link open), so every refusal here is "return false and show the
@@ -29,11 +32,8 @@ import { createEndpoint } from './lib/endpoint.js';
 import { createSafeBrowsing } from './lib/safebrowsing.js';
 import { decide, dialogFor } from './lib/decide.js';
 import { EN } from './lib/strings.js';
-import { VerdictDialog } from './ui/verdict-dialog.js';
 
-/** Admin settings are read again after this long (on the next click). */
-const CONFIG_TTL_MS = 5 * 60 * 1000;
-/** Which credentials the admin set up, read again after this long. */
+/** Which credentials the admin set up, read again after this long (on the next click). */
 const READY_TTL_MS = 60 * 1000;
 
 export const CREDENTIALS = { google: 'safebrowsing', endpoint: 'linkcheck', endpointOpen: 'linkcheck-open' };
@@ -41,7 +41,7 @@ export const CREDENTIALS = { google: 'safebrowsing', endpoint: 'linkcheck', endp
 let pluginApi = null;
 let localTrusted = [];
 let config = { ...DEFAULT_CONFIG };
-let configAt = 0;
+let configRead = false;
 let configPromise = null;
 let ready = null;
 let readyAt = 0;
@@ -64,7 +64,7 @@ function loadConfig() {
     try {
       const raw = await pluginApi.config.get();
       config = readConfig(raw);
-      configAt = Date.now();
+      configRead = true;
     } catch (err) {
       // Keep what we had (the defaults at first): no lookups, the trusted list empty.
       warn('Could not read the admin settings', err);
@@ -76,10 +76,9 @@ function loadConfig() {
   return configPromise;
 }
 
-/** The admin settings: awaited the first time, refreshed in the background later. */
+/** The admin settings: awaited the first time; api.config.onChange keeps them current. */
 async function currentConfig() {
-  if (!configAt) return loadConfig();
-  if (Date.now() - configAt > CONFIG_TTL_MS) void loadConfig();
+  if (!configRead) return loadConfig();
   return config;
 }
 
@@ -132,8 +131,8 @@ async function trustedList(cfg) {
 async function addLocalTrust(domain) {
   if (!domain || localTrusted.includes(domain)) return;
   localTrusted.push(domain);
-  await pluginApi.storage.set('localTrusted', localTrusted);
-  pluginApi.toast.success(tr('trustedAdded', { host: domain }));
+  // Kept with the account's settings, so it follows the user to other devices.
+  await pluginApi.storage.set('localTrusted', localTrusted, { sync: true });
 }
 
 /** What a click on `ctx` leads to (see decide.js). */
@@ -167,27 +166,19 @@ export async function decideFor(ctx, host) {
 
 /** Show the dialog for a decision and open the link when the user says so. */
 async function present(decision, ctx, host) {
-  const dialog = dialogFor(decision, { host, href: ctx.href, text: ctx.text }, tr);
+  // "Always trust" only for a domain warning, never after an unsafe verdict.
+  const remember = decision.kind === 'warn' && pluginApi.plugin.settings.rememberLocalChoices !== false;
+  const dialog = dialogFor(decision, { host, href: ctx.href, text: ctx.text, remember }, tr);
   if (!dialog) return;
   if (dialog.type === 'alert') {
     await pluginApi.ui.alert(dialog.options);
     return;
   }
-  let open = false;
-  if (dialog.type === 'confirm') open = (await pluginApi.ui.confirm(dialog.options)) === true;
-  else open = (await pluginApi.ui.openDialog(dialog.options)) === 'open';
+  const answer = await pluginApi.ui.confirm(dialog.options);
+  // With a checkbox the answer is { confirmed, checked }.
+  const open = answer === true || answer?.confirmed === true;
   if (!open) return;
-
-  // "Always trust" only for a domain warning, never after an unsafe verdict.
-  if (decision.kind === 'warn' && pluginApi.plugin.settings.rememberLocalChoices !== false) {
-    const always = await pluginApi.ui.confirm({
-      title: tr('trust.title', { host }),
-      message: tr('trust.message', { host }),
-      confirmLabel: tr('trust.confirm', { host }),
-      cancelLabel: tr('trust.cancel'),
-    });
-    if (always) await addLocalTrust(host);
-  }
+  if (remember && answer?.checked === true) await addLocalTrust(host);
   await pluginApi.ui.openExternalUrl(ctx.href, '_blank');
 }
 
@@ -196,7 +187,7 @@ async function present(decision, ctx, host) {
 export async function activate(api) {
   pluginApi = api;
   config = { ...DEFAULT_CONFIG };
-  configAt = 0;
+  configRead = false;
   ready = null;
   readyAt = 0;
   const endpoints = new Map();
@@ -208,6 +199,14 @@ export async function activate(api) {
 
   const stored = await api.storage.get('localTrusted');
   localTrusted = Array.isArray(stored) ? stored.slice() : [];
+  api.config.onChange((raw) => { config = readConfig(raw); configRead = true; });
+  // Turning "Offer to always trust" off forgets the domains chosen with it.
+  api.plugin.onSettingsChange((settings) => {
+    if (settings?.rememberLocalChoices === false && localTrusted.length) {
+      localTrusted = [];
+      void Promise.resolve(api.storage.remove('localTrusted')).catch(() => {});
+    }
+  });
 
   // Pre-warm so the first click doesn't wait for the settings, nor for
   // which checks the admin set up.
@@ -246,10 +245,4 @@ export const hooks = {
     present(decision, ctx, host).catch((err) => warn('External link dialog failed', err));
     return false;
   },
-};
-
-// ─── Slots ────────────────────────────────────────────────────
-
-export const slots = {
-  'plugin-dialog': { component: VerdictDialog },
 };

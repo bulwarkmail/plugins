@@ -41,10 +41,11 @@ const paragraphs = (...parts) => parts.filter(Boolean).join('\n\n');
 
 /**
  * The dialog for a decision: `{ type: 'confirm' | 'alert', options }` for
- * the host's own dialogs, or `{ type: 'dialog', options }` for the plugin's
- * dialog slot (Google's verdict, which must link to Google's advisory).
+ * the host's dialogs. `remember`: the domain warning offers "Always trust"
+ * as its checkbox. Google's verdict links to Google's advisory (the
+ * dialog's `link`).
  */
-export function dialogFor(decision, { host, href, text }, tr) {
+export function dialogFor(decision, { host, href, text, remember = false }, tr) {
   const mismatchLine = decision.mismatch ? tr('text.mismatch', { text: decision.mismatch || text, host }) : '';
   switch (decision.kind) {
     case 'warn':
@@ -59,6 +60,7 @@ export function dialogFor(decision, { host, href, text }, tr) {
           ),
           confirmLabel: tr('dialog.continue'),
           cancelLabel: tr('dialog.cancel'),
+          ...(remember ? { checkbox: { label: tr('trust.checkbox', { host }) } } : {}),
         },
       };
     case 'unsafe': {
@@ -81,29 +83,22 @@ export function dialogFor(decision, { host, href, text }, tr) {
       return { type: 'alert', options: { title: tr('closed.title'), message: paragraphs(tr('closed.message', { host, href }), mismatchLine), confirmLabel: tr('close') } };
     case 'google': {
       const threats = THREAT_TYPES.filter((t) => decision.threats.includes(t));
-      const lines = [
-        tr('google.target', { host }),
-        href,
-        ...threats.map((t) => tr(`google.${t}`)),
-        decision.reason ? tr('unsafe.reason', { reason: decision.reason }) : '',
-        mismatchLine,
-        decision.block ? tr('google.blocked') : '',
-        tr('google.imperfect'),
-      ].filter(Boolean);
-      const buttons = decision.block
-        ? [{ id: 'close', label: tr('close'), variant: 'secondary' }]
-        : [
-          { id: 'cancel', label: tr('unsafe.cancel'), variant: 'secondary' },
-          { id: 'open', label: tr('unsafe.continue'), variant: 'destructive' },
-        ];
-      return {
-        type: 'dialog',
-        options: {
-          title: tr('google.title'),
-          slot: 'plugin-dialog',
-          extraProps: { paragraphs: lines, advisory: { label: tr('google.advisory'), url: ADVISORY_URL }, buttons },
-        },
+      const options = {
+        title: tr('google.title'),
+        message: paragraphs(
+          tr('google.target', { host }),
+          href,
+          ...threats.map((t) => tr(`google.${t}`)),
+          decision.reason ? tr('unsafe.reason', { reason: decision.reason }) : '',
+          mismatchLine,
+          decision.block ? tr('google.blocked') : '',
+        ),
+        detail: tr('google.imperfect'),
+        // Google's terms: the warning links to its advisory.
+        link: { label: tr('google.advisory'), url: ADVISORY_URL },
       };
+      if (decision.block) return { type: 'alert', options: { ...options, confirmLabel: tr('close') } };
+      return { type: 'confirm', options: { ...options, confirmLabel: tr('unsafe.continue'), cancelLabel: tr('unsafe.cancel'), danger: true } };
     }
     default:
       return null;
