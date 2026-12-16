@@ -24,7 +24,7 @@ with the tools to build and test them:
 | [email-stats](email-stats/) | Counts the mail you open and send during a session, in the sidebar | `email:read` `ui:sidebar-widget` |
 | [email-to-task](email-to-task/) | Turns a message into a task in Bulwark, Vikunja, Todoist or a CalDAV list, with a link back and a due date from the text | `email:read` `email:write` `email:render-takeover` `tasks:read` `tasks:write` `http:proxy` `ui:message-list` `ui:toolbar` `ui:observe` `ui:keyboard` `admin:config` |
 | [external-link-warning](external-link-warning/) | Asks before opening links to domains that aren't on a trusted list | `admin:config` |
-| [external-mail-warning](external-mail-warning/) | Retired: Bulwark 1.19 does this itself (Organisation > Security). On older versions, asks before sending outside your safe domains and marks mail from outside with a banner | `email:read` `email:send` `identity:read` `ui:email-banner` `admin:config` |
+| [external-mail-warning](external-mail-warning/) | Retired: Bulwark 1.19 does this itself (Organisation > Security). Asks before sending outside your safe domains and marks mail from outside with a notice | `email:read` `email:send` `identity:read` `ui:email-banner` |
 | [gravatar](gravatar/) | Sender pictures from Gravatar | `email:read` `http:fetch` |
 | [hello-world](hello-world/) | The smallest example: logs app and mail events to the console | `email:read` |
 | [immich](immich/) | Attach photos and videos from Immich in the composer and save the ones you receive to Immich | `http:proxy` `admin:config` `email:read` `email:blob-read` `email:blob-write` `ui:composer-toolbar` `ui:settings-section` |
