@@ -9,24 +9,31 @@
 // - Every action surface gets one or two buttons; a click shows a toast with
 //   the surface and the context keys the host passed.
 // - Day labels on today and a few days after, and one page of its own.
+// - Examples of the newer host API (src/lib/api-demos.js): structured
+//   confirm, a prompt that checks its answer, translation, header fields,
+//   storage and config change events, per-composer action state, the
+//   shortcut context, onUninstall and onMailAccountsChange.
 //
 // The lists follow lib/plugin-slot-catalog.ts in the webmail.
 
 import { SURFACES, describeProps } from './lib/surfaces.js';
+import { DEMO_COMMANDS, countClick, demoConfirm, demoHeaders, demoPrompt, demoTranslate, describeContext, listen } from './lib/api-demos.js';
 
 const api = require('@plugin-host');
 
-// A check item in the composer's Options menu; a click flips it.
+// A check item in the composer's Options menu; a click flips it in that
+// composer only (ui.setActionState), so two open drafts keep their own.
 function optionEntries(checked) {
   return [{ id: 'option', label: 'Showcase option', icon: 'flask-2', checked, description: 'A check item with a description' }];
 }
-let optionChecked = true;
+const optionByComposer = new Map();
 
 // Action surfaces and the buttons the showcase puts on each.
 const ACTIONS = {
   'command-palette': [
     { id: 'open-dialog', label: 'Slot showcase: open the dialog', icon: 'layout-grid' },
     { id: 'notify', label: 'Slot showcase: send a notification', icon: 'bell' },
+    ...DEMO_COMMANDS,
   ],
   'top-bar-actions': [{ id: 'top', label: 'Showcase', icon: 'flask-2' }],
   'message-row-actions': [{ id: 'row', label: 'Showcase row action', icon: 'flask-2' }],
@@ -51,6 +58,8 @@ for (const [name, component] of Object.entries(SURFACES)) {
 }
 // The details panel asks once per category; show the section once, at the bottom.
 slots['email-details-section'].shouldShow = (ctx) => ctx?.category == null;
+// Every slot's shouldShow gets deviceType ("mobile" | "tablet" | "desktop").
+slots['navigation-rail-bottom'].shouldShow = (ctx) => ctx?.deviceType !== 'mobile';
 
 function isoDay(offset) {
   const d = new Date();
@@ -60,6 +69,7 @@ function isoDay(offset) {
 }
 
 export async function activate() {
+  listen(api);
   for (const [surface, actions] of Object.entries(ACTIONS)) {
     try {
       await api.ui.setActions(surface, actions);
@@ -95,15 +105,46 @@ export const hooks = {
       await api.notifications.show({ title: 'Slot showcase', body: 'A notification from api.notifications.show', tag: 'showcase' });
       return;
     }
+    if (actionId === 'demo-confirm') return demoConfirm(api);
+    if (actionId === 'demo-prompt') return demoPrompt(api);
+    if (actionId === 'demo-translate') return demoTranslate(api, context);
+    if (actionId === 'demo-headers') return demoHeaders(api, context);
+    if (actionId === 'row') await countClick(api);
     if (actionId === 'option') {
-      optionChecked = !optionChecked;
-      await api.ui.setActions('composer-options-menu', optionEntries(optionChecked));
+      const composerId = context?.composerId;
+      const checked = !(optionByComposer.get(composerId) ?? true);
+      optionByComposer.set(composerId, checked);
+      if (composerId && typeof api.ui.setActionState === 'function') {
+        await api.ui.setActionState('composer-options-menu', 'option', { composerId, checked, label: checked ? 'Showcase option' : 'Showcase option (off here)' });
+      } else {
+        await api.ui.setActions('composer-options-menu', optionEntries(checked));
+      }
     }
     const keys = describeProps(context);
     api.toast.info(`${surface} (${actionId}): ${keys.length ? keys.join(', ') : 'no context'}`);
   },
   onNotificationClick({ tag }) {
     api.toast.info(`Notification clicked: ${tag}`);
+  },
+  // The mail accounts changed: another login, or a team mailbox confirmed.
+  onMailAccountsChange(accounts) {
+    api.toast.info(`Mail accounts: ${accounts.map((a) => `${a.name} (${a.kind})`).join(', ')}`);
+  },
+  // Before the user uninstalls it, or the admin removes it while the app is
+  // open: 5 s to clean up what the plugin put elsewhere. Here: its storage.
+  async onUninstall({ reason }) {
+    api.log.info(`uninstalled by the ${reason}`);
+    await api.storage.remove('clicks');
+  },
+};
+
+// A shortcut's handler learns what it is about (the open message, the
+// composer with the focus, the view).
+export const shortcuts = {
+  context: {
+    keys: 'Alt+Shift+K',
+    label: 'Show what a shortcut is about',
+    handler: (context) => api.toast.info(`Shortcut context: ${describeContext(context)}`),
   },
 };
 
