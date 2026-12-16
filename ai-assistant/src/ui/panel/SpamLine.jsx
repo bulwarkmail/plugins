@@ -7,7 +7,7 @@
 // offers Undo, also when the answer comes back from the history.
 
 import { useEffect, useState } from 'react';
-import { Button, Icon, LinkButton, List, ListRow, Text } from '@plugin-host/ui';
+import { Button, LinkButton, List, ListRow } from '@plugin-host/ui';
 import { moveSpam, spamPlaces, spamStillThere, undoSpamMove } from '../../lib/spam-move.js';
 
 /** An answer older than this is checked first: mail that left its folder since is not offered any more. */
@@ -94,18 +94,9 @@ export function SpamLine({ api, spam, config, onChange }) {
   return (
     <div data-spam-line data-spam-state={isMoved ? 'moved' : 'open'} style={{ minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="bk"
-          aria-expanded={open}
-          title={open ? t('panel.steps.hide') : t('panel.steps.show')}
-          onClick={() => setOpen((v) => !v)}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, padding: '2px 0', background: 'none', border: 0, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer' }}
-        >
-          <Icon name={isMoved ? 'check' : 'mail-off'} size="sm" className="text-muted-foreground" />
-          <Text size="xs" tone="muted">{label}</Text>
-          <Icon name={open ? 'chevron-up' : 'chevron-down'} size="sm" className="text-muted-foreground" />
-        </button>
+        <LinkButton icon={open ? 'chevron-up' : 'chevron-down'} aria-expanded={open} title={open ? t('panel.steps.hide') : t('panel.steps.show')} onClick={() => setOpen((v) => !v)}>
+          {label}
+        </LinkButton>
         <span style={{ flex: 1 }} />
         {isMoved
           ? (moved.back?.length > 0 && <LinkButton icon="arrow-back-up" disabled={busy} data-spam-undo onClick={() => void undo()}>{t('action.undo')}</LinkButton>)

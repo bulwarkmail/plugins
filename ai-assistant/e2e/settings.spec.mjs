@@ -22,7 +22,7 @@ async function configure(api, extra = {}) {
 }
 
 function settingsFrame(page) {
-  return page.frameLocator(`iframe[title="plugin-${ID}-slot"]`).first();
+  return page.frameLocator(`iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`).first();
 }
 
 async function openSettings(page) {

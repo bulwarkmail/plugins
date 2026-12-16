@@ -181,7 +181,7 @@
   "panel.step.failed": "失败",
   "panel.step.generic": "查了一些信息",
   "panel.steps.kind.other": "其他",
-  "settings.show_in_reader_hint": "打开邮件旁的面板；在手机上则是邮件上方的工具栏。",
+  "settings.show_in_reader_hint": "打开邮件旁的面板；在手机上则是邮件上方的快捷操作。",
   "settings.lookups": "允许助手查阅信息",
   "settings.lookups_hint": "当回答需要时：您的日历、联系人和您回复的邮件。每次查阅都会显示在对话中。",
   "privacy.lookups": "它为你查找信息时，也会发送找到的内容：邮件搜索得到的邮件、日历日程、联系人和你的设置。",

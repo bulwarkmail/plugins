@@ -102,6 +102,5 @@ describe('reader wiring', () => {
     await plugin.activate(api);
     expect(plugin.slots['thread-summary'].shouldShow({ threadId: 't', emailIds: ['a'] })).toBe(false);
     expect(plugin.slots['thread-summary'].shouldShow({ threadId: 't', emailIds: ['a', 'b'] })).toBe(true);
-    expect(plugin.slots['email-banner'].shouldShow({ email })).toBe(true);
   });
 });

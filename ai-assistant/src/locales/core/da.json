@@ -181,7 +181,7 @@
   "panel.step.failed": "mislykkedes",
   "panel.step.generic": "Slog noget op",
   "panel.steps.kind.other": "Andet",
-  "settings.show_in_reader_hint": "Panelet ved siden af en åben besked, og på telefonen bjælken over den.",
+  "settings.show_in_reader_hint": "Panelet ved siden af en åben besked, og på telefonen de hurtige handlinger over den.",
   "settings.lookups": "Lad assistenten slå ting op",
   "settings.lookups_hint": "Når et svar kræver det: din kalender, dine kontakter og beskeden du svarer på. Hvert opslag vises i chatten.",
   "privacy.lookups": "Når den slår noget op for dig, sender den også det, den finder: beskeder fra en søgning i mailen, kalenderbegivenheder, kontakter og dine indstillinger.",

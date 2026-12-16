@@ -44,7 +44,7 @@ async function setUp(page, api, { mode = 'manual', viewport = { width: 1600, hei
   // The user's action mode, in the plugin's settings.
   await page.getByRole('link', { name: 'Settings' }).first().click();
   await page.getByRole('button', { name: 'AI Assistant' }).click();
-  const settings = page.frameLocator(`iframe[title="plugin-${ID}-slot"]`).first();
+  const settings = page.frameLocator(`iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`).first();
   await settings.getByRole('combobox', { name: 'Actions' }).selectOption(mode);
   await page.waitForTimeout(500);
   return settings;
@@ -88,7 +88,7 @@ test('a file found in Files is read, attached to a reply, and a note is created 
     await expect(editor(page)).toBeVisible({ timeout: 30_000 });
     await editor(page).click();
     await editor(page).press('Alt+a');
-    const frame = page.frameLocator(`[data-composer-sidebar="right"] iframe[title="plugin-${ID}-slot"]`);
+    const frame = page.frameLocator(`[data-composer-sidebar="right"] iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`);
     await expect(chatInput(frame)).toBeVisible({ timeout: 60_000 });
 
     await mockScript(`files-attach-${RUN}`, [

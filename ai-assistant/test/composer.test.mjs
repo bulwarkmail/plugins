@@ -222,30 +222,14 @@ describe('background', () => {
     expect(api.calls('ui.setActions')).toHaveLength(12);
   });
 
-  it('toggles the panel of the composer that was clicked, and falls back to the dialog where there is none', async () => {
-    let panel = true;
-    let close;
-    const api = fakeApi({ handlers: { ...configured, 'ui.togglePanel': async () => panel, 'ui.openDialog': () => new Promise((r) => { close = r; }) } });
+  it('toggles the panel of the composer that was clicked, and opens no dialog of its own (a phone shows the panel full screen)', async () => {
+    const api = fakeApi({ handlers: { ...configured, 'ui.togglePanel': async () => null } });
     const bg = createBackground(api);
     await bg.activate();
     bg.hooks.onAction({ surface: COMPOSER_SURFACE, actionId: 'assistant', context: { composerId: 'c7' } });
     await new Promise((r) => setTimeout(r, 0));
     expect(api.calls('ui.togglePanel').map((c) => c.args)).toEqual([['composer-sidebar-right', { composerId: 'c7' }]]);
     expect(api.calls('ui.openDialog')).toHaveLength(0);
-    // A phone: no panel answers (null). The dialog opens, once at a time.
-    panel = null;
-    bg.hooks.onAction({ surface: COMPOSER_SURFACE, actionId: 'assistant', context: { composerId: 'c8' } });
-    await new Promise((r) => setTimeout(r, 0));
-    bg.hooks.onAction({ surface: COMPOSER_SURFACE, actionId: 'assistant', context: { composerId: 'c8' } });
-    await new Promise((r) => setTimeout(r, 0));
-    const calls = api.calls('ui.openDialog');
-    expect(calls).toHaveLength(1);
-    expect(calls[0].args[0]).toMatchObject({ slot: 'plugin-dialog', extraProps: { composerId: 'c8' } });
-    close(null);
-    await new Promise((r) => setTimeout(r, 0));
-    bg.hooks.onAction({ surface: COMPOSER_SURFACE, actionId: 'assistant', context: { composerId: 'c9' } });
-    await new Promise((r) => setTimeout(r, 0));
-    expect(api.calls('ui.openDialog')[1].args[0].extraProps).toEqual({ composerId: 'c9' });
   });
 
   it('hands a right-click entry to the panel as a pending request and opens the panel', async () => {
@@ -263,14 +247,14 @@ describe('background', () => {
     expect(api.calls('ui.openPanel')[1].args).toEqual(['email-detail-sidebar']);
   });
 
-  it('drops the pending request and opens the dialog when no panel answers a right-click', async () => {
+  it('drops the pending request when no panel answers a right-click, and opens nothing else', async () => {
     const api = fakeApi({ handlers: { ...configured, 'ui.openPanel': async () => null, 'ui.openDialog': async () => null } });
     const bg = createBackground(api);
     await bg.activate();
     bg.hooks.onAction({ surface: COMPOSER_MENU_SURFACE, actionId: 'grammar', context: { composerId: 'c1', selection: { text: 'teh' } } });
     await new Promise((r) => setTimeout(r, 0));
     expect(await api.storage.get(pendingKey('composer', 'c1'))).toBeNull();
-    expect(api.calls('ui.openDialog')).toHaveLength(1);
+    expect(api.calls('ui.openDialog')).toHaveLength(0);
   });
 
   it('remembers what the composer is about and forgets it, the chats and the draft when it closes', async () => {
@@ -287,23 +271,30 @@ describe('background', () => {
     expect(await api.storage.get(chatKey('reader', 'M1'))).toEqual({ turns: [] });
   });
 
-  it('notices a newly set up service at once, and a removed one within 30 s', async () => {
+  it('follows the administrator\'s setup and the user\'s choices as they change, without reading them on its own', async () => {
     let config = {};
-    let now = 1_000_000;
     const api = fakeApi({ handlers: { 'admin.getAllConfig': async () => config } });
-    const bg = createBackground(api, { now: () => now });
+    const bg = createBackground(api);
     await bg.activate();
+    expect(bg.shouldShow.composer()).toBe(false);
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    // Opening a composer or a message reads nothing.
+    await bg.hooks.onComposerOpen();
+    expect(api.calls('admin.getAllConfig')).toHaveLength(1);
+    // The administrator sets a service up: the buttons come at once.
     config = { anthropicBaseUrl: 'https://api.anthropic.com/v1' };
-    now += 1_000;
-    await bg.hooks.onComposerOpen();
+    api.changeConfig(config);
+    await flush(); await flush();
     expect(bg.shouldShow.composer()).toBe(true);
+    expect(actionsBySurface(api)[COMPOSER_SURFACE]).toHaveLength(1);
+    // The user turns the reader's entries off in another frame or browser.
+    await api.storage.set('prefs', { showInReader: false });
+    await flush(); await flush();
+    expect(bg.shouldShow.reader()).toBe(false);
+    // And the service goes again.
     config = {};
-    now += 5_000;
-    await bg.hooks.onComposerOpen();
-    expect(bg.shouldShow.composer()).toBe(true);
-    expect(api.calls('admin.getAllConfig')).toHaveLength(2);
-    now += 30_000;
-    await bg.hooks.onComposerOpen();
+    api.changeConfig(config);
+    await flush(); await flush();
     expect(bg.shouldShow.composer()).toBe(false);
   });
 });
@@ -315,9 +306,12 @@ describe('plugin wiring', () => {
     // The chat panels fill their panel, so the input stays at the bottom.
     expect(plugin.slots['composer-sidebar-right']).toMatchObject({ fill: true, startFolded: true });
     expect(plugin.slots['email-detail-sidebar']).toMatchObject({ fill: true, startFolded: true });
-    expect(Object.keys(plugin.hooks)).toEqual(expect.arrayContaining(['onAction', 'onDraftChange', 'onComposerOpen', 'onComposerClose']));
+    expect(Object.keys(plugin.hooks)).toEqual(expect.arrayContaining(['onAction', 'onReaderNotices', 'onDraftChange', 'onComposerOpen', 'onComposerClose', 'onVisibilityChange', 'onBeforeUnload']));
+    // No bar above the message and no chat dialog of its own: a reader notice and the host's full-screen panel on phones.
+    expect(Object.keys(plugin.slots)).not.toContain('email-banner');
     expect(manifest.permissions).toEqual(expect.arrayContaining(['email:read', 'ui:composer-toolbar', 'ui:composer-sidebar', 'ui:email-details', 'ui:context-menu', 'ui:toolbar', 'compose:read', 'compose:write', 'compose:open', 'calendar:read', 'contacts:read']));
-    expect(manifest.minAppVersion).toBe('1.17.0');
+    // Reader notices with the device type, change events, the kit's ChatInput with Stop.
+    expect(manifest.minAppVersion).toBe('1.24.0');
   });
 
   it('routes the hooks to the background after activate', async () => {

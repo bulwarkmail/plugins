@@ -489,7 +489,7 @@ describe('nothing set up yet', () => {
     const own = { provider: 'openai', baseUrl: OWN_URL, model: '' };
     const api = makeApi({ ...NOTHING, allowOwn: true, dialog: { action: 'own', own } });
     await act(async () => { render(React.createElement(AssistantPanel, { api, email: EMAIL })); });
-    await screen.findByText('The assistant is not set up yet.');
+    await screen.findByText(/The assistant is not set up yet\./);
     expect(changeButton().textContent).toBe('Set up a key');
     await click(changeButton());
     expect(api.calls('ui.openDialog')[0].args[0]).toMatchObject({ title: 'Set up an API key', extraProps: { keyDialog: { setUp: true, own: true } } });
@@ -500,7 +500,7 @@ describe('nothing set up yet', () => {
   it('offers nothing where the user can change nothing', async () => {
     const api = makeApi({ ...NOTHING, allowOwn: false, session: false });
     await act(async () => { render(React.createElement(AssistantPanel, { api, email: EMAIL })); });
-    await screen.findByText('The assistant is not set up yet.');
+    await screen.findByText(/The assistant is not set up yet\./);
     await act(async () => {});
     expect(changeButton()).toBeNull();
   });

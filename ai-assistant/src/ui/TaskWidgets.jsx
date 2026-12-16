@@ -16,7 +16,8 @@ import { Button, Checkbox, Icon, LinkButton, Row, Stack, Text } from '@plugin-ho
 import { addTask, dueOfTask, dueWords, mailOfTask, removeTask } from '../lib/areas/tasks.js';
 import { has } from '../lib/caps.js';
 
-const card = { border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 10px' };
+// A widget is a group of rows in the chat's flow: no box of its own.
+const card = { minWidth: 0 };
 const hidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
 const rowStyle = { display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 };
 

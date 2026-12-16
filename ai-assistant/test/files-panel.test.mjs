@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import * as React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
 import { fullNotice } from './notice.mjs';
@@ -55,9 +55,9 @@ describe('files in the chat', () => {
     const api = makeApi();
     await mount(api);
     await type('Summarise @quarter');
-    const list = await screen.findByRole('listbox', { name: 'Mention a message, contact or file' });
+    const list = await screen.findByRole('list', { name: 'Mention a message, contact or file' });
     expect(list).toBeTruthy();
-    const option = screen.getByRole('option');
+    const option = within(list).getByRole('listitem');
     expect(option.textContent).toBe('Quarter notes.md/Documents');
     await key('Enter');
     expect(input().value).toBe('Summarise ');
@@ -76,7 +76,7 @@ describe('files in the chat', () => {
     const api = makeApi();
     await mount(api);
     await type('@quarter');
-    await screen.findByRole('listbox');
+    await waitFor(() => expect(document.querySelector('[data-input-menu]')).toBeTruthy());
     await key('Enter');
     await click(screen.getByRole('button', { name: 'Leave Quarter notes.md out' }));
     expect(screen.queryByRole('group', { name: /Quarter notes/ })).toBeNull();
@@ -135,9 +135,9 @@ describe('the review fixes in the panel', () => {
     const api = makeApi({ config: { ...CONFIG, allowContext: false } });
     await mount(api);
     await type('@quarter');
-    const list = await screen.findByRole('listbox', { name: 'Mention a file' });
+    const list = await screen.findByRole('list', { name: 'Mention a file' });
     expect(list).toBeTruthy();
-    expect(screen.getByRole('option').textContent).toBe('Quarter notes.md/Documents');
+    expect(within(list).getByRole('listitem').textContent).toBe('Quarter notes.md/Documents');
     await key('Enter');
     expect(screen.getByRole('group', { name: 'File Quarter notes.md in /Documents' })).toBeTruthy();
     expect(api.calls('email.search')).toHaveLength(0);

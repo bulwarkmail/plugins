@@ -44,7 +44,6 @@ describe('the box while the answer is worked on', () => {
     expect(box().querySelector('[data-steps-title]').textContent).toBe('Step 30');
     expect(box().querySelector('[data-steps-current]').textContent).toBe('Read a message from your mail');
     expect(box().querySelector('[data-steps-chips]')).toBeNull();
-    expect(header().style.flexWrap).toBe('nowrap');
     // The details stay folded: no row per lookup.
     expect(document.querySelectorAll('[data-step]')).toHaveLength(0);
   });
@@ -69,7 +68,6 @@ describe('the folded box of a finished answer', () => {
     expect(box().querySelector('[data-steps-title]').textContent).toBe('Looked up');
     expect(texts('[data-steps-chips] > span')).toEqual(['Mail ×12', 'Message ×10', 'Calendar ×5', '+2']);
     expect(box().querySelector('[data-steps-chips]').style.whiteSpace).toBe('nowrap');
-    expect(header().style.flexWrap).toBe('nowrap');
     expect(document.querySelectorAll('[data-step]')).toHaveLength(0);
   });
 

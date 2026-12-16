@@ -32,7 +32,7 @@ async function service() {
 
 /** The frame of the plugin's slot that has this button (the phone bar, the conversation summary). */
 async function slotWith(page, name) {
-  const frames = page.locator(`iframe[title="plugin-${ID}-slot"]`);
+  const frames = page.locator(`iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`);
   await expect(async () => {
     const n = await frames.count();
     let found = false;
@@ -210,15 +210,27 @@ test('a highlighted passage: explain it from the right-click menu, then draft a 
   }
 });
 
-test('on a phone the bar above the message has the actions', async ({ page }) => {
+test('on a phone a notice above the message opens the answer in the full-screen panel', async ({ page }) => {
   const api = await install(await adminApi(), ID, installPlugin);
   try {
     await setUp(page, api, { viewport: { width: 390, height: 844 } });
     await openMessage(page, 'Can we meet on Thursday?', page.getByText('send me the slides').first());
-    const bar = await slotWith(page, 'Summarize');
-    await expect(bar.getByText('AI assistant')).toBeVisible();
-    await expect(bar.getByRole('button', { name: 'Reply ideas' })).toBeVisible();
-    await shoot(page, ID, 'reader-bar-phone', 'light');
+    // The host draws the notice: a line and the quick actions, no frame of the plugin's.
+    const notice = page.locator(`[data-plugin-notice^="${ID}:"]`).filter({ visible: true }).first();
+    await expect(notice).toContainText('AI assistant', { timeout: 60_000 });
+    await expect(notice.locator('[data-plugin-notice-action="replies"]')).toBeVisible();
+    await expect(page.locator(`iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`).filter({ visible: true })).toHaveCount(0);
+    await shoot(page, ID, 'reader-notice-phone', 'light');
+    await notice.locator('[data-plugin-notice-action="summary"]').click();
+    // The panel, full screen under the webmail's title: the plugin draws no title of its own.
+    const view = page.locator('[data-plugin-phone-view]').filter({ visible: true }).first();
+    await expect(view).toBeVisible();
+    const frame = view.frameLocator('iframe').first();
+    await acceptPrivacy(page, { frame });
+    await waitDone(frame);
+    await expect(frame.locator('[data-turn="assistant"][data-status="done"]')).toHaveCount(1);
+    await expect(frame.getByRole('heading', { name: 'AI assistant' })).toHaveCount(0);
+    await shoot(page, ID, 'panel-phone', 'light');
   } finally {
     await uninstallPlugin(api, ID);
   }

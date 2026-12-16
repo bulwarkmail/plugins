@@ -6,13 +6,15 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { archiveChat } from '../src/lib/chat-history.js';
-import { Markdown } from '../src/ui/Markdown.jsx';
+import { prepareMarkdown } from '../src/ui/Markdown.jsx';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 
 // Links in an answer: the model writes them, from whatever it read. A link
 // whose text is not its own address shows the host it leads to next to the
 // text, in the running chat, after a reload and in an earlier chat. A link
-// written as its address opens with one click and needs no extra host.
+// written as its address needs no extra host. The kit's Markdown draws the
+// answer (links open through the app's link checks); the host is written
+// into the text before, isolated left to right (prepareMarkdown).
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);
@@ -21,51 +23,55 @@ const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
 const EMAIL = { id: 'M1', subject: 'Invoice 4471', receivedAt: '2026-11-10T09:00:00Z', from: [{ name: 'Billing', email: 'billing@shop.example' }], text: 'The invoice is attached.' };
 const LABELLED = 'Due Friday.\n\n[View invoice](https://pay.example.net/c?d=123)';
 
-/** The host shown next to the link whose text is `label`, or null. */
-const hostNextTo = (label) => {
-  const button = screen.getByRole('button', { name: label });
-  let node = button.nextSibling;
-  while (node && node.nodeType === 3 && !node.textContent.trim()) node = node.nextSibling;
-  return node?.matches?.('[data-link-host]') ? node.textContent : null;
+const LRI = String.fromCharCode(0x2066);
+const PDI = String.fromCharCode(0x2069);
+/** The host written right after the link whose text (or bare address) is `label`, or null. */
+const hostAfter = (text, label) => {
+  const out = prepareMarkdown(text);
+  const at = out.indexOf(label);
+  if (at < 0) return null;
+  let end = at + label.length;
+  // A labelled link: past its "](address)".
+  if (out.startsWith('](', end)) end = out.indexOf(')', end + 2) + 1;
+  const m = new RegExp(`^ ${LRI}\\(([^)]+)\\)${PDI}`).exec(out.slice(end));
+  return m ? `(${m[1]})` : null;
 };
 
 describe('a link in formatted text', () => {
-  it('shows the host next to a text that is not its address, and still opens with one click', () => {
-    const open = vi.fn();
-    render(React.createElement(Markdown, { text: LABELLED, onOpenLink: open }));
-    expect(hostNextTo('View invoice')).toBe('(pay.example.net)');
-    fireEvent.click(screen.getByRole('button', { name: 'View invoice' }));
-    expect(open).toHaveBeenCalledWith('https://pay.example.net/c?d=123');
+  it('shows the host next to a text that is not its address', () => {
+    expect(hostAfter(LABELLED, 'View invoice')).toBe('(pay.example.net)');
+    // The link stays a link the kit opens through the app's link checks.
+    expect(prepareMarkdown(LABELLED)).toContain('[View invoice](https://pay.example.net/c?d=123)');
   });
 
   it('shows the real host when the text is another address', () => {
-    render(React.createElement(Markdown, { text: 'Sign in at [https://bank.example](https://other.example/login).' }));
-    expect(hostNextTo('https://bank.example')).toBe('(other.example)');
+    expect(hostAfter('Sign in at [https://bank.example](https://other.example/login).', 'https://bank.example')).toBe('(other.example)');
   });
 
   it('shows the host after a user part in the address, not the user part', () => {
-    render(React.createElement(Markdown, { text: '[Your bank](https://bank.example@other.example/login)' }));
-    expect(hostNextTo('Your bank')).toBe('(other.example)');
+    expect(hostAfter('[Your bank](https://bank.example@other.example/login)', 'Your bank')).toBe('(other.example)');
   });
 
   it('shows the host in lists, quotes and tables too', () => {
-    render(React.createElement(Markdown, { text: '- [one](https://a.example/1)\n\n> [two](https://b.example/2)\n\n| A |\n|---|\n| [three](https://c.example/3) |' }));
-    expect(hostNextTo('one')).toBe('(a.example)');
-    expect(hostNextTo('two')).toBe('(b.example)');
-    expect(hostNextTo('three')).toBe('(c.example)');
+    const text = '- [one](https://a.example/1)\n\n> [two](https://b.example/2)\n\n| A |\n|---|\n| [three](https://c.example/3) |';
+    expect(hostAfter(text, 'one')).toBe('(a.example)');
+    expect(hostAfter(text, 'two')).toBe('(b.example)');
+    expect(hostAfter(text, 'three')).toBe('(c.example)');
   });
 
   it('adds nothing to a link written as its own address (control)', () => {
-    const open = vi.fn();
-    render(React.createElement(Markdown, { text: 'See https://example.org/docs and [https://example.org/help](https://example.org/help).', onOpenLink: open }));
-    expect(document.querySelector('[data-link-host]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'https://example.org/docs' }));
-    expect(open).toHaveBeenCalledWith('https://example.org/docs');
+    const text = 'See https://example.org/docs and [https://example.org/help](https://example.org/help).';
+    expect(prepareMarkdown(text)).toBe(text);
   });
 
   it('adds nothing to a plain link followed by bracketed text that is no host (control)', () => {
-    render(React.createElement(Markdown, { text: 'See https://example.org/docs (page 2) for that.' }));
-    expect(document.querySelector('[data-link-host]')).toBeNull();
+    const text = 'See https://example.org/docs (page 2) for that.';
+    expect(prepareMarkdown(text)).toBe(text);
+  });
+
+  it('leaves code alone', () => {
+    const text = '```\n[x](https://evil.example/)\n```';
+    expect(prepareMarkdown(text)).toBe(text);
   });
 });
 
@@ -73,18 +79,14 @@ describe('the host next to a link, kept readable', () => {
   const RLO = '‮';
 
   it('is isolated left to right, so a direction change earlier in the answer can\'t turn it around', () => {
-    render(React.createElement(Markdown, { text: `Pay here ${RLO}[View invoice](https://pay.example.net/c) today.` }));
-    const host = document.querySelector('[data-link-host]');
-    expect(host.textContent).toBe('(pay.example.net)');
-    expect(host.tagName).toBe('BDI');
-    expect(host.getAttribute('dir')).toBe('ltr');
+    const out = prepareMarkdown(`Pay here ${RLO}[View invoice](https://pay.example.net/c) today.`);
+    expect(out).toContain(` ${LRI}(pay.example.net)${PDI}`);
   });
 
   it('follows a link text without direction controls', () => {
-    render(React.createElement(Markdown, { text: `[${RLO}View invoice⁦](https://pay.example.net/c)` }));
-    const button = screen.getByRole('button', { name: 'View invoice' });
-    expect(button.textContent).toBe('View invoice');
-    expect(hostNextTo('View invoice')).toBe('(pay.example.net)');
+    const out = prepareMarkdown(`[${RLO}View invoice${LRI}](https://pay.example.net/c)`);
+    expect(out.startsWith('[View invoice](https://pay.example.net/c)')).toBe(true);
+    expect(hostAfter(`[${RLO}View invoice${LRI}](https://pay.example.net/c)`, 'View invoice')).toBe('(pay.example.net)');
   });
 });
 
@@ -98,13 +100,11 @@ describe('a link written as its own address that could mislead', () => {
     ['with a punycode host', 'Sign in at https://xn--bnk-sna.example/login now', 'https://xn--bnk-sna.example/login', '(xn--bnk-sna.example)'],
     ['followed by bracketed text that looks like a host', 'Pay at https://other.example/pay (bank.example) today', 'https://other.example/pay', '(other.example)'],
   ])('shows its host %s', (_what, text, label, host) => {
-    render(React.createElement(Markdown, { text }));
-    expect(hostNextTo(label)).toBe(host);
+    expect(hostAfter(text, label)).toBe(host);
   });
 
   it('shows the real host after a link text that ends in a host of its own', () => {
-    render(React.createElement(Markdown, { text: '[Pay (bank.example)](https://other.example/pay)' }));
-    expect(hostNextTo('Pay (bank.example)')).toBe('(other.example)');
+    expect(hostAfter('[Pay (bank.example)](https://other.example/pay)', 'Pay (bank.example)')).toBe('(other.example)');
   });
 });
 
@@ -135,7 +135,7 @@ describe('a link in the assistant panel', () => {
     await act(async () => { fireEvent.change(box, { target: { value: 'What is this about?' } }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
     await settled();
-    expect(hostNextTo('View invoice')).toBe('(pay.example.net)');
+    expect(document.querySelector('[data-markdown]')?.textContent).toContain(` ${LRI}(pay.example.net)${PDI}`);
     expect(api.calls('ui.openExternalUrl')).toEqual([]);
   });
 
@@ -150,8 +150,8 @@ describe('a link in the assistant panel', () => {
       ],
     });
     await mount(api);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'View invoice' })).toBeTruthy());
-    expect(hostNextTo('View invoice')).toBe('(pay.example.net)');
+    await waitFor(() => expect(document.querySelector('[data-markdown]')).toBeTruthy());
+    expect(document.querySelector('[data-markdown]')?.textContent).toContain(` ${LRI}(pay.example.net)${PDI}`);
   });
 
   it('shows its host in an earlier chat opened from the history', async () => {
@@ -162,8 +162,8 @@ describe('a link in the assistant panel', () => {
     ], { id: 'h1', at: Date.parse('2026-11-10T10:00:00Z') });
     await mount(api);
     await click(screen.getByRole('button', { name: 'Earlier chats' }));
-    await click(screen.getByText('Who sent the invoice?').closest('button'));
+    await click(screen.getByText('Who sent the invoice?').closest('[role="listitem"]'));
     await waitFor(() => expect(document.querySelector('[data-read-only]')).toBeTruthy());
-    expect(hostNextTo('View invoice')).toBe('(pay.example.net)');
+    expect(document.querySelector('[data-markdown]')?.textContent).toContain(` ${LRI}(pay.example.net)${PDI}`);
   });
 });

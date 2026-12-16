@@ -210,7 +210,9 @@ describe('an area\'s parts of the panel', () => {
     // An area's sentence makes the short text name the lookups too.
     expect(document.querySelector('[data-privacy-notice="short"]').textContent).toContain(en['privacy.short']);
     await fullNotice();
-    const items = [...document.querySelectorAll('[data-privacy-notice="full"] li')].map((li) => li.textContent);
+    // The middle sentences are a Markdown list the kit draws.
+    const full = document.querySelector('[data-privacy-notice="full"]');
+    const items = full.querySelector('[data-markdown]').textContent.split('\n').map((line) => line.replace(/^- /, ''));
     expect(items[0]).toBe(en['privacy.always']);
     for (const key of new Set(parts)) expect(items.filter((text) => text === en[key]), key).toHaveLength(1);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show less' })); });
@@ -231,20 +233,20 @@ describe('an area\'s parts of the panel', () => {
     };
     const box = await mount(makeApi());
     await type(box, '/');
-    const list = await screen.findByRole('listbox', { name: 'Commands' });
-    expect(list.querySelectorAll('[role="option"]')).toHaveLength(2);
-    expect(box.getAttribute('aria-haspopup')).toBe('listbox');
-    expect(document.querySelector('[data-input-menu-status]').textContent).toBe('2 suggestions');
+    const list = await screen.findByRole('list', { name: 'Commands' });
+    expect(list.querySelectorAll('[role="listitem"]')).toHaveLength(2);
+    expect(box.getAttribute('aria-controls')).toBe(list.parentElement.id);
+    expect(document.querySelector('[data-input-menu-status]').textContent).toContain('2 suggestions');
     await type(box, '/zz');
     await waitFor(() => expect(document.querySelector('[data-input-menu-status]').textContent).toBe('No matches'));
     await type(box, '/');
-    await screen.findByRole('listbox', { name: 'Commands' });
-    expect(box.getAttribute('aria-activedescendant')).toBe(list.querySelector('[aria-selected="true"]').id);
+    const again = await screen.findByRole('list', { name: 'Commands' });
+    expect(again.querySelector('[aria-selected="true"]')).toBeTruthy();
     await act(async () => { fireEvent.keyDown(box, { key: 'ArrowDown' }); });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
     expect(onPick).toHaveBeenCalledWith({ id: 'todo', label: 'To-dos' }, { rest: '' });
     expect(box.value).toBe('');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.querySelector('[data-input-menu]')).toBeNull();
   });
 });
 

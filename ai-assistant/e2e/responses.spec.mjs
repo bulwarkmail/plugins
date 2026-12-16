@@ -9,7 +9,7 @@ import { ID, MOCK, acceptPrivacy, ask, chatInput, configure, mockReadsChunked, m
 // can't go back without its encrypted content when nothing is stored.
 
 const toggle = (page) => page.locator('[data-plugin-panel-toggle]');
-const SLOT_FRAME = `iframe[title="plugin-${ID}-slot"]`;
+const SLOT_FRAME = `iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`;
 const run = Date.now().toString(36);
 
 async function setUp(page, api, openaiApi) {

@@ -181,7 +181,7 @@
   "panel.step.failed": "fehlgeschlagen",
   "panel.step.generic": "Etwas nachgesehen",
   "panel.steps.kind.other": "Sonstiges",
-  "settings.show_in_reader_hint": "Das Panel neben einer geöffneten Nachricht und auf dem Telefon die Leiste darüber.",
+  "settings.show_in_reader_hint": "Das Panel neben einer geöffneten Nachricht und auf dem Telefon die Schnellaktionen darüber.",
   "settings.lookups": "Assistenten nachschlagen lassen",
   "settings.lookups_hint": "Wenn eine Antwort es braucht: Ihr Kalender, Ihre Kontakte und die Nachricht, auf die Sie antworten. Jedes Nachschlagen wird im Chat angezeigt.",
   "privacy.lookups": "Wenn er für Sie etwas nachschlägt, sendet er auch, was er findet: Nachrichten aus einer Suche, Kalendertermine, Kontakte und Ihre Einstellungen.",

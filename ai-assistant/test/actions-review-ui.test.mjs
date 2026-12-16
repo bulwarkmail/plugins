@@ -67,12 +67,12 @@ describe('an action card', () => {
     expect(screen.getByRole('status').textContent).toContain('Waiting for your OK: Change the contact Anna?');
   });
 
-  it('wraps long addresses and scrolls a long text instead of overflowing', async () => {
+  it('lets a long summary wrap in the panel, with no scrolling area of its own', async () => {
     await act(async () => { render(React.createElement(ActionCard, { api, step: step('done'), onAnswer: () => {}, onUndo: () => {} })); });
     const summary = document.querySelector('[data-action-summary]');
-    expect(summary.style.overflowWrap).toBe('anywhere');
     expect(summary.style.minWidth).toBe('0px');
-    expect(summary.style.overflowY).toBe('auto');
+    expect(summary.style.overflowY).toBe('');
+    expect(summary.style.maxHeight).toBe('');
     // Nothing to announce once it ran.
     expect(screen.getByRole('status').textContent).toBe('');
   });

@@ -7,7 +7,7 @@ import { USER, jmap } from './jmap.mjs';
 
 export const VIEWS = ['calendar', 'contacts', 'files', 'settings'];
 const CALENDARS = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars'];
-const SLOT_FRAME = 'iframe[title="plugin-ai-assistant-slot"]';
+const SLOT_FRAME = 'iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])';
 
 /** The host's panel button (reader or view) and the view's panel with the plugin's frame. */
 export const toggle = (page) => page.locator('[data-plugin-panel-toggle]');

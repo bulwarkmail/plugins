@@ -5,9 +5,6 @@ import { REWRITE_STYLES } from '../../lib/prompts.js';
 import { parseAnswer } from '../../lib/chat.js';
 import { emailForPrompt } from '../Reader.jsx';
 
-/** Tallest the chat input grows before it scrolls, in px (about eight lines). */
-export const INPUT_MAX_HEIGHT = 200;
-
 /** Quick actions on text in the composer. */
 export const COMPOSER_ACTIONS = [...REWRITE_STYLES, 'grammar', 'translate'];
 /** Quick actions on an open message, and on a highlighted passage of it. */

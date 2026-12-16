@@ -7,7 +7,7 @@ import { preparePage, signIn, waitForPlugin } from '../../e2e/helpers.mjs';
 import { ID, configure, mockReadsChunked } from './common.mjs';
 import { jmap, USER } from './jmap.mjs';
 
-const SLOT_FRAME = `iframe[title="plugin-${ID}-slot"]`;
+const SLOT_FRAME = `iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`;
 const SIEVE = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:sieve'];
 const VACATION = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:vacationresponse'];
 const CALENDARS = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars'];

@@ -54,9 +54,10 @@ Highlight a passage of the message and the panel switches to it:
 three are in the **right-click menu** on selected text.
 
 Above a conversation, **Summarize this conversation** summarises up to the
-last 20 messages. On phones, where there is no side panel, the actions
-are in a bar above the message and the composer opens the assistant in a
-dialog.
+last 20 messages. On a phone the panel opens full screen: from the
+message's More panel (**AI Assistant**), from the composer's Options menu,
+or from the notice above a message with **Summarize**, **To-dos and
+dates** and **Reply ideas**, which open it with the answer.
 
 ## Calendar, Contacts, Files and Settings
 
@@ -71,7 +72,7 @@ this file** for one selected file (when the webmail can read files), and
 **Explain this page** in Settings. In Files the assistant and the details
 panel take turns. On phones, and in Settings below 1024 px, the panel
 button in the header (in Contacts also over an open contact) opens the
-assistant as a dialog that fits above the keyboard.
+assistant full screen.
 
 **Catch me up** (in the Actions menu, and as a button in the empty panel
 whenever no message is open, while lookups are on) lists what came in and
@@ -534,8 +535,8 @@ An address on your own network (Ollama on the same host, say) is only
 reachable when its origin is listed in `PLUGIN_PROXY_PRIVATE_ORIGINS` on
 the webmail server, e.g. `PLUGIN_PROXY_PRIVATE_ORIGINS=http://ollama:11434`.
 
-Needs Bulwark Mail 1.17.0 or newer (the side panels, the right-click
-menus and `api.ui.openPanel`).
+Needs Bulwark Mail 1.24.0 or newer (the full-screen panel on phones,
+reader notices and the kit's chat box).
 
 ## Settings (users)
 
@@ -624,7 +625,7 @@ composer closes).
 | `ui:composer-toolbar` | The Assistant button in the composer's bottom bar and the right-click entries on selected text in the message |
 | `ui:context-menu` | The right-click entries on selected text in an open message |
 | `ui:toolbar` | The Assistant button in the open message's toolbar (`reader-actions`) |
-| `ui:email-banner` | The bar above a message on phones and the conversation summary |
+| `ui:email-banner` | The notice above a message on phones and the conversation summary |
 | `ui:settings-section` | The plugin's settings page |
 | `compose:read` | Read the selection or your own text of the message the assistant works on |
 | `compose:write` | Replace the selection or the message, or insert text, when you click Replace or Insert |
@@ -718,5 +719,5 @@ for the conversation summary.
 | ![The right-click menu on selected text in the composer](screenshots/composer-context-menu-light.png) | ![Spelling fixes, dark](screenshots/composer-grammar-dark.png) |
 | ![The panel next to an open message](screenshots/reader-panel-light.png) | ![A summary, dark](screenshots/reader-summary-dark.png) |
 | ![Reply ideas](screenshots/reader-replies-light.png) | ![The right-click menu on a passage of a message](screenshots/reader-context-menu-light.png) |
-| ![The bar on a phone](screenshots/reader-bar-phone-light.png) | ![The dialog in a phone's composer](screenshots/composer-dialog-phone-light.png) |
+| ![The notice above a message on a phone](screenshots/reader-notice-phone-light.png) | ![The panel full screen on a phone](screenshots/panel-phone-light.png) |
 | ![A rate limit](screenshots/composer-rate-limit-light.png) | ![Settings, dark](screenshots/settings-own-key-dark.png) |

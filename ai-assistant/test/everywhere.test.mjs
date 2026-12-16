@@ -314,7 +314,7 @@ describe('the panel next to a view', () => {
     expect(within(mails[0]).getByText('Contract draft')).toBeTruthy();
     const calendar = turn.querySelector('[data-widget="calendar"]');
     expect(within(calendar).getByText(/Team offsite/)).toBeTruthy();
-    expect(within(turn).getByText('Today')).toBeTruthy();
+    expect(turn.textContent).toContain('Today');
     expect(turn.querySelector('[data-widget="tasks"]').textContent).toContain('Pay invoice');
     // They are tasks already: nothing offers to add them again.
     expect(within(turn).queryByRole('button', { name: /Add/ })).toBeNull();
@@ -488,23 +488,17 @@ describe('the panel next to a view', () => {
     expect(screen.queryByRole('button', { name: 'Catch me up' })).toBeNull();
   });
 
-  it('runs in a dialog where the view has no room for the panel, filling it where the webmail fills the frame', async () => {
+  it('has no chat dialog of its own: on a phone the webmail shows the panel full screen', async () => {
     const api = briefApi();
     await act(async () => { render(React.createElement(Dialog, { api, view: 'settings', context: { page: { id: 'reading', label: 'Reading' } } })); });
-    await screen.findByRole('textbox', { name: 'Message to the assistant' });
-    const box = document.querySelector('[data-assistant-view-dialog="settings"]');
-    expect(box.style.height).toBe('480px');
-    expect(screen.getByRole('group', { name: 'Settings: Reading' })).toBeTruthy();
-    cleanup();
-    // The sandbox set the document to the frame's height: the chat fills it.
-    document.documentElement.style.height = '100%';
-    try {
-      await act(async () => { render(React.createElement(Dialog, { api, view: 'settings', context: {} })); });
-      await screen.findByRole('textbox', { name: 'Message to the assistant' });
-      expect(document.querySelector('[data-assistant-view-dialog="settings"]').style.height).toBe('100%');
-    } finally {
-      document.documentElement.style.height = '';
-    }
+    expect(screen.queryByRole('textbox', { name: 'Message to the assistant' })).toBeNull();
+  });
+
+  it('leaves its own title out under the webmail\'s, and keeps its buttons', async () => {
+    const api = briefApi();
+    await mount(api, { view: 'settings', context: {}, hostShowsTitle: true, deviceType: 'mobile' });
+    expect(screen.queryByRole('heading', { name: 'AI assistant' })).toBeNull();
+    expect(document.querySelector('[data-assistant-header="buttons"]')).toBeTruthy();
   });
 });
 
@@ -554,31 +548,34 @@ describe('the background part', () => {
       },
     });
     if (prefs) await api.storage.set('prefs', prefs);
-    const bg = createBackground(api, { every: () => {} });
+    const bg = createBackground(api);
     await bg.activate();
     return { api, bg };
   };
 
-  it('keeps the last visit itself: the time the webmail was last seen open becomes it at the next start', async () => {
+  it('keeps the last visit itself: the time the webmail was last hidden or closed becomes it at the next start', async () => {
     let clock = Date.parse('2026-11-02T08:00:00Z');
-    const timers = [];
     const api = fakeApi({ hostFeatures: { sidePanel: true }, translations: allStrings(), handlers: { 'admin.getAllConfig': async () => CONFIG } });
-    // Seen open until yesterday evening (the last note of the last session).
+    // Seen open until yesterday evening (the last session was hidden then).
     await api.storage.set(LAST_ACTIVE_KEY, Date.parse('2026-11-01T19:55:00Z'));
-    const bg = createBackground(api, { now: () => clock, every: (fn, ms) => timers.push({ fn, ms }) });
+    const bg = createBackground(api, { now: () => clock });
     await bg.activate();
     expect(await api.storage.get(LAST_VISIT_KEY)).toBe(Date.parse('2026-11-01T19:55:00Z'));
     expect(await api.storage.get(LAST_ACTIVE_KEY)).toBe(clock);
-    // While the webmail stays open the note moves on every few minutes, the last visit not.
-    expect(timers).toHaveLength(1);
-    expect(timers[0].ms).toBeLessThanOrEqual(10 * 60_000);
+    // No timer: the note moves when the tab is hidden or the page closes, the last visit not.
     clock += 5 * 60_000;
-    timers[0].fn();
+    bg.hooks.onVisibilityChange({ visible: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await api.storage.get(LAST_ACTIVE_KEY)).toBe(clock - 5 * 60_000);
+    bg.hooks.onVisibilityChange({ visible: false });
+    await waitFor(async () => expect(await api.storage.get(LAST_ACTIVE_KEY)).toBe(clock));
+    clock += 60_000;
+    bg.hooks.onBeforeUnload();
     await waitFor(async () => expect(await api.storage.get(LAST_ACTIVE_KEY)).toBe(clock));
     expect(await api.storage.get(LAST_VISIT_KEY)).toBe(Date.parse('2026-11-01T19:55:00Z'));
     // A reload a minute later is the same visit: the last visit stays.
     clock += 60_000;
-    await createBackground(api, { now: () => clock, every: () => {} }).activate();
+    await createBackground(api, { now: () => clock }).activate();
     expect(await api.storage.get(LAST_VISIT_KEY)).toBe(Date.parse('2026-11-01T19:55:00Z'));
     expect(await api.storage.get(LAST_ACTIVE_KEY)).toBe(clock);
   });
@@ -623,12 +620,9 @@ describe('the background part', () => {
     expect(api.calls('ui.togglePanel').map((c) => c.args[0])).toEqual([READER_PANEL]);
   });
 
-  it('opens the dialog with the view and its context when the webmail asks for it', async () => {
+  it('leaves the phone\'s view panel to the webmail: no dialog of its own when asked to open', async () => {
     const { api, bg } = await setUp();
     await bg.hooks.onAction({ surface: APP_PANEL, actionId: 'open', context: { view: 'calendar', context: { event: EVENT } } });
-    const [options] = api.calls('ui.openDialog')[0].args;
-    expect(options).toMatchObject({ slot: 'plugin-dialog', title: 'AI assistant', fill: true, extraProps: { view: 'calendar', context: { event: EVENT } } });
-    await bg.hooks.onAction({ surface: APP_PANEL, actionId: 'open', context: { view: 'mail', context: {} } });
-    expect(api.calls('ui.openDialog')).toHaveLength(1);
+    expect(api.calls('ui.openDialog')).toHaveLength(0);
   });
 });

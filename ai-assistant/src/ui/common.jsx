@@ -1,7 +1,7 @@
 // Shared pieces of the assistant's UI, drawn with the app's UI kit.
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Alert, BarButton, Button, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
+import { BarButton, Button, Icon, LinkButton, Markdown, Row, Stack, Text } from '@plugin-host/ui';
 import { privacyLines, privacySummary, runTask } from '../lib/assistant.js';
 import { AiError, messageFor } from '../lib/errors.js';
 import { withStrings } from '../lib/i18n.js';
@@ -11,36 +11,17 @@ export const host = () => require('@plugin-host');
 /** The api a slot component works with: its `api` prop (tests), else the sandbox's; with the assistant's texts. */
 export const useApi = (props) => withStrings(props?.api ?? host());
 
-/** Copy text from inside the sandbox. The async clipboard API needs a
- *  permission the plugin frame doesn't have, so fall back to a selection. */
-export async function copyText(text) {
+/**
+ * Put text on the clipboard through the host, which shows the app's
+ * "Copied" note (or why it couldn't). Only right after a click.
+ */
+export async function copyWithToast(api, text) {
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { /* fall back */ }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
+    return (await api.ui.copyText(text)) !== false;
   } catch {
+    api.toast.error(api.i18n.t('common.copy_failed'));
     return false;
   }
-}
-
-export async function copyWithToast(api, text, okKey = 'common.copied') {
-  const ok = await copyText(text);
-  if (ok) api.toast.success(api.i18n.t(okKey));
-  else api.toast.error(api.i18n.t('common.copy_failed'));
-  return ok;
 }
 
 /**
@@ -112,16 +93,17 @@ export function ConsentNotice({ api, consent }) {
   const t = api.i18n.t;
   const lines = open ? privacyLines(t, consent.endpoint, consent.scope) : [];
   return (
-    <Alert tone="info" icon="shield">
+    <div role="status" data-consent="">
       <Stack gap={1}>
-        <Text weight="medium">{t('privacy.title')}</Text>
+        <Row gap={1} wrap={false}>
+          <Icon name="shield" size="sm" />
+          <Text weight="medium">{t('privacy.title')}</Text>
+        </Row>
         <div id={textId} data-privacy-notice={open ? 'full' : 'short'}>
           {open ? (
             <Stack gap={1}>
               <Text>{lines[0]}</Text>
-              <ul style={{ margin: 0, paddingInlineStart: 18, listStyleType: 'disc', listStylePosition: 'outside', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {lines.slice(1, -1).map((line, i) => <li key={i}>{line}</li>)}
-              </ul>
+              <Markdown text={lines.slice(1, -1).map((line) => `- ${line}`).join('\n')} />
               <Text>{lines[lines.length - 1]}</Text>
             </Stack>
           ) : (
@@ -134,7 +116,7 @@ export function ConsentNotice({ api, consent }) {
           </LinkButton>
         </Row>
       </Stack>
-    </Alert>
+    </div>
   );
 }
 
@@ -180,8 +162,17 @@ export function ErrorMessage({ api, error, onRetry, bar = false, keyHelp = null 
       </Stack>
     );
   }
-  const retry = onRetry ? <Button variant="secondary" size="sm" onClick={onRetry} disabled={wait > 0}>{t('common.retry')}</Button> : null;
-  if (!keyHelp) return <Alert tone="danger" action={retry}>{shown}</Alert>;
+  const retry = onRetry ? <Button variant="secondary" size="sm" icon="refresh" onClick={onRetry} disabled={wait > 0}>{t('common.retry')}</Button> : null;
+  if (!keyHelp) {
+    return (
+      <div role="alert" data-error="">
+        <Stack gap={2}>
+          <Text tone="danger">{shown}</Text>
+          {retry && <Row>{retry}</Row>}
+        </Stack>
+      </div>
+    );
+  }
   const lines = [
     shown,
     keyHelp.named ? t(`key.whose.${keyHelp.whose === 'own' ? 'own' : 'admin'}`) : '',
@@ -189,29 +180,18 @@ export function ErrorMessage({ api, error, onRetry, bar = false, keyHelp = null 
     keyHelp.ask && !keyHelp.onChange && !keyHelp.setUp ? t('key.ask_admin') : '',
   ].filter(Boolean);
   return (
-    <div data-key-error={keyHelp.whose}>
-      <Alert tone="danger">
-        {/* The buttons under the text: two of them beside it leave no room for it in the panel. */}
-        <Stack gap={2}>
-          <span>{lines.join(' ')}</span>
-          {(keyHelp.onChange || retry) && (
-            <Row gap={1}>
-              {keyHelp.onChange && <Button variant="secondary" size="sm" icon="key" data-change-key onClick={keyHelp.onChange}>{t(keyHelp.setUp ? 'key.set_up' : 'key.change')}</Button>}
-              {retry}
-            </Row>
-          )}
-        </Stack>
-      </Alert>
+    <div data-key-error={keyHelp.whose} role="alert">
+      {/* The buttons under the text: two of them beside it leave no room for it in the panel. */}
+      <Stack gap={2}>
+        <Text tone="danger">{lines.join(' ')}</Text>
+        {(keyHelp.onChange || retry) && (
+          <Row gap={1}>
+            {keyHelp.onChange && <Button variant="secondary" size="sm" icon="key" data-change-key onClick={keyHelp.onChange}>{t(keyHelp.setUp ? 'key.set_up' : 'key.change')}</Button>}
+            {retry}
+          </Row>
+        )}
+      </Stack>
     </div>
   );
 }
 
-/** A multi-line answer as body text, one paragraph per line. */
-export function Lines({ text, tone }) {
-  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  return (
-    <Stack gap={1}>
-      {lines.map((line, i) => <Text key={i} tone={tone}>{line}</Text>)}
-    </Stack>
-  );
-}

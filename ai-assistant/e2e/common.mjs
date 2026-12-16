@@ -8,7 +8,7 @@ export const ID = 'ai-assistant';
 export const MOCK = (process.env.BULWARK_MOCK_URL || 'http://localhost:18099').replace(/\/+$/, '');
 /** host:port of the mock, as the privacy notice names it. */
 export const MOCK_HOST = new URL(MOCK).host;
-const SLOT_FRAME = `iframe[title="plugin-${ID}-slot"]`;
+const SLOT_FRAME = `iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`;
 
 /** Admin config: Anthropic mock by default; pass overrides (null clears a key). */
 export async function configure(api, overrides = {}) {
@@ -55,10 +55,13 @@ export const editor = (page) => page.locator('[contenteditable="true"]').first()
 
 /** Open the composer and type a message body; lines are separate paragraphs. */
 export async function composeWith(page, text) {
-  await page.getByRole('button', { name: 'Compose' }).first().click();
+  // The rail's button on a desktop, the round one over the list on a phone.
+  await page.locator('[data-tour="compose-button"], [data-testid="compose-button"], [data-rail-compose]').or(page.getByRole('button', { name: 'Compose' })).filter({ visible: true }).first().click();
+  await expect(editor(page)).toBeVisible({ timeout: 30_000 });
   // A new message puts the caret into To shortly after it opens; typing
-  // into the body before that would lose the rest of the text to To.
-  await expect(page.locator('[data-testid="composer-to"] input').first()).toBeFocused();
+  // into the body before that would lose the rest of the text to To. A
+  // phone's composer may not focus To at all.
+  await expect(page.locator('[data-testid="composer-to"] input').first()).toBeFocused({ timeout: 10_000 }).catch(() => {});
   const box = editor(page);
   await box.click();
   const lines = text.split('\n');

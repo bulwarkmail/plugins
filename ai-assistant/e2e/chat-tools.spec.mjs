@@ -8,7 +8,7 @@ import { ID, acceptPrivacy, ask, chatInput, configure, mockReadsChunked, mockReq
 // remembers. The panel opens with no message, so no mail is needed.
 
 const toggle = (page) => page.locator('[data-plugin-panel-toggle]');
-const SLOT_FRAME = `iframe[title="plugin-${ID}-slot"]`;
+const SLOT_FRAME = `iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`;
 const HOUR = 60 * 60 * 1000;
 const run = Date.now().toString(36);
 

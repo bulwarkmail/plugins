@@ -9,8 +9,8 @@ import { actionLabel } from './ActionsMenu.jsx';
 import { useAreas } from './areas/index.js';
 import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
-import { keepEdges } from '../AssistantDialog.jsx';
-import { ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
+import { keepEdges } from '../../lib/draft.js';
+import { PREFS_KEY, ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
 import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix } from '../../lib/prompts.js';
 import { loadPerson } from '../../lib/person.js';
 import { clock, userZone } from '../../lib/clock.js';
@@ -73,6 +73,7 @@ export function useAssistantChat(props) {
   // The setup as of the latest load (applySetup), for a request sent before React has rendered with it.
   const setupRef = useRef(setup);
   setupRef.current = setup;
+  const applySetupRef = useRef(null);
 
   // Contexts the user took out with the chip's x, until another message or
   // another selection brings a new one.
@@ -492,16 +493,20 @@ export function useAssistantChat(props) {
     lastFocusRequest.current = props.focusRequest;
     if (asked) inputRef.current?.focus();
   }, [props.focusRequest, loaded]);
+  // A request from the background (a right-click entry, the phone's reader
+  // notice): waiting in storage when the panel opens, or arriving while it
+  // is open (storage.onChange). Each request runs once.
+  const handled = useRef(0);
+  const quickRef = useRef(null);
   useEffect(() => {
-    if (!loaded || !id) return;
+    if (!loaded || !id) return undefined;
     let live = true;
-    void (async () => {
-      const pkey = pendingKey(mode, id);
-      let pending = null;
-      try { pending = await api.storage.get(pkey); } catch { pending = null; }
-      if (!live || !pending || typeof pending !== 'object') return;
-      await api.storage.remove(pkey).catch(() => {});
-      if (!pending.at || Date.now() - pending.at > PENDING_TTL_MS) return;
+    const pkey = pendingKey(mode, id);
+    const take = (pending) => {
+      if (!live || !pending || typeof pending !== 'object' || !pending.at || pending.at === handled.current) return;
+      handled.current = pending.at;
+      void Promise.resolve().then(() => api.storage.remove(pkey)).catch(() => {});
+      if (Date.now() - pending.at > PENDING_TTL_MS) return;
       if (pending.action === 'ask' || !pending.action) {
         inputRef.current?.focus();
         return;
@@ -511,12 +516,24 @@ export function useAssistantChat(props) {
         setTranslating({ text: pending.text || undefined });
         return;
       }
-      quick(pending.action, pending.text ? { text: pending.text } : {});
-    })();
+      quickRef.current?.(pending.action, pending.text ? { text: pending.text } : {});
+    };
+    void Promise.resolve().then(() => api.storage.get(pkey)).then(take, () => {});
+    const off = api.storage.onChange?.(pkey, ({ value, removed }) => { if (!removed) take(value); });
     if (mode === 'composer') inputRef.current?.focus();
-    return () => { live = false; };
+    return () => { live = false; off?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, id, props.focusRequest]);
+
+  // The setup as it changes: the administrator's settings, the user's
+  // choices (another frame or browser, a key connected in Settings).
+  useEffect(() => {
+    let live = true;
+    const reload = () => { void loadSetup(api).then((next) => { if (live) applySetupRef.current?.(next); }, () => {}); };
+    const offConfig = api.config?.onChange?.(reload);
+    const offPrefs = api.storage.onChange?.(PREFS_KEY, reload);
+    return () => { live = false; offConfig?.(); offPrefs?.(); };
+  }, [api]);
 
   /**
    * Reply to the message an answer was about, with `text`. The host only
@@ -614,6 +631,7 @@ export function useAssistantChat(props) {
     setSetup(next);
     setPrefs(next.prefs ?? {});
   }, []);
+  applySetupRef.current = applySetup;
 
   const retry = useCallback(async (turn) => {
     const find = () => {
@@ -675,6 +693,7 @@ export function useAssistantChat(props) {
   }, [api, patchTurn, props.composerId, t]);
 
   bridge.current = { send, sendText, quick, setInput, focus: () => inputRef.current?.focus(), areas: () => areasRef.current };
+  quickRef.current = quick;
 
   return {
     areas,

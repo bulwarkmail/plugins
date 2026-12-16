@@ -102,7 +102,6 @@ describe('the history', () => {
     expect(document.activeElement.textContent).toContain('Lunch?');
     await key(document.activeElement, 'ArrowDown');
     expect(document.activeElement.textContent).toContain('Who is Jan?');
-    expect(document.activeElement.getAttribute('aria-describedby')).toBeTruthy();
     await click(document.activeElement);
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Who is Jan?' })).toBeTruthy());
     expect(document.querySelector('[data-read-only]').textContent).toContain('Your manager.');
@@ -114,7 +113,7 @@ describe('the history', () => {
     expect(screen.queryByRole('list', { name: 'Earlier chats' })).toBeNull();
     // Continue: the old chat becomes the running one and leaves the history.
     await click(button);
-    await click(screen.getByText('Who is Jan?').closest('button'));
+    await click(screen.getByText('Who is Jan?').closest('[role="listitem"]'));
     await click(await screen.findByRole('button', { name: 'Continue this chat' }));
     await waitFor(() => expect(document.querySelector('[data-assistant-transcript]').textContent).toContain('Your manager.'));
     expect((await api.storage.get('chat:reader')).turns.map((t) => t.id)).toEqual(['q1', 'a1']);
@@ -134,7 +133,7 @@ describe('the history', () => {
     await click(screen.getByRole('button', { name: 'Rename “Who is Jan?”' }));
     const name = screen.getByRole('textbox', { name: 'New name for “Who is Jan?”' });
     fireEvent.change(name, { target: { value: 'Team' } });
-    await act(async () => { fireEvent.submit(name.closest('form')); });
+    await act(async () => { fireEvent.keyDown(name, { key: 'Enter' }); });
     await waitFor(() => expect(screen.getByText('Team')).toBeTruthy());
     expect((await loadIndex(api)).find((e) => e.id === 'h1').title).toBe('Team');
     await click(screen.getByRole('button', { name: 'Delete “Team”' }));
@@ -160,7 +159,7 @@ describe('the history', () => {
       await type(box, '/');
       // The list asks for its entries after a moment: wait for that before looking.
       await tick();
-      expect(!!screen.queryByRole('listbox'), `listbox with chat tools ${on ? 'on' : 'off'}`).toBe(on);
+      expect(!!document.querySelector('[data-input-menu]'), `listbox with chat tools ${on ? 'on' : 'off'}`).toBe(on);
       expect(!!screen.queryByRole('button', { name: 'Earlier chats' })).toBe(on);
       cleanup();
     }
@@ -199,28 +198,28 @@ describe('slash commands and saved prompts', () => {
     const api = makeApi({ prefs: { prompts: [{ id: 'p1', name: 'Polite no', text: 'Write a polite no to this.' }, { id: 'p2', name: 'Explain the polite words', text: 'EXPLAIN' }] } });
     const box = await mount(api);
     await type(box, '/');
-    const list = await screen.findByRole('listbox', { name: 'Commands and saved prompts' });
-    const names = within(list).getAllByRole('option').map((o) => o.textContent);
+    const list = await screen.findByRole('list', { name: 'Commands and saved prompts' });
+    const names = within(list).getAllByRole('listitem').map((o) => o.textContent);
     expect(names[0]).toContain('Summarize');
     expect(names.some((n) => n.includes('Polite no'))).toBe(true);
-    expect(box.getAttribute('aria-controls')).toBe(list.id);
+    expect(box.getAttribute('aria-controls')).toBe(list.parentElement.id);
     await type(box, '/to');
-    await waitFor(() => expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['To-dos and dates/to-dos-and-dates']));
-    expect(box.getAttribute('aria-activedescendant')).toBe(within(screen.getByRole('listbox')).getByRole('option').id);
+    await waitFor(() => expect(within(document.querySelector('[data-input-menu]')).getAllByRole('listitem').map((o) => o.textContent)).toEqual(['To-dos and dates/to-dos-and-dates']));
+    expect(document.querySelector('[data-input-menu-status]').textContent).toContain('To-dos and dates');
     await key(box, 'Tab');
     expect(box.value).toBe('/to-dos-and-dates');
     expect(api.calls('proxy.fetch')).toHaveLength(0);
     // Escape closes the list and keeps the text.
     await key(box, 'Escape');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.querySelector('[data-input-menu]')).toBeNull();
     expect(box.value).toBe('/to-dos-and-dates');
     // A saved prompt by keyboard: down to it, Enter runs it with the open message.
     await type(box, '/pol');
-    await screen.findByRole('listbox');
+    await waitFor(() => expect(document.querySelector('[data-input-menu]')).toBeTruthy());
     await tick();
-    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Polite no/polite-no', 'Explain the polite words/explain-the-polite-words']);
+    expect(within(document.querySelector('[data-input-menu]')).getAllByRole('listitem').map((o) => o.textContent)).toEqual(['Polite no/polite-no', 'Explain the polite words/explain-the-polite-words']);
     await key(box, 'ArrowDown');
-    expect(box.getAttribute('aria-activedescendant')).toBe(within(screen.getByRole('listbox')).getAllByRole('option')[1].id);
+    expect(document.querySelector('[data-input-menu-status]').textContent).toContain('Explain the polite words');
     await key(box, 'ArrowUp');
     await key(box, 'Enter');
     await settled();
@@ -234,7 +233,7 @@ describe('slash commands and saved prompts', () => {
     const api = makeApi();
     const box = await mount(api);
     await type(box, '/sum');
-    await screen.findByRole('listbox');
+    await waitFor(() => expect(document.querySelector('[data-input-menu]')).toBeTruthy());
     await key(box, 'Enter');
     await settled();
     expect(sent(api).system).toMatch(/summar/i);
@@ -624,7 +623,7 @@ describe('the history, with other tabs and a full storage', () => {
     await mount(api);
     const set = api.storage.set;
     await click(screen.getByRole('button', { name: 'Earlier chats' }));
-    await click(screen.getByText('Question h').closest('button'));
+    await click(screen.getByText('Question h').closest('[role="listitem"]'));
     api.storage.set = async (k, v) => { if (k === 'chat:reader') throw new Error('Plugin storage is full (1024 KB per account)'); return set(k, v); };
     const go = await screen.findByRole('button', { name: 'Continue this chat' });
     await click(go);

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.6.0 (2026-12-16)
+
+### Changed
+- On a phone the panel opens full screen under the webmail's own title, from the message's More panel, the composer's Options menu or the notice above a message; the assistant no longer has a bar or a dialog of its own there
+- On a phone a notice above a message offers Summarize, To-dos and dates, and Reply ideas, and opens the answer in the panel
+- The input, its menu of quick actions, the chips, the answers' formatting, the lookups and the old chats are drawn with the webmail's own parts: the menu is no longer cut off at the panel's edge, the remove button of a chip is always there, and the user's request has no bubble
+- Send turns into Stop while an answer comes in
+- A long placeholder wraps instead of being cut off
+- Tables in an answer show as lists
+- Saved prompts, notes and renaming an old chat work in every webmail setup: they no longer rely on a form the plugin frame may not submit
+- Changes to the administrator's settings and to your own choices take effect at once in every open panel; the assistant no longer reads its setup again on a timer, and notes the end of a visit when the tab is hidden or closed instead of every few minutes
+- The conversation summary above a conversation has no "AI assistant" label in front of its button
+- Copy uses the webmail's clipboard, with its own note
+- Needs Bulwark 1.24.0 or later
+
 ## 2.5.0 (2026-12-08)
 
 ### Added

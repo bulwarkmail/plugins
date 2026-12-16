@@ -4,13 +4,14 @@
 // composer only).
 
 import { useState } from 'react';
-import { Badge, Button, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
+import { Badge, Button, LinkButton, Row, Stack, Table, Text } from '@plugin-host/ui';
 import { copyWithToast } from './common.jsx';
 import { formatDate } from './Reader.jsx';
 import { userZone } from '../lib/clock.js';
 import { TaskList, TodoList } from './TaskWidgets.jsx';
 
-const card = { border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 10px' };
+// A widget is a group of rows in the chat's flow: no box of its own.
+const card = { minWidth: 0 };
 const DAYS_SHOWN = 7;
 
 function fmt(locale, value, { time = true, zone } = {}) {
@@ -138,11 +139,11 @@ export function Widget({ api, mode, widget, onSend, onInsert, replying = true, t
       return <CalendarWidget api={api} widget={widget} locale={locale} zone={zone} />;
     case 'table':
       return (
-        <div style={{ overflowX: 'auto' }} data-widget="table">
-          <table style={{ borderCollapse: 'collapse', fontSize: '0.95em' }}>
-            <thead><tr>{widget.columns.map((c, i) => <th key={i} style={{ border: '1px solid var(--color-border)', padding: '2px 6px', textAlign: 'start' }}>{c}</th>)}</tr></thead>
-            <tbody>{widget.rows.map((row, r) => <tr key={r}>{widget.columns.map((_, c) => <td key={c} style={{ border: '1px solid var(--color-border)', padding: '2px 6px' }}>{row[c] ?? ''}</td>)}</tr>)}</tbody>
-          </table>
+        <div data-widget="table">
+          <Table
+            columns={widget.columns.map((c, i) => ({ key: `c${i}`, label: c }))}
+            rows={widget.rows.map((row, r) => ({ key: r, ...Object.fromEntries(widget.columns.map((_, c) => [`c${c}`, row[c] ?? ''])) }))}
+          />
         </div>
       );
     default:

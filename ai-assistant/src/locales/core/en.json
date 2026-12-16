@@ -181,7 +181,7 @@
   "panel.step.failed": "failed",
   "panel.step.generic": "Looked something up",
   "panel.steps.kind.other": "Other",
-  "settings.show_in_reader_hint": "The panel beside an open message, and the bar above it on phones.",
+  "settings.show_in_reader_hint": "The panel beside an open message, and the quick actions above it on phones.",
   "settings.lookups": "Let the assistant look things up",
   "settings.lookups_hint": "When an answer needs it: your calendar, your contacts and the message you reply to. Each lookup is shown in the chat.",
   "privacy.lookups": "When it looks things up for you, it also sends what it finds: messages from a mail search, calendar events, contacts and your settings.",

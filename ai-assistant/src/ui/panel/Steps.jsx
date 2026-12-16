@@ -1,8 +1,9 @@
-// What the model did inside an answer: its lookups (folded into one box)
-// and its actions (a card each, waiting for the user's OK or done).
+// What the model did inside an answer: its lookups (folded under one line)
+// and its actions (a row each, waiting for the user's OK or done). Drawn
+// with the kit: no boxes, the fold is a SectionHeader.
 
 import { useState } from 'react';
-import { Badge, Button, Icon, LinkButton, Row, Spinner, Stack, Text } from '@plugin-host/ui';
+import { Badge, Button, Icon, LinkButton, Row, SectionHeader, Spinner, Stack, Text } from '@plugin-host/ui';
 import { Widget } from '../Widgets.jsx';
 import { areaAction, areaTool } from '../../lib/areas/index.js';
 
@@ -44,13 +45,13 @@ export function ActionCard({ api, step, onAnswer, onUndo }) {
   const [busy, setBusy] = useState(false);
   const summaryId = `action-summary-${step.id}`;
   return (
-    <div data-action={step.name} data-action-state={state} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 10px', minWidth: 0 }}>
+    <div data-action={step.name} data-action-state={state} style={{ minWidth: 0 }}>
       <Stack gap={2}>
         <Row gap={2} wrap={false} align="start">
-          <Icon name={TOOL_ACTION_ICONS[step.name] ?? areaAction(step.name)?.icon ?? 'bolt'} size="sm" className="text-primary" />
-          {/* Long addresses and links wrap at any width; a long text scrolls (keyboard too) instead of growing the card. */}
-          <div id={summaryId} tabIndex={0} data-action-summary style={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere', wordBreak: 'break-word', maxHeight: '16rem', overflowY: 'auto' }}>
-            <Text size="sm" className="whitespace-pre-wrap">{action.summary}</Text>
+          <Icon name={TOOL_ACTION_ICONS[step.name] ?? areaAction(step.name)?.icon ?? 'bolt'} size="sm" />
+          {/* Long addresses and links wrap at any width; the panel scrolls, the row doesn't. */}
+          <div id={summaryId} data-action-summary style={{ minWidth: 0, flex: '1 1 auto' }}>
+            <Text size="sm" preLine>{action.summary}</Text>
           </div>
         </Row>
         {/* A screen reader hears that an action waits for the OK, and what it is. */}
@@ -68,8 +69,8 @@ export function ActionCard({ api, step, onAnswer, onUndo }) {
         {state === 'running' && <Spinner size="sm" />}
         {state === 'done' && (
           <Row gap={1} wrap={false}>
-            <Icon name="check" size="sm" className="text-success" />
-            <Text size="xs" tone="muted">{t('action.done')}</Text>
+            <Icon name="check" size="sm" />
+            <Text size="xs" tone="success">{t('action.done')}</Text>
             {action.undo && (
               <>
                 <span style={{ flex: 1 }} />
@@ -119,58 +120,45 @@ export function groupSteps(t, steps) {
   return groups;
 }
 
-const ONE_LINE = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
-
 /**
- * The lookups of one answer, in a box of their own. It is one line, whatever
- * the number of lookups: while the answer is being worked on, the count and
- * the lookup under way; afterwards "Looked up" and a chip per kind (Mail,
- * Calendar, Message). Clicking the box opens the details: each lookup with
- * the card of what it found, or from GROUP_FROM lookups on, a group per
- * kind with a line per distinct lookup, which opens to its cards.
+ * The lookups of one answer, folded under one line, whatever their number:
+ * while the answer is being worked on, the count and the lookup under way;
+ * afterwards "Looked up" and the kinds (Mail, Calendar, Message). Unfolded:
+ * each lookup with the card of what it found, or from GROUP_FROM lookups on,
+ * a group per kind with a line per distinct lookup, which opens to its cards.
  */
 export function StepsGroup({ api, mode, replying, steps, running, onSend, onInsert }) {
   const t = api.i18n.t;
   const [open, setOpen] = useState(false);
-  const failed = steps.some((s) => s.status === 'failed');
   const groups = groupSteps(t, steps);
   // The lookup under way, else the one that came last: the line doesn't change between two rounds.
   const current = [...steps].reverse().find((s) => s.status === 'running') ?? steps[steps.length - 1];
   const chips = groups.slice(0, MAX_CHIPS);
+  const title = (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      {running && <Spinner size="sm" />}
+      <span data-steps-title>{running ? t('panel.steps.step', { n: steps.length }) : t('panel.steps.title')}</span>
+    </span>
+  );
+  const detail = running
+    ? <span data-steps-current>{current ? stepLabel(t, current) : ''}</span>
+    : (
+      <span data-steps-chips style={{ display: 'inline-flex', gap: 8, whiteSpace: 'nowrap' }}>
+        {chips.map((g) => (
+          <span key={g.label}><Badge tone={worst(g.steps) === 'failed' ? 'danger' : 'neutral'}>{g.label}{g.steps.length > 1 ? ` ×${g.steps.length}` : ''}</Badge></span>
+        ))}
+        {groups.length > chips.length && <span><Badge tone="neutral">+{groups.length - chips.length}</Badge></span>}
+      </span>
+    );
   return (
-    <div data-steps={steps.length} data-steps-open={open || undefined} data-steps-live={running || undefined} style={{ border: '1px solid var(--color-border)', borderRadius: 8, minWidth: 0 }}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        title={open ? t('panel.steps.hide') : t('panel.steps.show')}
-        className="bk"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', minHeight: 32, padding: '6px 8px', background: 'none', border: 0, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer', flexWrap: 'nowrap', overflow: 'hidden' }}
-      >
-        <span style={{ flex: 'none', display: 'inline-flex' }}>{running ? <Spinner size="sm" /> : <Icon name={failed ? 'alert-circle' : 'list-search'} size="sm" className="text-muted-foreground" />}</span>
-        <span data-steps-title style={{ flex: 'none', whiteSpace: 'nowrap' }}><Text size="xs" tone="muted">{running ? t('panel.steps.step', { n: steps.length }) : t('panel.steps.title')}</Text></span>
-        {running
-          ? <span data-steps-current style={{ ...ONE_LINE, flex: '1 1 0' }}><Text size="xs" tone="muted" className="truncate">{current ? stepLabel(t, current) : ''}</Text></span>
-          : (
-            <span data-steps-chips style={{ flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}>
-              {chips.map((g) => {
-                const status = worst(g.steps);
-                return <span key={g.label} style={{ flex: 'none' }}><Badge tone={status === 'failed' ? 'danger' : 'neutral'}>{g.label}{g.steps.length > 1 ? ` ×${g.steps.length}` : ''}</Badge></span>;
-              })}
-              {groups.length > chips.length && <span style={{ flex: 'none' }}><Badge tone="neutral">+{groups.length - chips.length}</Badge></span>}
-            </span>
-          )}
-        <span style={{ flex: 'none', marginInlineStart: 'auto', display: 'inline-flex' }}><Icon name={open ? 'chevron-up' : 'chevron-down'} size="sm" className="text-muted-foreground" /></span>
-      </button>
-      {open && (
-        <div style={{ padding: '2px 8px 8px' }}>
-          <Stack gap={2}>
-            {steps.length < GROUP_FROM
-              ? steps.map((step) => <StepRow key={step.id} api={api} mode={mode} replying={replying} step={step} onSend={onSend} onInsert={onInsert} />)
-              : groups.map((group) => <StepKind key={group.label} api={api} mode={mode} replying={replying} group={group} onSend={onSend} onInsert={onInsert} />)}
-          </Stack>
-        </div>
-      )}
+    <div data-steps={steps.length} data-steps-open={open || undefined} data-steps-live={running || undefined} style={{ minWidth: 0 }}>
+      <SectionHeader title={title} detail={detail} foldable open={open} onOpenChange={setOpen}>
+        <Stack gap={2}>
+          {steps.length < GROUP_FROM
+            ? steps.map((step) => <StepRow key={step.id} api={api} mode={mode} replying={replying} step={step} onSend={onSend} onInsert={onInsert} />)
+            : groups.map((group) => <StepKind key={group.label} api={api} mode={mode} replying={replying} group={group} onSend={onSend} onInsert={onInsert} />)}
+        </Stack>
+      </SectionHeader>
     </div>
   );
 }
@@ -186,7 +174,7 @@ function StepDetails({ api, mode, replying, step, onSend, onInsert }) {
       {step.widget && <Widget api={api} mode={mode} replying={replying} widget={step.widget} onSend={onSend} onInsert={onInsert} />}
       {step.status === 'failed'
         ? <Text size="xs" tone="danger">{reasonText(t, step.reason)}</Text>
-        : step.result && !step.widget && <Text size="xs" tone="muted" className="whitespace-pre-wrap">{step.result.slice(0, 1200)}</Text>}
+        : step.result && !step.widget && <Text size="xs" tone="muted" preLine>{step.result.slice(0, 1200)}</Text>}
     </>
   );
 }
@@ -196,10 +184,10 @@ function StepRow({ api, mode, replying, step, onSend, onInsert }) {
   const t = api.i18n.t;
   const icon = step.status === 'running' ? 'loader-2' : step.status === 'failed' ? 'alert-circle' : iconOf(step);
   return (
-    <div data-step={step.name} data-step-status={step.status} style={{ paddingTop: 6, borderTop: '1px solid var(--color-border)' }}>
+    <div data-step={step.name} data-step-status={step.status}>
     <Stack gap={1}>
       <Row gap={1} wrap={false} align="start">
-        <Icon name={icon} size="sm" className="text-muted-foreground" />
+        <Icon name={icon} size="sm" />
         <Text size="xs" tone="muted">{stepLabel(t, step)}{stateNote(t, step.status)}</Text>
       </Row>
       <StepDetails api={api} mode={mode} replying={replying} step={step} onSend={onSend} onInsert={onInsert} />
@@ -215,10 +203,10 @@ function StepKind({ api, mode, replying, group, onSend, onInsert }) {
   const lines = all ? group.lines : group.lines.slice(0, GROUP_LINES);
   const status = worst(group.steps);
   return (
-    <div data-step-group={group.label} data-step-group-count={group.steps.length} style={{ paddingTop: 6, borderTop: '1px solid var(--color-border)', minWidth: 0 }}>
+    <div data-step-group={group.label} data-step-group-count={group.steps.length} style={{ minWidth: 0 }}>
       <Stack gap={1}>
         <Row gap={1} wrap={false} align="center">
-          <Icon name={status === 'failed' ? 'alert-circle' : group.icon} size="sm" className="text-muted-foreground" />
+          <Icon name={status === 'failed' ? 'alert-circle' : group.icon} size="sm" />
           <Text size="xs">{group.label}{group.steps.length > 1 ? ` ×${group.steps.length}` : ''}</Text>
         </Row>
         {lines.map((line) => <StepLine key={line.text} api={api} mode={mode} replying={replying} line={line} onSend={onSend} onInsert={onInsert} />)}
@@ -239,18 +227,11 @@ function StepLine({ api, mode, replying, line, onSend, onInsert }) {
   const text = `${line.text}${line.steps.length > 1 ? ` ×${line.steps.length}` : ''}${stateNote(t, status)}`;
   return (
     <div data-step={line.steps[0].name} data-step-status={status} data-step-count={line.steps.length} style={{ minWidth: 0 }}>
-      <button
-        type="button"
-        disabled={!details}
-        aria-expanded={details ? open : undefined}
-        onClick={() => setOpen((v) => !v)}
-        title={line.text}
-        className="bk"
-        style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%', minWidth: 0, padding: '1px 0', background: 'none', border: 0, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: details ? 'pointer' : 'default' }}
-      >
-        <span style={{ flex: 'none', display: 'inline-flex' }}><Icon name={status === 'running' ? 'loader-2' : details ? (open ? 'chevron-down' : 'chevron-right') : 'point'} size="xs" className="text-muted-foreground" /></span>
-        <span style={{ ...ONE_LINE, flex: '1 1 0' }}><Text size="xs" tone={status === 'failed' ? 'danger' : 'muted'} className="truncate">{text}</Text></span>
-      </button>
+      {details ? (
+        <LinkButton icon={open ? 'chevron-down' : 'chevron-right'} aria-expanded={open} title={line.text} onClick={() => setOpen((v) => !v)}>{text}</LinkButton>
+      ) : (
+        <Text size="xs" tone={status === 'failed' ? 'danger' : 'muted'}>{text}</Text>
+      )}
       {open && (
         <div style={{ paddingInlineStart: 16, paddingTop: 4 }}>
           <Stack gap={2}>

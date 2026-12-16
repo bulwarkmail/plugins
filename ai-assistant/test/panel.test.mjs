@@ -203,7 +203,7 @@ describe('the composer panel', () => {
   it('says so when no service is set up', async () => {
     const api = makeApi({ handlers: { 'admin.getAllConfig': async () => ({}) } });
     await act(async () => { render(React.createElement(AssistantPanel, { api, composerId: 'c1', selection: { text: '', empty: true } })); });
-    expect(await screen.findByText('The assistant is not set up yet.')).toBeTruthy();
+    expect(await screen.findByText(/The assistant is not set up yet\./)).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
@@ -330,33 +330,19 @@ describe('actions in the reader panel', () => {
 });
 
 describe('the input box', () => {
-  it('shows focus on the box, not as a second frame around the text field', async () => {
-    const api = makeApi();
+  it('is the kit\'s chat box: Send becomes Stop while an answer comes in, and Stop ends it', async () => {
+    let answer;
+    const api = makeApi({ handlers: { 'proxy.fetch': () => new Promise((resolve) => { answer = resolve; }) } });
     await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     const field = screen.getByRole('textbox', { name: 'Message to the assistant' });
-    const box = document.querySelector('[data-assistant-input]');
-    // The kit's focus outline is !important; only an inline !important beats it.
-    expect(field.style.getPropertyValue('outline')).toBe('none');
-    expect(field.style.getPropertyPriority('outline')).toBe('important');
-    field.blur();
-    await act(async () => { fireEvent.blur(field); });
-    expect(box.hasAttribute('data-focused')).toBe(false);
-    await act(async () => { fireEvent.focus(field); });
-    expect(box.hasAttribute('data-focused')).toBe(true);
-    expect(box.getAttribute('style')).toContain('border: 1px solid var(--color-ring)');
-  });
-
-  it('puts the cursor in the text field on a click on the box, but not on its buttons', async () => {
-    const api = makeApi();
-    await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
-    const field = screen.getByRole('textbox', { name: 'Message to the assistant' });
-    const box = document.querySelector('[data-assistant-input]');
-    field.blur();
-    await act(async () => { fireEvent.mouseDown(box); });
-    expect(document.activeElement).toBe(field);
-    field.blur();
-    await act(async () => { fireEvent.mouseDown(button('Actions')); });
-    expect(document.activeElement).not.toBe(field);
+    expect(field.getAttribute('title')).toBe('Enter sends, Shift+Enter starts a new line');
+    await type('when?');
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }); });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    await click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy());
+    void answer;
   });
 
   it('keeps Send off until there is text', async () => {
@@ -374,15 +360,11 @@ describe('taking context out', () => {
   const OTHER = { id: 'M2', subject: 'Invoice 42', receivedAt: '2026-10-13T09:00:00Z', from: [{ name: 'Dan', email: 'dan@example.org' }], text: 'Please pay invoice 42.' };
   const removeButton = () => screen.getByRole('button', { name: 'Remove from context' });
 
-  it('shows the x while the pointer is over the chip', async () => {
+  it('shows the remove button of the chip at all times, for a mouse and a touch screen alike', async () => {
     const api = makeApi();
     await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
-    const chip = document.querySelector('[data-context-chip=""]');
-    expect(removeButton().style.opacity).toBe('0');
-    await act(async () => { fireEvent.mouseEnter(chip); });
-    expect(removeButton().style.opacity).toBe('1');
-    await act(async () => { fireEvent.mouseLeave(chip); });
-    expect(removeButton().style.opacity).toBe('0');
+    const chip = screen.getByRole('group', { name: /^This message: / });
+    expect(within(chip).getByRole('button', { name: 'Remove from context' })).toBeTruthy();
   });
 
   it('leaves the message out of the next question until the user adds it back', async () => {
@@ -537,8 +519,8 @@ describe('the reader panel', () => {
     expect(sentPrompt(api).messages[0].content).toContain('Subject: Thursday');
     // The answer stands on its own: no Copy link under it (the text can be selected).
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
-    // Markdown: the bullet becomes a list item.
-    expect(screen.getByRole('listitem').textContent).toBe('Carol asks for a meeting on Thursday at 3');
+    // Markdown: the kit draws the bullet as a list item.
+    expect(document.querySelector('[data-turn="assistant"] [data-markdown]').textContent).toContain('- Carol asks for a meeting on Thursday at 3');
 
     await type('is there a time?');
     await pressEnter();
@@ -1021,7 +1003,8 @@ describe('the privacy notice', () => {
     const en = allStrings().en;
     const notice = document.querySelector('[data-privacy-notice]');
     expect(notice.getAttribute('data-privacy-notice')).toBe('full');
-    const items = [...notice.querySelectorAll('li')].map((li) => li.textContent);
+    // The middle sentences are a Markdown list the kit draws.
+    const items = notice.querySelector('[data-markdown]').textContent.split('\n').map((line) => line.replace(/^- /, ''));
     expect(items.slice(0, 3)).toEqual([en['privacy.always'], en['privacy.lookups'], en['privacy.actions']]);
     const paragraphs = [...notice.querySelectorAll('p')].map((p) => p.textContent);
     expect(paragraphs).toEqual([`The assistant sends your request to Anthropic at localhost:18099 (model ${DEFAULT_MODELS.anthropic}), set up by your administrator.`, 'Nothing is sent until you ask.']);
@@ -1034,7 +1017,7 @@ describe('the privacy notice', () => {
 
     await click(less);
     expect(notice.getAttribute('data-privacy-notice')).toBe('short');
-    expect(notice.querySelectorAll('li')).toHaveLength(0);
+    expect(notice.querySelector('[data-markdown]')).toBeNull();
     expect(document.querySelector('[data-assistant-transcript]').textContent).not.toContain(en['privacy.always']);
     expect(button('Read more').getAttribute('aria-expanded')).toBe('false');
     // Unfolding and folding answered nothing.
@@ -1115,7 +1098,7 @@ describe('the header', () => {
     expect(screen.getByRole('heading', { name: 'AI assistant' })).toBeTruthy();
     // New chat keeps its place while hidden, so the title doesn't move when it appears.
     expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
-    const slot = header.lastElementChild;
+    const slot = header.querySelector('span[style*="visibility"]');
     expect(slot.style.visibility).toBe('hidden');
     await type('hello');
     await pressEnter();

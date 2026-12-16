@@ -3,7 +3,7 @@
 // this chat". Arrow keys move through the list, Escape goes back one step.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Icon, Input, RowAction, SearchInput, Spinner, Stack, Text } from '@plugin-host/ui';
+import { Button, Heading, Icon, Input, List, ListRow, Row, RowAction, SearchInput, Skeleton, Stack, Text } from '@plugin-host/ui';
 import { Markdown } from '../Markdown.jsx';
 import { ContextMarker, UserTurn } from './Turns.jsx';
 import { partsOf } from './model.js';
@@ -12,14 +12,10 @@ import {
 } from '../../lib/chat-history.js';
 
 const fill = { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 };
-const bar = { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, minWidth: 0 };
-const plainButton = {
-  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, flex: 1, minWidth: 0, padding: '6px 8px',
-  background: 'none', border: 0, borderRadius: 6, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer',
-};
-/** The selector of a chat's row button. */
-const openSel = (id) => `[data-history-open="${String(id).replace(/["\\]/g, '\\$&')}"]`;
-const oneLine = { display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+const bar = { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', flexShrink: 0, minWidth: 0 };
+/** The selector of a chat's row (the kit's ListRow, focusable when it opens something). */
+const openSel = (id) => `[data-history-entry="${String(id).replace(/["\\]/g, '\\$&')}"] [role="listitem"]`;
+const ROWS = '[data-history-entry] [role="listitem"][tabindex]';
 
 function when(api, at) {
   try {
@@ -130,7 +126,7 @@ export function HistoryPanel({ api, onClose, onContinue }) {
       return;
     }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !shown && !renaming) {
-      const rows = [...(rootRef.current?.querySelectorAll('[data-history-open]') ?? [])];
+      const rows = [...(rootRef.current?.querySelectorAll(ROWS) ?? [])];
       if (!rows.length) return;
       const at = rows.indexOf(document.activeElement);
       // From the search field, down goes to the first chat.
@@ -154,7 +150,7 @@ export function HistoryPanel({ api, onClose, onContinue }) {
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px' }}>
             <Stack gap={3}>
               <div>
-                <h3 data-history-heading tabIndex={-1} className="bk text-sm font-semibold text-foreground" style={{ margin: 0, outline: 'none', overflowWrap: 'anywhere' }}>{title(shown.entry)}</h3>
+                <div data-history-heading tabIndex={-1} style={{ outline: 'none' }}><Heading level={3}>{title(shown.entry)}</Heading></div>
                 <Text size="xs" tone="muted">{detail(shown.entry)}</Text>
               </div>
               <Stack gap={4}>
@@ -162,7 +158,7 @@ export function HistoryPanel({ api, onClose, onContinue }) {
               </Stack>
             </Stack>
           </div>
-          <div style={{ ...bar, borderBottom: 0, borderTop: '1px solid var(--color-border)', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div style={{ ...bar, justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <Button size="sm" icon="message-forward" busy={busy} onClick={() => void continueShown()}>{t('chat.history.continue')}</Button>
             <Button size="sm" variant="ghost" icon="trash" aria-label={t('chat.history.delete_named', { title: title(shown.entry) })} title={t('chat.history.delete')} onClick={() => void remove(shown.entry)} />
           </div>
@@ -170,58 +166,57 @@ export function HistoryPanel({ api, onClose, onContinue }) {
       ) : (
         <>
           <div style={{ ...bar, flexWrap: 'wrap' }}>
-            <Button variant="ghost" size="icon" icon="arrow-left" className="h-8 w-8" aria-label={t('chat.history.back')} title={t('chat.history.back')} onClick={onClose} />
-            <h3 className="bk text-sm font-semibold text-foreground" style={{ margin: 0, flex: 1, minWidth: 0 }} id="assistant-history-title">{t('chat.history.title')}</h3>
+            <Button variant="ghost" size="icon" icon="arrow-left" aria-label={t('chat.history.back')} title={t('chat.history.back')} onClick={onClose} />
+            <div style={{ flex: 1, minWidth: 0 }} id="assistant-history-title"><Heading level={3}>{t('chat.history.title')}</Heading></div>
             <div style={{ flexBasis: '100%', minWidth: 0 }}>
-              <SearchInput value={query} onChange={setQuery} placeholder={t('chat.history.search')} label={t('chat.history.search')} className="w-full" />
+              <SearchInput value={query} onChange={setQuery} placeholder={t('chat.history.search')} label={t('chat.history.search')} />
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 8px 8px' }}>
-            {!index ? <Spinner label={t('common.loading')} /> : (
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 0 8px' }}>
+            {!index ? <div style={{ padding: '8px 16px' }}><Skeleton lines={3} label={t('common.loading')} /></div> : (
               <>
-                <p role="status" className="bk text-xs text-muted-foreground" style={{ margin: '4px 8px 6px' }}>
-                  {index.length === 0 ? t('chat.history.empty') : found.length === 0 ? t('chat.history.none_found') : query.trim() ? t('chat.history.found', { count: found.length }) : t('chat.history.count', { count: index.length })}
-                </p>
-                <ul aria-labelledby="assistant-history-title" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div role="status" style={{ padding: '4px 16px 6px' }}>
+                  <Text size="xs" tone="muted">
+                    {index.length === 0 ? t('chat.history.empty') : found.length === 0 ? t('chat.history.none_found') : query.trim() ? t('chat.history.found', { count: found.length }) : t('chat.history.count', { count: index.length })}
+                  </Text>
+                </div>
+                <List label={t('chat.history.title')}>
                   {found.map((entry) => (
-                    <li key={entry.id} data-history-entry={entry.id} style={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0, borderRadius: 6 }} className="bk hover:bg-muted">
+                    <div key={entry.id} data-history-entry={entry.id}>
                       {renaming === entry.id ? (
-                        <form
-                          style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1, minWidth: 0, padding: '4px 0 4px 4px' }}
-                          onSubmit={(e) => { e.preventDefault(); void rename(entry.id); }}
-                        >
-                          <Input
-                            autoFocus
-                            value={name}
-                            maxLength={120}
-                            aria-label={t('chat.history.rename_label', { title: title(entry) })}
-                            onChange={(e) => setName(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRenaming(null); focus(openSel(entry.id)); } }}
-                            style={{ flex: 1, minWidth: 0 }}
-                          />
-                          <Button type="submit" size="sm" disabled={!name.trim()}>{t('chat.history.save')}</Button>
-                        </form>
+                        // No form: a frame may not submit one. Enter saves, Escape goes back.
+                        <div style={{ padding: '4px 16px' }}>
+                          <Row wrap={false} gap={1}>
+                            <Input
+                              autoFocus
+                              value={name}
+                              maxLength={120}
+                              aria-label={t('chat.history.rename_label', { title: title(entry) })}
+                              onChange={(e) => setName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && name.trim()) { e.preventDefault(); void rename(entry.id); }
+                                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRenaming(null); focus(openSel(entry.id)); }
+                              }}
+                            />
+                            <Button size="sm" disabled={!name.trim()} onClick={() => void rename(entry.id)}>{t('chat.history.save')}</Button>
+                          </Row>
+                        </div>
                       ) : (
-                        <>
-                          <button
-                            type="button"
-                            data-history-open={entry.id}
-                            className="bk"
-                            style={plainButton}
-                            aria-describedby={`assistant-history-${entry.id}`}
-                            onClick={() => void openChat(entry)}
-                          >
-                            <span className="bk text-sm text-foreground" style={oneLine}>{title(entry)}</span>
-                            {/* Read as the button's description, not twice as part of its name. */}
-                            <span id={`assistant-history-${entry.id}`} aria-hidden="true" className="bk text-xs text-muted-foreground" style={oneLine}>{detail(entry)}</span>
-                          </button>
-                          <RowAction icon="pencil" label={t('chat.history.rename_named', { title: title(entry) })} onClick={() => { setName(entry.title ?? ''); setRenaming(entry.id); }} />
-                          <RowAction icon="trash" danger label={t('chat.history.delete_named', { title: title(entry) })} onClick={() => void remove(entry)} />
-                        </>
+                        <ListRow
+                          title={title(entry)}
+                          subtitle={detail(entry)}
+                          onClick={() => void openChat(entry)}
+                          actions={(
+                            <>
+                              <RowAction icon="pencil" label={t('chat.history.rename_named', { title: title(entry) })} onClick={() => { setName(entry.title ?? ''); setRenaming(entry.id); }} />
+                              <RowAction icon="trash" danger label={t('chat.history.delete_named', { title: title(entry) })} onClick={() => void remove(entry)} />
+                            </>
+                          )}
+                        />
                       )}
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </List>
               </>
             )}
           </div>
@@ -243,8 +238,8 @@ function ReadOnlyTurn({ api, turn }) {
       <Stack gap={2}>
         {(said.length ? said : [{ kind: 'say', text: turn.content }]).map((part, i) => (
           part.kind === 'proposal'
-            ? <div key={i} style={{ whiteSpace: 'pre-wrap', border: '1px solid var(--color-border)', borderRadius: 8, padding: '8px 10px', fontSize: '0.875rem' }}><Icon name="pencil" size="xs" className="text-muted-foreground" /> {part.text.trim()}</div>
-            : <Markdown key={i} text={part.text} onOpenLink={(url) => void api.ui.openExternalUrl?.(url)} />
+            ? <Row key={i} gap={1} wrap={false} align="start"><Icon name="pencil" size="xs" /><Text preLine>{part.text.trim()}</Text></Row>
+            : <Markdown key={i} text={part.text} />
         ))}
       </Stack>
     </div>

@@ -1,14 +1,16 @@
-// The reader: an info bar above the message with Summarize, To-dos and
-// dates, and Reply ideas, the results shown in the bar; and a summary of a
-// whole conversation above it. Nothing is sent until a button is clicked.
-// The privacy notice before the first request is the host's confirm.
+// The reader: a summary of a whole conversation above it (thread-summary),
+// and the parts the panel uses for an answer about a message (to-dos and
+// dates, reply ideas). Nothing is sent until a button is clicked. The
+// privacy notice before the first request is the host's confirm. The quick
+// actions on a phone are a reader notice of the background
+// (lib/background.js); their answers open in the panel.
 
 import { useEffect, useState } from 'react';
-import { BarButton, InfoBar, Row, Spinner, Stack, Text } from '@plugin-host/ui';
-import { ErrorMessage, Lines, copyWithToast, useApi, useTask } from './common.jsx';
+import { BarButton, InfoBar, Markdown, Row, Spinner, Stack, Text } from '@plugin-host/ui';
+import { ErrorMessage, copyWithToast, useApi, useTask } from './common.jsx';
 import { formatActionItems, parseActionItems, parseReplies } from '../lib/parse.js';
 import { ownText } from '../lib/draft.js';
-import { clock, userZone, whenIn } from '../lib/clock.js';
+import { userZone, whenIn } from '../lib/clock.js';
 import { TodoList } from './TaskWidgets.jsx';
 
 /** The fields of a message the prompts use; its date in the user's time zone. */
@@ -21,106 +23,7 @@ export function emailForPrompt(email, zone) {
   };
 }
 
-async function loadText(api, email) {
-  if (email.text) return email;
-  const full = await api.email.get(email.id);
-  return { ...email, text: full?.text ?? email.preview ?? '' };
-}
-
 export const READER_TASKS = ['summary', 'actions', 'replies'];
-const TASK_ICONS = { summary: 'file-text', actions: 'checklist', replies: 'message' };
-/**
- * The bar is for phones, where there is no side panel. The host says which
- * layout the frame is in (`deviceType`); without that, the frame's own
- * width stands in (it is as wide as the reader).
- */
-export const BAR_MAX_WIDTH = 480;
-
-function usePhone(deviceType, max = BAR_MAX_WIDTH) {
-  const [narrow, setNarrow] = useState(() => typeof window === 'undefined' || window.innerWidth < max);
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const on = () => setNarrow(window.innerWidth < max);
-    on();
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, [max]);
-  return deviceType ? deviceType === 'mobile' : narrow;
-}
-
-export function ReaderBar(props) {
-  const { email } = props;
-  const api = useApi(props);
-  const t = api.i18n.t;
-  const task = useTask(api);
-  const phone = usePhone(props.deviceType);
-  const emailId = email?.id;
-  // A new message: forget the old result.
-  useEffect(() => { task.reset(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [emailId]);
-  if (!email || !phone) return null;
-
-  const run = async (name) => {
-    const full = await loadText(api, email);
-    const zone = userZone(api);
-    await task.run(name, { email: emailForPrompt(full, zone), now: clock(zone) });
-  };
-  const running = task.status === 'running';
-  const open = task.status !== 'idle';
-
-  const buttons = READER_TASKS.map((name) => (
-    <BarButton
-      key={name}
-      icon={TASK_ICONS[name]}
-      active={open && task.task === name}
-      busy={running && task.task === name}
-      disabled={running && task.task !== name}
-      onClick={() => void run(name)}
-    >
-      {t(`reader.${name}`)}
-    </BarButton>
-  ));
-
-  if (!open) {
-    return (
-      <InfoBar compact icon="sparkles" tone="primary" eyebrow={t('reader.toolbar')}>
-        {buttons}
-      </InfoBar>
-    );
-  }
-
-  return (
-    <InfoBar icon="sparkles" tone="primary" eyebrow={t('reader.toolbar')} title={t(`reader.result.${task.task}`)}>
-      <Stack gap={3}>
-        <ReaderResult api={api} task={task} email={email} onRetry={() => void run(task.task)} />
-        {/* The other actions come back with Close: one row of buttons, not three. */}
-        <Row>
-          {task.task === 'summary' && task.status === 'done' && task.text.trim() && (
-            <BarButton icon="copy" onClick={() => void copyWithToast(api, task.text.trim())}>{t('common.copy')}</BarButton>
-          )}
-          {running && <BarButton icon="player-stop" onClick={task.cancel}>{t('common.stop')}</BarButton>}
-          {!running && <BarButton icon="x" onClick={task.reset}>{t('common.close')}</BarButton>}
-        </Row>
-      </Stack>
-    </InfoBar>
-  );
-}
-
-function ReaderResult({ api, task, email, onRetry }) {
-  const t = api.i18n.t;
-  const running = task.status === 'running';
-  const done = task.status === 'done' || task.status === 'stopped';
-  const structured = task.task === 'actions' || task.task === 'replies';
-  return (
-    <Stack gap={2}>
-      {running && (structured || !task.text) && <Spinner label={t('common.thinking')} />}
-      {!structured && task.text && <Lines text={task.text} />}
-      {done && task.task === 'actions' && <ActionItems api={api} answer={task.text} />}
-      {done && task.task === 'replies' && <Replies api={api} answer={task.text} email={email} />}
-      {task.status === 'stopped' && <Text tone="muted">{t('common.stopped')}</Text>}
-      {task.status === 'error' && <ErrorMessage api={api} error={task.error} onRetry={onRetry} bar />}
-    </Stack>
-  );
-}
 
 /** `todo`: how the to-dos reach the user's task list (TaskWidgets.jsx), where they can. */
 export function ActionItems({ api, answer, todo }) {
@@ -139,17 +42,13 @@ export function ActionItems({ api, answer, todo }) {
       {items.tasks.length > 0 && !todo?.on && (
         <Stack gap={1}>
           <Text weight="medium">{t('reader.todos')}</Text>
-          {items.tasks.map((item, i) => (
-            <Text key={i}>• {item.text}{item.due ? ` · ${formatDate(locale, item.due)}` : ''}</Text>
-          ))}
+          <Markdown text={items.tasks.map((item) => `- ${item.text}${item.due ? `, ${formatDate(locale, item.due)}` : ''}`).join('\n')} />
         </Stack>
       )}
       {items.dates.length > 0 && (
         <Stack gap={1}>
           <Text weight="medium">{t('reader.dates')}</Text>
-          {items.dates.map((item, i) => (
-            <Text key={i}>• {item.date ? `${formatDate(locale, item.date, item.time)}: ` : ''}{item.text}</Text>
-          ))}
+          <Markdown text={items.dates.map((item) => `- ${item.date ? `${formatDate(locale, item.date, item.time)}: ` : ''}${item.text}`).join('\n')} />
         </Stack>
       )}
       <Stack gap={1}>
@@ -195,7 +94,7 @@ export function Replies({ api, answer, email, onReply }) {
       {replies.map((text, i) => (
         <Row key={i} align="start" wrap={false} gap={3}>
           <BarButton icon="arrow-back-up" busy={opening === i} onClick={() => void reply(text, i)}>{t('reader.reply')}</BarButton>
-          <Lines text={text} />
+          <Text preLine>{text.trim()}</Text>
         </Row>
       ))}
     </Stack>
@@ -231,16 +130,16 @@ export function ThreadSummary(props) {
 
   if (task.status === 'idle') {
     return (
-      <InfoBar compact icon="sparkles" tone="primary" eyebrow={t('reader.toolbar')}>
+      <InfoBar compact icon="sparkles" tone="primary">
         <BarButton icon="messages" busy={running} onClick={() => void run()}>{t('thread.summarize', { count: emailIds.length })}</BarButton>
       </InfoBar>
     );
   }
   return (
-    <InfoBar icon="sparkles" tone="primary" eyebrow={t('reader.toolbar')} title={t('thread.title', { count: emailIds.length })}>
+    <InfoBar icon="sparkles" tone="primary" title={t('thread.title', { count: emailIds.length })}>
       <Stack gap={3}>
         {running && !task.text && <Spinner label={t('common.thinking')} />}
-        {task.text && <Lines text={task.text} />}
+        {task.text && <Markdown text={task.text} streaming={task.status === 'running'} />}
         {task.status === 'stopped' && <Text tone="muted">{t('common.stopped')}</Text>}
         {task.status === 'error' && <ErrorMessage api={api} error={task.error} onRetry={() => void run()} bar />}
         <Row>

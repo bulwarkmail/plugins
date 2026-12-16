@@ -133,7 +133,7 @@ test.describe('Files (package D)', () => {
     // Automatic actions: nothing here may rely on the user's ask-first mode.
     await page.getByRole('link', { name: 'Settings' }).first().click();
     await page.getByRole('button', { name: 'AI Assistant' }).click();
-    await page.frameLocator(`iframe[title="plugin-${ID}-slot"]`).first().getByRole('combobox', { name: 'Actions' }).selectOption('auto');
+    await page.frameLocator(`iframe[data-plugin-frame="ai-assistant"]:not([data-plugin-frame-slot="background"])`).first().getByRole('combobox', { name: 'Actions' }).selectOption('auto');
     await page.waitForTimeout(500);
     await page.getByRole('link', { name: 'Mail' }).first().click();
     const row = page.getByText(SUBJECT, { exact: true }).locator('visible=true').first();

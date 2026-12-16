@@ -2,12 +2,12 @@
 // model's answer with what it says, proposes, looked up and did.
 
 import { useMemo } from 'react';
-import { Alert, Badge, Button, DiffView, Icon, LinkButton, List, ListRow, Row, RowAction, Spinner, Stack, Text } from '@plugin-host/ui';
+import { Badge, Button, DiffView, Icon, LinkButton, List, ListRow, Row, RowAction, Spinner, Stack, Text } from '@plugin-host/ui';
 import { ErrorMessage, copyWithToast } from '../common.jsx';
 import { Markdown, stripMarkdown } from '../Markdown.jsx';
 import { Widget } from '../Widgets.jsx';
 import { ActionItems, Replies } from '../Reader.jsx';
-import { keepEdges } from '../AssistantDialog.jsx';
+import { keepEdges } from '../../lib/draft.js';
 import { isActionTool } from '../../lib/actions.js';
 import { AiError } from '../../lib/errors.js';
 import { acceptAll, applySuggestions, pendingSuggestions, reviewParts, reviewStep } from '../../lib/grammar.js';
@@ -24,24 +24,27 @@ export function undoHint(t, platform = typeof navigator !== 'undefined' ? (navig
 
 /** A line in the transcript: from here on the conversation is about another message, or about none. */
 export function ContextMarker({ api, turn }) {
-  const rule = { flex: 1, height: 1, background: 'var(--color-border)' };
   return (
-    <div data-turn="context" style={{ display: 'flex', alignItems: 'center', gap: 8 }} title={turn.subject}>
-      <span style={rule} />
-      <Icon name={turn.left ? 'mail-off' : 'mail'} size="xs" className="text-muted-foreground" />
-      <Text size="xs" tone="muted" className="truncate">{api.i18n.t(turn.left ? 'panel.context.left' : 'panel.context.now', { subject: turn.subject || '…' })}</Text>
-      <span style={rule} />
+    <div data-turn="context" title={turn.subject}>
+      <Row gap={1} wrap={false}>
+        <Icon name={turn.left ? 'mail-off' : 'mail'} size="xs" />
+        <Text size="xs" tone="muted" truncate>{api.i18n.t(turn.left ? 'panel.context.left' : 'panel.context.now', { subject: turn.subject || '…' })}</Text>
+      </Row>
     </div>
   );
 }
 
-/** The user's request. `onEdit` (the last typed one): a button that puts it back into the input. */
+/**
+ * The user's request: their words in medium weight at the end of the line,
+ * no bubble. `onEdit` (the last typed one): a button that puts it back
+ * into the input.
+ */
 export function UserTurn({ turn, onEdit, editLabel }) {
   return (
-    <Row justify="end" wrap={false} align="center">
-      {onEdit && <Button variant="ghost" size="icon" icon="pencil" className="h-7 w-7 shrink-0" title={editLabel} aria-label={editLabel} data-edit-turn onClick={onEdit} />}
-      <div style={{ maxWidth: '85%', background: 'var(--color-muted)', color: 'var(--color-foreground)', borderRadius: 12, padding: '6px 10px' }} data-turn="user">
-        <Text size="sm">{turn.label ?? turn.content}</Text>
+    <Row justify="end" wrap={false} align="start">
+      {onEdit && <Button variant="ghost" size="icon" icon="pencil" title={editLabel} aria-label={editLabel} data-edit-turn onClick={onEdit} />}
+      <div style={{ maxWidth: '85%', minWidth: 0 }} data-turn="user">
+        <Text weight="medium" preLine>{turn.label ?? turn.content}</Text>
       </div>
     </Row>
   );
@@ -109,7 +112,7 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
       {turn.limited && turn.status === 'done' && <div data-limit><Text tone="muted" size="xs">{t('panel.limit')}</Text></div>}
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}
       {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} keyHelp={keyHelp?.forTurn(turn) ?? null} />}
-      {turn.applyFailed && <Alert tone="danger">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Alert>}
+      {turn.applyFailed && <Text tone="danger" size="sm">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Text>}
       {/* The last answer can be asked for again (chat tools). */}
       {onRegenerate && <Row><LinkButton icon="refresh" data-regenerate onClick={onRegenerate}>{t('chat.regenerate')}</LinkButton></Row>}
     </Stack>
@@ -124,7 +127,7 @@ function SayPart({ api, mode, turn, text, onApply }) {
     && !(turn.content ?? '').includes('<text') && text.split(/\s+/).length >= 12;
   return (
     <Stack gap={1}>
-      <Markdown text={text} onOpenLink={(url) => void api.ui.openExternalUrl?.(url)} />
+      <Markdown text={text} streaming={turn.status === 'running'} />
       {offer && (
         <Row>
           <LinkButton icon="text-plus" onClick={() => onApply(turn, 'cursor', stripMarkdown(text))}>{t('panel.insert_cursor')}</LinkButton>
@@ -196,7 +199,7 @@ function GrammarCard({ api, turn, onApply, onReview }) {
   const accepted = Object.values(review.states).some((s) => s === 'accepted');
   const decide = (id, state) => onReview(reviewStep(review, id, state).review);
   const label = (s) => (s.from.trim() ? `${s.from.trim()} → ${s.to.trim() || '∅'}` : `+ ${s.to.trim()}`);
-  if (total === 0) return <Alert tone="success" icon="check">{t('grammar.none')}</Alert>;
+  if (total === 0) return <Row gap={1} wrap={false}><Icon name="check" size="sm" /><Text tone="success" size="sm">{t('grammar.none')}</Text></Row>;
   return (
     <div data-proposal>
     <Stack gap={2}>

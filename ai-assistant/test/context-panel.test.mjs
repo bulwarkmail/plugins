@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import * as React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { anthropicSse, streamResponse } from './helpers.mjs';
 import { fullNotice } from './notice.mjs';
@@ -209,15 +209,18 @@ describe('the @ menu', () => {
     const api = makeApi({ handlers });
     await mount(api, { email: EMAIL });
     await type('Compare with @quar');
-    const list = await screen.findByRole('listbox', { name: 'Mention a message or contact' });
-    expect(input().getAttribute('aria-controls')).toBe(list.id);
-    const options = screen.getAllByRole('option');
+    const list = await screen.findByRole('list', { name: 'Mention a message or contact' });
+    expect(input().getAttribute('aria-controls')).toBe(list.parentElement.id);
+    const options = within(list).getAllByRole('listitem');
     expect(options.map((o) => o.textContent)).toEqual(['Quinn Bakerquinn@example.org', 'Quarterly reportBob']);
-    expect(input().getAttribute('aria-activedescendant')).toBe(options[0].id);
+    // The active entry is marked and announced.
+    expect(options[0].getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelector('[data-input-menu-status]').textContent).toContain('Quinn Baker');
     await key('ArrowDown');
-    expect(input().getAttribute('aria-activedescendant')).toBe(options[1].id);
+    expect(within(list).getAllByRole('listitem')[1].getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelector('[data-input-menu-status]').textContent).toContain('Quarterly report');
     await key('Enter');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.querySelector('[data-input-menu]')).toBeNull();
     expect(input().value).toBe('Compare with ');
     expect(chip('Message “Quarterly report” (Bob)')).toBeTruthy();
     const body = await ask(api, 'Compare with this');
@@ -230,9 +233,9 @@ describe('the @ menu', () => {
     const api = makeApi({ handlers });
     await mount(api, { email: EMAIL });
     await type('@quinn');
-    await screen.findByRole('listbox');
+    await waitFor(() => expect(document.querySelector('[data-input-menu]')).toBeTruthy());
     await key('Escape');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.querySelector('[data-input-menu]')).toBeNull();
     expect(input().value).toBe('@quinn');
   });
 
@@ -240,7 +243,7 @@ describe('the @ menu', () => {
     const api = makeApi({ handlers });
     await mount(api, { email: EMAIL });
     await type('@quinn');
-    await screen.findByRole('listbox');
+    await waitFor(() => expect(document.querySelector('[data-input-menu]')).toBeTruthy());
     await key('Enter');
     expect(chip('Contact Quinn Baker (quinn@example.org)')).toBeTruthy();
     const body = await ask(api, 'write to them');

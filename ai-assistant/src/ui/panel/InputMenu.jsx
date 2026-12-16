@@ -1,13 +1,15 @@
-// A list that opens under the chat input while the user types a trigger:
+// A list that opens above the chat input while the user types a trigger:
 // `/` at the start (commands, saved prompts) or `@` (a message, contact or
 // file to add). The 2.2 areas give the menus (chat.areas.menus): their
 // trigger, a label, `items(query)` and `onPick(item, { rest })`. Arrow keys
 // move, Enter or Tab pick, Escape closes; a menu with `complete(item)` (the
-// text the entry stands for) completes on Tab instead. The text field keeps the focus and
-// points at the active entry (aria-activedescendant), so screen readers read it.
+// text the entry stands for) completes on Tab instead. The text field keeps
+// the focus; a live line says which entry is active and how many there are.
+// The list is the kit's List, in the panel's flow above the input (the kit
+// has no floating suggestion list for a text field).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Icon } from '@plugin-host/ui';
+import { List, ListRow } from '@plugin-host/ui';
 
 const MAX_ITEMS = 8;
 
@@ -104,51 +106,21 @@ export function useInputMenu({ menus, input, setInput, inputRef, idBase = 'assis
   }, [open, items, index, pick, input, state, setInput, inputRef]);
 
   const listId = `${idBase}-list`;
-  const optionId = (i) => `${idBase}-opt-${i}`;
-  const ariaProps = {
-    'aria-autocomplete': 'list',
-    // The text field stays a text field; it says it can open a list.
-    'aria-haspopup': menus.length ? 'listbox' : undefined,
-    'aria-controls': open ? listId : undefined,
-    'aria-activedescendant': open ? optionId(index) : undefined,
-  };
+  // The text field stays a text field; it points at the list while it shows.
+  const ariaProps = { 'aria-controls': open ? listId : undefined };
 
   const list = open ? (
-    <div
-      id={listId}
-      role="listbox"
-      aria-label={state.menu.label}
-      data-input-menu={state.menu.trigger}
-      style={{
-        position: 'absolute', insetInline: 12, bottom: 'calc(100% - 4px)', zIndex: 30, maxHeight: 260, overflowY: 'auto',
-        background: 'var(--color-popover, var(--color-background))', color: 'var(--color-foreground)',
-        border: '1px solid var(--color-border)', borderRadius: 8, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)', padding: 4,
-      }}
-    >
-      {items.map((item, i) => (
-        <div
-          key={item.id}
-          id={optionId(i)}
-          role="option"
-          aria-selected={i === index}
-          className="bk rounded-md"
-          onMouseDown={(e) => { e.preventDefault(); pick(item); }}
-          onMouseEnter={() => setIndex(i)}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', cursor: 'pointer', fontSize: '0.875rem', minWidth: 0,
-            background: i === index ? 'var(--color-muted)' : 'transparent',
-          }}
-        >
-          {item.icon && <Icon name={item.icon} size="sm" className="text-muted-foreground" />}
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{item.label}</span>
-          {item.detail && <span style={{ marginInlineStart: 'auto', fontSize: '0.75rem', color: 'var(--color-muted-foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flexShrink: 1 }}>{item.detail}</span>}
-        </div>
-      ))}
+    <div id={listId} data-input-menu={state.menu.trigger} style={{ paddingBottom: 4 }}>
+      <List label={state.menu.label}>
+        {items.map((item, i) => (
+          <ListRow key={item.id} icon={item.icon} title={item.label} subtitle={item.detail || undefined} selected={i === index} onClick={() => pick(item)} />
+        ))}
+      </List>
     </div>
   ) : null;
 
-  // Screen readers hear how many entries the list has, or that there are none.
-  const announce = !t || !state ? '' : open ? t('panel.menu.count', { count: items.length }) : settled ? t('panel.menu.none') : '';
+  // Screen readers hear the active entry and how many there are, or that there are none.
+  const announce = !t || !state ? '' : open ? `${items[index]?.label ?? ''}, ${t('panel.menu.count', { count: items.length })}` : settled ? t('panel.menu.none') : '';
   const status = <span role="status" aria-live="polite" data-input-menu-status style={{ position: 'absolute', width: 1, height: 1, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>{announce}</span>;
 
   return { open, list: <>{list}{status}</>, onKeyDown, ariaProps };

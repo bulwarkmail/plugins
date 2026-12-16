@@ -1,41 +1,14 @@
-// A small Markdown renderer for the assistant's answers: paragraphs,
-// headings, bullet and numbered lists, quotes, code, bold, italic and links.
-// It builds React elements only (never HTML), so an answer can't inject
-// markup into the frame. Links open in a new tab through the host; a link
-// whose text is not its own address, or whose address could mislead, shows
-// the host it leads to next to it.
+// The assistant's answers in Markdown, drawn by the kit's Markdown (no
+// HTML, links open through the app's link checks in a new tab). Before the
+// kit draws an answer, two things the kit doesn't do are written into the
+// text (prepareMarkdown):
+// - a link whose text is not its own address, or whose address could
+//   mislead, gets the host it leads to next to it, isolated left to right
+//   so text around it can't turn it around;
+// - a table becomes a list, one row per line with each cell named by its
+//   column.
 
-import { Fragment } from 'react';
-
-// Blocks are spaced like a short document: a gap between paragraphs, air
-// around lists and headings, real bullets (the frame's CSS reset removes
-// them), nothing after the last block.
-const GAP = 10;
-const styles = {
-  root: { fontSize: '0.875rem', lineHeight: 1.55, overflowWrap: 'anywhere' },
-  p: { margin: `0 0 ${GAP}px` },
-  h: { margin: `${GAP + 4}px 0 4px`, fontWeight: 600, fontSize: '0.95em', lineHeight: 1.3 },
-  ul: { margin: `0 0 ${GAP}px`, paddingInlineStart: 22, listStyleType: 'disc', listStylePosition: 'outside' },
-  ol: { margin: `0 0 ${GAP}px`, paddingInlineStart: 22, listStyleType: 'decimal', listStylePosition: 'outside' },
-  li: { margin: '4px 0', paddingInlineStart: 2, display: 'list-item' },
-  quote: { margin: `0 0 ${GAP}px`, padding: '2px 0 2px 10px', borderInlineStart: '2px solid var(--color-border)', color: 'var(--color-muted-foreground)' },
-  pre: { margin: `0 0 ${GAP}px`, padding: '8px 10px', background: 'var(--color-muted)', borderRadius: 6, overflowX: 'auto', fontSize: '0.9em', whiteSpace: 'pre-wrap' },
-  code: { padding: '1px 4px', background: 'var(--color-muted)', borderRadius: 4, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.9em' },
-  hr: { border: 0, borderTop: '1px solid var(--color-border)', margin: `${GAP}px 0` },
-  link: { color: 'var(--color-primary)', textDecoration: 'underline', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' },
-  host: { color: 'var(--color-muted-foreground)', fontSize: '0.9em' },
-  table: { borderCollapse: 'collapse', margin: `0 0 ${GAP}px`, fontSize: '0.95em' },
-  cell: { border: '1px solid var(--color-border)', padding: '4px 8px', verticalAlign: 'top' },
-};
-
-/** The block's style, with no margin above the first block and none below the last. */
-function at(style, i, n) {
-  const out = { ...style };
-  if (i === 0) out.marginTop = 0;
-  if (i === n - 1) out.marginBottom = 0;
-  if (i === 0 && i === n - 1) out.margin = 0;
-  return out;
-}
+import { Markdown as KitMarkdown } from '@plugin-host/ui';
 
 /** Blocks of a Markdown text: { kind, ... }. */
 export function parseBlocks(text) {
@@ -137,84 +110,63 @@ export function linkHost(label, href, after = '') {
   return misleading ? host : '';
 }
 
-/** The host next to a link, isolated so text around it can't turn it around. */
-const hostOf = (host) => <>{' '}<bdi dir="ltr" data-link-host style={styles.host}>({host})</bdi></>;
 
-/** Inline Markdown as React nodes. `open(url)` handles links. */
-export function renderInline(text, open, keyBase = 'i') {
-  const out = [];
+/** Left-to-right isolate around a host, so text before it can't turn it around. */
+const LRI = String.fromCharCode(0x2066);
+const PDI = String.fromCharCode(0x2069);
+const hostNote = (host) => ` ${LRI}(${host})${PDI}`;
+
+/** One line of inline Markdown with the hosts written next to links that need them. */
+function inlineWithHosts(line) {
+  let out = '';
   let last = 0;
-  let n = 0;
-  const push = (node) => { out.push(<Fragment key={`${keyBase}${n++}`}>{node}</Fragment>); };
-  for (const m of String(text ?? '').matchAll(INLINE_RE)) {
-    if (m.index > last) push(text.slice(last, m.index));
-    const [whole, code, bold, bold2, em, em2, strike, link, href, bare] = m;
-    const after = text.slice(m.index + whole.length);
-    if (code) push(<code style={styles.code}>{whole.slice(1, -1)}</code>);
-    else if (bold || bold2) push(<strong>{renderInline(whole.slice(2, -2), open, `${keyBase}${n}b`)}</strong>);
-    else if (em || em2) push(<em>{renderInline(whole.slice(1, -1), open, `${keyBase}${n}e`)}</em>);
-    else if (strike) push(<del>{whole.slice(2, -2)}</del>);
-    else if (link) {
+  for (const m of line.matchAll(INLINE_RE)) {
+    const [whole, , , , , , , link, href, bare] = m;
+    if (!link && !bare) continue;
+    const after = line.slice(m.index + whole.length);
+    out += line.slice(last, m.index);
+    if (link) {
       const label = whole.slice(1, whole.indexOf('](')).replace(DIRECTION_CONTROLS, '');
       const host = linkHost(label, href, after);
-      push(
-        <>
-          <button type="button" style={styles.link} onClick={() => open?.(href)} title={href}>{label}</button>
-          {host && hostOf(host)}
-        </>,
-      );
-    } else if (bare) {
-      const label = bare.replace(DIRECTION_CONTROLS, '');
-      const host = linkHost(label, bare, after);
-      push(
-        <>
-          <button type="button" style={styles.link} onClick={() => open?.(bare)} title={bare}>{label}</button>
-          {host && hostOf(host)}
-        </>,
-      );
+      out += `[${label}](${href})${host ? hostNote(host) : ''}`;
+    } else {
+      const host = linkHost(bare, bare, after);
+      out += `${bare}${host ? hostNote(host) : ''}`;
     }
     last = m.index + whole.length;
   }
-  if (last < text.length) push(text.slice(last));
-  return out;
+  return out + line.slice(last);
 }
 
-function Lines({ lines, open, keyBase }) {
-  return lines.map((line, i) => (
-    <Fragment key={`${keyBase}${i}`}>
-      {i > 0 && <br />}
-      {renderInline(line, open, `${keyBase}${i}-`)}
-    </Fragment>
-  ));
+/** The text as the kit draws it: hosts next to links, tables as lists. Code stays as it is. */
+export function prepareMarkdown(text) {
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let fenced = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) { fenced = !fenced; out.push(line); continue; }
+    if (fenced) { out.push(line); continue; }
+    // A table: | a | b | over |---|---|, then its rows.
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const columns = cells(line);
+      i += 2;
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+        const row = cells(lines[i++]);
+        out.push(`- ${columns.map((c, j) => (row[j] ? (c ? `${c}: ${row[j]}` : row[j]) : '')).filter(Boolean).map(inlineWithHosts).join('; ')}`);
+      }
+      i -= 1;
+      continue;
+    }
+    out.push(inlineWithHosts(line));
+  }
+  return out.join('\n');
 }
 
-/** The answer as formatted text. `onOpenLink(url)` is called for links. */
-export function Markdown({ text, onOpenLink }) {
-  const blocks = parseBlocks(text);
-  const open = onOpenLink ?? (() => {});
-  const n = blocks.length;
-  return (
-    <div data-markdown style={styles.root}>
-      {blocks.map((b, i) => {
-        const key = `b${i}`;
-        switch (b.kind) {
-          case 'h': return <div key={key} role="heading" aria-level={Math.min(6, b.level + 2)} style={at(styles.h, i, n)}>{renderInline(b.text, open, `${key}-`)}</div>;
-          case 'ul': return <ul key={key} style={at(styles.ul, i, n)}>{b.items.map((item, j) => <li key={j} style={styles.li}><Lines lines={item.split('\n')} open={open} keyBase={`${key}-${j}-`} /></li>)}</ul>;
-          case 'ol': return <ol key={key} style={at(styles.ol, i, n)}>{b.items.map((item, j) => <li key={j} style={styles.li}><Lines lines={item.split('\n')} open={open} keyBase={`${key}-${j}-`} /></li>)}</ol>;
-          case 'quote': return <blockquote key={key} style={at(styles.quote, i, n)}><Lines lines={b.lines} open={open} keyBase={`${key}-`} /></blockquote>;
-          case 'code': return <pre key={key} style={at(styles.pre, i, n)}><code>{b.text}</code></pre>;
-          case 'hr': return <hr key={key} style={at(styles.hr, i, n)} />;
-          case 'table': return (
-            <table key={key} style={at(styles.table, i, n)}>
-              <thead><tr>{b.columns.map((c, j) => <th key={j} style={{ ...styles.cell, fontWeight: 600 }}>{renderInline(c, open, `${key}h${j}-`)}</th>)}</tr></thead>
-              <tbody>{b.rows.map((row, r) => <tr key={r}>{b.columns.map((_, j) => <td key={j} style={styles.cell}>{renderInline(row[j] ?? '', open, `${key}r${r}c${j}-`)}</td>)}</tr>)}</tbody>
-            </table>
-          );
-          default: return <p key={key} style={at(styles.p, i, n)}><Lines lines={b.lines} open={open} keyBase={`${key}-`} /></p>;
-        }
-      })}
-    </div>
-  );
+/** An answer as formatted text, drawn by the kit. */
+export function Markdown({ text, streaming = false }) {
+  return <KitMarkdown text={prepareMarkdown(text)} streaming={streaming} />;
 }
 
 /** The text without Markdown marks, for the clipboard and the message. */

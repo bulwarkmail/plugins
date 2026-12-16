@@ -181,7 +181,7 @@
   "panel.step.failed": "ha fallat",
   "panel.step.generic": "Ha consultat una cosa",
   "panel.steps.kind.other": "Altres",
-  "settings.show_in_reader_hint": "El tauler al costat d'un missatge obert i, al telèfon, la barra a sobre.",
+  "settings.show_in_reader_hint": "El tauler al costat d'un missatge obert i, al telèfon, les accions ràpides a sobre.",
   "settings.lookups": "Permet que l'assistent consulti dades",
   "settings.lookups_hint": "Quan una resposta ho necessita: el teu calendari, els teus contactes i el missatge al qual respons. Cada consulta es mostra al xat.",
   "privacy.lookups": "Quan consulta alguna cosa per tu, també envia el que troba: missatges d'una cerca al correu, esdeveniments del calendari, contactes i la teva configuració.",

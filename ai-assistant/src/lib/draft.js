@@ -23,3 +23,11 @@ export function ownText(text) {
   }
   return lines.slice(0, end).join('\n').trim();
 }
+
+/** The answer with the spaces around the original kept, so a replaced word still has its neighbours' spacing. */
+export function keepEdges(original, answer) {
+  const lead = /^\s*/.exec(original)[0];
+  const trail = /\s*$/.exec(original)[0];
+  const core = String(answer ?? '').trim();
+  return core ? lead + core + trail : '';
+}

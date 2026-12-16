@@ -278,22 +278,31 @@ test('Stop ends a running answer and leaves the message alone', async ({ page })
   }
 });
 
-test('on a phone the assistant opens as a dialog', async ({ page }) => {
+test('on a phone the assistant opens full screen from the Options menu, and its text goes into the message', async ({ page }) => {
   test.skip(!(await mockReadsChunked()), 'the mock does not read chunked bodies');
   const api = await install(await adminApi(), ID, installPlugin);
   try {
     await start(page, api, { viewport: { width: 390, height: 844 } });
     await composeWith(page, 'Hello there');
-    // The shortcut is the button's: it exists once the plugin has declared it.
     await expect(assistantButton(page)).toBeAttached({ timeout: 60_000 });
-    await editor(page).press('Alt+a');
-    const { box, frame } = assistantDialog(page);
-    await expect(box).toBeVisible();
-    await expect(frame.getByText('Works on your whole message, without the signature and the quoted email:')).toBeVisible();
-    await box.getByRole('button', { name: 'Rewrite' }).click();
-    await acceptPrivacy(page, { frame, dialog: box });
-    await expect(box.getByRole('button', { name: 'Replace' })).toBeEnabled({ timeout: 60_000 });
-    await shoot(page, ID, 'composer-dialog-phone', 'light');
+    await page.locator('[data-testid="composer-options-menu"]').filter({ visible: true }).first().click();
+    await page.locator(`[data-testid="composer-panel-entry-right-${ID}"]`).filter({ visible: true }).first().click();
+    const view = page.locator('[data-plugin-phone-view]').filter({ visible: true }).first();
+    await expect(view).toBeVisible();
+    const frame = view.frameLocator('iframe').first();
+    // No dialog of its own and no second title under the webmail's.
+    await expect(page.locator('[data-plugin-dialog]')).toHaveCount(0);
+    await expect(frame.getByRole('heading', { name: 'AI assistant' })).toHaveCount(0);
+    await frame.getByRole('button', { name: 'Actions' }).click();
+    // The kit's menu: the host draws it, as a sheet on a phone.
+    await page.getByRole('menuitem', { name: 'Shorten' }).click();
+    await acceptPrivacy(page, { frame });
+    await waitDone(frame);
+    await expect(frame.getByRole('button', { name: 'Replace message' })).toBeEnabled({ timeout: 60_000 });
+    await shoot(page, ID, 'composer-panel-phone', 'light');
+    await frame.getByRole('button', { name: 'Replace message' }).click();
+    await view.getByRole('button', { name: 'Back' }).first().click();
+    await expect(editor(page)).not.toHaveText('Hello there');
   } finally {
     await uninstallPlugin(api, ID);
   }
