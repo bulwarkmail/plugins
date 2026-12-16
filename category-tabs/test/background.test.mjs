@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fakeApi } from '../../test-utils/fake-api.mjs';
+import manifest from '../manifest.json' with { type: 'json' };
+import { createBackground } from '../src/lib/background.js';
+import { SIEVE_BEGIN, buildSieveSection, defaultConfig, spliceSieveSection } from '../src/lib/rules.js';
+
+/**
+ * A fake api with a Sieve server: regenerate runs the plugin's transform
+ * over the user's own rules, as the host's filter store does, and keeps the
+ * result as the active script. Mail is a map of id to keywords.
+ */
+function setup({ sieve = true, mail = {} } = {}) {
+  const listeners = [];
+  const state = { script: 'require ["fileinto"];\nif true { keep; }\n', mail: structuredClone(mail) };
+  let bg;
+  const api = fakeApi({
+    translations: manifest.locales,
+    handlers: {
+      'sieve.isSupported': async () => sieve,
+      'sieve.getActiveScript': async () => ({ id: 's', name: 'bulwark', content: state.script }),
+      'sieve.regenerate': async () => {
+        if (state.failSieve) throw new Error('upload refused');
+        const own = 'require ["fileinto"];\nif true { keep; }\n';
+        const out = await bg.hooks.onSieveScriptGenerate(own);
+        state.script = typeof out === 'string' && out.trim() ? out : own;
+      },
+      'email.query': async ({ keyword, limit }) => {
+        const ids = Object.keys(state.mail).filter((id) => state.mail[id][keyword]);
+        return { emails: ids.slice(0, limit).map((id) => ({ id })), total: ids.length, position: 0, hasMore: ids.length > limit };
+      },
+      'email.removeKeyword': async (id, keyword) => { delete state.mail[id][keyword]; },
+    },
+  });
+  // storage.onChange as the host has it: every set reaches the listeners.
+  const set = api.storage.set;
+  api.storage.set = async (key, value) => {
+    await set(key, value);
+    for (const l of listeners) if (l.key === key) l.fn({ key, value, removed: false });
+  };
+  api.storage.onChange = (key, fn) => { listeners.push({ key, fn }); return () => {}; };
+  bg = createBackground(api);
+  return { api, bg, state };
+}
+
+const settle = async (bg) => { await bg.scheduleRefresh(); };
+
+describe('category-tabs background', () => {
+  it('registers the default tabs on start', async () => {
+    const { api, bg } = setup();
+    await bg.activate();
+    const [config] = api.calls('tabs.set').at(-1).args;
+    expect(config.tabs.map((x) => x.id)).toEqual(['primary', 'social', 'promotions', 'updates']);
+  });
+
+  it('follows a change the settings frame saved, without a call from the frame', async () => {
+    const { api, bg } = setup();
+    await bg.activate();
+    const config = defaultConfig();
+    config.tabs[1].enabled = false;
+    await api.storage.set('config', config);
+    await settle(bg);
+    expect(api.calls('tabs.set').at(-1).args[0].tabs.map((x) => x.id)).toEqual(['primary', 'promotions', 'updates']);
+  });
+
+  it('writes the Sieve section in Sieve mode and takes it out again on the switch back to search', async () => {
+    const { api, bg, state } = setup({ mail: { m1: { '$category-social': true }, m2: { '$category-promotions': true, $seen: true }, m3: { $seen: true } } });
+    await bg.activate();
+    expect(state.script).not.toContain(SIEVE_BEGIN);
+
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    await settle(bg);
+    expect(state.script).toContain(SIEVE_BEGIN);
+    expect(api.calls('tabs.set').at(-1).args[0].tabs[1]).toMatchObject({ keyword: '$category-social' });
+
+    await api.storage.set('config', { ...defaultConfig(), mode: 'search' });
+    await settle(bg);
+    expect(state.script).not.toContain(SIEVE_BEGIN);
+    // The keywords the filter set come off the mail; other keywords stay.
+    await vi.waitFor(() => expect(state.mail).toEqual({ m1: {}, m2: { $seen: true }, m3: { $seen: true } }));
+  });
+
+  it('removes a section left from a switch made while the app was closed', async () => {
+    const { api, bg, state } = setup();
+    state.script = spliceSieveSection(state.script, buildSieveSection({ ...defaultConfig(), mode: 'sieve' }, {}));
+    await api.storage.set('config', defaultConfig());
+    await bg.activate();
+    expect(state.script).not.toContain(SIEVE_BEGIN);
+  });
+
+  it('leaves the script alone in search mode when there is no section', async () => {
+    const { api, bg } = setup();
+    await bg.activate();
+    expect(api.calls('sieve.regenerate')).toHaveLength(0);
+  });
+
+  it('on uninstall drops the Sieve section and the keywords on mail', async () => {
+    const { api, bg, state } = setup({ mail: { m1: { '$category-updates': true } } });
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    await bg.activate();
+    expect(state.script).toContain(SIEVE_BEGIN);
+    await bg.hooks.onUninstall({ reason: 'user' });
+    expect(state.script).not.toContain(SIEVE_BEGIN);
+    expect(state.mail.m1).toEqual({});
+  });
+
+  it('remembers a moved sender and names the tab in the user language', async () => {
+    const { api, bg } = setup();
+    await bg.activate();
+    await bg.hooks.onEmailCategorize({ senders: ['News@Shop.example'], toTabId: 'promotions' });
+    expect(api.storageSnapshot().senderOverrides).toEqual({ 'news@shop.example': 'promotions' });
+    expect(api.calls('toast.info').at(-1).args[0]).toBe('Mail from News@Shop.example now goes to Promotions.');
+  });
+
+  it('says how to fix a Sieve update that failed', async () => {
+    const { api, bg, state } = setup();
+    await bg.activate();
+    state.failSieve = true;
+    await bg.syncSieve({ ...defaultConfig(), mode: 'sieve' });
+    expect(api.calls('toast.error').at(-1).args[0]).toMatch(/Settings > Filters/);
+  });
+});

@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as React from 'react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fakeApi } from '../../test-utils/fake-api.mjs';
+import manifest from '../manifest.json' with { type: 'json' };
+import { makeSettings, SAVE_DELAY_MS } from '../src/ui/settings.js';
+import { defaultConfig } from '../src/lib/rules.js';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+async function open({ config, overrides, locale = 'en', sieve = true, confirm = true } = {}) {
+  const api = fakeApi({
+    locale,
+    translations: manifest.locales,
+    handlers: { 'sieve.isSupported': async () => sieve, 'ui.confirm': async () => confirm },
+  });
+  api.storage.onChange = () => () => {};
+  if (config) await api.storage.set('config', config);
+  if (overrides) await api.storage.set('senderOverrides', overrides);
+  const Settings = makeSettings(React, api);
+  await act(async () => { render(React.createElement(Settings)); });
+  return api;
+}
+
+const saved = async (api) => {
+  await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS + 10); });
+  return api.storageSnapshot().config;
+};
+
+const tabHeads = () => screen.getAllByRole('button', { expanded: false }).concat(screen.queryAllByRole('button', { expanded: true }))
+  .filter((b) => b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-haspopup'));
+
+describe('category-tabs settings', () => {
+  it('lists the tabs in the user language with their actions, drawn from the kit', async () => {
+    await open({ locale: 'de' });
+    expect(tabHeads().map((b) => b.textContent)).toEqual(['Allgemein', 'Soziale Netzwerke', 'Werbung', 'Benachrichtigungen']);
+    expect(screen.getByRole('switch', { name: 'Werbung anzeigen' })).toHaveProperty('ariaChecked', 'true');
+    // The default tab can't be hidden or removed.
+    expect(screen.queryByRole('switch', { name: 'Allgemein anzeigen' })).toBeNull();
+    expect(document.querySelector('style')).toBeNull();
+  });
+
+  it('hides a tab and saves it a moment later, without a Save button', async () => {
+    vi.useFakeTimers();
+    const api = await open();
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    expect(api.storageSnapshot().config).toBeUndefined();
+    const config = await saved(api);
+    expect(config.tabs.find((x) => x.id === 'social').enabled).toBe(false);
+    expect(screen.getByRole('button', { name: /Social Hidden/ })).toBeTruthy();
+  });
+
+  it('moves a tab with Move up and Move down instead of order numbers', async () => {
+    vi.useFakeTimers();
+    const api = await open();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Updates' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+    const config = await saved(api);
+    expect(config.tabs.map((x) => x.id)).toEqual(['primary', 'social', 'updates', 'promotions']);
+  });
+
+  it('edits a tab: name, icon from the fixed list, colour swatch, senders as tags', async () => {
+    vi.useFakeTimers();
+    const api = await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Promotions' }));
+    fireEvent.change(screen.getByPlaceholderText('Promotions'), { target: { value: 'Deals' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tag' }));
+    const icons = screen.getAllByRole('menuitemradio').map((b) => b.textContent);
+    expect(icons).toContain('Parcel');
+    expect(icons).toHaveLength(16);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Shop' }));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Colour' })).getByRole('radio', { name: 'green' }));
+    const senders = screen.getByPlaceholderText('example.com');
+    fireEvent.change(senders, { target: { value: 'Shop.Example' } });
+    fireEvent.keyDown(senders, { key: 'Enter' });
+    const tab = (await saved(api)).tabs.find((x) => x.id === 'promotions');
+    expect(tab).toMatchObject({ label: 'Deals', icon: 'building-store', color: 'green' });
+    expect(tab.senders.at(-1)).toBe('shop.example');
+  });
+
+  it('adds a tab of its own and removes it again', async () => {
+    vi.useFakeTimers();
+    const api = await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Add tab' }));
+    let config = await saved(api);
+    expect(config.tabs.at(-1)).toMatchObject({ id: 'new-tab', custom: true, label: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for New tab' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove tab' }));
+    config = await saved(api);
+    expect(config.tabs.map((x) => x.id)).toEqual(['primary', 'social', 'promotions', 'updates']);
+  });
+
+  it('offers the bulk-mail rule only in Sieve mode, where the server can test headers', async () => {
+    vi.useFakeTimers();
+    const api = await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Promotions' }));
+    expect(screen.queryByRole('switch', { name: 'Mailing lists and bulk mail' })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort mail' }), { target: { value: 'sieve' } });
+    expect(screen.getByRole('switch', { name: 'Mailing lists and bulk mail' })).toBeTruthy();
+    expect((await saved(api)).mode).toBe('sieve');
+  });
+
+  it("says why Sieve can't be picked on a server without filters", async () => {
+    await open({ sieve: false });
+    expect(screen.getByRole('combobox', { name: 'Sort mail' })).toHaveProperty('disabled', true);
+    expect(screen.getByText(/doesn't run filters/)).toBeTruthy();
+  });
+
+  it('lists moved senders with the tab name and forgets one', async () => {
+    vi.useFakeTimers();
+    const api = await open({ config: defaultConfig(), overrides: { 'news@shop.example': 'promotions' } });
+    expect(screen.getByText('Goes to Promotions')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Forget news@shop.example' }));
+    await saved(api);
+    expect(api.storageSnapshot().senderOverrides).toEqual({});
+    expect(screen.queryByText('Moved senders')).toBeNull();
+  });
+
+  it('resets after asking', async () => {
+    vi.useFakeTimers();
+    const config = defaultConfig();
+    config.tabs[1].label = 'Friends';
+    const api = await open({ config });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reset tabs' })); });
+    expect(api.calls('ui.confirm')[0].args[0]).toMatchObject({ title: 'Reset the tabs?', danger: true });
+    expect((await saved(api)).tabs[1].label).toBe('');
+  });
+});
