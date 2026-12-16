@@ -30,9 +30,7 @@ fi
 
 if [ ! -f stalwart/stalwart-cli ]; then
   echo "Fetching stalwart-cli for the Stalwart image"
-  # The script ends by running the Linux binary, which fails on a non-Linux
-  # host; the file is all the build needs.
-  bash stalwart/prepare-stalwart-cli.sh || true
+  PYTHON="$PYTHON" bash stalwart/prepare-stalwart-cli.sh
   [ -f stalwart/stalwart-cli ] || { echo "stalwart/stalwart-cli is missing" >&2; exit 1; }
 fi
 

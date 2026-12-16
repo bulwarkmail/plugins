@@ -9,13 +9,18 @@ services:
   stalwart:
     build:
       context: stalwart
+      args:
+        # Bulwark refuses Stalwart older than 1.0.3. Another 1.x: STALWART_IMAGE=stalwartlabs/stalwart:v1.0.3
+        STALWART_IMAGE: ${STALWART_IMAGE:-stalwartlabs/stalwart:v1.3.0}
+    image: bulwark-plugins-test-stalwart:${STALWART_TAG:-1.3.0}
     container_name: bpt-stalwart
     ports:
       - "18025:8080"
       - "11587:587"
     volumes:
-      - stalwart-data:/var/lib/stalwart
-      - stalwart-config:/etc/stalwart
+      # Volumes of their own: the data of the earlier 0.16 setup doesn't start on 1.x.
+      - stalwart1-data:/var/lib/stalwart
+      - stalwart1-config:/etc/stalwart
     environment:
       STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-admin:bootstrap-secret}
       TEST_ACCOUNT_PASSWORD: ${TEST_ACCOUNT_PASSWORD:-test-pass-123}
@@ -146,6 +151,21 @@ services:
       timeout: 5s
       retries: 20
 
+  # Immich, Papra, LanguageTool and LibreTranslate, played by one script.
+  apps-mocks:
+    image: python:3.13.16-alpine
+    container_name: bpt-apps-mocks
+    command: ["python", "-u", "/mocks/apps.py", "--port", "18098"]
+    ports:
+      - "18098:18098"
+    volumes:
+      - ./mocks:/mocks:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18098/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Optional: `docker compose --profile ai up -d` (or up.ps1 -WithAI /
   # up.sh --with-ai). The model is pulled by seed/seed_ollama.py.
   ollama:
@@ -163,8 +183,8 @@ services:
       retries: 30
 
 volumes:
-  stalwart-data:
-  stalwart-config:
+  stalwart1-data:
+  stalwart1-config:
   nextcloud-html:
   paperless-redis:
   paperless-data:

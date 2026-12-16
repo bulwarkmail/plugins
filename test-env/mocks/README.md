@@ -202,3 +202,154 @@ Base: `/17track/track/v2.2`, header `17token`. Bodies are JSON arrays of
 | 4 and later | Delivered | delivered | 5 |
 
 `POST /__reset` sets the counters back to zero. `GET /__state` shows them.
+
+## Self-hosted apps (`apps.py`)
+
+`apps.py` stands in for Immich, Papra, LanguageTool and LibreTranslate. It
+runs as the `apps-mocks` compose service on http://localhost:18098 (container
+`bpt-apps-mocks`), one path prefix per app, or directly:
+
+```
+python test-env/mocks/apps.py --port 18098
+```
+
+Everything is deterministic. Uploads are kept in memory until `POST /__reset`
+or a restart. `http://localhost:18098` must be in the webmail's
+`PLUGIN_PROXY_PRIVATE_ORIGINS`.
+
+| App | Where | Value |
+| --- | --- | --- |
+| Immich | Admin: Immich server URL | `http://localhost:18098/immich` |
+| | Connect dialog: API key | `test-immich-key` (sent as `X-API-Key`) |
+| Papra | Admin: Papra server URL | `http://localhost:18098/papra` |
+| | Connect dialog: API key | `test-papra-token` (sent as `Authorization: Bearer`) |
+| Proofreading (LanguageTool) | Admin: LanguageTool server | `http://localhost:18098/languagetool` |
+| | Admin: Access token (optional) | `test-lt-token`, or leave empty |
+| Translate | Webmail environment | `TRANSLATION_PROVIDER=libretranslate`, `LIBRETRANSLATE_URL=http://localhost:18098/libretranslate`, optional `LIBRETRANSLATE_API_KEY=test-libretranslate-key` |
+
+Set the admin server URL for Immich and Papra. The connect dialog only keeps
+the origin, so without the admin URL the plugins call `/api/...` on
+`http://localhost:18098` directly. The mock answers there too.
+
+### Meta routes
+
+| Route | What it does |
+| --- | --- |
+| `GET /health` | `{"status":"ok",...}` |
+| `POST /__reset` | Clears Immich and Papra uploads and the request log |
+| `GET /__requests` | The last 50 requests: method, path, status, headers (auth values redacted), body size |
+
+`OPTIONS` on any path answers 204.
+
+### Immich, `/immich/api`
+
+Key: header `x-api-key: test-immich-key` (a bearer token with that value works
+too). Without a key: 401 `{"message":"Authentication required","error":"Unauthorized","statusCode":401,...}`,
+with a wrong one `"Invalid API key"`.
+
+| Route | Answer |
+| --- | --- |
+| `GET /server/ping`, `/server/version`, `/server/features` | `{"res":"pong"}`, version 2.3.1, features with smart search on; no key needed |
+| `GET /users/me` | Alice Example, `alice@example.org` |
+| `GET /albums` | Two albums, `assets` empty, `assetCount` set |
+| `GET /albums/{id}` | The album with its `assets` (the 2.x behaviour); `?withoutAssets=true` leaves them out |
+| `POST /search/metadata` | JSON `{page, size, albumIds?, originalFileName?, order?}`: newest first, file name substring match, `assets.nextPage` as a string or null |
+| `POST /search/smart` | Same shape, `query` matched against keywords and file name; empty query gives 400 |
+| `GET /assets/{id}` | The asset |
+| `GET /assets/{id}/thumbnail?size=thumbnail\|preview\|fullsize` | PNG, 250x188 or 1440x1080 |
+| `GET /assets/{id}/original` | PNG 800x600 with `Content-Disposition` |
+| `POST /assets` | multipart with `assetData`, `fileCreatedAt`, `fileModifiedAt` (plus `deviceAssetId`, `deviceId`, `filename`); 201 `{"id","status":"created"}`, 200 `"duplicate"` for the same bytes again, 400 for a type that is not image or video |
+
+Unknown asset or album ids give Immich's 400 "Not found or no ... access".
+
+Assets, newest first: `IMG_4120.png` (sunrise lake), `IMG_4118.png` (sunset
+sky), `IMG_4105.png` (meadow), `IMG_4099.png` (office floor), `IMG_4093.png`
+(whiteboard), `Product_side.png`, `Product_front.png`, `Product_box.png`,
+dated 2026-09-29 to 2026-10-12. Each is a different colour pattern. Ids are
+`a1000000-0000-4000-8000-00000000000N`; uploads count up from `...0101`.
+
+Albums: "Team offsite 2026" (4 photos, `c1000000-0000-4000-8000-000000000001`)
+and "Product shots" (3 photos, shared, `...0002`).
+
+### Papra, `/papra/api`
+
+Key: `Authorization: Bearer test-papra-token`. Otherwise 401
+`{"error":{"message":"Unauthorized","code":"auth.unauthorized"}}`.
+
+| Route | Answer |
+| --- | --- |
+| `GET /health` | `{"isEverythingOk":true,...}`, no key needed |
+| `GET /users/me` | `{"user":{...}}` |
+| `GET /organizations` | `{"organizations":[...]}` |
+| `GET /organizations/{org}` | `{"organization":{...}}`; an unknown org gives 403 `user.not_in_organization` |
+| `GET /organizations/{org}/documents?searchQuery=&pageIndex=0&pageSize=25` | `{"documents":[...],"documentsCount":N}`, newest first; the search matches name and text |
+| `GET /organizations/{org}/documents/{doc}` | `{"document":{...}}` |
+| `GET /organizations/{org}/documents/{doc}/file` | The file as `application/octet-stream` with `Content-Disposition` |
+| `POST /organizations/{org}/documents` | multipart field `file`; `{"document":{...}}`. The same bytes twice in one org give 409 `document.already_exists` |
+| `GET /organizations/{org}/tags` | `{"tags":[...]}` |
+
+Organizations and documents (one-page PDFs with a few lines of text, tagged):
+
+- Example Studio (`org_mock000000000000000001`): Invoice October 2026.pdf,
+  Meeting notes 2026-10-12.pdf, Office lease agreement.pdf, Insurance policy 2026.pdf
+- Home (`org_mock000000000000000002`): Car service receipt.pdf, Tax return 2025.pdf
+
+### LanguageTool, `/languagetool/v2`
+
+No token needed. When an `Authorization` header comes, it has to be
+`Bearer test-lt-token`, else 401.
+
+- `POST /check` (form-encoded, `GET` with query works too): takes `text` or
+  `data` (the annotation JSON), `language` (`auto` or a code from
+  `/languages`), `preferredVariants` (only with `auto`), `level`,
+  `disabledRules`, `disabledCategories`. Offsets count the markup, as in the
+  real server. Answers with `software`, `warnings`, `language`
+  `{name, code, detectedLanguage}`, `matches` (message, shortMessage,
+  replacements, offset, length, context, sentence, type, rule with
+  `category`).
+- Errors as plain text with 400: missing text, missing language, unknown
+  language ("... is not a language code known to LanguageTool"),
+  `preferredVariants` without `auto`.
+- `GET /languages`: `[{name, code, longCode}]` for the codes the plugin offers.
+
+What it flags:
+
+- English spelling (only with a variant such as en-US or en-GB): teh, recieve,
+  recieved, seperate, definately, occured, untill, adress, tommorow
+- German spelling (de-DE, de-AT, de-CH): Standart, Standarts, nähmlich,
+  Addresse, Brieff, vieleicht. "Wochenende" is fine.
+- Doubled words in English and German ("the the", "und und"), except had,
+  that, die, das, der
+- "very unique" (style, REDUNDANCY), and with `level=picky` "in order to" (style)
+- Two or more spaces between words (whitespace). The plugin drops matches that
+  cover only whitespace, so these don't show in the composer.
+
+`language=auto` picks German when the text has German function words, else
+English, in the variant from `preferredVariants` or en-US / de-DE.
+
+### LibreTranslate, `/libretranslate`
+
+Key: optional `api_key` in the body. Missing or `test-libretranslate-key` is
+accepted, anything else gives 403 `{"error":"Invalid API key"}`.
+
+- `POST /translate`: JSON or form, `{q, source, target, format, api_key?}`.
+  `q` may be a list. Answers `{translatedText}` plus
+  `detectedLanguage: {language, confidence}` when `source` is `auto`.
+- `POST /detect`: `[{language, confidence}]`, by word lists.
+- `GET /languages`: en, de, fr, es, sv, it, nl, pt, pl, each with all as targets.
+
+Translation into English replaces the sentences it knows and leaves the rest.
+When it knows none, the answer is the input with `[<target>] ` in front. Text
+already in the target language comes back unchanged. Known text:
+
+- German: Hallo, / kurze Rückfrage zu Ihrem Angebot vom Montag. / Viele Grüße
+  (the seeded mail from Jana Becker), Sehr geehrte Damen und Herren, / Vielen
+  Dank für Ihre Nachricht. / Die Rechnung für Oktober finden Sie im Anhang. /
+  Können wir das Treffen auf Donnerstag verschieben? / Mit freundlichen Grüßen
+- French: Bonjour, / Merci pour votre message. / Vous trouverez ci-joint la
+  facture du mois d'octobre. / Pouvons-nous déplacer la réunion à jeudi ? /
+  Cordialement
+- Spanish: Hola, / Gracias por su mensaje. / Adjunto le envío la factura de
+  octubre. / ¿Podemos cambiar la reunión al jueves? / Saludos cordiales
+- Swedish: Hej, / Tack för ditt meddelande. / Fakturan för oktober finns i
+  bilagan. / Kan vi flytta mötet till torsdag? / Med vänliga hälsningar
