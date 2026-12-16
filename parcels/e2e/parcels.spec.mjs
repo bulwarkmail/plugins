@@ -10,10 +10,12 @@ const CHANGING = 'JJD000390007878901234';
 // What the card shows after the mock's 1st, 2nd, 3rd and 4th answer for the changing number.
 const STEPS = ['Label created', 'In transit', 'Out for delivery', 'Delivered'];
 
-const banner = (page) => page.frameLocator(`[data-plugin-iframe-slot="${ID}:email-banner"] iframe`);
-// The deliveries section in the mail sidebar; the host draws its header.
-const widget = (page) => page.frameLocator(`[data-plugin-iframe-slot="${ID}:sidebar-section"] iframe`);
-const sectionHeader = (page) => page.locator(`[data-plugin-sidebar-section="${ID}"] > button`);
+// The reader notice of one parcel, drawn by the host.
+const notice = (page, number) => page.locator(`[data-plugin-notice="${ID}:p-${number}"]`).filter({ visible: true }).first();
+// The deliveries section in the mail sidebar, rows drawn by the host.
+const section = (page) => page.locator(`[data-plugin-sidebar-section="${ID}"]`).filter({ visible: true }).first();
+const row = (page, text) => section(page).getByRole('listitem').filter({ hasText: text });
+const headerButton = (page, id) => section(page).locator(`[data-plugin-sidebar-action="${id}"]`);
 // The plugin-dialog slot inside the host's dialog, and the buttons the host draws in its footer.
 const dialogFrame = (page) => page.frameLocator('div[role="dialog"] iframe').first();
 const footerButton = (page, name) => page.locator('[data-plugin-dialog-buttons]').getByRole('button', { name, exact: true });
@@ -87,7 +89,7 @@ async function polls(service, number) {
 test.describe.configure({ mode: 'serial', timeout: 600_000 });
 
 
-test('reader card shows carrier, number and live status of the seeded shipping mail', async ({ browser }) => {
+test('reader notices show carrier, number and live status of the seeded shipping mail', async ({ browser }) => {
   const api = await setUp();
   try {
     expect(await findBySubject('Your order has shipped')).not.toHaveLength(0);
@@ -100,28 +102,28 @@ test('reader card shows carrier, number and live status of the seeded shipping m
       await waitForPlugin(page, ID);
       await openMessage(page, 'Your order has shipped');
 
-      const card = banner(page);
       // The DHL number goes to the DHL API, the UPS number to 17TRACK.
-      const dhl = card.locator('[data-parcel="00340434161094042557"]');
-      await expect(dhl.getByText('DHL', { exact: true })).toBeVisible();
-      await expect(dhl.locator('[data-status="in_transit"]')).toHaveText('In transit');
-      await expect(dhl.getByText(/parcel center · Hannover, DE/)).toBeVisible();
-      const ups = card.locator('[data-parcel="1Z999AA10123456784"]');
+      const dhl = notice(page, '00340434161094042557');
+      await expect(dhl).toContainText('DHL 00340434161094042557', { timeout: 30_000 });
+      await expect(dhl).toContainText('In transit', { timeout: 30_000 });
+      await expect(dhl).toContainText('parcel center, Hannover, DE');
+      const ups = notice(page, '1Z999AA10123456784');
       await expect(ups.getByRole('button', { name: 'Track at UPS' })).toBeVisible();
-      await expect(ups.locator('[data-status="delivered"]')).toHaveText('Delivered');
+      await expect(ups).toContainText('Delivered', { timeout: 30_000 });
 
-      // Opening the message put both parcels in the deliveries widget.
-      await expect(widget(page).locator('[data-parcel="00340434161094042557"]')).toBeVisible({ timeout: 30_000 });
+      // Opening the message put both parcels in the deliveries section, the carrier in front.
+      await expect(row(page, 'DHL: Your order has shipped')).toBeVisible({ timeout: 30_000 });
       await shoot(page, ID, 'reader-card', theme);
 
-      // The section header is the host's, with the plugin's translated title.
-      await expect(sectionHeader(page)).toHaveText('Deliveries');
+      // The section is the host's, with the plugin's translated title and its header buttons.
+      await expect(section(page)).toContainText('Deliveries');
+      await expect(headerButton(page, 'refresh')).toBeVisible();
 
-      // Mark received: gone from the section, the card's button stays pressed.
+      // Mark received: gone from the section, the notice offers to follow it again.
       if (theme === 'light') {
         await ups.getByRole('button', { name: 'Mark received' }).click();
-        await expect(ups.getByRole('button', { name: 'Received', pressed: true })).toBeVisible();
-        await expect(widget(page).locator('[data-parcel="1Z999AA10123456784"]')).toHaveCount(0, { timeout: 30_000 });
+        await expect(ups.getByRole('button', { name: 'Follow again' })).toBeVisible({ timeout: 30_000 });
+        await expect(row(page, 'UPS: Your order has shipped')).toHaveCount(0, { timeout: 30_000 });
       }
       await context.close();
     }
@@ -170,11 +172,10 @@ test('a new shipping mail is followed and its status change notifies', async ({ 
     // Picked up from the new mail without opening it, then polled once.
     // Push from Stalwart brings the mail in and the webmail hands it to the
     // plugin as new mail.
-    const item = widget(page).locator(`[data-parcel="${CHANGING}"]`);
+    const item = row(page, subject);
     await expect(item).toBeVisible({ timeout: 120_000 });
-    await expect(item).toContainText(subject);
-    // Exactly one answer from the mock for this number, shown in the widget.
-    await expect(item).not.toHaveAttribute('data-status', '', { timeout: 90_000 });
+    // Exactly one answer from the mock for this number, shown in the section.
+    await expect(item).not.toContainText('Waiting', { timeout: 90_000 });
     expect(await polls(service, CHANGING)).toBe(before + 1);
     const firstPoll = Math.min(before + 1, 4);
     await expect(item).toContainText(STEPS[firstPoll - 1]);
@@ -197,11 +198,9 @@ test('a new shipping mail is followed and its status change notifies', async ({ 
     await expect(item).toContainText(next, { timeout: 30_000 });
     expect(await polls(service, CHANGING)).toBe(before + 2);
 
-    // The reader card shows the same parcel, from the JSON-LD.
+    // The reader shows the same parcel, from the JSON-LD.
     await openMessage(page, subject);
-    const row = banner(page).locator(`[data-parcel="${CHANGING}"]`);
-    await expect(row).toBeVisible();
-    await expect(row.getByText('DHL', { exact: true })).toBeVisible();
+    await expect(notice(page, CHANGING)).toContainText(`DHL ${CHANGING}`, { timeout: 30_000 });
   } finally {
     if (sent) await findBySubject(subject).then((ids) => ids.length && destroyMail(ids)).catch(() => {});
     await uninstallPlugin(api, ID);
@@ -221,9 +220,8 @@ test('a number added by hand is followed, and a parcel opens in a dialog', async
       await waitForPlugin(page, ID);
 
       // Nothing followed yet in this browser.
-      const section = widget(page);
-      await expect(section.getByText('No parcels on the way.')).toBeVisible({ timeout: 30_000 });
-      await section.getByRole('button', { name: 'Add tracking number' }).click();
+      await expect(section(page)).toContainText('No parcels on the way.', { timeout: 30_000 });
+      await headerButton(page, 'add').click();
 
       // The add dialog: the field in the frame, Cancel and Add in the host's footer.
       const dialog = page.getByRole('dialog');
@@ -240,9 +238,8 @@ test('a number added by hand is followed, and a parcel opens in a dialog', async
       await expect(dialog).toBeHidden();
 
       // Looked up right away: the DHL mock says in transit.
-      const item = section.locator(`[data-parcel="${NUMBER}"]`);
-      await expect(item).toHaveAttribute('data-status', 'in_transit', { timeout: 30_000 });
-      await expect(item).toContainText('In transit');
+      const item = row(page, `DHL ${NUMBER}`);
+      await expect(item).toContainText('In transit', { timeout: 30_000 });
       await shoot(page, ID, 'deliveries', theme);
 
       // The row opens the parcel; Mark received in the footer takes it off the list.
@@ -254,7 +251,7 @@ test('a number added by hand is followed, and a parcel opens in a dialog', async
         await footerButton(page, 'Mark received').click();
         await expect(dialog).toBeHidden();
         await expect(item).toHaveCount(0, { timeout: 30_000 });
-        await expect(section.getByText('No parcels on the way.')).toBeVisible();
+        await expect(section(page)).toContainText('No parcels on the way.');
       }
       await context.close();
     }
@@ -270,14 +267,13 @@ test('a rejected API key is explained in plain words', async ({ page }) => {
     await signIn(page);
     await waitForPlugin(page, ID);
     await openMessage(page, 'Your order has shipped');
-    const dhl = banner(page).locator('[data-parcel="00340434161094042557"]');
-    await expect(dhl.getByRole('status')).toHaveText("The tracking service didn't accept the API key. Ask your administrator to check it.");
+    await expect(notice(page, '00340434161094042557')).toContainText("The tracking service didn't accept the API key. Ask your administrator to check it.", { timeout: 30_000 });
   } finally {
     await uninstallPlugin(api, ID);
   }
 });
 
-test('the reader card fits a phone screen', async ({ browser }) => {
+test('the reader notices fit a phone screen', async ({ browser }) => {
   const api = await setUp();
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -287,9 +283,8 @@ test('the reader card fits a phone screen', async ({ browser }) => {
     await signIn(page);
     await waitForPlugin(page, ID);
     await openMessage(page, 'Your order has shipped');
-    const card = banner(page);
-    await expect(card.locator('[data-parcel="00340434161094042557"] [data-status]')).toBeVisible();
-    const overflow = await card.locator('body').evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await expect(notice(page, '00340434161094042557')).toContainText('DHL 00340434161094042557', { timeout: 30_000 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await shoot(page, ID, 'reader-card-phone', 'light');
     await context.close();
