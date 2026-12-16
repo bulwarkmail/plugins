@@ -31,18 +31,22 @@ create it in one of these:
   untick the ones you don't need.
 - **Keyboard**: Alt+Shift+T creates a task from the open message.
 
+On a phone the action is in the message's More panel, and the dialog opens as
+the app's dialogs do there. A message in a team or shared mailbox is read and
+marked in that mailbox.
+
 ![Several messages at once](screenshots/bulk-light.png)
 
-Messages that have a task get a "Task" badge in the list, and opening the
-dialog again for such a message says so (with a link to the task when the
-service has one). Tasks deleted in the service are forgotten the next time,
+Messages with the keyword `$task` get a "Task" badge in the list, on every
+device, and opening the dialog again for a message that has a task says so
+(with a link to the task when the service has one). Tasks deleted in the service are forgotten the next time,
 except in Donetick, whose API can't tell a deleted chore from a finished one.
 
 ![The badge in the list](screenshots/badge-light.png)
 
-After creating, the plugin can mark the message: add the keyword `$task`
-(the default; other mail apps can filter on it), mark it as read, both, or
-leave it alone. The choice sits at the bottom of the dialog and is
+After creating, the plugin can mark the message: show the Task badge (the
+keyword `$task`, the default; other mail apps can filter on it), mark it as
+read, both, or leave it alone. The choice sits at the bottom of the dialog and is
 remembered, together with the last service and project you used.
 
 ## Due dates
@@ -100,10 +104,9 @@ nothing is found, the dialog asks for the address of a task list.
 | --- | --- |
 | `email:read` | Read the message the task is made from (subject, sender, text) |
 | `email:write` | Mark the message afterwards (keyword `$task` or read) |
-| `email:render-takeover` | The "Task" badge on message rows (the host gates its row-badge hook with this permission) |
 | `tasks:read`, `tasks:write` | Find out whether the server has tasks, and create them there |
 | `http:proxy` | Talk to Vikunja, Todoist, Donetick and CalDAV through the webmail's server, which adds the token or password |
-| `ui:message-list`, `ui:toolbar` | The buttons on rows, the selection toolbar and the message toolbar |
+| `ui:message-list`, `ui:toolbar` | The buttons on rows, the selection toolbar and the message toolbar, and the Task badge |
 | `ui:observe` | The dialog |
 | `ui:keyboard` | Alt+Shift+T |
 | `admin:config` | Read the admin settings above |

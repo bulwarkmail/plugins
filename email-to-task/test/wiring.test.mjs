@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { createWiring } from '../src/lib/wiring.js';
-import { rememberTasks } from '../src/lib/task-store.js';
 
 function setup(handlers = {}) {
   const api = fakeApi({
-    translations: { en: { 'action.create': 'Create task', 'action.create_bulk': 'Create tasks', 'badge.label': 'Task', 'badge.title': 'Task: {title}' } },
+    translations: { en: { 'action.create': 'Create task', 'action.create_bulk': 'Create tasks', 'badge.label': 'Task', 'badge.has_task': 'A task was made from this message' } },
     handlers: { 'ui.openDialog': async () => ({ created: ['M1'] }), ...handlers },
   });
   return { api, wiring: createWiring(api) };
@@ -42,6 +41,14 @@ describe('clicks', () => {
     expect(call.args[0]).toMatchObject({ slot: 'plugin-dialog', extraProps: { emailIds: ['M1'] } });
   });
 
+  // A team or shared mailbox's message: the dialog reads and marks it in that account.
+  it("hands the message's account to the dialog", async () => {
+    const { api, wiring } = setup();
+    wiring.hooks.onAction({ surface: 'message-row-actions', actionId: 'create-task', context: { emailId: 'M1', accountId: 'team' } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(api.calls('ui.openDialog')[0].args[0].extraProps).toEqual({ emailIds: ['M1'], accountId: 'team' });
+  });
+
   it('opens it for all selected messages from the selection toolbar', async () => {
     const { api, wiring } = setup();
     wiring.hooks.onAction({ surface: 'message-bulk-actions', actionId: 'create-tasks', context: { emailIds: ['M1', 'M2'] } });
@@ -68,47 +75,34 @@ describe('clicks', () => {
 });
 
 describe('keyboard shortcut', () => {
-  it('uses the open message', async () => {
+  // The host says which message is open; the plugin no longer follows
+  // every open and close to know it.
+  it('uses the message the shortcut context names, in its account', async () => {
     const { api, wiring } = setup();
-    wiring.hooks.onEmailOpen({ id: 'M9', subject: 'x' });
-    wiring.fromShortcut();
+    expect(wiring.hooks.onEmailOpen).toBeUndefined();
+    wiring.fromShortcut({ view: 'mail', emailId: 'M9', accountId: 'team' });
     await new Promise((r) => setTimeout(r, 0));
-    expect(api.calls('ui.openDialog')[0].args[0].extraProps.emailIds).toEqual(['M9']);
+    expect(api.calls('ui.openDialog')[0].args[0].extraProps).toEqual({ emailIds: ['M9'], accountId: 'team' });
   });
 
   it('says what to do when no message is open', async () => {
     const { api, wiring } = setup();
-    wiring.hooks.onEmailOpen({ id: 'M9' });
-    wiring.hooks.onEmailClose({ emailId: 'M9' });
-    wiring.fromShortcut();
+    wiring.fromShortcut({ view: 'mail' });
     await new Promise((r) => setTimeout(r, 0));
     expect(api.calls('ui.openDialog')).toHaveLength(0);
     expect(api.calls('toast.info')).toHaveLength(1);
   });
 });
 
-describe('row badge', () => {
-  it('marks messages that have a task, and only those', async () => {
+describe('Task badge', () => {
+  // Kept in this browser before, so another device showed no badge although
+  // the message had $task. Now the host draws it from the keyword.
+  it('is declared for the $task keyword, with a tone, not a per-row hook in this browser', async () => {
     const { api, wiring } = setup();
-    await rememberTasks(api, [{ emailId: 'M1', ref: { target: 'vikunja', taskId: '1', title: 'Pay' } }]);
     await wiring.activate(api);
-    const other = { key: 'x', label: 'Other' };
-    expect(wiring.hooks.onEmailListItemRender([other], { email: { id: 'M1' } })).toEqual([
-      other, { key: 'email-to-task', label: 'Task', title: 'Task: Pay', color: 'var(--color-primary)' },
+    expect(api.calls('ui.setKeywordBadges').at(-1).args[0]).toEqual([
+      { keyword: '$task', label: 'Task', icon: 'checklist', tone: 'info', title: 'A task was made from this message' },
     ]);
-    expect(wiring.hooks.onEmailListItemRender([other], { email: { id: 'M2' } })).toBeUndefined();
-  });
-
-  it('shows the badge for a new task after the dialog closes', async () => {
-    const { api, wiring } = setup({
-      'ui.openDialog': async () => {
-        await rememberTasks(api, [{ emailId: 'M3', ref: { target: 'todoist', taskId: '9', title: 'New' } }]);
-        return { created: ['M3'] };
-      },
-    });
-    await wiring.activate(api);
-    expect(wiring.hooks.onEmailListItemRender([], { email: { id: 'M3' } })).toBeUndefined();
-    await wiring.openDialog(['M3']);
-    expect(wiring.hooks.onEmailListItemRender([], { email: { id: 'M3' } })).toHaveLength(1);
+    expect(wiring.hooks.onEmailListItemRender).toBeUndefined();
   });
 });

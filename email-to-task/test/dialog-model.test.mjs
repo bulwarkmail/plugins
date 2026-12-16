@@ -19,7 +19,7 @@ function api({ accounts = [{ credentialId: 'vikunja', origin: 'http://localhost:
       'tasks.list': async () => { if (!tasks) throw new Error('no calendars'); return []; },
       'tasks.create': async (input) => ({ id: 'T-new', ...input }),
       'proxy.fetch': fetch ?? (async () => proxyResponse({ id: 7 })),
-      'email.setKeyword': async () => {},
+      'email.updateKeywords': async () => true,
     },
   });
   if (store) for (const [k, v] of Object.entries(store)) a.storage.set(k, v);
@@ -90,15 +90,23 @@ describe('createTasks', () => {
     expect(progress).toEqual(['0/2', '1/2', '2/2']);
     const stored = await a.storage.get('tasks');
     expect(stored.M1[0]).toMatchObject({ target: 'vikunja', taskId: '10', title: 'Invoice 2026-10', url: 'http://localhost:18456/tasks/10' });
-    expect(a.calls('email.setKeyword').map((c) => c.args)).toEqual([['M1', TASK_KEYWORD], ['M1', '$seen'], ['M2', TASK_KEYWORD], ['M2', '$seen']]);
+    expect(a.calls('email.updateKeywords').map((c) => c.args)).toEqual([['M1', { [TASK_KEYWORD]: true, $seen: true }, undefined], ['M2', { [TASK_KEYWORD]: true, $seen: true }, undefined]]);
     expect(await a.storage.get('prefs')).toMatchObject({ target: 'vikunja', after: 'both', containers: { vikunja: '2' } });
+  });
+
+  it("reads and marks a team mailbox's message in its own account", async () => {
+    const a = api();
+    const s = await prepareDialog(a, { emailIds: ['M1'], accountId: 'team', location: LOCATION });
+    expect(a.calls('email.get').map((c) => c.args)).toEqual([['M1', 'team']]);
+    await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'keyword', items: s.items });
+    expect(a.calls('email.updateKeywords').map((c) => c.args)).toEqual([['M1', { [TASK_KEYWORD]: true }, 'team']]);
   });
 
   it('leaves the message alone when asked to', async () => {
     const a = api();
     const s = await prepareDialog(a, { emailIds: ['M1'], location: LOCATION });
     await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'none', items: s.items });
-    expect(a.calls('email.setKeyword')).toEqual([]);
+    expect(a.calls('email.updateKeywords')).toEqual([]);
   });
 
   it('stops after a rejected token instead of trying every message', async () => {
@@ -108,7 +116,7 @@ describe('createTasks', () => {
     expect(out.created).toEqual([]);
     expect(out.failed.map((f) => [f.emailId, f.error.code])).toEqual([['M1', 'auth'], ['M2', 'auth']]);
     expect(a.calls('proxy.fetch').filter((c) => c.args[2]?.method === 'PUT')).toHaveLength(1);
-    expect(a.calls('email.setKeyword')).toEqual([]);
+    expect(a.calls('email.updateKeywords')).toEqual([]);
     expect(await a.storage.get('tasks')).toBeNull();
   });
 
@@ -119,7 +127,7 @@ describe('createTasks', () => {
     const out = await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'keyword', items: s.items });
     expect(out.failed.map((f) => f.error.code)).toEqual(['bad_request']);
     expect(out.created.map((c) => c.emailId)).toEqual(['M2']);
-    expect(a.calls('email.setKeyword').map((c) => c.args[0])).toEqual(['M2']);
+    expect(a.calls('email.updateKeywords').map((c) => c.args[0])).toEqual(['M2']);
   });
 
   it('refuses an empty title', async () => {
