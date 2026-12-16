@@ -1077,7 +1077,7 @@ stylesheet, so lay out with `Stack` and `Row` instead of class names.
 | `TagInput` | a list of short values in one field (addresses, domains, words): Enter, a comma or pasting a list adds, `validate(entry)` says why one can't be added, `normalize(entry)` tidies it. Kit 4 |
 | `FileButton` | a button that lets the user pick files: `onFiles(files)`, `accept`, `multiple`. Kit 4 |
 | `ColorSwatchPicker` | the tag colours of the app's tag settings, three rows or `rows="base"`; the value is the app's colour key (`"blue"`, `"red-light"`). Kit 4 |
-| `ChatInput` | a message box that grows with the text, Enter sends, Shift+Enter starts a line: `value`, `onChange`, `onSend`, `busy`. Kit 4 |
+| `ChatInput` | a message box that grows with the text (an empty one as high as its placeholder), Enter sends, Shift+Enter starts a line: `value`, `onChange`, `onSend`, `busy`, `placeholder`, `label`, `actions` (buttons before Send). With `onStop` (and `stopLabel`) Send turns into Stop while `busy`. `onKeyDown` sees every key first; one it prevents doesn't send (a suggestion list picking with Enter). `fieldProps` passes `aria-*`, `data-*`, `title`, `id` and `role` to the text field. Kit 4; `onStop`, `onKeyDown` and `fieldProps` from 1.24 |
 | `Checkbox`, `Switch`, `Segmented` | the composer's check items, the settings toggle and choice row |
 | `Field` | label above a control, `hint` and `error` below |
 | `Stack`, `Row`, `Text`, `Heading`, `Divider` | layout and text in the app's sizes and colours; `Row fill` puts fields side by side, lined up at the top; `Text preLine` keeps line breaks |
