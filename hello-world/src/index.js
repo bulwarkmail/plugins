@@ -1,38 +1,39 @@
 /**
- * Hello World Plugin — minimal example using the sandboxed plugin contract.
+ * Hello World: the smallest Bulwark Mail plugin. No UI of its own; it
+ * greets once and writes what happens to the plugin log.
  *
- * Plugins now export three top-level fields:
- *   - `slots`:   { [SlotName]: { component, shouldShow?, order? } } — React components
- *                rendered inside the plugin's own slot iframe.
- *   - `hooks`:   { [HookName]: handler } — handlers dispatched into the
- *                background iframe via postMessage RPC.
- *   - `activate(api)` — one-shot side effects (storage init, http calls,
- *                       timers). Runs once in the background iframe.
+ *   activate()  runs once in the plugin's hidden background frame.
+ *   hooks       handlers the host calls there; each needs its permission in
+ *               manifest.json (onEmailOpen needs email:read).
  *
- * `api.storage`, `api.http`, `api.admin` and `api.toast` are async because
- * every call crosses the postMessage boundary. `api.log` is local.
+ * The api crosses a frame boundary, so most of it returns promises.
+ * Strings people see come from `locales` in manifest.json (api.i18n.t).
+ * For anything on screen, start from the plugin template: it shows the
+ * parts the host draws for you.
  */
 
-export async function activate(api) {
-  api.log.info('Hello World plugin activated!');
+const api = require('@plugin-host');
 
-  const previous = (await api.storage.get('activationCount')) || 0;
-  const next = previous + 1;
-  await api.storage.set('activationCount', next);
-
-  if (next === 1) {
-    api.toast.success('Hello World plugin installed successfully!');
-  }
+export async function activate() {
+  const count = ((await api.storage.get('activationCount')) || 0) + 1;
+  await api.storage.set('activationCount', count);
+  if (count === 1) api.toast.success(api.i18n.t('welcome'));
+  api.log.info(`activated (${count} times so far)`);
 }
 
 export const hooks = {
   onAppReady() {
-    console.info('[hello-world] App is ready');
+    api.log.info('app ready');
   },
   onEmailOpen(email) {
-    console.info('[hello-world] Email opened:', email?.subject, 'from', email?.from?.[0]?.email);
+    api.log.info(`opened "${email?.subject ?? ''}"`);
   },
-  onNewEmailReceived(notification) {
-    console.info('[hello-world] New email received:', notification);
+  onNewEmailReceived(email) {
+    api.log.info(`new mail "${email?.subject ?? ''}"`);
+  },
+  // Before the user removes the plugin. The host deletes the plugin's
+  // storage itself; remove here only what the plugin put elsewhere.
+  onUninstall({ reason }) {
+    api.log.info(`removed by the ${reason}`);
   },
 };

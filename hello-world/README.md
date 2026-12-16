@@ -1,22 +1,22 @@
-# Hello World Plugin
+# Hello World
 
-The simplest possible Bulwark Mail plugin. Logs lifecycle events and email activity to the browser console.
+The smallest Bulwark Mail plugin. It has no UI of its own: it greets once with a toast after it is
+installed and writes what happens to the browser console through `api.log`.
 
-## What it does
+- `activate` counts its starts in plugin storage and greets on the first one.
+- `onAppReady`, `onEmailOpen` and `onNewEmailReceived` log. `onEmailOpen` and `onNewEmailReceived`
+  need the `email:read` permission, declared in `manifest.json`.
+- `onUninstall` runs before the user removes the plugin. The host deletes the plugin's storage
+  itself; a plugin removes there what it put elsewhere.
+- The greeting comes from `locales` in `manifest.json` (English and German), read with
+  `api.i18n.t()`.
 
-- Logs when the app is ready
-- Logs when emails are opened (subject and sender)
-- Logs when new emails arrive
-- Tracks activation count in plugin storage
-- Shows a welcome toast on first install
+For a plugin that shows something, start from `plugin-template`: it uses the parts the host draws
+for you (sidebar rows, actions, dialogs) and the UI kit for its one frame.
 
-## Build & Install
+Needs Bulwark Mail 1.24.0 or later.
 
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../hello-world.zip manifest.json index.js
-```
+## Build
 
-Upload `hello-world.zip` via Admin → Plugins.
+From the repository root: `node scripts/build.mjs hello-world` writes `hello-world/hello-world.zip`.
+Upload it in the admin dashboard under Plugins.
