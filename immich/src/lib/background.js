@@ -2,7 +2,7 @@
 // "Save to Immich" on attachments. index.js wires it to the host.
 
 import {
-  CONNECTION_KEY, PERSONAL, clientFor, connectPersonal, rememberConnection, rememberedConnection, resolveConnection,
+  CONNECTION_KEY, PERSONAL, clientFor, connectPersonal, rememberedConnection, resolveConnection,
 } from './connection.js';
 import { errorText } from './errors.js';
 import { saveAttachment } from './media.js';
