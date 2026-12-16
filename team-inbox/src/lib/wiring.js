@@ -13,7 +13,7 @@ import {
   ASSIGNED_PREFIX, DONE, assignChanges, assignedKeyword, assigneesOf, doneChanges, isAssigneeId,
   keywordList, recentAssignees, reopenChanges, unassignChanges,
 } from './keywords.js';
-import { findByEmail, looksLikeAddress, mergeShared, person, readShared, shortName, writeShared } from './names.js';
+import { chipName, findByEmail, looksLikeAddress, mergeShared, person, readShared, writeShared } from './names.js';
 
 export const SURFACES = ['message-row-actions', 'reader-actions'];
 export const ACTION = {
@@ -24,7 +24,7 @@ export const ACTION = {
   reopen: 'reopen',
 };
 export const FILTER = { mine: 'mine', open: 'open' };
-export const BADGE = { assignee: 'team-inbox-assignee', done: 'team-inbox-done' };
+export const BADGE = { assignee: 'team-inbox-assignee' };
 const GROUP = ['group'];
 const PEOPLE_KEY = 'people';
 
@@ -33,16 +33,8 @@ export const LOOKUP_DELAY_MS = 1500;
 /** The host takes at most 20 ids a call and 10 calls a minute; stay well under. */
 export const LOOKUP_BATCH = 20;
 export const LOOKUP_MIN_GAP_MS = 10_000;
-/** Group names are read again this late when the server named no group yet. */
-export const GROUP_RETRY_MS = [3000, 15000];
-
-/** Whether the host has the APIs the plugin needs (Bulwark 1.19 and later). */
-export function hostSupports(api) {
-  return typeof api?.user?.getSelf === 'function'
-    && typeof api?.user?.getMailAccounts === 'function'
-    && typeof api?.ui?.setListFilters === 'function'
-    && typeof api?.email?.updateKeywords === 'function';
-}
+/** The errors whose text the plugin wrote (translated) and may show as they are. */
+class PluginMessage extends Error {}
 
 /**
  * The actions, the same on message rows and in the reader. "Assign to me"
@@ -51,7 +43,8 @@ export function hostSupports(api) {
  */
 export function teamActions(t) {
   return [
-    { id: ACTION.assignMe, label: t('action.assign_me'), icon: 'user-check', order: 50, accounts: GROUP },
+    // The one that stays in the reader's toolbar when room runs out.
+    { id: ACTION.assignMe, label: t('action.assign_me'), icon: 'user-check', order: 50, accounts: GROUP, primary: true },
     { id: ACTION.assignTo, label: t('action.assign_to'), icon: 'user-plus', order: 51, accounts: GROUP },
     { id: ACTION.unassign, label: t('action.unassign'), icon: 'user-x', order: 52, accounts: GROUP, hasKeyword: `${ASSIGNED_PREFIX}*` },
     { id: ACTION.done, label: t('action.done'), icon: 'circle-check', order: 53, accounts: GROUP, notKeyword: DONE },
@@ -82,7 +75,6 @@ export function createWiring(initialApi) {
   let lookupTimer = null;
   let lastLookup = 0;
   let directoryAllowed = true;
-  let groupRetries = 0;
   let dialogOpen = false;
   let started = null;
   let localeHooked = false;
@@ -116,14 +108,9 @@ export function createWiring(initialApi) {
     return changed;
   }
 
-  // The host takes one refresh a second; one asked for right after another
-  // would be dropped.
-  let lastRefresh = 0;
+  // The host gathers refreshes asked for within a second into one.
   function refreshBadges() {
-    const wait = Math.max(0, lastRefresh + 1100 - Date.now());
-    lastRefresh = Date.now() + wait;
-    if (wait === 0) void api.ui.refreshRowBadges?.();
-    else setTimeout(() => { void api.ui.refreshRowBadges?.(); }, wait);
+    void api.ui.refreshRowBadges();
   }
 
   async function publish() {
@@ -131,6 +118,8 @@ export function createWiring(initialApi) {
     const actions = teamActions(t);
     for (const surface of SURFACES) await api.ui.setActions(surface, actions);
     await api.ui.setListFilters(teamFilters(t, self.accountId));
+    // Done needs no name, so the host draws it from the keyword alone.
+    await api.ui.setKeywordBadges([{ keyword: DONE, label: t('badge.done'), icon: 'check', tone: 'success', title: t('badge.done_title') }]);
   }
 
   /**
@@ -155,17 +144,17 @@ export function createWiring(initialApi) {
 
   /**
    * Read the shared names of the group accounts not read yet, and add the
-   * user to each. Runs again when a folder opens, and a little later when
-   * the server named no group yet. Resolves to whether a name was learned.
+   * user to each. Runs at the start and whenever the host's list of mail
+   * accounts changes (the server confirms a team mailbox a while after
+   * sign-in). Resolves to whether a name was learned.
    */
-  async function loadGroups() {
+  async function loadGroups(known) {
     if (!self) return false;
-    let accounts;
-    try { accounts = await api.user.getMailAccounts(); } catch { return false; }
-    const groups = accounts.filter((a) => a.kind === 'group');
-    if (groups.length === 0 && accounts.some((a) => a.kind === 'shared') && groupRetries < GROUP_RETRY_MS.length) {
-      setTimeout(() => { void loadGroups().then((learned) => { if (learned) refreshBadges(); }); }, GROUP_RETRY_MS[groupRetries++]);
+    let accounts = known;
+    if (!Array.isArray(accounts)) {
+      try { accounts = await api.user.getMailAccounts(); } catch { return false; }
     }
+    const groups = accounts.filter((a) => a.kind === 'group');
     let learned = false;
     for (const account of groups) {
       if (account.accountId in shared) continue;
@@ -221,10 +210,6 @@ export function createWiring(initialApi) {
   }
 
   async function start() {
-    if (!hostSupports(api)) {
-      api.log.info('team-inbox needs Bulwark 1.19 or later');
-      return;
-    }
     self = await api.user.getSelf();
     people = {};
     shared = {};
@@ -232,7 +217,6 @@ export function createWiring(initialApi) {
     seen.clear();
     unknown.clear();
     asked.clear();
-    groupRetries = 0;
     const cached = await api.storage.get(PEOPLE_KEY);
     if (cached && typeof cached === 'object') learn(cached);
     await publish();
@@ -285,7 +269,7 @@ export function createWiring(initialApi) {
     try { result = await api.user.findPeople({ text: address, ...(accountId ? { accountId } : {}) }); } catch { result = null; }
     const match = result?.people?.find((p) => p.email === address.toLowerCase() && p.type !== 'group');
     if (match) return { id: match.id, name: match.name, email: match.email };
-    throw new Error(result && !result.complete ? t('error.no_directory', { address }) : t('error.not_found', { address }));
+    throw new PluginMessage(result && !result.complete ? t('error.no_directory', { address }) : t('error.not_found', { address }));
   }
 
   async function assignTo(emailId, accountId) {
@@ -356,10 +340,15 @@ export function createWiring(initialApi) {
     }
   }
 
+  /** Everyone whose name is known, for telling two people with one first name apart. */
+  function knownPeople() {
+    return self ? [...Object.values(people), selfPerson()] : Object.values(people);
+  }
+
   function badgeFor(ids) {
     const mine = ids[0] === self.accountId;
     const names = ids.map((id) => (id === self.accountId ? t('badge.you') : nameOf(id)?.name ?? null));
-    const first = mine ? t('badge.me') : nameOf(ids[0]) ? shortName(nameOf(ids[0])) : t('badge.assigned');
+    const first = mine ? t('badge.me') : nameOf(ids[0]) ? chipName(nameOf(ids[0]), knownPeople()) : t('badge.assigned');
     const label = ids.length > 1 ? t('badge.more', { name: first, count: ids.length - 1 }) : first;
     let title;
     if (ids.length > 1) {
@@ -379,8 +368,7 @@ export function createWiring(initialApi) {
       const accountId = typeof context.accountId === 'string' ? context.accountId : undefined;
       return run(actionId, context.emailId, accountId).catch((err) => {
         api.log.error('team-inbox action failed', err);
-        api.toast.error(err instanceof Error && err.message && !/^The message is gone$/.test(err.message)
-          ? err.message : t('error.failed'));
+        api.toast.error(err instanceof PluginMessage ? err.message : t('error.failed'));
       });
     },
 
@@ -402,14 +390,11 @@ export function createWiring(initialApi) {
         }
         out.push(badgeFor(ids));
       }
-      if (keywords.includes(DONE)) {
-        out.push({ key: BADGE.done, icon: 'check', label: t('badge.done'), title: t('badge.done_title'), color: 'var(--color-success)' });
-      }
       return out.length === before ? undefined : out;
     },
 
-    onMailboxChange() {
-      void ensureStarted().then(loadGroups).then((learned) => { if (learned) refreshBadges(); });
+    onMailAccountsChange(accounts) {
+      void ensureStarted().then(() => loadGroups(accounts)).then((learned) => { if (learned) refreshBadges(); });
     },
 
     onAccountSwitch() {

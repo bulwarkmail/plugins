@@ -86,6 +86,25 @@ export function shortName(p) {
   return address;
 }
 
+/** Full names up to this long stand in for a first name two people share. */
+const FULL_NAME_MAX = 20;
+
+/**
+ * The name on a row badge: the first name, unless someone else in `people`
+ * has the same one. Then the full name when it is short, else the address's
+ * local part, so two people never read the same.
+ */
+export function chipName(p, people = []) {
+  const short = shortName(p);
+  if (!short) return '';
+  const samePerson = (o) => (p.email && o.email ? o.email === p.email : o.name === p.name);
+  const clash = people.some((o) => o && !samePerson(o) && shortName(o).toLowerCase() === short.toLowerCase());
+  if (!clash) return short;
+  const name = (p.name || '').trim();
+  if (name && !name.includes('@') && name.length <= FULL_NAME_MAX) return name;
+  return (p.email || name).split('@')[0] || short;
+}
+
 /** The person whose address is `address` in `people` (by id), or null. */
 export function findByEmail(people, address) {
   const wanted = String(address ?? '').trim().toLowerCase();

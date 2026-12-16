@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.2.0 (2026-12-16)
+
+### Changed
+- Settings drawn like the rest of the app and translated into every language Bulwark ships: each tab is a row you unfold, with its name, an icon from a short list, a colour swatch, senders and subject words as tags, and Move up and Move down instead of order numbers. Changes save on their own
+- Social and Promotions find more mail out of the box: subject phrases such as "tagged you" and senders such as deals@ or newsletter@ count. Mailing-list headers are only tested when sorting as mail arrives, since the search can't see them
+- Tab names follow the app language until you rename a tab
+- Needs Bulwark 1.24.0 or later
+
+### Fixed
+- Switching from sorting as mail arrives back to sorting when the inbox opens takes the Sieve section out and the category keywords off the mail. Before, the old rules kept marking new mail
+- A Sieve section that an older webmail had broken on a filters save is replaced instead of making every later save fail
+- Removing the plugin takes its Sieve section and keywords with it
+
 ## 1.1.1 (2026-11-03)
 
 ### Added

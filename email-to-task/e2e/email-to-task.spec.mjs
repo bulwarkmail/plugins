@@ -136,6 +136,9 @@ async function startApp(page, admin, theme = 'light') {
   if (await allow.isVisible({ timeout: 3000 }).catch(() => false)) await allow.click();
 }
 
+// Due dates show in the user's format (en-US here: 11/20/2026); the kit's date
+// field hands the plugin yyyy-mm-dd.
+
 /** The dialog's iframe (the plugin-dialog slot) as a frame locator. */
 function dialogFrame(page) {
   return page.frameLocator('iframe[title*="email-to-task"][title*="plugin-dialog"], div[role="dialog"] iframe').first();
@@ -159,9 +162,32 @@ function footerButton(page, name) {
   return page.locator('[data-plugin-dialog-buttons]').getByRole('button', { name, exact: true });
 }
 
-/** The plugin's button in the open message's toolbar. */
+/**
+ * The plugin's action on the open message: its toolbar button, or its entry
+ * in the toolbar's More menu where the toolbar had no room for it (1280 and
+ * phones). Returned as something to click.
+ */
 function readerButton(page) {
-  return page.locator('[data-plugin-actions="reader-actions"]').getByRole('button', { name: 'Create task' }).first();
+  return {
+    async click() {
+      const button = page.locator('[data-plugin-actions="reader-actions"]').getByRole('button', { name: 'Create task' }).first();
+      if (await button.isVisible().catch(() => false)) {
+        await button.click();
+        return;
+      }
+      // The plugin's entry joins the menu once the plugin is up: open it again until it is there.
+      const item = page.getByRole('menuitem', { name: 'Create task' }).filter({ visible: true }).first();
+      await expect(async () => {
+        if (!(await item.isVisible())) {
+          // Escape only closes an open menu; with none open it would close the message.
+          if (await page.getByRole('menu').filter({ visible: true }).count()) await page.keyboard.press('Escape');
+          await page.getByRole('button', { name: 'More actions' }).filter({ visible: true }).first().click();
+        }
+        await expect(item).toBeVisible({ timeout: 3000 });
+      }).toPass({ timeout: 60_000 });
+      await item.click();
+    },
+  };
 }
 
 /** Connect an account through the host's own dialog. */
@@ -253,7 +279,7 @@ test('reader: a message becomes a Vikunja task with a link back, and the row get
 
     // The message got the keyword, so the list shows the badge.
     expect(await emailKeywords(emailId)).toMatchObject({ $task: true });
-    const row = page.locator('[data-email-id], [role="option"], li, div').filter({ hasText: subject }).filter({ has: page.getByTestId('plugin-row-badges') }).first();
+    const row = page.getByTestId('email-list-item').filter({ hasText: subject }).first();
     await expect(row.getByTestId('plugin-row-badges')).toContainText('Task');
     await shoot(page, ID, 'badge', 'light');
 
@@ -280,7 +306,7 @@ test('reader: a message becomes a Donetick chore with its due date and a link ba
 
     await readerButton(page).click();
     const frame = dialogFrame(page);
-    await expect(frame.getByLabel('Due date')).toHaveValue('2026-11-20');
+    await expect(frame.getByLabel('Due date')).toHaveValue('11/20/2026');
     await frame.getByLabel('Add to').selectOption('donetick');
     await frame.getByRole('button', { name: 'Connect Donetick' }).click();
     // The administrator's Donetick address is suggested; the user adds the token.
@@ -329,10 +355,12 @@ test('row menu: a German message becomes a Todoist task with its German deadline
     await expect(row).toBeVisible({ timeout: 60_000 });
     // The left end: the row's hover buttons sit over the right part of the text.
     await row.click({ button: 'right', position: { x: 4, y: 4 } });
+    // Plugin entries sit in the row menu's More actions.
+    await page.getByRole('menuitem', { name: 'More actions' }).click();
     await page.getByRole('menuitem', { name: 'Create task' }).click();
 
     const frame = dialogFrame(page);
-    await expect(frame.getByLabel('Due date')).toHaveValue('2026-10-30');
+    await expect(frame.getByLabel('Due date')).toHaveValue('10/30/2026');
     await frame.getByLabel('Add to').selectOption('todoist');
     await frame.getByRole('button', { name: 'Connect Todoist' }).click();
     await connectInHost(page, { secret: 'test-todoist-token' });
@@ -379,22 +407,27 @@ test('selection toolbar: two messages become two tasks in the CalDAV task list',
     // Select both rows (Ctrl+click), then use the selection toolbar.
     await page.getByText(subjects[0], { exact: true }).first().click({ modifiers: ['Control'], position: { x: 4, y: 4 } });
     await page.getByText(subjects[1], { exact: true }).first().click({ modifiers: ['Control'], position: { x: 4, y: 4 } });
-    // A narrow list keeps plugin actions behind the toolbar's "More actions".
-    const bulk = page.locator('[data-plugin-actions="message-bulk-actions"]').first();
-    await expect(bulk).toBeVisible();
-    if (await bulk.getAttribute('data-plugin-actions-overflow') !== null) {
-      await bulk.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Create tasks' }).click();
-    } else {
-      await bulk.getByRole('button', { name: 'Create tasks' }).click();
-    }
+    // The button where the selection bar has room, else the last section of
+    // the bar's ⋮, once the plugin is up.
+    const button = page.locator('[data-plugin-actions="message-bulk-actions"]').getByRole('button', { name: 'Create tasks' }).first();
+    const item = page.getByRole('menuitem', { name: 'Create tasks' }).filter({ visible: true }).first();
+    await expect(async () => {
+      if (await button.isVisible()) return;
+      if (!(await item.isVisible())) {
+        if (await page.getByRole('menu').filter({ visible: true }).count()) await page.keyboard.press('Escape');
+        await page.getByTestId('batch-more').click();
+      }
+      await expect(item).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 60_000 });
+    if (await button.isVisible()) await button.click();
+    else await item.click();
 
     const frame = dialogFrame(page);
     await frame.getByLabel('Add to').selectOption('caldav');
     await frame.getByRole('button', { name: 'Connect CalDAV' }).click();
     await connectInHost(page, { username: caldavSecrets.user, secret: caldavSecrets.password });
     await expect(frame.getByLabel('Task list')).toHaveValue(caldavSecrets.taskList);
-    await expect(frame.getByLabel(`Due date for “${subjects[1]}”`)).toHaveValue('2026-11-02');
+    await expect(frame.getByLabel(`Due date for “${subjects[1]}”`)).toHaveValue('11/02/2026');
     await shoot(page, ID, 'bulk', 'light');
     await footerButton(page, 'Create 2 tasks').click();
     await expect(toast(page, '2 tasks created in CalDAV')).toBeVisible();
@@ -413,8 +446,9 @@ test('selection toolbar: two messages become two tasks in the CalDAV task list',
 });
 
 test('keyboard: Alt+Shift+T puts the open message into Bulwark tasks on the mail server', async ({ page }) => {
-  const subject = `Pay the ACME invoice ${RUN}`;
-  const emailId = await importMail({ subject, body: 'Invoice attached. Payment due 2026-11-15.', from: 'ACME <billing@acme.example>' });
+  // Words no inbox category tab takes (category-tabs may be on for everyone): the message stays in Primary.
+  const subject = `ACME transfer ${RUN}`;
+  const emailId = await importMail({ subject, body: 'Invoice attached. Payment due 2026-11-15.', from: 'ACME <office@acme.example>' });
   const other = `Lunch on Friday ${RUN}`;
   const otherId = await importMail({ subject: other, body: 'Shall we have lunch?', date: new Date(Date.now() - 60_000) });
   let mine = [];
@@ -429,7 +463,7 @@ test('keyboard: Alt+Shift+T puts the open message into Bulwark tasks on the mail
       await page.getByRole('heading', { name: subject }).first().click();
       await page.keyboard.press('Alt+Shift+T');
       try {
-        await expect(frame.getByLabel('Add to')).toBeVisible({ timeout: 3000 });
+        await expect(frame.getByLabel('Add to')).toBeVisible({ timeout: 15000 });
       } catch (err) {
         // The plugin can miss the message opening while it is still starting
         // up ("Open a message first"): open another one and this one again.
@@ -441,7 +475,7 @@ test('keyboard: Alt+Shift+T puts the open message into Bulwark tasks on the mail
     await expect(frame.getByLabel('Add to')).toBeVisible();
     // Stalwart keeps tasks in its calendars, so the target is offered and needs no account.
     await frame.getByLabel('Add to').selectOption('bulwark');
-    await expect(frame.getByLabel('Due date')).toHaveValue('2026-11-15');
+    await expect(frame.getByLabel('Due date')).toHaveValue('11/15/2026');
     await footerButton(page, 'Create task').click();
     await expect(toast(page, 'Task created in Tasks (Bulwark)')).toBeVisible();
     tasks = await bulwarkTasks();
@@ -452,4 +486,39 @@ test('keyboard: Alt+Shift+T puts the open message into Bulwark tasks on the mail
     if (tasks && mine.length) await tasks.destroy(mine.map((x) => x.id));
     await destroyMail([emailId, otherId]);
   }
+});
+
+test.describe('phone (390)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("phone: the reader's More panel makes a Bulwark task, with the due date from the text", async ({ page }) => {
+    const subject = `Phone transfer ${RUN}`;
+    const emailId = await importMail({ subject, body: 'Please pay by 2026-11-18.', from: 'Dana <dana@partner.example>' });
+    let mine = [];
+    let tasks;
+    try {
+      await startApp(page, admin);
+      await openMessage(page, subject);
+      // Phones have no toolbar room: the plugin's entry is in the More panel.
+      // The panel lists it as soon as the plugin is up.
+      await page.getByRole('button', { name: 'More actions' }).filter({ visible: true }).first().click();
+      const entry = page.getByRole('menuitem', { name: 'Create task' }).filter({ visible: true }).first();
+      await expect(entry).toBeVisible({ timeout: 60_000 });
+      await entry.click();
+      const frame = dialogFrame(page);
+      await frame.getByLabel('Add to').selectOption('bulwark');
+      await expect(frame.getByLabel('Due date')).toHaveValue('11/18/2026');
+      await shoot(page, ID, 'dialog-phone', 'light');
+      await footerButton(page, 'Create task').click();
+      await expect(toast(page, 'Task created in Tasks (Bulwark)')).toBeVisible();
+      tasks = await bulwarkTasks();
+      mine = tasks.list.filter((x) => x.title === subject);
+      expect(mine).toHaveLength(1);
+      expect(String(mine[0].due)).toMatch(/^2026-11-18/);
+      expect(await emailKeywords(emailId)).toMatchObject({ $task: true });
+    } finally {
+      if (tasks && mine.length) await tasks.destroy(mine.map((x) => x.id));
+      await destroyMail([emailId]);
+    }
+  });
 });

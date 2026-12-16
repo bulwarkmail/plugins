@@ -42,7 +42,7 @@ export function itemFor(email, { t, base, locale, withExcerpt }) {
  * Everything the dialog starts with: the messages, the services and which
  * of them can be used, the user's last choices.
  */
-export async function prepareDialog(api, { emailIds, location = globalThis.location } = {}) {
+export async function prepareDialog(api, { emailIds, accountId, location = globalThis.location } = {}) {
   const t = (k, v) => api.i18n.t(k, v);
   const locale = api.i18n.getLocale?.() ?? 'en';
   const ids = [...new Set((emailIds ?? []).filter((id) => typeof id === 'string' && id))];
@@ -55,7 +55,7 @@ export async function prepareDialog(api, { emailIds, location = globalThis.locat
   for (const id of ids.slice(0, MAX_MESSAGES_PER_DIALOG)) {
     let email = null;
     try {
-      email = await api.email.get(id);
+      email = await api.email.get(id, accountId);
     } catch {
       email = null;
     }
@@ -77,6 +77,7 @@ export async function prepareDialog(api, { emailIds, location = globalThis.locat
   const remembered = targets.find((x) => x.id === prefs.target);
   const target = remembered?.id ?? targets.find((x) => x.connected)?.id ?? targets[0]?.id ?? null;
   return {
+    accountId,
     items,
     missing,
     skipped: Math.max(0, ids.length - MAX_MESSAGES_PER_DIALOG),
@@ -176,7 +177,7 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
   onProgress(form.items.length, form.items.length);
   if (created.length) {
     await rememberTasks(api, created);
-    const markFailed = await markMessages(api, created.map((c) => c.emailId), form.after);
+    const markFailed = await markMessages(api, created.map((c) => c.emailId), form.after, state.accountId);
     for (const id of markFailed) {
       const c = created.find((x) => x.emailId === id);
       if (c) c.markFailed = true;

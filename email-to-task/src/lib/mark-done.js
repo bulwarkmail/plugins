@@ -6,14 +6,22 @@ export const TASK_KEYWORD = '$task';
 /** The choices the dialog offers, in order. */
 export const AFTER_CHOICES = ['keyword', 'read', 'both', 'none'];
 
-/** Mark messages: 'keyword', 'read', 'both' or 'none'. Resolves to the ids that failed. */
-export async function markMessages(api, emailIds, after) {
+/**
+ * Mark messages: 'keyword', 'read', 'both' or 'none', in their own account
+ * (a team or shared mailbox). One change per message, through the list as
+ * the app's own actions go, so the row shows the Task badge at once.
+ * Resolves to the ids that failed.
+ */
+export async function markMessages(api, emailIds, after, accountId) {
   const failed = [];
   if (!after || after === 'none') return failed;
+  const changes = {
+    ...(after === 'keyword' || after === 'both' ? { [TASK_KEYWORD]: true } : {}),
+    ...(after === 'read' || after === 'both' ? { $seen: true } : {}),
+  };
   for (const id of emailIds) {
     try {
-      if (after === 'keyword' || after === 'both') await api.email.setKeyword(id, TASK_KEYWORD);
-      if (after === 'read' || after === 'both') await api.email.setKeyword(id, '$seen');
+      if ((await api.email.updateKeywords(id, changes, accountId)) === false) failed.push(id);
     } catch {
       failed.push(id);
     }

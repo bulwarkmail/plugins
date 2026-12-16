@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
-import { ACTION, BADGE, SURFACES, createWiring, hostSupports } from '../src/lib/wiring.js';
+import { ACTION, BADGE, SURFACES, createWiring } from '../src/lib/wiring.js';
 
 const SELF = { accountId: 'ci', email: 'org-alice@example.org', name: 'Org Alice' };
 const GROUP = { accountId: 'ch', name: 'org-team@example.org', kind: 'group', isReadOnly: false, isOpen: true };
@@ -68,13 +68,20 @@ describe('what the plugin offers', () => {
     expect(actions[ACTION.reopen].hasKeyword).toBe('$done');
   });
 
-  it('does nothing on an older Bulwark without the team APIs', async () => {
-    const api = fakeApi({ id: 'team-inbox' });
-    const old = new Proxy(api, { get: (t, k) => (k === 'user' ? { getAccounts: () => [] } : t[k]) });
-    expect(hostSupports(old)).toBe(false);
-    const wiring = createWiring(old);
-    await wiring.activate(old);
-    expect(api.calls('ui.setActions')).toHaveLength(0);
+  // At 1280 the reader's toolbar folded every plugin button into More.
+  it('marks Assign to me as its main action, so the toolbar keeps it longest', async () => {
+    const { api, wiring } = setup();
+    await wiring.activate(api);
+    const actions = api.calls('ui.setActions')[0].args[1];
+    expect(actions.filter((a) => a.primary).map((a) => a.id)).toEqual([ACTION.assignMe]);
+  });
+
+  it('declares the Done badge for the keyword, so the host draws it without asking per row', async () => {
+    const { api, wiring } = setup();
+    await wiring.activate(api);
+    expect(api.calls('ui.setKeywordBadges').at(-1).args[0]).toEqual([
+      { keyword: '$done', label: 'Done', icon: 'check', tone: 'success', title: 'Marked done' },
+    ]);
   });
 });
 
@@ -155,8 +162,8 @@ describe('names in the team mailbox (Stalwart 1.0 metadata)', () => {
     });
     // Read, then read again right before the write.
     expect(api.calls('accountData.get').map((c) => c.args[0])).toEqual(['ch', 'ch']);
-    // Opening another folder doesn't read or write it again.
-    wiring.hooks.onMailboxChange({});
+    // The account list again doesn't read or write it again.
+    wiring.hooks.onMailAccountsChange([OWN, GROUP]);
     await flush();
     expect(api.calls('accountData.set')).toHaveLength(1);
     expect(api.calls('accountData.get')).toHaveLength(2);
@@ -189,40 +196,54 @@ describe('names in the team mailbox (Stalwart 1.0 metadata)', () => {
     expect(api.calls('accountData.set')).toHaveLength(0);
   });
 
-  it('reads a group that the server names only later, when a folder opens', async () => {
-    const accounts = [OWN, { ...GROUP, kind: 'shared' }];
-    const { api, wiring } = setup({ accounts });
-    await wiring.activate(api);
-    await flush();
-    expect(api.calls('accountData.get')).toHaveLength(0);
-    accounts[1] = GROUP;
-    wiring.hooks.onMailboxChange({});
-    await flush();
-    expect(api.calls('accountData.get').map((c) => c.args[0])).toEqual(['ch']);
-  });
-
-  it('tries again a little later when the server named no group yet', async () => {
+  it('reads a group the server confirms later, when the host says the accounts changed', async () => {
     vi.useFakeTimers();
-    const accounts = [OWN, { ...GROUP, kind: 'shared' }];
-    const { api, wiring } = setup({ accounts });
+    const { api, wiring } = setup({ accounts: [OWN, { ...GROUP, kind: 'shared' }] });
     await wiring.activate(api);
-    await vi.advanceTimersByTimeAsync(100);
+    // No timers of its own: nothing happens until the host's event.
+    await vi.advanceTimersByTimeAsync(20000);
     expect(api.calls('accountData.get')).toHaveLength(0);
-    accounts[1] = GROUP;
-    await vi.advanceTimersByTimeAsync(3000);
+    expect(api.calls('user.getMailAccounts')).toHaveLength(1);
+    wiring.hooks.onMailAccountsChange([OWN, GROUP]);
+    await vi.advanceTimersByTimeAsync(10);
     expect(api.calls('accountData.get').map((c) => c.args[0])).toEqual(['ch']);
   });
 });
 
 describe('row badges', () => {
-  it('shows the assignee by name and a done mark', async () => {
+  it('shows the assignee by name; Done comes from the keyword badge', async () => {
     const { api, wiring } = setup({ data: { supported: true, value: { people: { cj: { n: 'Org Bob', e: 'org-bob@example.org' } } } } });
     await wiring.activate(api);
     const badges = wiring.hooks.onEmailListItemRender([], { email: { id: 'm1', keywords: ['$assigned:cj', '$done'] } });
     expect(badges).toEqual([
-      { key: BADGE.assignee, icon: 'user', label: 'Org', title: 'Assigned to Org Bob <org-bob@example.org>' },
-      { key: BADGE.done, icon: 'check', label: 'Done', title: 'Marked done', color: 'var(--color-success)' },
+      // "Org" is also the user's first name (Org Alice), so the full name.
+      { key: BADGE.assignee, icon: 'user', label: 'Org Bob', title: 'Assigned to Org Bob <org-bob@example.org>' },
     ]);
+  });
+
+  // The rig: bob and carol are "Integration test mailbox bob" and "… carol",
+  // and both badges read "Integration".
+  it('tells two people with the same first name apart', async () => {
+    const { api, wiring } = setup({
+      data: { supported: true, value: { people: {
+        cj: { n: 'Integration test mailbox bob', e: 'bob@example.org' },
+        ck: { n: 'Integration test mailbox carol', e: 'carol@example.org' },
+        cl: { n: 'Anna Meyer', e: 'anna.m@example.org' },
+        cm: { n: 'Anna Schmidt', e: 'anna.s@example.org' },
+      } } },
+    });
+    await wiring.activate(api);
+    await flush();
+    const label = (id) => wiring.hooks.onEmailListItemRender([], { email: { id: `m-${id}`, keywords: [`$assigned:${id}`] } })[0].label;
+    expect([label('cj'), label('ck')]).toEqual(['bob', 'carol']);
+    expect([label('cl'), label('cm')]).toEqual(['Anna Meyer', 'Anna Schmidt']);
+  });
+
+  it('shows only translated text when an action fails for a reason of the host', async () => {
+    const { api, wiring } = setup({ handlers: { 'email.updateKeywords': async () => { throw new Error('jmap: stateMismatch at Email/set'); } } });
+    await wiring.activate(api);
+    await click(wiring, ACTION.done);
+    expect(api.calls('toast.error').at(-1).args[0]).toBe("Couldn't change the message. Try again.");
   });
 
   it('asks for the rows\' badges again once it knows the user, for rows drawn before', async () => {
@@ -263,7 +284,7 @@ describe('two assignees at once (two clients raced)', () => {
     await wiring.activate(api);
     await flush();
     const [badge] = wiring.hooks.onEmailListItemRender([], { email: { id: 'm1', keywords: ['$assigned:cj', '$assigned:ck'] } });
-    expect(badge).toMatchObject({ label: 'Org +1', title: 'Assigned to Org Bob, Unknown team member' });
+    expect(badge).toMatchObject({ label: 'Org Bob +1', title: 'Assigned to Org Bob, Unknown team member' });
     const [mine] = wiring.hooks.onEmailListItemRender([], { email: { id: 'm2', keywords: ['$assigned:cj', '$assigned:ci'] } });
     expect(mine).toMatchObject({ label: 'Me +1', title: 'Assigned to you, Org Bob' });
   });

@@ -2,7 +2,7 @@
 // Vikunja, Todoist or a CalDAV task list.
 //
 // The background part offers the buttons (message row, reader toolbar,
-// selection toolbar, a keyboard shortcut) and the row badge; the dialog runs
+// selection toolbar, a keyboard shortcut) and the Task badge; the dialog runs
 // in the plugin-dialog slot and does the work there.
 
 import * as React from 'react';
@@ -19,8 +19,7 @@ export default {
     'create-task': {
       keys: 'Alt+Shift+T',
       label: hostApi.i18n.t('shortcut.label'),
-      category: 'Email',
-      handler: () => wiring.fromShortcut(),
+      handler: (context) => wiring.fromShortcut(context),
     },
   },
   slots: {

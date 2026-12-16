@@ -29,7 +29,7 @@ function makeApi({ accounts = [{ credentialId: 'vikunja', origin: 'http://localh
       'tasks.list': async () => { throw new Error('no calendars'); },
       'proxy.fetch': fetch ?? (async (id, url) => (url.includes('/projects?') ? proxyResponse([{ id: 2, title: 'Bulwark inbox' }]) : proxyResponse({ id: 77 }))),
       'proxy.connect': connect ?? (async () => ({ connected: true })),
-      'email.setKeyword': async () => {},
+      'email.updateKeywords': async () => true,
     },
   });
 }
@@ -60,6 +60,20 @@ describe('TaskDialog', () => {
     expect(put.args[1]).toBe('http://localhost:18456/api/v1/projects/2/tasks');
     expect(JSON.parse(put.args[2].body).title).toBe('Send the report');
     expect(api.calls('toast.success')[0].args[0]).toBe('Task created in Vikunja');
+  });
+
+  // Native date input before: "16.12.2026" in an en-US interface. The kit's
+  // DateField takes the user's format and hands back yyyy-mm-dd.
+  it('takes the due date from the kit date field and names the Task badge, not $task', async () => {
+    const api = makeApi();
+    await open(api);
+    await screen.findByRole('option', { name: 'Bulwark inbox' });
+    fireEvent.change(screen.getByLabelText('Due date'), { target: { value: '2026-12-24' } });
+    expect(screen.queryByText(/$task/)).toBeNull();
+    expect(screen.getByRole('option', { name: 'Show the Task badge on the message' })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create task' })); });
+    const put = api.calls('proxy.fetch').find((c) => c.args[2]?.method === 'PUT');
+    expect(JSON.parse(put.args[2].body).due_date).toMatch(/^2026-12-24/);
   });
 
   it('asks to connect a service that is not connected, and then loads its projects', async () => {

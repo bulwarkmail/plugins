@@ -3,10 +3,11 @@
 //
 // Drawn with the app's UI kit: the host gives the dialog its surface,
 // title and footer, so the body is just the fields, and the Cancel and
-// Create buttons go to the host's footer through DialogButtons.
+// Create buttons go to the host's footer through DialogButtons. Notes and
+// errors are lines of text with their action, not boxes.
 
 import * as React from 'react';
-import { Alert, Button, Checkbox, DialogButtons, Field, Input, LinkButton, Loading, Row, Select, Spinner, Stack, Text, Textarea } from '@plugin-host/ui';
+import { Button, Checkbox, DateField, DialogButtons, ErrorState, Field, Input, LinkButton, Row, Select, Skeleton, Spinner, Stack, Text, Textarea } from '@plugin-host/ui';
 import { checkExisting, connectTarget, containersFor, createTasks, prepareDialog } from '../lib/dialog-model.js';
 import { errorText, RECONNECT_CODES, toTaskError } from '../lib/errors.js';
 import { PRIORITIES } from '../lib/priority.js';
@@ -19,7 +20,7 @@ const { useEffect, useMemo, useRef, useState } = React;
 const CONTAINER_LABEL = { vikunja: 'container.project', todoist: 'container.project', caldav: 'container.list' };
 const LOADING_LABEL = { vikunja: 'dialog.loading_lists', todoist: 'dialog.loading_lists', caldav: 'dialog.loading_task_lists' };
 
-export function TaskDialog({ api, emailIds, onResult }) {
+export function TaskDialog({ api, emailIds, accountId, onResult }) {
   const t = (key, vars) => api.i18n.t(key, vars);
   const [state, setState] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -42,7 +43,7 @@ export function TaskDialog({ api, emailIds, onResult }) {
     let cancelled = false;
     (async () => {
       try {
-        const s = await prepareDialog(api, { emailIds });
+        const s = await prepareDialog(api, { emailIds, accountId });
         if (cancelled) return;
         setState(s);
         setItems(s.items.map((i) => ({ ...i, include: true })));
@@ -190,13 +191,14 @@ export function TaskDialog({ api, emailIds, onResult }) {
   });
 
   if (loadError) {
-    return h(Stack, { gap: 4 }, h(Alert, { tone: 'danger' }, errorText(t, loadError, '')), closeOnly);
+    return h(Stack, { gap: 4 }, h(ErrorState, { compact: true, title: errorText(t, loadError, '') }), closeOnly);
   }
   if (!state) {
-    return h(Stack, { gap: 4 }, h(Loading, { label: t('dialog.loading') }), footer);
+    // Reading the message takes a moment: the shape of the form, not a spinner.
+    return h(Stack, { gap: 4 }, h(Skeleton, { lines: 4, label: t('dialog.loading') }), footer);
   }
   if (!state.items.length) {
-    return h(Stack, { gap: 4 }, h(Alert, { tone: 'danger' }, t('dialog.no_message')), closeOnly);
+    return h(Stack, { gap: 4 }, h(ErrorState, { compact: true, title: t('dialog.no_message') }), closeOnly);
   }
 
   const existing = items.flatMap((i) => i.existing.map((ref) => ({ ...ref, emailId: i.emailId })));
@@ -226,10 +228,10 @@ export function TaskDialog({ api, emailIds, onResult }) {
       options: state.targets.map((x) => ({ value: x.id, label: x.connected ? x.name : t('dialog.service_not_connected', { service: x.name }) })),
     }));
 
-  const connectBox = targetInfo && !targetInfo.connected && h(Alert, {
-    tone: 'info',
-    action: h(Button, { size: 'sm', onClick: connect }, t('connect.button', { service: serviceName })),
-  }, t(`connect.needed.${target}`, { service: serviceName }));
+  // Not set up: one line, and the button that sets it up.
+  const connectBox = targetInfo && !targetInfo.connected && h(Stack, { gap: 2 },
+    h(Text, { tone: 'muted' }, t(`connect.needed.${target}`, { service: serviceName })),
+    h(Row, null, h(Button, { variant: 'secondary', onClick: connect }, t('connect.button', { service: serviceName }))));
 
   let containerField = null;
   if (targetInfo?.connected && target !== 'bulwark') {
@@ -237,12 +239,11 @@ export function TaskDialog({ api, emailIds, onResult }) {
       containerField = h(Spinner, { label: t(LOADING_LABEL[target] ?? 'dialog.loading_lists') });
     } else if (containers.status === 'error') {
       const reconnect = RECONNECT_CODES.has(containers.error?.code);
-      containerField = h(Alert, {
-        tone: 'danger',
-        action: reconnect
+      containerField = h(Stack, { gap: 1 },
+        h(Text, { tone: 'danger' }, errorText(t, containers.error, serviceName)),
+        h(Row, null, reconnect
           ? h(LinkButton, { onClick: connect }, t('connect.again'))
-          : h(LinkButton, { onClick: () => loadContainers() }, t('dialog.retry')),
-      }, errorText(t, containers.error, serviceName));
+          : h(LinkButton, { onClick: () => loadContainers() }, t('dialog.retry'))));
     } else if (containers.list.length) {
       containerField = h(Field, { label: t(CONTAINER_LABEL[target]) },
         h(Select, {
@@ -254,21 +255,20 @@ export function TaskDialog({ api, emailIds, onResult }) {
         }));
     } else if (target === 'caldav' && containers.status === 'ready') {
       containerField = h(Stack, { gap: 3 },
-        h(Alert, { tone: 'warning' }, t('caldav.none_found')),
+        h(Text, { tone: 'muted' }, t('caldav.none_found')),
         h(Field, { label: t('caldav.address') },
           h(Input, { type: 'url', value: manualUrl, placeholder: 'https://', onChange: (e) => setManualUrl(e.target.value) })),
         h(Row, null, h(Button, { variant: 'secondary', size: 'sm', onClick: searchAgain }, t('caldav.search_again'))));
     }
   }
 
-  const existingNote = existing.length > 0 && h(Alert, {
-    tone: 'warning',
-    action: existing[0].url && single
-      ? h(LinkButton, { onClick: () => api.ui.openExternalUrl(existing[0].url) }, t('existing.open'))
-      : undefined,
-  }, single
-    ? t('existing.single', { service: state.targets.find((x) => x.id === existing[0].target)?.name ?? existing[0].target, title: existing[0].title })
-    : t('existing.many', { count: new Set(existing.map((e) => e.emailId)).size }));
+  const existingNote = existing.length > 0 && h(Stack, { gap: 1 },
+    h(Text, { tone: 'muted' }, single
+      ? t('existing.single', { service: state.targets.find((x) => x.id === existing[0].target)?.name ?? existing[0].target, title: existing[0].title })
+      : t('existing.many', { count: new Set(existing.map((e) => e.emailId)).size })),
+    existing[0].url && single
+      ? h(Row, null, h(LinkButton, { icon: 'external-link', onClick: () => api.ui.openExternalUrl(existing[0].url) }, t('existing.open')))
+      : null);
 
   // Hidden for services that don't keep a priority.
   const withPriority = targetInfo?.priority !== false;
@@ -285,7 +285,7 @@ export function TaskDialog({ api, emailIds, onResult }) {
       h(Field, { key: 'description', label: t('dialog.description'), hint: t('dialog.description_hint', { service: serviceName }) },
         h(Textarea, { value: item.description, rows: 4, maxLength: 10000, onChange: (e) => update(item.emailId, { description: e.target.value }) })),
       h(Field, { key: 'due', label: t('dialog.due'), hint: item.dueMatch ? t('dialog.due_found', { words: item.dueMatch }) : undefined },
-        h(Input, { type: 'date', value: item.due, onChange: (e) => update(item.emailId, { due: e.target.value, dueMatch: '' }) })),
+        h(DateField, { value: item.due, onChange: (due) => update(item.emailId, { due, dueMatch: '' }) })),
       withPriority && h(Field, { key: 'priority', label: t('dialog.priority') },
         h(Select, { block: true, value: item.priority, onChange: (value) => update(item.emailId, { priority: value }), options: priorityOptions(false) })),
     ];
@@ -297,7 +297,8 @@ export function TaskDialog({ api, emailIds, onResult }) {
         label: t('dialog.include', { title: item.subject || item.title }),
         onChange: (include) => update(item.emailId, { include }),
       }),
-      item.include && h(Row, { gap: 2, wrap: false },
+      // Title over date: side by side the title was cut on a phone.
+      item.include && h(Stack, { gap: 2 },
         h(Input, {
           type: 'text',
           ref: index === 0 ? firstField : undefined,
@@ -307,12 +308,11 @@ export function TaskDialog({ api, emailIds, onResult }) {
           onKeyDown: onEnter,
           onChange: (e) => update(item.emailId, { title: e.target.value }),
         }),
-        h(Input, {
-          type: 'date',
+        h(DateField, {
           value: item.due,
-          'aria-label': t('dialog.due_for', { subject: item.subject || item.title }),
-          title: item.dueMatch ? t('dialog.due_found', { words: item.dueMatch }) : undefined,
-          onChange: (e) => update(item.emailId, { due: e.target.value }),
+          ariaLabel: t('dialog.due_for', { subject: item.subject || item.title }),
+          placeholder: t('dialog.due'),
+          onChange: (due) => update(item.emailId, { due }),
         })),
       failures[item.emailId] ? h(Text, { tone: 'danger', size: 'xs' }, errorText(t, failures[item.emailId], serviceName)) : null)),
     withPriority && h(Field, { key: 'priority', label: t('dialog.priority') },
@@ -326,14 +326,13 @@ export function TaskDialog({ api, emailIds, onResult }) {
     connectBox,
     containerField,
     existingNote,
-    state.missing.length > 0 && h(Alert, { tone: 'warning' }, t('dialog.missing', { count: state.missing.length })),
-    state.skipped > 0 && h(Alert, { tone: 'warning' }, t('dialog.too_many', { count: state.skipped })),
+    state.missing.length > 0 && h(Text, { tone: 'muted' }, t('dialog.missing', { count: state.missing.length })),
+    state.skipped > 0 && h(Text, { tone: 'muted' }, t('dialog.too_many', { count: state.skipped })),
     ...fields,
     h(Field, { label: t('after.label') },
       h(Select, { block: true, value: after, onChange: (value) => setAfter(value), options: AFTER_CHOICES.map((c) => ({ value: c, label: t(`after.${c}`) })) })),
-    error && h(Alert, {
-      tone: 'danger',
-      action: reconnect ? h(LinkButton, { onClick: connect }, t('connect.again')) : undefined,
-    }, h('span', { ref: errorRef }, errorText(t, error, serviceName))),
+    error && h(Stack, { gap: 1 },
+      h('div', { ref: errorRef, role: 'alert' }, h(Text, { tone: 'danger' }, errorText(t, error, serviceName))),
+      reconnect ? h(Row, null, h(LinkButton, { onClick: connect }, t('connect.again'))) : null),
     footer);
 }

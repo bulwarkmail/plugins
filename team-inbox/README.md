@@ -9,15 +9,17 @@ In a team mailbox's folders, users get:
   **Reopen** in the message's right-click menu, its hover buttons and the
   reader toolbar (the row menu and the reader's More menu on phones). Each
   shows only when it applies: Reopen on done messages, Unassign on assigned
-  ones.
-- A chip with the assignee's name and a **Done** mark on list rows.
+  ones. Assign to me is the last of them to fold into More when the toolbar
+  runs out of room.
+- A chip with the assignee's first name (the full name or the address when
+  two people share a first name) and a **Done** mark on list rows.
 - **Assigned to me** and **Open** filters in the list header. Open means not
   marked done.
 
 Nothing shows in the user's own mailbox or in a mailbox another person
 shared.
 
-Needs Bulwark 1.19 or later. Install it in the admin panel (Extensions >
+Needs Bulwark 1.24 or later. Install it in the admin panel (Extensions >
 Plugins) and turn on "Force on for everyone" to give it to every user; it
 has no settings.
 
