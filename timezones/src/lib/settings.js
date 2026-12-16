@@ -3,7 +3,7 @@
 import { browserZone, parseZoneList, resolveZone } from './zones.js';
 
 export const DEFAULTS = {
-  favouriteZones: '',
+  favouriteZones: [],
   homeZone: '',
   workStart: 8,
   workEnd: 20,
@@ -18,14 +18,14 @@ function hour(value, fallback) {
 
 /**
  * `{ home, favourites, unknown, homeUnknown, workStart, workEnd, worldClock }`.
- * `home` is the zone the user set, or the browser's when none (or an unknown
- * one) is set. `favourites` never contains `home`.
+ * `home` is the zone the user set here, else `fallbackZone` (the zone in the
+ * webmail's settings), else the browser's. `favourites` never contains `home`.
  */
-export function readSettings(raw = {}) {
+export function readSettings(raw = {}, fallbackZone = null) {
   const s = { ...DEFAULTS, ...(raw || {}) };
   const homeEntry = String(s.homeZone ?? '').trim();
   const homeResolved = homeEntry ? resolveZone(homeEntry) : null;
-  const home = homeResolved || browserZone();
+  const home = homeResolved || resolveZone(fallbackZone) || browserZone();
   const { zones, unknown } = parseZoneList(s.favouriteZones);
   let workStart = hour(s.workStart, DEFAULTS.workStart);
   let workEnd = hour(s.workEnd, DEFAULTS.workEnd);
@@ -42,29 +42,4 @@ export function readSettings(raw = {}) {
     workEnd,
     worldClock: s.worldClock === true || s.worldClock === 'true',
   };
-}
-
-// A slot iframe opened after the user changed a setting is started with the
-// settings from when the plugin was loaded (the host keeps that copy), and
-// only hears about changes made while it is open. The background instance
-// hears every change, so it keeps a copy in storage for slots to start from.
-export const SETTINGS_MIRROR_KEY = 'settingsMirror';
-
-/** In the background: keep the stored copy current. Returns a stop function. */
-export function mirrorSettings(api) {
-  const save = (settings) => {
-    Promise.resolve(api.storage.set(SETTINGS_MIRROR_KEY, { ...(settings ?? api.plugin.settings) })).catch(() => {});
-  };
-  save(api.plugin.settings);
-  return api.plugin.onSettingsChange((next) => save(next));
-}
-
-/** In a slot: the stored copy, or null. */
-export async function readMirroredSettings(api) {
-  try {
-    const value = await api.storage.get(SETTINGS_MIRROR_KEY);
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-  } catch {
-    return null;
-  }
 }

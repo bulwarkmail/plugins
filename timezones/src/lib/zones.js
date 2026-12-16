@@ -215,14 +215,16 @@ function canonical(zone) {
 }
 
 /**
- * Split a list the user typed ("Berlin, New York; Asia/Tokyo") into zone
- * ids, in order, without duplicates. Entries that are no zone come back in
- * `unknown` so the settings page can point them out.
+ * Turn the favourites setting (a list, or text such as "Berlin, New York;
+ * Asia/Tokyo" from older versions) into zone ids, in order, without
+ * duplicates. Entries that are no zone come back in `unknown` so the
+ * settings page can point them out.
  */
-export function parseZoneList(text) {
+export function parseZoneList(value) {
   const zones = [];
   const unknown = [];
-  for (const part of String(text ?? '').split(/[,;\n]+/)) {
+  const parts = Array.isArray(value) ? value.map(String) : String(value ?? '').split(/[,;\n]+/);
+  for (const part of parts) {
     const entry = part.trim();
     if (!entry) continue;
     const zone = resolveZone(entry);

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { readSettings, readMirroredSettings, SETTINGS_MIRROR_KEY } from '../src/lib/settings.js';
+import { readSettings } from '../src/lib/settings.js';
 import { loadAddressZones, setAddressZone, zoneFor, MAX_ENTRIES } from '../src/lib/address-zones.js';
 import { browserZone } from '../src/lib/zones.js';
 import { setApi } from '../src/host.js';
@@ -27,6 +27,17 @@ describe('readSettings', () => {
     expect(s.unknown).toEqual(['Atlantis']);
   });
 
+  it('uses the zone of the webmail\'s settings without a home zone of its own', () => {
+    expect(readSettings({}, 'Asia/Tokyo').home).toBe('Asia/Tokyo');
+    expect(readSettings({ homeZone: 'Berlin' }, 'Asia/Tokyo').home).toBe('Europe/Berlin');
+  });
+
+  it('takes the favourites as a list, as the settings page stores them now', () => {
+    expect(readSettings({ favouriteZones: ['New York', 'Asia/Tokyo', 'Atlantis'] })).toMatchObject({
+      favourites: ['America/New_York', 'Asia/Tokyo'], unknown: ['Atlantis'],
+    });
+  });
+
   it('falls back to the browser zone for an unknown home zone and says so', () => {
     const s = readSettings({ homeZone: 'Gotham' });
     expect(s.home).toBe(browserZone());
@@ -37,24 +48,6 @@ describe('readSettings', () => {
     expect(readSettings({ workStart: 9, workEnd: 17 })).toMatchObject({ workStart: 9, workEnd: 17 });
     expect(readSettings({ workStart: 18, workEnd: 9 })).toMatchObject({ workStart: 8, workEnd: 20 });
     expect(readSettings({ workStart: 'x', workEnd: 99 })).toMatchObject({ workStart: 8, workEnd: 24 });
-  });
-});
-
-describe('settings copy for slots', () => {
-  it('keeps the newest settings in storage from the background', async () => {
-    const api = fakeApi({ settings: { favouriteZones: 'Berlin' } });
-    plugin.activate(api);
-    await Promise.resolve();
-    expect(api.storageSnapshot()[SETTINGS_MIRROR_KEY]).toEqual({ favouriteZones: 'Berlin' });
-    api.changeSettings({ favouriteZones: 'Tokyo' });
-    await Promise.resolve();
-    expect(await readMirroredSettings(api)).toEqual({ favouriteZones: 'Tokyo' });
-  });
-
-  it('ignores a broken copy', async () => {
-    const api = fakeApi();
-    await api.storage.set(SETTINGS_MIRROR_KEY, ['x']);
-    expect(await readMirroredSettings(api)).toBeNull();
   });
 });
 
@@ -101,24 +94,24 @@ describe('settings section', () => {
     expect(plugin.slots['settings-section'].component).toBe(SettingsSection);
   });
 
-  it('lists the favourites as understood and points out unknown entries', () => {
+  it('leaves the fields to the host and points out entries it does not know', () => {
     setApi(fakeApi({
-      settings: { homeZone: 'Europe/Berlin', favouriteZones: 'New York, Tokio' },
+      settings: { homeZone: 'Gotham', favouriteZones: ['New York', 'Tokio'] },
       translations: manifest.locales,
     }));
     const html = renderToStaticMarkup(h(SettingsSection));
-    expect(html).toContain('Your time zone');
-    expect(html).toContain('Europe/Berlin');
-    expect(html).toContain('America/New_York');
-    expect(html).toContain('Not recognised: Tokio');
+    // No read-outs of the fields above: the host draws them.
+    expect(html).not.toContain('Your time zone');
+    expect(html).not.toContain('UTC');
+    expect(html).toContain('Not recognised: Gotham, Tokio');
+    expect(html).toContain('Time zones of people');
   });
 
   it('speaks the user\'s language', () => {
     const api = fakeApi({ locale: 'de', settings: {}, translations: manifest.locales });
     setApi(api);
     const html = renderToStaticMarkup(h(SettingsSection));
-    expect(html).toContain('Ihre Zeitzone');
-    expect(html).toContain('Bevorzugte Zeitzonen');
+    expect(html).toContain(manifest.locales.de['settings.people']);
   });
 });
 
@@ -138,9 +131,15 @@ describe('manifest', () => {
     }
     expect(manifest.locales.de[manifest.settingsSchema.favouriteZones.label]).toBe('Bevorzugte Zeitzonen');
   });
-  it('points to the settings field by its translated name', () => {
-    expect(manifest.locales.de['settings.noFavourites']).toContain('„Bevorzugte Zeitzonen“');
-    expect(manifest.locales.fr['settings.noFavourites']).not.toContain('Favourite time zones');
+  it('draws the favourites as a list with an example and a check, and needs no reload for the clock', () => {
+    const { favouriteZones, homeZone, workStart } = manifest.settingsSchema;
+    expect(favouriteZones).toMatchObject({ type: 'list', placeholder: 'Europe/Berlin', error: 'zone.unknown' });
+    expect(homeZone).toMatchObject({ placeholder: 'Europe/Berlin', error: 'zone.unknown' });
+    const re = new RegExp(`^(?:${favouriteZones.pattern})$`, 'u');
+    expect(['New York', 'Asia/Tokyo', 'São Paulo'].every((v) => re.test(v))).toBe(true);
+    expect(re.test('https://example.org')).toBe(false);
+    expect(manifest.locales.en[workStart.unit]).toBeTruthy();
+    for (const l of LOCALES) expect(manifest.locales[l]['setting.worldClock.help'], l).not.toMatch(/reload|neu|recharg|recarg/i);
   });
   it('has no escaped characters in the translations', () => {
     for (const l of LOCALES) for (const v of Object.values(manifest.locales[l])) expect(v).not.toMatch(/\\u[0-9a-f]{4}/i);

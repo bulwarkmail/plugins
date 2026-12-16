@@ -1,30 +1,30 @@
 // Time zone helper: the user's favourite zones and the zones of people they
 // write to, shown where times matter.
+//
+// Drawn by the host, no frame: the line above a message (a reader notice,
+// onReaderNotices), the world clock in the sidebar (rows,
+// api.ui.setSidebarSection) and the composer's Options entry (an action).
+// Frames drawn with the UI kit where the content needs layout: the event
+// form's zones, the row in the message details, the composer dialog and the
+// list of people on the settings page.
 
-import { getApi } from './host.js';
+import { getApi, locale, t, userZone } from './host.js';
 import { loadAddressZones } from './lib/address-zones.js';
+import { clockSection, untilNextMinute } from './lib/clock.js';
 import { eventZones, outsideHoursWarning } from './lib/event.js';
-import { senderTime, worthShowing } from './lib/sender.js';
-import { mirrorSettings, readSettings } from './lib/settings.js';
+import { senderNotice, senderTime } from './lib/sender.js';
+import { readSettings } from './lib/settings.js';
+import { zoneCity } from './lib/zones.js';
 import { ComposeDialog, INSERT_ACTION, OPTIONS_SURFACE, composerActions, openComposeDialog } from './ui/compose-time.jsx';
 import { EventZones } from './ui/event-zones.jsx';
-import { SenderBanner, SenderDetails } from './ui/sender-time.jsx';
-import { WorldClock } from './ui/world-clock.jsx';
+import { SenderDetails } from './ui/sender-time.jsx';
 import { SettingsSection } from './ui/settings-section.jsx';
 
-const ALWAYS = {
-  'settings-section': { component: SettingsSection },
+const settingsNow = (api) => readSettings(api?.plugin?.settings ?? {}, userZone());
+
+export const slots = {
+  'settings-section': { component: SettingsSection, placeholderHeight: 120 },
   'calendar-event-form': { component: EventZones },
-  'email-banner': {
-    component: SenderBanner,
-    // Only when the sender's clock differed from yours, or a zone other
-    // than yours is saved for them (the bar then says the time there now).
-    shouldShow: (ctx) => {
-      const api = getApi();
-      const home = readSettings(api?.plugin?.settings ?? {}).home;
-      return worthShowing(senderTime(ctx?.email, { home }), home);
-    },
-  },
   'plugin-dialog': { component: ComposeDialog },
   'email-details-section': {
     component: SenderDetails,
@@ -33,18 +33,18 @@ const ALWAYS = {
   },
 };
 
-/**
- * The slots to offer. The world clock is off by default, and a sidebar
- * section always shows its header, so it is only offered when the setting
- * is on (read when the plugin starts; the setting says to reload the page).
- */
-export function slotsFor(settings) {
-  return settings.worldClock ? { ...ALWAYS, 'sidebar-section': { component: WorldClock } } : { ...ALWAYS };
-}
-
-export const slots = slotsFor(readSettings(getApi()?.plugin?.settings ?? {}));
-
 export const hooks = {
+  /** The line above the message: when the sender wrote it, on their clock and on yours. */
+  async onReaderNotices(_notices, { email } = {}) {
+    const api = getApi();
+    if (!api) return [];
+    const settings = settingsNow(api);
+    const zones = await loadAddressZones(api.storage);
+    const info = senderTime(email, { home: settings.home, addressZones: zones, locale: locale() });
+    const notice = senderNotice(info, settings.home, t, zoneCity);
+    return notice ? [notice] : [];
+  },
+
   /** The Options menu entry: the dialog, which inserts into that composer. */
   onAction({ surface, actionId, context } = {}) {
     const api = getApi();
@@ -60,24 +60,37 @@ export const hooks = {
     const api = getApi();
     const list = Array.isArray(warnings) ? warnings : [];
     if (!api) return list;
-    const settings = readSettings(api.plugin.settings);
+    const settings = settingsNow(api);
     const info = eventZones(context?.event, settings, await loadAddressZones(api.storage));
-    const warning = outsideHoursWarning(info, settings, api.i18n.t, api.i18n.getLocale());
+    const warning = outsideHoursWarning(info, settings, api.i18n.t, locale());
     return warning ? [...list, warning] : list;
   },
 };
 
+// ─── World clock ────────────────────────────────────────────
+
+let clockTimer = null;
+
+function showClock(api) {
+  clearTimeout(clockTimer);
+  const settings = settingsNow(api);
+  const now = Date.now();
+  Promise.resolve(api.ui.setSidebarSection(clockSection(settings, now, locale(), t)))
+    .catch((err) => api.log?.warn?.('world clock: setSidebarSection failed', err));
+  // The times change on the minute; nothing to renew while the clock is off.
+  if (settings.worldClock) clockTimer = setTimeout(() => showClock(api), untilNextMinute(now));
+}
+
 async function registerActions(api) {
   await api.ui.setActions(OPTIONS_SURFACE, composerActions());
-  // The world clock's sidebar section; the host draws its header like Folders and Tags.
-  await api.ui.setSectionTitle?.(api.i18n.t('clock.heading'));
 }
 
 export function activate(api) {
-  mirrorSettings(api);
   const register = () => registerActions(api).catch((err) => api.log?.warn?.('setActions failed', err));
   void register();
-  api.i18n.onLocaleChange?.(() => { void register(); });
+  showClock(api);
+  api.plugin.onSettingsChange(() => showClock(api));
+  api.i18n.onLocaleChange(() => { void register(); showClock(api); });
 }
 
 export default { slots, hooks, activate };

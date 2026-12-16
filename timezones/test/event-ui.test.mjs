@@ -4,7 +4,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { setApi } from '../src/host.js';
 import { EventZones } from '../src/ui/event-zones.jsx';
 import manifest from '../manifest.json' with { type: 'json' };
-import { button, click, mount, type } from './dom.mjs';
+import { button, click, mount, pickOption } from './dom.mjs';
 
 const view = (participants, extra = {}) => ({
   start: '2026-10-14T15:00:00', duration: 'PT1H', timeZone: 'Europe/Berlin', isAllDay: false,
@@ -12,7 +12,9 @@ const view = (participants, extra = {}) => ({
   ...extra,
 });
 
-const zoneRow = (ui, city) => ui.$$('[role="listitem"]').find((r) => r.firstChild.textContent.split(' · ')[0] === city);
+/** A zone's lines: the time, then "City, UTC+9: who". */
+const zoneRows = (ui) => [...ui.container.firstChild.children].slice(1).filter((el) => /UTC/.test(el.textContent));
+const zoneRow = (ui, city) => zoneRows(ui).find((r) => r.lastChild.textContent.startsWith(`${city},`));
 
 async function setup({ zones = {}, settings = {} } = {}) {
   const api = fakeApi({ settings: { homeZone: 'Europe/Berlin', ...settings }, translations: manifest.locales, locale: 'en-GB' });
@@ -27,12 +29,12 @@ describe('event form section', () => {
   it('shows the time for each participant zone and marks late ones', async () => {
     await setup({ zones: { 'kei@example.jp': 'Asia/Tokyo', 'bob@example.org': 'America/Chicago' } });
     const ui = await mount(EventZones, { event: view(['kei@example.jp', 'bob@example.org']) });
-    const rows = ui.$$('[role="listitem"]');
-    expect(rows.map((r) => r.firstChild.textContent)).toEqual(['Tokyo · kei@example.jp', 'Chicago · bob@example.org']);
-    expect(rows[0].textContent).toContain('22:00–23:00');
-    expect(rows[0].textContent).toContain('outside working hours');
-    expect(rows[1].textContent).toContain('08:00–09:00');
-    expect(rows[1].textContent).not.toContain('outside working hours');
+    const rows = zoneRows(ui);
+    expect(rows.map((r) => r.lastChild.textContent)).toEqual(['Tokyo, UTC+9: kei@example.jp', 'Chicago, UTC−5: bob@example.org']);
+    expect(rows[0].firstChild.textContent).toBe('22:00–23:00, outside working hours');
+    expect(rows[1].firstChild.textContent).toBe('08:00–09:00');
+    // No pill: the words say it, in the normal text colour.
+    expect(ui.$('[data-tone="warning"], [data-tone="danger"]')).toBeNull();
     // The warning sentence is the form's own (onCheckEventConflicts); the
     // section only marks the rows, so the form doesn't show it twice.
     expect(ui.$('[role="status"][data-tone="warning"]')).toBeNull();
@@ -43,11 +45,8 @@ describe('event form section', () => {
     await setup({ settings: { favouriteZones: 'Auckland' } });
     const ui = await mount(EventZones, { event: view([]) });
     const row = zoneRow(ui, 'Auckland');
-    expect(row.textContent).toContain('02:00–03:00');
-    expect(row.textContent).toContain('(next day)');
-    expect(row.textContent).toContain('favourite');
-    // Favourites are marked, not warned about.
-    expect(row.textContent).toContain('outside working hours');
+    expect(row.firstChild.textContent).toBe('02:00–03:00, next day, outside working hours');
+    expect(row.lastChild.textContent).toBe('Auckland, UTC+13: favourite');
     expect(ui.$('[data-tone="warning"][role="status"]')).toBeNull();
     await ui.unmount();
   });
@@ -57,7 +56,7 @@ describe('event form section', () => {
     const ui = await mount(EventZones, { event: view(['new@example.com']) });
     expect(ui.text()).toContain('No time zone for new@example.com');
     await click(button(ui.container, 'Time zone for new@example.com'));
-    await type(ui.$('input'), 'Chicago');
+    await pickOption(ui.container, 'Chicago');
     await click(button(ui.container, 'Save'));
     expect(api.storageSnapshot().addressZones).toEqual({ 'new@example.com': 'America/Chicago' });
     expect(zoneRow(ui, 'Chicago').textContent).toContain('new@example.com');
@@ -65,14 +64,22 @@ describe('event form section', () => {
     await ui.unmount();
   });
 
-  it('says so when the zone is unknown and stores nothing', async () => {
+  it('saves nothing until a zone is picked from the list', async () => {
     const api = await setup();
     const ui = await mount(EventZones, { event: view(['new@example.com']) });
     await click(button(ui.container, 'Time zone for new@example.com'));
-    await type(ui.$('input'), 'Atlantis');
-    await click(button(ui.container, 'Save'));
-    expect(ui.$('[role="alert"]').textContent).toContain('Unknown time zone');
+    expect(button(ui.container, 'Save').disabled).toBe(true);
     expect(api.storageSnapshot().addressZones).toEqual({});
+    await ui.unmount();
+  });
+
+  it('shows a zone saved in another frame without polling', async () => {
+    const api = await setup();
+    const ui = await mount(EventZones, { event: view(['late@example.com']) });
+    expect(ui.text()).toContain('No time zone for late@example.com');
+    await api.storage.set('addressZones', { 'late@example.com': 'Asia/Tokyo' });
+    await ui.rerender({ event: view(['late@example.com']) });
+    expect(zoneRow(ui, 'Tokyo').lastChild.textContent).toContain('late@example.com');
     await ui.unmount();
   });
 

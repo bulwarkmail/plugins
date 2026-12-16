@@ -4,7 +4,7 @@
 // own (onCheckEventConflicts in index.js), so it isn't repeated here.
 
 import { useState } from 'react';
-import { Badge, LinkButton, List, ListRow, Row, Stack, Text } from '@plugin-host/ui';
+import { LinkButton, Stack, Text } from '@plugin-host/ui';
 import { t, locale } from '../host.js';
 import { eventZones } from '../lib/event.js';
 import { formatOffset, formatTime, offsetMinutes, zoneCity } from '../lib/zones.js';
@@ -16,45 +16,40 @@ function range(row, loc) {
   return `${from}–${formatTime(row.end, row.zone, loc)}`;
 }
 
-/** "22:00–23:00 (next day) · UTC+9", plus "· favourite" for a favourite zone without participants. */
-function detail(row, loc) {
-  const parts = [range(row, loc) + (row.dayShift !== 0 ? ` (${t(row.dayShift > 0 ? 'event.nextDay' : 'event.prevDay')})` : '')];
-  parts.push(formatOffset(offsetMinutes(row.zone, row.start)));
-  if (row.emails.length === 0) parts.push(t('event.favourite'));
-  return parts.join(' · ');
+/** "22:00–23:00, next day, outside working hours" */
+function when(row, loc) {
+  const parts = [range(row, loc)];
+  if (row.dayShift !== 0) parts.push(t(row.dayShift > 0 ? 'event.nextDay' : 'event.prevDay'));
+  if (row.outside) parts.push(t('event.outside'));
+  return parts.join(', ');
 }
 
-/** "Tokyo · kei@example.jp" */
-function title(row) {
-  return [zoneCity(row.zone), ...row.emails].join(' · ');
+/** "Tokyo, UTC+9" and the participants there, or "favourite". */
+function who(row) {
+  const place = `${zoneCity(row.zone)}, ${formatOffset(offsetMinutes(row.zone, row.start))}`;
+  return row.emails.length ? `${place}: ${row.emails.join(', ')}` : `${place}: ${t('event.favourite')}`;
 }
 
 export function EventZones(props) {
   const eventData = props?.event ?? props?.eventData ?? null;
   const settings = useSettings();
-  const { zones, loaded, save } = useAddressZones();
+  const { zones, save } = useAddressZones();
   const [editing, setEditing] = useState(null);
-  if (!loaded) return null;
   const info = eventZones(eventData, settings, zones);
   if (!info || info.allDay) return null;
   if (info.rows.length === 0 && info.missing.length === 0) return null;
   const loc = locale();
 
+  // Rows of type, wrapping on narrow forms instead of cutting the time off.
   return (
-    <Stack gap={2}>
+    <Stack gap={3}>
       <Text weight="medium">{t('event.heading')}</Text>
-      {info.rows.length > 0 && (
-        <List label={t('event.heading')}>
-          {info.rows.map((row) => (
-            <ListRow
-              key={row.zone}
-              title={title(row)}
-              subtitle={detail(row, loc)}
-              actions={row.outside ? <Badge tone="warning">{t('event.outside')}</Badge> : undefined}
-            />
-          ))}
-        </List>
-      )}
+      {info.rows.map((row) => (
+        <Stack key={row.zone} gap={0}>
+          <Text>{when(row, loc)}</Text>
+          <Text tone="muted" size="xs">{who(row)}</Text>
+        </Stack>
+      ))}
       {info.missing.map((address) => (
         editing === address ? (
           <ZoneField
@@ -64,12 +59,12 @@ export function EventZones(props) {
             onSubmit={async (zone) => { await save(address, zone); setEditing(null); }}
           />
         ) : (
-          <Row key={address} gap={2}>
+          <Stack key={address} gap={0}>
             <Text tone="muted">{t('event.missing', { address })}</Text>
             <LinkButton onClick={() => setEditing(address)} aria-label={t('zone.labelFor', { address })}>
               {t('event.set')}
             </LinkButton>
-          </Row>
+          </Stack>
         )
       ))}
     </Stack>

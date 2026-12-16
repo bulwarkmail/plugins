@@ -39,3 +39,15 @@ export function senderTime(email, { home, addressZones = {}, locale = 'en', now 
 export function worthShowing(info, home) {
   return !!info && (!info.sameAsYours || (!!info.savedZone && info.savedZone !== home));
 }
+
+/**
+ * The reader notice for a message (onReaderNotices), or null: "Sent at
+ * 23:40 their time (UTC−5), 06:40 your time", and on a second line the time
+ * there now once a zone is saved for the sender.
+ */
+export function senderNotice(info, home, t, cityOf) {
+  if (!worthShowing(info, home)) return null;
+  const lines = [t('reader.banner', { time: info.sent, offset: info.offset, yours: info.yours })];
+  if (info.nowThere) lines.push(t('reader.nowThere', { time: info.nowThere, city: cityOf(info.savedZone) }));
+  return { id: 'sender-time', tone: 'neutral', icon: 'clock', text: lines.join('\n') };
+}

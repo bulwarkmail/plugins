@@ -8,7 +8,7 @@ import { setApi } from '../src/host.js';
 import { ComposeDialog } from '../src/ui/compose-time.jsx';
 import plugin from '../src/index.js';
 import manifest from '../manifest.json' with { type: 'json' };
-import { button, byLabel, click, mount, type } from './dom.mjs';
+import { button, byLabel, click, mount, pickOption, type } from './dom.mjs';
 
 describe('compose logic', () => {
   it('starts at the next full hour in your zone', () => {
@@ -52,20 +52,13 @@ describe('composer Options entry and dialog', () => {
     expect(api.calls('ui.setActions')).toEqual([{ method: 'ui.setActions', args: ['composer-options-menu', [{ id: 'insert-zone-times', label: 'Insert time in other zones…', icon: 'clock' }]] }]);
   });
 
-  it('titles the world clock section in the sidebar', async () => {
-    const api = setup();
-    plugin.activate(api);
-    await new Promise((r) => setTimeout(r, 0));
-    expect(api.calls('ui.setSectionTitle')).toEqual([{ method: 'ui.setSectionTitle', args: ['World clock'] }]);
-  });
-
   it('opens the dialog for the composer that was clicked, and ignores other actions', () => {
     const api = setup();
     clickEntry();
     clickEntry('composer-attach-menu');
     clickEntry('composer-options-menu', 'other');
     clickEntry('composer-options-menu', 'insert-zone-times', {});
-    expect(api.calls('ui.openDialog')).toEqual([{ method: 'ui.openDialog', args: [{ title: 'Time in several zones', slot: 'plugin-dialog', width: 520, extraProps: { composerId: 'c7' } }] }]);
+    expect(api.calls('ui.openDialog')).toEqual([{ method: 'ui.openDialog', args: [{ title: 'Time in several zones', slot: 'plugin-dialog', extraProps: { composerId: 'c7' } }] }]);
   });
 
   it('inserts the line at the caret of the clicked composer through api.composer.replaceSelection', async () => {
@@ -127,7 +120,7 @@ describe('composer Options entry and dialog', () => {
     expect(preview(ui)).toBe('09:00 New York');
     // Add Tokyo.
     await click(button(ui.container, 'Add a time zone'));
-    await type(byLabel(ui.container, 'Add a time zone'), 'Tokyo');
+    await pickOption(ui.container, 'Tokyo');
     await click(button(ui.container, 'Add'));
     expect(preview(ui)).toBe('09:00 New York / 22:00 Tokyo');
     await ui.unmount();

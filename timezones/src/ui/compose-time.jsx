@@ -3,7 +3,7 @@
 // where the cursor is. Copying is there too, for when inserting fails.
 
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Checkbox, DialogButtons, Field, Input, LinkButton, Row, Stack, Text, Textarea } from '@plugin-host/ui';
+import { Checkbox, DateField, DialogButtons, Field, LinkButton, Row, Stack, Text, Textarea, TimeField } from '@plugin-host/ui';
 import { getApi, t, locale } from '../host.js';
 import { composeLine, nextFullHour } from '../lib/compose.js';
 import { zoneCity } from '../lib/zones.js';
@@ -22,7 +22,6 @@ export function openComposeDialog(api, composerId) {
   return api.ui.openDialog({
     title: t('compose.dialogTitle'),
     slot: 'plugin-dialog',
-    width: 520,
     extraProps: { composerId },
   });
 }
@@ -49,7 +48,7 @@ export async function copyText(text, field) {
 
 const STATUS = {
   copied: { tone: 'success', key: 'compose.copied' },
-  blocked: { tone: 'warning', key: 'compose.copyFailed' },
+  blocked: { tone: 'default', key: 'compose.copyFailed' },
   insertFailed: { tone: 'danger', key: 'compose.insertFailed' },
 };
 
@@ -106,12 +105,12 @@ export function ComposeDialog({ onResult, composerId }) {
 
   return (
     <Stack gap={4}>
-      <Row gap={4} align="start">
+      <Row gap={4} fill>
         <Field label={t('compose.date')}>
-          <Input type="date" value={date} onChange={(e) => { setDate(e.target.value); setStatus(null); }} />
+          <DateField value={date} onChange={(value) => { setDate(value); setStatus(null); }} ariaLabel={t('compose.date')} />
         </Field>
         <Field label={t('compose.time', { city: zoneCity(settings.home) })}>
-          <Input type="time" value={time} onChange={(e) => { setTime(e.target.value); setStatus(null); }} />
+          <TimeField value={time} onChange={(value) => { setTime(value); setStatus(null); }} ariaLabel={t('compose.time', { city: zoneCity(settings.home) })} />
         </Field>
       </Row>
 
@@ -141,8 +140,8 @@ export function ComposeDialog({ onResult, composerId }) {
       <Field label={t('compose.preview')}>
         <Textarea ref={fieldRef} readOnly rows={2} value={text} />
       </Field>
-      {!text && <Alert tone="warning" icon="alert-triangle">{t('compose.noZones')}</Alert>}
-      {shown && <Alert tone={shown.tone}>{t(shown.key)}</Alert>}
+      {!text && <div role="alert"><Text tone="danger">{t('compose.noZones')}</Text></div>}
+      {shown && <div role={shown.tone === 'danger' ? 'alert' : 'status'}><Text tone={shown.tone}>{t(shown.key)}</Text></div>}
 
       <DialogButtons buttons={buttons} onClick={onButton} />
     </Stack>

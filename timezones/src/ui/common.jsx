@@ -1,39 +1,28 @@
-// Shared bits of the slot UIs: the zone picker field and the per-person
-// zone store. Everything is drawn with the app's UI kit.
+// Shared bits of the frames: the settings, the per-person zone store and the
+// zone picker. Everything is drawn with the app's UI kit.
 
-import { useCallback, useEffect, useId, useState } from 'react';
-import { Button, Field, Input, Row, Stack } from '@plugin-host/ui';
-import { getApi, t } from '../host.js';
-import { loadAddressZones, setAddressZone } from '../lib/address-zones.js';
-import { readMirroredSettings, readSettings } from '../lib/settings.js';
-import { knownZones, resolveZone, zoneCity } from '../lib/zones.js';
+import { useCallback, useEffect, useState } from 'react';
+import { Button, Combobox, Field, Row, Stack } from '@plugin-host/ui';
+import { getApi, t, userZone } from '../host.js';
+import { STORAGE_KEY, loadAddressZones, setAddressZone } from '../lib/address-zones.js';
+import { readSettings } from '../lib/settings.js';
+import { knownZones, zoneCity } from '../lib/zones.js';
 
-/**
- * The user's settings. Starts from the copy the background keeps (see
- * mirrorSettings), then follows live changes; the slot re-renders on those.
- */
+/** The user's settings; a frame starts with the current ones and re-renders on a change. */
 export function useSettings() {
   const api = getApi();
-  const [mirror, setMirror] = useState(null);
+  const [, bump] = useState(0);
   useEffect(() => {
-    if (!api) return undefined;
-    let live = true;
-    void readMirroredSettings(api).then((value) => { if (live && value) setMirror(value); });
-    const off = api.plugin?.onSettingsChange?.(() => { if (live) setMirror(null); });
-    return () => { live = false; if (typeof off === 'function') off(); };
+    const off = api?.plugin?.onSettingsChange?.(() => bump((n) => n + 1));
+    return () => { if (typeof off === 'function') off(); };
   }, [api]);
-  return readSettings(mirror ?? api?.plugin?.settings ?? {});
+  return readSettings(api?.plugin?.settings ?? {}, userZone());
 }
 
 /**
- * How often a slot re-reads the zones set for people. Another slot of the
- * plugin (the message details, the settings page) may set one, and frames
- * hear nothing of each other's storage writes; this keeps the reader's bar
- * and the event form current.
+ * The zones set for people, with a setter that saves them. Follows changes
+ * made in the plugin's other frames and tabs (api.storage.onChange).
  */
-export const ADDRESS_ZONES_REFRESH_MS = 3000;
-
-/** The zones set for people, with a setter that saves them. */
 export function useAddressZones() {
   const [zones, setZones] = useState({});
   const [loaded, setLoaded] = useState(false);
@@ -41,16 +30,12 @@ export function useAddressZones() {
     let live = true;
     const api = getApi();
     if (!api) { setLoaded(true); return undefined; }
-    let last = null;
     const load = () => loadAddressZones(api.storage).then((map) => {
-      if (!live) return;
-      const key = JSON.stringify(map);
-      if (key !== last) { last = key; setZones(map); }
-      setLoaded(true);
-    }, () => { if (live) setLoaded(true); });
+      if (live) { setZones(map); setLoaded(true); }
+    });
     void load();
-    const id = setInterval(() => { void load(); }, ADDRESS_ZONES_REFRESH_MS);
-    return () => { live = false; clearInterval(id); };
+    const off = api.storage.onChange?.(STORAGE_KEY, () => { void load(); });
+    return () => { live = false; if (typeof off === 'function') off(); };
   }, []);
   const save = useCallback(async (address, zone) => {
     const map = await setAddressZone(getApi().storage, address, zone);
@@ -61,27 +46,24 @@ export function useAddressZones() {
 }
 
 let zoneOptions = null;
-function options() {
-  if (!zoneOptions) zoneOptions = knownZones().map((z) => ({ zone: z, city: zoneCity(z) }));
+/** Every zone as a choice: "Chicago (America/Chicago)", so a city or a zone id finds it. */
+export function zoneChoices() {
+  if (!zoneOptions) {
+    zoneOptions = knownZones()
+      .map((z) => ({ value: z, label: `${zoneCity(z)} (${z.replace(/_/g, ' ')})` }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
   return zoneOptions;
 }
 
-/**
- * A text field for a time zone with suggestions. Takes a city or a zone id;
- * calls onSubmit(zone) with a resolved IANA id, or shows what was wrong.
- */
-export function ZoneField({ label, onSubmit, onCancel, submitLabel, autoFocus = true }) {
-  const listId = useId();
-  const [value, setValue] = useState('');
+/** Pick a time zone from the list; calls onSubmit(zone) with its IANA id. */
+export function ZoneField({ label, onSubmit, onCancel, submitLabel }) {
+  const [zone, setZone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    const zone = resolveZone(value);
-    if (!zone) {
-      setError(t('zone.unknown'));
-      return;
-    }
+    if (!zone) return;
     setError('');
     setBusy(true);
     try {
@@ -94,29 +76,20 @@ export function ZoneField({ label, onSubmit, onCancel, submitLabel, autoFocus = 
   };
 
   return (
-    // No <form>: the slot iframe's sandbox has no allow-forms, so a submit
-    // would be blocked before any handler ran. Enter is handled by hand.
     <Stack gap={2}>
       <Field label={label} error={error || undefined}>
-        <Input
-          list={listId}
-          value={value}
-          autoFocus={autoFocus}
+        <Combobox
+          options={zoneChoices()}
+          value={zone}
+          onChange={(value) => { setZone(value || ''); setError(''); }}
           placeholder={t('zone.placeholder')}
-          aria-invalid={error ? 'true' : undefined}
-          onChange={(e) => { setValue(e.target.value); setError(''); }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') { e.preventDefault(); void submit(); }
-            if (e.key === 'Escape' && onCancel) { e.preventDefault(); onCancel(); }
-          }}
+          ariaLabel={label}
+          block
         />
       </Field>
-      <datalist id={listId}>
-        {options().map((o) => <option key={o.zone} value={o.zone}>{o.city}</option>)}
-      </datalist>
       <Row gap={2}>
-        <Button size="sm" busy={busy} disabled={!value.trim()} onClick={() => void submit()}>{submitLabel ?? t('zone.save')}</Button>
-        {onCancel && <Button size="sm" variant="secondary" onClick={onCancel}>{t('zone.cancel')}</Button>}
+        <Button busy={busy} disabled={!zone} onClick={() => void submit()}>{submitLabel ?? t('zone.save')}</Button>
+        {onCancel && <Button variant="secondary" onClick={onCancel}>{t('zone.cancel')}</Button>}
       </Row>
     </Stack>
   );

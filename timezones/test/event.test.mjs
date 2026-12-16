@@ -153,9 +153,10 @@ describe('event form slot', () => {
     expect(plugin.slots['calendar-event-form'].component).toBe(EventZones);
   });
 
-  it('renders nothing before the stored zones are read', () => {
+  it('draws the favourites on its first render, without waiting for the stored zones', () => {
     setApi(fakeApi({ settings: { homeZone: 'Europe/Berlin', favouriteZones: 'Tokyo' }, translations: manifest.locales }));
     // Server rendering runs no effects, so the zones never "load" here.
-    expect(renderToStaticMarkup(h(EventZones, { eventData: ev('2026-10-14T15:00', '2026-10-14T16:00') }))).toBe('');
+    const html = renderToStaticMarkup(h(EventZones, { eventData: ev('2026-10-14T15:00', '2026-10-14T16:00') }));
+    expect(html).toContain('Tokyo, UTC+9');
   });
 });

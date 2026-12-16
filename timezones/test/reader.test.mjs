@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act } from 'react';
-import { ADDRESS_ZONES_REFRESH_MS } from '../src/ui/common.jsx';
+import { afterEach, describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { findDateHeader, parseDateHeader, senderClock } from '../src/lib/date-header.js';
 import { senderTime, worthShowing } from '../src/lib/sender.js';
 import { setApi } from '../src/host.js';
-import { SenderBanner, SenderDetails } from '../src/ui/sender-time.jsx';
+import { SenderDetails } from '../src/ui/sender-time.jsx';
 import plugin from '../src/index.js';
 import manifest from '../manifest.json' with { type: 'json' };
-import { button, click, mount, settle, type } from './dom.mjs';
+import { button, click, mount, pickOption } from './dom.mjs';
 
 describe('parseDateHeader', () => {
   it('reads the instant and the offset', () => {
@@ -70,23 +68,47 @@ describe('senderTime', () => {
   });
 });
 
-describe('reader slots', () => {
+describe('reader', () => {
   afterEach(() => setApi(null));
-  const setup = async (zones = {}) => {
-    const api = fakeApi({ settings: { homeZone: 'Europe/Berlin' }, translations: manifest.locales, locale: 'en-GB' });
+  const setup = async (zones = {}, opts = {}) => {
+    const api = fakeApi({ settings: { homeZone: 'Europe/Berlin' }, translations: manifest.locales, locale: 'en-GB', ...opts });
     await api.storage.set('addressZones', zones);
     setApi(api);
     return api;
   };
+  const notices = (email) => plugin.hooks.onReaderNotices([], { email });
 
-  it('offers the banner only when the sender\'s clock differs from yours', async () => {
-    await setup();
+  it('has no frame above the message: the line is a notice the host draws', () => {
+    expect(plugin.slots['email-banner']).toBeUndefined();
     expect(plugin.slots['reader-below-subject']).toBeUndefined();
-    expect(plugin.slots['email-banner'].component).toBe(SenderBanner);
-    const { shouldShow } = plugin.slots['email-banner'];
-    expect(shouldShow({ email: mail('Wed, 14 Oct 2026 23:40:00 -0500') })).toBe(true);
-    expect(shouldShow({ email: mail('Wed, 14 Oct 2026 15:00:00 +0200') })).toBe(false);
-    expect(shouldShow({ email: { headers: {} } })).toBe(false);
+    expect(manifest.permissions).toEqual(expect.arrayContaining(['ui:email-banner', 'email:read']));
+  });
+
+  it('says when the sender wrote, on their clock and on yours', async () => {
+    await setup();
+    expect(await notices(mail('Wed, 14 Oct 2026 23:40:00 -0500'))).toEqual([
+      { id: 'sender-time', tone: 'neutral', icon: 'clock', text: 'Sent at 23:40 their time (UTC−5), 06:40 your time' },
+    ]);
+  });
+
+  it('follows the webmail\'s 24 hour clock in an English that writes 12 hour times', async () => {
+    await setup({}, { locale: 'en-US', timeFormat: '24h' });
+    const [n] = await notices(mail('Wed, 14 Oct 2026 21:04:00 +0000'));
+    expect(n.text).toBe('Sent at 21:04 their time (UTC), 23:04 your time');
+  });
+
+  it('adds the time there now once a zone is saved for the sender', async () => {
+    await setup({ 'bob@example.org': 'America/Chicago' });
+    const [n] = await notices(mail('Wed, 14 Oct 2026 15:00:00 +0200'));
+    const [line, there] = n.text.split('\n');
+    expect(line).toBe('Sent at 15:00 their time (UTC+2), 15:00 your time');
+    expect(there).toMatch(/^now \d\d:\d\d in Chicago$/);
+  });
+
+  it('shows nothing when there is nothing to tell', async () => {
+    await setup();
+    expect(await notices(mail('Wed, 14 Oct 2026 15:00:00 +0200'))).toEqual([]);
+    expect(await notices({ headers: {} })).toEqual([]);
   });
 
   it('offers the details row under recipients and routing only', async () => {
@@ -98,56 +120,22 @@ describe('reader slots', () => {
     expect(shouldShow({ email: { headers: {} }, category: 'recipients_routing' })).toBe(false);
   });
 
-  it('says in one info bar line when the sender wrote, on their clock and on yours', async () => {
-    await setup();
-    const ui = await mount(SenderBanner, { email: mail('Wed, 14 Oct 2026 23:40:00 -0500') });
-    expect(ui.$('.bk-infobar').textContent).toBe('Sent at 23:40 their time (UTC−5), 06:40 your time');
-    await ui.unmount();
-  });
-
-  it('adds the time there now once a zone is saved for the sender', async () => {
-    await setup({ 'bob@example.org': 'America/Chicago' });
-    const ui = await mount(SenderBanner, { email: mail('Wed, 14 Oct 2026 15:00:00 +0200') });
-    const [line, there] = ui.$('.bk-infobar').children;
-    expect(line.textContent).toBe('Sent at 15:00 their time (UTC+2), 15:00 your time');
-    expect(there.textContent).toMatch(/^now \d\d:\d\d in Chicago$/);
-    await ui.unmount();
-  });
-
-  it('picks up a zone saved for the sender in another frame (the details)', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    try {
-      const api = await setup();
-      const ui = await mount(SenderBanner, { email: mail('Wed, 14 Oct 2026 23:40:00 -0500') });
-      expect(ui.text()).not.toContain('Chicago');
-      await api.storage.set('addressZones', { 'bob@example.org': 'America/Chicago' });
-      await act(async () => { vi.advanceTimersByTime(ADDRESS_ZONES_REFRESH_MS); });
-      await settle();
-      expect(ui.text()).toMatch(/your timenow \d\d:\d\d in Chicago$/);
-      await ui.unmount();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('shows no bar when there is nothing to tell', async () => {
-    await setup();
-    const ui = await mount(SenderBanner, { email: mail('Wed, 14 Oct 2026 15:00:00 +0200') });
-    expect(ui.container.innerHTML).toBe('');
-    await ui.unmount();
-  });
-
-  it('sets the sender\'s zone from the details and then shows the time there', async () => {
+  it('sets the sender\'s zone from the details, then shows the time there and updates the notice', async () => {
     const api = await setup();
-    const ui = await mount(SenderDetails, { email: mail('Wed, 14 Oct 2026 23:40:00 -0500') });
+    const email = { id: 'm1', ...mail('Wed, 14 Oct 2026 23:40:00 -0500') };
+    const ui = await mount(SenderDetails, { email });
     expect(ui.text()).toContain('Their time');
     expect(ui.text()).toContain('23:40 (UTC−5)');
+    expect(ui.text()).not.toContain('·');
     await click(button(ui.container, 'Set time zone'));
-    await type(ui.$('input'), 'Chicago');
+    await pickOption(ui.container, 'Chicago');
     await click(button(ui.container, 'Save'));
     expect(api.storageSnapshot().addressZones).toEqual({ 'bob@example.org': 'America/Chicago' });
     expect(ui.text()).toMatch(/now \d\d:\d\d in Chicago/);
     expect(button(ui.container, 'Change time zone')).toBeTruthy();
+    const [target, list] = api.calls('ui.setReaderNotices').at(-1).args;
+    expect(target).toEqual({ id: 'm1', accountId: undefined });
+    expect(list[0].text).toMatch(/\nnow \d\d:\d\d in Chicago$/);
     await ui.unmount();
   });
 });

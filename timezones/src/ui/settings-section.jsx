@@ -1,22 +1,13 @@
-// On the plugin's page in Settings: how the favourites the user typed were
-// understood, and the zones set for people (with a way to add and remove).
+// On the plugin's page in Settings, under the fields the host draws from the
+// settings schema: the zones set for people, with a way to add and remove
+// them, and a line when a zone typed in the fields above isn't known.
 
 import { useState } from 'react';
-import { Alert, Button, Field, Input, List, ListRow, Row, RowAction, Section, Stack, Text } from '@plugin-host/ui';
-import { t, locale } from '../host.js';
+import { Button, Field, Input, List, ListRow, Row, RowAction, Section, Stack, Text } from '@plugin-host/ui';
+import { t } from '../host.js';
 import { normaliseAddress } from '../lib/address-zones.js';
-import { formatOffset, formatTime, offsetMinutes, zoneCity } from '../lib/zones.js';
+import { formatOffset, offsetMinutes, zoneCity } from '../lib/zones.js';
 import { ZoneField, useAddressZones, useSettings } from './common.jsx';
-
-function ZoneRow({ zone, now }) {
-  return (
-    <ListRow
-      title={zoneCity(zone)}
-      subtitle={`${zone} · ${formatOffset(offsetMinutes(zone, now))}`}
-      meta={[formatTime(now, zone, locale())]}
-    />
-  );
-}
 
 export function SettingsSection() {
   const settings = useSettings();
@@ -26,31 +17,11 @@ export function SettingsSection() {
   const [adding, setAdding] = useState(false);
   const now = Date.now();
   const people = Object.entries(zones);
+  const unknown = [...(settings.homeUnknown ? [settings.homeUnknown] : []), ...settings.unknown];
 
   return (
-    <Stack gap={6}>
-      <Section title={t('settings.yourZone')}>
-        <List label={t('settings.yourZone')}>
-          <ZoneRow zone={settings.home} now={now} />
-        </List>
-        {settings.homeUnknown && (
-          <Alert tone="warning" icon="alert-triangle">{t('settings.homeUnknown', { entry: settings.homeUnknown })}</Alert>
-        )}
-      </Section>
-
-      <Section title={t('settings.favourites')}>
-        {settings.favourites.length === 0 ? (
-          <Text tone="muted">{t('settings.noFavourites')}</Text>
-        ) : (
-          <List label={t('settings.favourites')}>
-            {settings.favourites.map((z) => <ZoneRow key={z} zone={z} now={now} />)}
-          </List>
-        )}
-        {settings.unknown.length > 0 && (
-          <Alert tone="warning" icon="alert-triangle">{t('settings.unknown', { entries: settings.unknown.join(', ') })}</Alert>
-        )}
-      </Section>
-
+    <Stack gap={4}>
+      {unknown.length > 0 && <Text tone="danger">{`${t('settings.unknown', { entries: unknown.join(', ') })} ${t('settings.unknownHint')}`}</Text>}
       <Section title={t('settings.people')}>
         {people.length === 0 ? (
           <Text tone="muted">{t('settings.noPeople')}</Text>
@@ -60,7 +31,7 @@ export function SettingsSection() {
               <ListRow
                 key={a}
                 title={a}
-                subtitle={`${zoneCity(z)} · ${formatOffset(offsetMinutes(z, now))}`}
+                subtitle={`${zoneCity(z)}, ${formatOffset(offsetMinutes(z, now))}`}
                 actions={<RowAction icon="trash" label={`${t('remove')}: ${a}`} onClick={() => void save(a, null)} />}
               />
             ))}
@@ -77,11 +48,11 @@ export function SettingsSection() {
                 type="email"
                 value={address}
                 autoFocus
+                placeholder={t('settings.addressPlaceholder')}
                 onChange={(e) => { setAddress(e.target.value); setAddressError(''); }}
               />
             </Field>
             <ZoneField
-              autoFocus={false}
               label={t('zone.label')}
               onCancel={() => { setAdding(false); setAddress(''); setAddressError(''); }}
               onSubmit={async (zone) => {

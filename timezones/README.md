@@ -1,42 +1,43 @@
 # Time zone helper
 
-Shows the time where the people you write to are.
+Shows the time where the people you write to are. Times follow the 12 or
+24 hour clock and the time zone set in the webmail's settings.
+
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Settings
 
-Under Settings → Plugins → Time zone helper:
+Under Settings → Add-ons → Time zone helper:
 
-- **Favourite time zones**: cities or zones separated by commas, for example
-  `Berlin, New York, Asia/Tokyo`. City names, IANA zone ids in any case and a
-  few common aliases (Munich, San Francisco, Mumbai) are understood.
-- **Your time zone**: leave it empty to use your browser's zone. Set it when
-  you picked another time zone in the webmail's own settings (plugins can't
-  read that setting).
+- **Favourite time zones**: one entry per city or zone, for example `Berlin`,
+  `New York`, `Asia/Tokyo` (Enter or a comma adds one). City names, IANA zone
+  ids in any case and a few common aliases (Munich, San Francisco, Mumbai)
+  are understood.
+- **Your time zone**: leave it empty to use the zone set in the webmail's
+  settings.
+- **Working hours start** and **end**, and **World clock in the sidebar**.
 
-The plugin also gets its own page in Settings (**Time zone helper** under
-Apps). It shows how your favourites were understood, points out entries it
-didn't recognise, and lists the time zones you set for people (by email
-address), where you can add or remove them.
+Under the fields the page lists the time zones you set for people (by email
+address), where you can add or remove them, and points out an entry above it
+didn't recognise.
 
 ![Settings page](screenshots/settings-light.png)
 ![Settings page, dark](screenshots/settings-dark.png)
-
-The settings fields are labelled in the user's language: their labels are
-keys of the plugin's own translations.
 
 ## Event form
 
 The form for a new or edited event gets a **Time zones** section. It shows
 the event's time for every participant whose time zone you set, and in each
 of your favourite zones, with "next day" or "previous day" when the date
-differs. Participants without a zone are listed with a **Set** link, so you
-can pick their zone right there; it is remembered for that address.
+differs, and "outside working hours" where it falls outside them.
+Participants without a zone are listed with a **Set** link, so you can pick
+their zone from the list right there; it is remembered for that address.
 
 When the event falls outside working hours (08:00 to 20:00 by default, see
 **Working hours start** and **Working hours end** in the settings) for a
 participant, the form shows a warning next to its other warnings, for
-example "Outside 08:00–20:00 for kei@example.jp (Tokyo)", and so does the
-Time zones section itself. Favourite zones are only marked, not warned about. The warning appears when the times change
+example "Outside 08:00–20:00 for kei@example.jp (Tokyo)". Favourite zones
+are only marked, not warned about. The warning appears when the times change
 (the form re-checks then); all-day events get none.
 
 The section reads the event's own time zone. The warning is worked out from
@@ -48,10 +49,9 @@ the times in the form and your time zone setting (or your browser's).
 ## Reading mail
 
 A message's Date header keeps the UTC offset the sender's computer used.
-When it differs from yours, an info bar above the message (with the
-reader's own bars, like the one for external images) says when they wrote it
-on their clock and on yours, for example "Sent at 11:40 PM their time
-(UTC−5), 6:40 AM your time". In the
+When it differs from yours, a line above the message, drawn by the webmail
+like its own notices, says when they wrote it on their clock and on yours,
+for example "Sent at 23:40 their time (UTC−5), 06:40 your time". In the
 message details (Show details), a **Their time** row under Recipients &
 routing shows the same, and lets you set the sender's time zone. Once it is
 set, both places add the time it is there now.
@@ -66,9 +66,10 @@ it. Headers with an unknown zone (`-0000`) show nothing.
 ## Composer
 
 The composer's **Options** menu gets **Insert time in other zones…**. It
-opens a dialog where you pick a date and a time (in your zone) and the zones to show; your
+opens a dialog where you pick a date and a time (in your zone, with the
+webmail's date and time fields) and the zones to show; your
 zone and your favourites are ticked, and you can add others. It writes one
-line such as `3:00 PM Berlin / 9:00 AM New York` (with weekdays when the
+line such as `15:00 Berlin / 09:00 New York` (with weekdays when the
 zones are on different dates). **Insert** puts it where the cursor is in the
 message (replacing selected text), as one undo step. If the message can't
 take it (the composer was closed meanwhile), the dialog stays open and
@@ -80,11 +81,12 @@ copy, the dialog selects the text and asks you to press Ctrl+C.
 
 ## World clock
 
-Off by default. Turn on **World clock in the sidebar** in the settings and
-reload the page: a section in the mail sidebar then shows the time now in
-your zone and each favourite zone, with the UTC offset and "+1" or "−1"
-when that zone is already on another day. Zones in working hours have a
-sun, zones outside them a moon. The time updates every 30 seconds.
+Off by default. Turn on **World clock in the sidebar** in the settings: a
+section in the mail sidebar then shows the time now in your zone and each
+favourite zone, with "+1" or "−1" when that zone is already on another day
+and the UTC offset in the tooltip. Zones in working hours have a sun, zones
+outside them a moon. The webmail draws the rows like its folders; the times
+move on with every minute.
 
 ![World clock](screenshots/world-clock-light.png)
 ![World clock, dark](screenshots/world-clock-dark.png)
@@ -95,12 +97,12 @@ sun, zones outside them a moon. The time updates every 30 seconds.
 | --- | --- |
 | `ui:settings-section` | The plugin's page in Settings. |
 | `ui:calendar-action` | The section in the event form. |
-| `ui:email-banner` | The info bar above the open message. |
+| `ui:email-banner` | The line above the open message. |
 | `ui:email-details` | The row in the message details. |
 | `email:read` | To read the open message's Date header and sender address. Nothing else of the message is used. |
 | `ui:composer-toolbar` | The entry in the composer's Options menu. The dialog it opens needs no permission of its own. |
 | `compose:write` | To insert the line at the cursor (api.composer.replaceSelection). The plugin reads nothing of the message. |
-| `ui:sidebar-widget` | The world clock section in the mail sidebar (only offered when it is turned on). |
+| `ui:sidebar-widget` | The world clock rows in the mail sidebar (only while it is turned on). |
 | `calendar:read` | To see the event in the form (times, participants) and add the working-hours warning (onCheckEventConflicts). |
 
 ## Data

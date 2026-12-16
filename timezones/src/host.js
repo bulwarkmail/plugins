@@ -21,10 +21,30 @@ export function t(key, vars) {
   return hostApi ? hostApi.i18n.t(key, vars) : key;
 }
 
+/**
+ * The user's language as a locale tag that also carries the 12 or 24 hour
+ * clock picked in the webmail's settings ("en-u-hc-h23"), so every time the
+ * plugin writes follows that setting and not the language's habit.
+ */
 export function locale() {
+  let tag = 'en';
   try {
-    return hostApi?.i18n?.getLocale?.() || 'en';
+    tag = hostApi?.i18n?.getLocale?.() || 'en';
+  } catch { /* keep en */ }
+  const twelve = hostApi?.i18n?.hour12;
+  if (typeof twelve !== 'boolean') return tag;
+  try {
+    return Intl.getCanonicalLocales(`${tag.split('-u-')[0]}-u-hc-${twelve ? 'h12' : 'h23'}`)[0];
   } catch {
-    return 'en';
+    return tag;
+  }
+}
+
+/** The time zone picked in the webmail's settings, or null. */
+export function userZone() {
+  try {
+    return hostApi?.i18n?.timeZone || null;
+  } catch {
+    return null;
   }
 }

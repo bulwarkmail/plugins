@@ -50,3 +50,13 @@ export function byLabel(container, text) {
   if (!label) return null;
   return label.htmlFor ? label.ownerDocument.getElementById(label.htmlFor) : null;
 }
+
+/** Pick an entry of the (first) combobox by the start of its label. */
+export async function pickOption(container, text) {
+  const input = container.querySelector('input[role="combobox"], [role="combobox"] input');
+  await type(input, text);
+  await settle();
+  const option = [...container.querySelectorAll('[role="option"]')].find((o) => o.textContent.startsWith(text));
+  if (!option) throw new Error(`no option starting with ${text}`);
+  await click(option);
+}
