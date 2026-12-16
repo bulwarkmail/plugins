@@ -66,7 +66,8 @@ describe('the Attach menu entry', () => {
     const api = fakeApi({ translations: manifest.locales });
     await registerActions(api);
     const call = api.calls('ui.setActions').find((c) => c.args[0] === 'composer-attach-menu');
-    expect(call.args[1]).toEqual([{ id: 'from-nextcloud', label: 'From Nextcloud', icon: 'cloud' }]);
+    // static: the host may draw it from the last start, before the plugin is up.
+    expect(call.args[1]).toEqual([{ id: 'from-nextcloud', label: 'From Nextcloud', icon: 'cloud', static: true }]);
     expect(slots['composer-attachment-source']).toBeUndefined();
     expect(manifest.permissions).toContain('ui:composer-toolbar');
     expect(manifest.permissions).toContain('email:blob-write');

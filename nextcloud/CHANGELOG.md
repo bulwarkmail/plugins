@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.3.0 (2026-12-16)
+
+### Added
+- Disconnect in Settings and removing the plugin delete the chunks of unfinished uploads and revoke the app password in Nextcloud before the webmail forgets it
+
+### Changed
+- Add Talk meeting is a button the webmail draws in the event form, offered only while the setting is on and the event has no meeting link; before, an empty frame sat in every event form
+- Settings show one row with Connect while no account is connected; the connected account is listed by the webmail with its Disconnect. The note about Nextcloud Attachments is gone
+- The Nextcloud page and the pickers show the folder you saw last at once and refresh it, instead of a spinner on every open; a folder that can't load says why, with Try again
+- Files show the Files app's icon for their type; folders show no size instead of a dash
+- On a phone the page folds its toolbar because the webmail says it is a phone, not by measuring the screen
+- The picker and the save dialog no longer repeat their title in a line under it, and show errors as a line of text
+- Settings show units after the fields, and the large attachment size only while the offer is on; the admin settings are translated and check the server address
+- The first-run note points to Settings > Add-ons > Nextcloud
+- A file over 25 MB says that this is the most the webmail moves between Nextcloud and mail, and to share it as a link or attach it from the computer
+- Needs Bulwark 1.24.0 or later
+
 ## 1.2.3 (2026-12-08)
 
 ### Fixed

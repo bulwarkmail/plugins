@@ -8,6 +8,8 @@ describe('first run', () => {
     const api = fakeApi({ translations: manifest.locales, handlers: { 'proxy.accounts': async () => [] } });
     expect(await offerFirstRun(api)).toBe(true);
     expect(api.calls('toast.info')[0].args[0]).toBe(manifest.locales.en['firstrun.offer']);
+    // The plugin has its own page in Settings now, under Add-ons.
+    expect(manifest.locales.en['firstrun.offer']).toContain('Settings > Add-ons > Nextcloud');
     expect(await offerFirstRun(api)).toBe(false);
     expect(api.calls('toast.info')).toHaveLength(1);
   });

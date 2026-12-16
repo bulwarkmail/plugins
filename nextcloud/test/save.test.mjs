@@ -64,7 +64,7 @@ describe('the save actions', () => {
     const api = apiFor();
     await registerActions(api);
     const calls = api.calls('ui.setActions').map((c) => [c.args[0], c.args[1].map((a) => [a.id, a.label])])
-      .filter(([surface]) => surface !== 'composer-attach-menu');
+      .filter(([surface]) => surface === 'attachment-menu' || surface === 'reader-actions');
     expect(calls).toEqual([
       ['attachment-menu', [['save-attachment', 'Save to Nextcloud']]],
       ['reader-actions', [['save-message', 'Save message to Nextcloud']]],

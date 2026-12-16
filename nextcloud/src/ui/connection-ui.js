@@ -2,12 +2,13 @@
 
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Button, EmptyState, Loading, Row, Section, SettingRow, Spinner, Stack, Text,
+  Button, ErrorState, Row, SettingRow, Skeleton, Spinner, Stack,
 } from '@plugin-host/ui';
-import { adminServer, approveServer, disconnect, getConnection, pollLoginFlow, startLoginFlow } from '../lib/connection.js';
+import {
+  CONNECTION_KEY, adminServer, approveServer, disconnect, getConnection, pollLoginFlow, rememberedConnection, startLoginFlow,
+} from '../lib/connection.js';
 import { NcError, errorText, needsSignIn } from '../lib/errors.js';
 import { hostOf } from '../lib/format.js';
-import { connectedText } from '../lib/account.js';
 
 /**
  * status: loading | disconnected | approving | waiting | connected | expired | error
@@ -16,6 +17,20 @@ export function useConnection(api) {
   const [state, setState] = useState({ status: 'loading' });
   const flowRef = useRef(null);
   const mounted = useRef(true);
+
+  // The state seen last draws at once; refresh() below replaces it.
+  useEffect(() => {
+    let live = true;
+    void rememberedConnection(api).then((seen) => {
+      if (!live || !seen) return;
+      setState((now) => (now.status !== 'loading' ? now : seen.connected ? { status: 'connected', conn: seen.conn } : { status: 'disconnected' }));
+    });
+    // Disconnected elsewhere (Settings, another frame): follow.
+    const off = api.storage.onChange?.(CONNECTION_KEY, ({ value }) => {
+      if (live && value?.connected === false) setState((now) => (now.status === 'connected' ? { status: 'disconnected', fixed: now.fixed } : now));
+    });
+    return () => { live = false; if (typeof off === 'function') off(); };
+  }, [api]);
 
   const set = (next) => { if (mounted.current) setState(next); };
 
@@ -119,14 +134,15 @@ export function connectLabel(t, c) {
 }
 
 /**
- * The not-connected states as the Files app's empty state, for the page
- * and dialog bodies. With `actions: false` the buttons go elsewhere (a
- * dialog's footer).
+ * The not-connected states for the page and dialog bodies: what is wrong
+ * and the button that fixes it (Connect, Sign in again). While the state is
+ * still being read, placeholder lines. With `actions: false` the buttons go
+ * elsewhere (a dialog's footer).
  */
 export function ConnectionEmpty({ api, connection, actions = true, compact = false }) {
   const t = api.i18n.t;
   const c = connection;
-  if (c.status === 'loading') return h(Loading, { label: t('connect.checking') });
+  if (c.status === 'loading') return h(Skeleton, { lines: 6, label: t('connect.checking') });
   const m = connectionMessage(t, c);
   let buttons = null;
   if (actions && c.status === 'waiting') {
@@ -137,19 +153,21 @@ export function ConnectionEmpty({ api, connection, actions = true, compact = fal
   } else if (actions && connectLabel(t, c)) {
     buttons = h(Button, { icon: 'cloud', onClick: () => void c.connect() }, connectLabel(t, c));
   }
-  return h(EmptyState, { icon: m.icon, title: m.title, description: m.text, actions: buttons, compact });
+  return h(ErrorState, { icon: m.icon, title: m.title, description: m.text, actions: buttons, compact });
 }
 
-/** The account as Settings shows it: Section and SettingRows, like the app's settings. */
+/**
+ * The plugin's row in Settings while there is no working account: Connect,
+ * the sign-in in progress, or Sign in again. A connected account the app
+ * lists itself, with its own Disconnect (which revokes the app password
+ * through onDisconnect), so the background stops offering this frame then.
+ */
 export function ConnectionSettings({ api, connection }) {
   const t = api.i18n.t;
   const c = connection;
   let row;
   if (c.status === 'connected') {
-    row = h(SettingRow, { label: connectedText(t, c.conn), description: t('connect.accountHint') },
-      h(Row, { gap: 2 },
-        h(Button, { variant: 'secondary', onClick: () => void c.switchAccount() }, t('connect.switch')),
-        h(Button, { variant: 'secondary', onClick: () => void c.signOut() }, t('connect.disconnect'))));
+    return null;
   } else if (c.status === 'loading' || c.status === 'approving') {
     row = h(SettingRow, { label: connectionMessage(t, c).title }, h(Spinner, {}));
   } else if (c.status === 'waiting') {
@@ -163,7 +181,5 @@ export function ConnectionSettings({ api, connection }) {
     row = h(SettingRow, { label: m.title, description: m.text },
       h(Button, { onClick: () => void c.connect() }, connectLabel(t, c)));
   }
-  return h(Stack, { gap: 4 },
-    h(Section, { title: t('settings.title'), description: t('settings.privacy') }, row),
-    h(Text, { tone: 'muted', size: 'xs' }, t('settings.migration')));
+  return h(Stack, { gap: 2 }, row);
 }
