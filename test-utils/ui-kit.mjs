@@ -462,6 +462,8 @@ export function ListRow({ title, subtitle, meta, icon, fileName, folder = false,
   return h('div', {
     role: 'listitem', 'aria-selected': selected || undefined, 'aria-disabled': disabled || undefined, tabIndex: onClick ? 0 : undefined,
     onClick: disabled ? undefined : onClick, onDoubleClick: disabled ? undefined : onDoubleClick,
+    // As the kit: Enter and Space on a focused row click it.
+    onKeyDown: onClick && !disabled ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined,
   },
   checked !== undefined ? h(Checkbox, { checked, onChange: onCheck, disabled, ariaLabel: checkLabel ?? (typeof title === 'string' ? title : undefined) }) : null,
   // fileName: the Files app's icon for it; a string icon is an icon name (one with a
@@ -471,7 +473,8 @@ export function ListRow({ title, subtitle, meta, icon, fileName, folder = false,
     : (icon ?? null),
   h('span', null, title), subtitle ? h('span', null, subtitle) : null,
   ...(meta ?? []).map((m, i) => h('span', { key: i }, m)),
-  actions ?? null);
+  // As the kit: a click on a row's action doesn't click the row.
+  actions ? h('span', { onClick: (e) => e.stopPropagation() }, actions) : null);
 }
 
 export function RowAction({ icon, label, onClick }) {
@@ -595,8 +598,8 @@ export function SectionHeader({ title, detail, actions, foldable = false, open: 
   const toggle = () => { if (openProp === undefined) setOwn(!open); onOpenChange?.(!open); };
   return h('section', null,
     foldable
-      ? h('button', { type: 'button', 'aria-expanded': open, onClick: toggle }, title, detail !== undefined ? ` ${detail}` : null)
-      : h('h3', null, title, detail !== undefined ? ` ${detail}` : null),
+      ? h('button', { type: 'button', 'aria-expanded': open, onClick: toggle }, title, detail !== undefined && detail !== null ? [' ', detail] : null)
+      : h('h3', null, title, detail !== undefined && detail !== null ? [' ', detail] : null),
     actions ?? null,
     children && (!foldable || open) ? h('div', null, children) : null);
 }
@@ -663,13 +666,24 @@ export function ColorSwatchPicker({ value, onChange, rows = 'all', label }) {
     keys.map((k) => h('button', { key: k, type: 'button', role: 'radio', 'aria-checked': value === k, 'aria-label': k, 'data-color': k, onClick: () => onChange(k) })));
 }
 
-export const ChatInput = React.forwardRef(function ChatInput({ value, onChange, onSend, placeholder, sendLabel = 'Send', busy = false, disabled = false, label, actions }, ref) {
+// As the real one: the plugin's onKeyDown first (a prevented Enter doesn't
+// send), aria/data/title/id/role from fieldProps on the field, and a Stop
+// button in Send's place while busy when onStop is given.
+const CHAT_FIELD_ATTR = /^(aria-[a-z]+|data-[\w-]+|title|id|role)$/;
+export const ChatInput = React.forwardRef(function ChatInput({ value, onChange, onSend, placeholder, sendLabel = 'Send', busy = false, disabled = false, label, actions, onStop, stopLabel = 'Stop', onKeyDown, onFocus, onBlur, fieldProps }, ref) {
   const send = () => { if (!busy && !disabled && value.trim()) onSend(value); };
+  const field = Object.fromEntries(Object.entries(fieldProps ?? {}).filter(([k, v]) => CHAT_FIELD_ATTR.test(k) && v !== undefined));
   return h('div', null,
-    h('textarea', { ref, value, placeholder, disabled, 'aria-label': label, onChange: (e) => onChange(e.target.value),
-      onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } } }),
+    h('textarea', { ...field, ref, value, placeholder, disabled, 'aria-label': label, onChange: (e) => onChange(e.target.value), onFocus, onBlur,
+      onKeyDown: (e) => {
+        onKeyDown?.(e);
+        if (e.defaultPrevented) return;
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+      } }),
     actions ?? null,
-    h('button', { type: 'button', 'aria-label': sendLabel, disabled: busy || disabled || !value.trim(), onClick: send }));
+    busy && onStop
+      ? h('button', { type: 'button', 'aria-label': stopLabel, onClick: onStop })
+      : h('button', { type: 'button', 'aria-label': sendLabel, disabled: busy || disabled || !value.trim(), onClick: send }));
 });
 
 // The real one draws the marks; tests read the text.
