@@ -28,10 +28,19 @@ describe('Assign to…', () => {
     const { onResult } = open();
     const rows = screen.getAllByRole('listitem');
     expect(rows.map((r) => r.textContent)).toEqual(['Org AliceYou', 'Org Boborg-bob@example.org', 'Unknown team memberId ck']);
+    // The title says what the dialog is for; the field has no label of its own repeating it.
+    expect(document.querySelector('label')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Name or address' })).toBeTruthy();
+    // Assign waits for a pick and says so.
+    expect(screen.getByRole('button', { name: 'Assign' })).toHaveProperty('disabled', true);
+    expect(screen.getByText('Pick someone from the list, or type their full address.')).toBeTruthy();
     fireEvent.click(rows[1]);
+    expect(onResult).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pick someone from the list, or type their full address.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
     expect(onResult).toHaveBeenCalledWith({ id: 'cj', name: 'Org Bob', email: 'org-bob@example.org' });
-    // An unknown member comes back by id only.
-    fireEvent.click(rows[2]);
+    // A double click assigns at once; an unknown member comes back by id only.
+    fireEvent.doubleClick(rows[2]);
     expect(onResult).toHaveBeenLastCalledWith({ id: 'ck' });
   });
 

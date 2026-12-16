@@ -1,7 +1,7 @@
 {
   "id": "team-inbox",
   "name": "Team inbox",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Bulwark",
   "description": "Assign messages in team mailboxes to a member and mark them done, with \"Assigned to me\" and \"Open\" filters. Everyone in the team sees the same state.",
   "type": "ui-extension",
@@ -14,7 +14,7 @@
     "ui:toolbar"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.19.0",
+  "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "screenshots": [
@@ -50,6 +50,7 @@
       "dialog.people": "People",
       "dialog.you": "You",
       "dialog.empty": "No one found. Type their full address.",
+      "dialog.pick_hint": "Pick someone from the list, or type their full address.",
       "dialog.cancel": "Cancel",
       "dialog.assign": "Assign",
       "dialog.assign_address": "Assign to {address}",
@@ -90,6 +91,7 @@
       "dialog.people": "Personen",
       "dialog.you": "Sie",
       "dialog.empty": "Niemand gefunden. Geben Sie die vollständige Adresse ein.",
+      "dialog.pick_hint": "Wählen Sie jemanden aus der Liste oder geben Sie die vollständige Adresse ein.",
       "dialog.cancel": "Abbrechen",
       "dialog.assign": "Zuweisen",
       "dialog.assign_address": "An {address} zuweisen",
