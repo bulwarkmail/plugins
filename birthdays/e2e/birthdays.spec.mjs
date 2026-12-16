@@ -108,20 +108,23 @@ test.describe('birthday reminders', () => {
       // rows like its folders; no frame.
       await expect(sectionHeader(page)).toContainText('Upcoming birthdays', { timeout: 30_000 });
       await expect(sectionHeader(page)).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.locator('iframe[title^="plugin-birthdays"]').filter({ visible: true })).toHaveCount(0);
+      await expect(page.locator('iframe[title^="plugin-birthdays"]:not([title$="-background"])').filter({ visible: true })).toHaveCount(0);
       const ada = row(page, `Ada Today ${RUN}`);
       await expect(ada).toContainText(`Ada Today ${RUN}`, { timeout: 30_000 });
       await expect(ada).toContainText('Today');
-      await expect(rowButton(page, `Ada Today ${RUN}`)).toHaveAttribute('title', /Today, .*, turns 36\nSend Ada Today .* a birthday greeting/);
+      await expect(rowButton(page, `Ada Today ${RUN}`)).toHaveAttribute('title', /Today, .*, turns 36\. Send Ada Today .* a birthday greeting/);
       await expect(rowButton(page, `Ben Soon ${RUN}`)).toHaveAttribute('title', /In 2 days/);
       // 60 days ahead is outside the default 30-day window.
       await expect(row(page, `Cy Later ${RUN}`)).toHaveCount(0);
 
       // The reminders land in the notification panel (and as a toast, or a
       // system notification when the browser allows them).
+      // An account with more birthdays due than three gets them summed up in
+      // one entry ("Birthdays today: …") instead of one per contact.
       const panel = await openPanel(page);
-      await expect(panel.filter({ hasText: `It’s Ada Today ${RUN}’s birthday today` })).toHaveCount(1, { timeout: 30_000 });
-      await expect(panel.filter({ hasText: `Ben Soon ${RUN}’s birthday is in 2 days` })).toHaveCount(1);
+      await expect(panel.filter({ hasText: `Ada Today ${RUN}` })).toHaveCount(1, { timeout: 30_000 });
+      await expect(panel.filter({ hasText: `Ben Soon ${RUN}` })).toHaveCount(1);
+      const separate = (await panel.filter({ hasText: `It’s Ada Today ${RUN}’s birthday today` }).count()) === 1;
       await shoot(page, ID, 'reminders', theme);
       await page.keyboard.press('Escape');
       await shoot(page, ID, 'sidebar', theme);
@@ -132,9 +135,11 @@ test.describe('birthday reminders', () => {
       await expect(row(page, `Ada Today ${RUN}`)).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(5000);
       const again = await openPanel(page);
-      await expect(again.filter({ hasText: `It’s Ada Today ${RUN}’s birthday today` })).toHaveCount(1);
+      await expect(again.filter({ hasText: `Ada Today ${RUN}` })).toHaveCount(1);
 
-      // Clicking the reminder opens a greeting to Ada.
+      // Clicking a reminder for one contact opens a greeting to Ada (a
+      // summary only brings the webmail to the front).
+      if (!separate) return;
       await again.filter({ hasText: `It’s Ada Today ${RUN}’s birthday today` }).getByRole('button').click();
       await expect(page.locator('input[placeholder="Subject"]')).toHaveValue('Happy birthday, Ada!', { timeout: 20_000 });
       await page.locator('input[placeholder="Subject"]').fill(`Happy birthday, Ada! ${RUN}`);

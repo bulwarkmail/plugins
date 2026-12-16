@@ -54,7 +54,7 @@ describe('sidebar rows', () => {
       ['Ada Today', 'Today', 'cake'], ['Tom Tomorrow', 'Tomorrow', 'cake'], ['Zoe Later', 'Oct 30', 'cake'],
     ]);
     // The full line with the age is the tooltip, without middle dots.
-    expect(rows[0].title).toBe('Today, October 14, turns 36\nNo email address saved for Ada Today');
+    expect(rows[0].title).toBe('Today, October 14, turns 36. No email address saved for Ada Today');
   });
 
   it('looks as far ahead as the setting says, and redraws when it changes', async () => {
@@ -89,7 +89,7 @@ describe('sidebar rows', () => {
       person('2', 'Bo NoMail', { month: 10, day: 15 }),
     ]);
     const [ada, bo] = section(api).rows;
-    expect(ada.title).toBe('Today, October 14\nSend Ada Mail a birthday greeting');
+    expect(ada.title).toBe('Today, October 14. Send Ada Mail a birthday greeting');
     await click(bg, ada.id);
     expect(api.calls('compose.open').map((c) => c.args[0].to)).toEqual([['"Ada Mail" <ada@example.org>']]);
     await click(bg, bo.id);

@@ -35,7 +35,8 @@ export function sectionFor({ birthdays, today, settings, i18n, expanded = false,
   const rows = shown.map((item) => {
     const when = whenLine(item, i18n);
     const hint = item.email ? t('greet.label', { name: item.name }) : t('greet.noAddress', { name: item.name });
-    return { id: rowId(item.key), icon: 'cake', label: item.name, detail: shortWhen(item, i18n), title: `${when}\n${hint}` };
+    // The host draws a row's tooltip as one line.
+    return { id: rowId(item.key), icon: 'cake', label: item.name, detail: shortWhen(item, i18n), title: `${when}. ${hint}` };
   });
   if (items.length > COLLAPSED_ROWS) {
     rows.push({
