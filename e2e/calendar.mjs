@@ -36,15 +36,16 @@ export async function defaultCalendar() {
   return cal;
 }
 
-const pad = (n) => String(n).padStart(2, '0');
-/** A local date and time as JSCalendar writes it ("2026-12-18T10:00:00"). */
-export function localDateTime(date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
+/** The day `days` from now in `zone`, as "2026-12-18". */
+export function dayFromNow(days, zone = 'Europe/Berlin') {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(Date.now() + days * 86_400_000));
 }
 
 /**
- * Create events: [{ title, start: Date, minutes?, timeZone?, meetingLink?, location? }]
- * -> their ids, in order. The time is the Date's in `timeZone` (default UTC).
+ * Create events: [{ title, start: "2026-12-18T10:00:00", timeZone?, minutes?, meetingLink?, location? }]
+ * -> their ids, in order. `start` is the wall clock in `timeZone` (default Europe/Berlin, the
+ * zone the specs run the browser in).
  */
 export async function createEvents(events) {
   const cal = await defaultCalendar();
@@ -52,8 +53,8 @@ export async function createEvents(events) {
     '@type': 'Event',
     calendarIds: { [cal.id]: true },
     title: e.title,
-    start: localDateTime(e.start),
-    timeZone: e.timeZone ?? 'Etc/UTC',
+    start: e.start,
+    timeZone: e.timeZone ?? 'Europe/Berlin',
     duration: `PT${e.minutes ?? 60}M`,
     ...(e.location ? { locations: { l1: { '@type': 'Location', name: e.location } } } : {}),
     ...(e.meetingLink ? { virtualLocations: { v1: { '@type': 'VirtualLocation', uri: e.meetingLink } } } : {}),

@@ -7,7 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { BASE, adminApi, installPlugin } from '../../e2e/helpers.mjs';
 import { WIDTHS, openApp, savedSession } from '../../e2e/app.mjs';
-import { createEvents, deleteEvents, eventsTitled } from '../../e2e/calendar.mjs';
+import { createEvents, dayFromNow, deleteEvents, eventsTitled } from '../../e2e/calendar.mjs';
 
 const ID = 'jitsi-meet';
 const ROOM = 'https://meet.example.com/planning-1a2b3c4d-0123456789abcdef';
@@ -51,8 +51,7 @@ for (const width of WIDTHS) {
     });
     const tag = `jitsi-e2e-${width}`;
     await deleteEvents(await eventsTitled(tag));
-    const tomorrow = new Date(Date.now() + 24 * 3600_000);
-    tomorrow.setUTCHours(10, 0, 0, 0);
+    const tomorrow = `${dayFromNow(1)}T10:00:00`;
     const [jitsi, zoom] = await createEvents([
       { title: `${tag} planning`, start: tomorrow, meetingLink: ROOM },
       { title: `${tag} vendor call`, start: tomorrow, meetingLink: 'https://zoom.example.com/j/123456789' },
