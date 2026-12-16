@@ -1,23 +1,27 @@
 /**
  * The texts of the dialogs. English here as the fallback; the manifest's
  * locales carry every language the plugin ships.
+ *
+ * The host draws the dialog: a short message, then what was found as a
+ * list (`items`, one line each), then a smaller paragraph (`detail`) for
+ * what else to check and why it counts.
  */
 
 export const FALLBACK = {
   'warn.title': 'Check before sending',
-  'warn.message': 'Your organisation asks you to check this before the message goes out:\n\n{list}',
+  'warn.text': 'Your organisation asks you to check this before the message goes out.',
   'warn.confirm': 'Send anyway',
   'warn.cancel': 'Go back',
-  'warn.cancelled': 'Message not sent',
   'block.title': "This message can't be sent",
-  'block.message': "Your organisation doesn't allow sending this:\n\n{list}\n\nRemove it and try again.",
-  'block.alsoCheck': 'Also check:\n\n{list}',
-  'outside.note': 'Some of these only count because the message goes outside your organisation.',
+  'block.text': "Your organisation doesn't allow sending this. Remove it and try again.",
+  'block.also': 'Also check: {list}',
+  'outside.note': 'Checked because the message goes to {recipients}, outside your organisation.',
+  'outside.noteAny': 'Checked because the message goes outside your organisation.',
   'unchecked.title': "This message couldn't be checked",
-  'unchecked.message': "Your organisation's checks couldn't finish, so the message wasn't sent:\n\n{list}\n\nTry again in a moment. If this keeps happening, tell your administrator.",
+  'unchecked.text': "Your organisation's checks couldn't finish, so the message wasn't sent. Try again in a moment. If this keeps happening, tell your administrator.",
   'unchecked.config': "Your organisation's send checks couldn't load their settings, so the message wasn't sent. Try again in a moment.",
-  'incomplete.note': "Some checks couldn't finish:\n\n{list}",
-  'incomplete.warnOnly': "Some of your organisation's checks couldn't finish:\n\n{list}\n\nSend it only if you're sure it's fine.",
+  'incomplete.note': "Some checks couldn't finish: {list}",
+  'incomplete.warnOnly': "Some of your organisation's checks couldn't finish. Send it only if you're sure it's fine.",
   'incomplete.patterns': "Your organisation's patterns couldn't be checked in time",
   'incomplete.invalidPattern': 'The pattern “{name}” is set up wrongly. Ask your administrator to fix it.',
   'incomplete.unreadable': "{name} couldn't be read",
@@ -33,9 +37,12 @@ export const FALLBACK = {
   'item.size': '{name}: larger than {max} MB',
   'item.inFile': '{item} (in {file})',
   'item.more': 'and {count} more',
+  'list.join': '; ',
 };
 
 export const MAX_LISTED = 10;
+/** Outside recipients named in the note; the rest are counted. */
+export const MAX_RECIPIENTS = 3;
 
 /** One line of the list for a finding or for something that couldn't be checked. */
 export function itemText(finding, tr) {
@@ -61,45 +68,64 @@ export function formatMb(value) {
   return String(Math.round(n * 10) / 10);
 }
 
-/** "• a\n• b", at most MAX_LISTED lines and a count of the rest. */
-export function listText(findings, tr) {
-  const lines = findings.slice(0, MAX_LISTED).map((f) => `• ${itemText(f, tr)}`);
+/** The dialog's list: one line per finding, at most MAX_LISTED and a count of the rest. */
+export function listItems(findings, tr) {
+  const lines = findings.slice(0, MAX_LISTED).map((f) => itemText(f, tr));
   if (findings.length > MAX_LISTED) lines.push(tr('item.more', { count: findings.length - MAX_LISTED }));
-  return lines.join('\n');
+  return lines;
+}
+
+/** The same as a run of text inside a sentence ("Also check: a; b"). */
+export function inlineList(findings, tr) {
+  return listItems(findings, tr).join(tr('list.join'));
+}
+
+/** Why the findings count: the recipients outside the organisation, when the host names them. */
+export function outsideNote(recipients, tr) {
+  const list = Array.isArray(recipients) ? recipients.map((r) => String(r ?? '').trim()).filter(Boolean) : [];
+  if (!list.length) return tr('outside.noteAny');
+  const named = list.slice(0, MAX_RECIPIENTS).join(', ');
+  const rest = list.length - MAX_RECIPIENTS;
+  return tr('outside.note', { recipients: rest > 0 ? `${named} ${tr('item.more', { count: rest })}` : named });
 }
 
 /**
  * The dialog for what matched and what couldn't be checked:
- * { kind: 'alert'|'confirm', title, message, ... }, or null for nothing.
- * A blocking match stops the send; so does a blocking rule that couldn't be
- * checked (fail closed). Warnings, and warning rules that couldn't finish,
- * ask once.
+ * { kind: 'alert'|'confirm', title, message, items, detail?, ... }, or null
+ * for nothing. A blocking match stops the send; so does a blocking rule
+ * that couldn't be checked (fail closed). Warnings, and warning rules that
+ * couldn't finish, ask once. `recipients`: the outside recipients the host
+ * listed, for the note on rules that count only outside.
  */
-export function dialogFor(found, tr, incomplete = []) {
+export function dialogFor(found, tr, incomplete = [], { recipients } = {}) {
   const blocks = found.filter((f) => f.action === 'block');
   const warns = found.filter((f) => f.action === 'warn');
   const unBlocks = incomplete.filter((f) => f.action === 'block');
   const unWarns = incomplete.filter((f) => f.action === 'warn');
   if (!blocks.length && !warns.length && !unBlocks.length && !unWarns.length) return null;
-  const note = [...found, ...incomplete].some((f) => f.externalOnly) ? `\n\n${tr('outside.note')}` : '';
-  const also = warns.length > 0 ? `\n\n${tr('block.alsoCheck', { list: listText(warns, tr) })}` : '';
+  const outside = [...found, ...incomplete].some((f) => f.externalOnly) ? outsideNote(recipients, tr) : '';
+  const also = warns.length > 0 ? tr('block.also', { list: inlineList(warns, tr) }) : '';
+  const detail = (...lines) => {
+    const text = lines.filter(Boolean).join('\n');
+    return text ? { detail: text } : {};
+  };
 
   if (blocks.length > 0) {
-    const unfinished = incomplete.length > 0 ? `\n\n${tr('incomplete.note', { list: listText(incomplete, tr) })}` : '';
-    return { kind: 'alert', title: tr('block.title'), message: tr('block.message', { list: listText(blocks, tr) }) + also + unfinished + note };
+    const unfinished = incomplete.length > 0 ? tr('incomplete.note', { list: inlineList(incomplete, tr) }) : '';
+    return { kind: 'alert', title: tr('block.title'), message: tr('block.text'), items: listItems(blocks, tr), ...detail(also, unfinished, outside) };
   }
   if (unBlocks.length > 0) {
-    return { kind: 'alert', title: tr('unchecked.title'), message: tr('unchecked.message', { list: listText(incomplete, tr) }) + also + note };
+    return { kind: 'alert', title: tr('unchecked.title'), message: tr('unchecked.text'), items: listItems(incomplete, tr), ...detail(also, outside) };
   }
-  const message = warns.length > 0
-    ? tr('warn.message', { list: listText(warns, tr) }) + (unWarns.length ? `\n\n${tr('incomplete.note', { list: listText(unWarns, tr) })}` : '')
-    : tr('incomplete.warnOnly', { list: listText(unWarns, tr) });
-  return {
+  const base = {
     kind: 'confirm',
     title: tr('warn.title'),
-    message: message + note,
     confirmLabel: tr('warn.confirm'),
     cancelLabel: tr('warn.cancel'),
-    danger: true,
   };
+  if (warns.length > 0) {
+    const unfinished = unWarns.length ? tr('incomplete.note', { list: inlineList(unWarns, tr) }) : '';
+    return { ...base, message: tr('warn.text'), items: listItems(warns, tr), ...detail(unfinished, outside) };
+  }
+  return { ...base, message: tr('incomplete.warnOnly'), items: listItems(unWarns, tr), ...detail(outside) };
 }

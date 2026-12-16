@@ -5,21 +5,24 @@ contains something your organisation doesn't want to leave by mail: bank
 account numbers (IBAN), payment card numbers, keywords, your own patterns,
 or attachments of a type or size you don't allow.
 
-Needs Bulwark 1.20 or later. Plugins don't run in Bulwark Lite.
+Needs Bulwark 1.24 or later. Plugins don't run in Bulwark Lite.
 
 ## What users see
 
-- **Warn**: a dialog "Check before sending" lists what was found, and the
-  user picks **Send anyway** or **Go back**.
+- **Warn**: a dialog "Check before sending" lists what was found, one per
+  line, and the user picks **Send anyway** or **Go back**. Go back returns
+  to the message without another note.
 - **Block**: a dialog "This message can't be sent" lists what was found;
   the message stays in the composer. When a blocking rule and a warning
-  match at once, the alert lists both.
+  match at once, the warnings follow under "Also check".
 - A match is shown with its rule and masked: "IBAN DE89 … 3000",
   "Card number ending 4242", "The word “confidential”", "Customer number:
   KD…56", "setup.pdf: file type not allowed (application/x-msdownload)".
   The full number is never shown.
 - When a rule counted only because a recipient is outside the
-  organisation, the dialog says so.
+  organisation, a line under the list names up to three of those
+  recipients ("Checked because the message goes to dave@partner.example,
+  outside your organisation").
 - A blocked file type or a file over the size limit is refused as soon as
   it is attached ("This file can't be attached"), when the attachment rule
   blocks and doesn't depend on the recipients. Otherwise it is checked at
@@ -82,8 +85,10 @@ composer runs the check before the crypto plugin takes the send over.
 ## Settings (admin)
 
 Set them on the plugin's page in the admin dashboard (Extensions >
-Plugins > Send Checks). They apply to every user; they can't be set per
-domain or group.
+Plugins > Send Checks), one group per check: IBANs, Payment card numbers,
+Keywords, Patterns, Attachments. "Only outside the organisation" shows
+only while its check is on. They apply to every user; they can't be set
+per domain or group.
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -91,14 +96,14 @@ domain or group.
 | `ibanExternalOnly` | `true` | Check IBANs only when a recipient is outside the organisation. |
 | `cardAction` | `warn` | Card numbers: 13 to 19 digits, together or grouped with spaces or dashes, that pass the Luhn check and start like a card network's number: `off`, `warn` or `block`. |
 | `cardExternalOnly` | `true` | Check card numbers only when a recipient is outside the organisation. |
-| `keywords` | empty | One word or phrase per line, any case. A keyword that starts and ends with a letter or digit matches whole words only ("secret" doesn't match "secretary"). Lines starting with `# ` (hash and space) or `//` are comments, so `#confidential` is a keyword. |
+| `keywords` | empty | A list of words and phrases, any case. A keyword that starts and ends with a letter or digit matches whole words only ("secret" doesn't match "secretary"). |
 | `keywordAction` | `warn` | `warn` or `block`. |
 | `keywordExternalOnly` | `false` | Only outside the organisation. |
 | `patterns` | empty | One regular expression per line: `Name: pattern` or `Name: /pattern/flags` (flags `i`, `m`, `s`, `u`). Without flags a pattern ignores case. The warning shows the name and the match with only its first and last characters. |
 | `patternAction` | `warn` | `warn` or `block`. |
 | `patternExternalOnly` | `false` | Only outside the organisation. |
-| `blockedTypes` | empty | Extensions and MIME types, e.g. `exe, bat, cmd, scr, js, vbs, ps1, msi`. A program extension (exe, dll, scr, com, sh...) also catches a renamed program by its content. `image/*` style wildcards work for MIME types. |
-| `allowedTypes` | empty | When set, only these extensions or MIME types may be attached, e.g. `pdf, docx, xlsx, image/*`. A program renamed to an allowed name is still refused. |
+| `blockedTypes` | empty | A list of extensions and MIME types, e.g. `exe`, `bat`, `cmd`, `scr`, `js`, `vbs`, `ps1`, `msi`. A program extension (exe, dll, scr, com, sh...) also catches a renamed program by its content. `image/*` style wildcards work for MIME types. |
+| `allowedTypes` | empty | A list; when set, only these extensions or MIME types may be attached, e.g. `pdf`, `docx`, `xlsx`, `image/*`. A program renamed to an allowed name is still refused. |
 | `maxSizeMb` | `0` | Largest file in MB, per file. `0`: no limit. |
 | `attachmentAction` | `block` | `warn` or `block` for the type and size rules. |
 | `attachmentExternalOnly` | `false` | Only outside the organisation. |

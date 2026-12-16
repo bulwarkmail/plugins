@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.1.0 (2026-12-16)
+
+### Changed
+- The send dialogs list what was found one per line, with the reason in a smaller line under the list; rules that count only outside the organisation name the recipients they counted for
+- Send anyway is no longer drawn as a dangerous button, and Go back no longer shows a "Message not sent" note
+- Admin settings are grouped per check, with labels and help in every language; keywords and file types are lists, and "Only outside the organisation" shows only while its check is on. Settings saved as text before are kept
+- Needs Bulwark 1.24.0 or later
+
 ## 1.0.0 (2026-11-01)
 
 ### Added

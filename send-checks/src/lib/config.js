@@ -10,14 +10,14 @@ export const DEFAULTS = Object.freeze({
   ibanExternalOnly: true,
   cardAction: 'warn',
   cardExternalOnly: true,
-  keywords: '',
+  keywords: [],
   keywordAction: 'warn',
   keywordExternalOnly: false,
   patterns: '',
   patternAction: 'warn',
   patternExternalOnly: false,
-  blockedTypes: '',
-  allowedTypes: '',
+  blockedTypes: [],
+  allowedTypes: [],
   maxSizeMb: 0,
   attachmentAction: 'block',
   attachmentExternalOnly: false,
@@ -38,9 +38,11 @@ function bool(value, fallback) {
   return fallback;
 }
 
+/** A list field (an array since 1.1.0), or the text older settings stored, as lines. */
 function text(value, fallback) {
   if (Array.isArray(value)) return value.map(String).join('\n');
-  return typeof value === 'string' ? value : fallback;
+  if (typeof value === 'string') return value;
+  return Array.isArray(fallback) ? fallback.join('\n') : fallback;
 }
 
 /** The admin's config with every field set. */

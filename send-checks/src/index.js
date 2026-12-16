@@ -12,6 +12,8 @@
  * - onBeforeAttachmentUpload refuses a blocked file type or a file over the
  *   size limit right when it is attached, when the attachment rule blocks
  *   and doesn't depend on the recipients.
+ * - The dialogs list the findings one per line (`items`) and say in a
+ *   smaller line why they count (`detail`): Bulwark 1.24 and later.
  * - The admin's settings come from api.config.get() (no secrets). Rules are
  *   global for the plugin, not per domain or group. A failed read keeps the
  *   last settings that were read; with none read yet, nothing is sent.
@@ -77,22 +79,15 @@ export const hooks = {
     }
     const { found, incomplete } = await evaluate(email, rules);
     for (const item of incomplete) pluginApi.log.warn(`Not checked: ${item.kind}${item.name ? ` (${item.name})` : ''}`);
-    const dialog = dialogFor(found, tr, incomplete);
+    const dialog = dialogFor(found, tr, incomplete, { recipients: email.externalRecipients });
     if (!dialog) return undefined;
-    if (dialog.kind === 'alert') {
-      await pluginApi.ui.alert({ title: dialog.title, message: dialog.message });
+    const { kind, ...shown } = dialog;
+    if (kind === 'alert') {
+      await pluginApi.ui.alert(shown);
       return false;
     }
-    const send = await pluginApi.ui.confirm({
-      title: dialog.title,
-      message: dialog.message,
-      confirmLabel: dialog.confirmLabel,
-      cancelLabel: dialog.cancelLabel,
-      danger: true,
-    });
-    if (send) return undefined;
-    pluginApi.toast.info(tr('warn.cancelled'));
-    return false;
+    // Go back returns to the message as it was; it needs no message of its own.
+    return (await pluginApi.ui.confirm(shown)) ? undefined : false;
   },
 
   async onBeforeAttachmentUpload(info) {
