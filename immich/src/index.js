@@ -14,7 +14,7 @@ let background = null;
 export async function activate(api) {
   setApi(api);
   background = createBackground(api);
-  await background.registerUi();
+  await background.start();
   api.i18n.onLocaleChange(() => { void background.registerUi(); });
 }
 
@@ -23,13 +23,19 @@ export const hooks = {
   onAction(event) {
     if (background) void Promise.resolve(background.onAction(event)).catch(() => {});
   },
+  // Disconnect in Settings: the host waits for this (5 s at most).
+  onDisconnect(event) {
+    background?.onDisconnect(event);
+  },
 };
 
 function Dialog(props) {
-  return h(Picker, { composerId: props.composerId, onClose: (attached) => props.onResult?.({ attached }) });
+  return h(Picker, { composerId: props.composerId, base: props.base, onClose: (attached) => props.onResult?.({ attached }) });
 }
 
 export const slots = {
-  'plugin-dialog': { component: Dialog },
-  'settings-section': { component: Settings },
+  // The picker draws its grid at once (remembered photos or placeholders), so it doesn't grow.
+  'plugin-dialog': { component: Dialog, placeholderHeight: 520 },
+  // Only offered while nothing is connected: one row with Connect.
+  'settings-section': { component: Settings, placeholderHeight: 64 },
 };

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 1.1.0 (2026-12-16)
+
+### Changed
+- Settings show one row with Connect while no account is connected; the connected account is listed by the webmail with its Disconnect, and Disconnect says that the API key stays in Immich
+- From Immich and Save to Immich open the webmail's Connect dialog right away when nothing is connected, without a question first
+- The picker shows the photos you saw last at once and replaces them with the current ones; while nothing is known it shows placeholders the size of the grid, so the dialog doesn't grow
+- Save to Immich shows only on photos, videos and untyped files, not on PDFs and other documents
+- Errors say what to do: a key Immich refuses right after connecting, a file over 25 MB, a list that can't load (with Try again)
+- Picked photos carry a tick, videos a play mark; the selection counter is gone
+- The admin settings are translated and check the server address
+- Needs Bulwark 1.24.0 or later
+
 ## 1.0.0 (2026-11-24)
 
 ### Added

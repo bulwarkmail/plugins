@@ -15,14 +15,14 @@ const ITEMS = [
   { id: 'a2', originalFileName: 'dog.mp4', type: 'VIDEO', originalMimeType: 'video/mp4', exifInfo: { fileSizeInByte: 4 } },
 ];
 
-function immich({ connected = true } = {}) {
+function immich({ connected = true, search = null } = {}) {
   return fakeApi({
     handlers: {
-      'admin.getConfig': () => '',
+      'config.get': async () => ({}),
       'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []),
       'proxy.fetch': (_cred, url) => {
         if (url.endsWith('/api/albums')) return proxyResponse('[]');
-        if (url.endsWith('/api/search/metadata')) return proxyResponse(JSON.stringify({ assets: { items: ITEMS, nextPage: null } }));
+        if (url.endsWith('/api/search/metadata')) return search ? search() : proxyResponse(JSON.stringify({ assets: { items: ITEMS, nextPage: null } }));
         if (url.includes('/thumbnail')) return { status: 200, ok: true, headers: { 'content-type': 'image/webp' }, body: new Uint8Array([1]).buffer };
         if (url.endsWith('/original')) return { status: 200, ok: true, headers: { 'content-type': 'image/jpeg' }, body: new Uint8Array([1, 2, 3, 4]).buffer };
         return proxyResponse('{}');
@@ -70,6 +70,28 @@ describe('From Immich picker', () => {
       ['c-3', { blobId: 'blob-dog.mp4', name: 'dog.mp4', type: 'image/jpeg', size: 4 }],
     ]);
     expect(onClose).toHaveBeenCalledWith(1);
+  });
+
+  it('draws the photos seen last at once, before Immich answers, and remembers the new ones', async () => {
+    let answer;
+    const api = immich({ search: () => new Promise((r) => { answer = () => r(proxyResponse(JSON.stringify({ assets: { items: [ITEMS[1]], nextPage: null } }))); }) });
+    await api.storage.set('recent', { items: [{ id: 'old1', name: 'old.jpg', kind: 'image', takenAt: '' }], albums: [] });
+    setApi(api);
+    view = await mount({ composerId: 'c-3', base: BASE, onClose: () => {} });
+    const names = () => [...view.container.querySelectorAll('button[aria-pressed]')].map((t) => t.getAttribute('aria-label').split(',')[0]);
+    expect(names()).toEqual(['old.jpg']);
+    await act(async () => { answer(); });
+    await settle();
+    expect(names()).toEqual(['dog.mp4']);
+    expect((await api.storage.get('recent')).items.map((i) => i.name)).toEqual(['dog.mp4']);
+  });
+
+  it('draws placeholders the size of the grid while nothing is known yet', async () => {
+    const api = immich({ search: () => new Promise(() => {}) });
+    setApi(api);
+    view = await mount({ composerId: 'c-3', base: BASE, onClose: () => {} });
+    expect(view.container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThan(0);
+    expect(view.container.querySelector('button[aria-pressed]')).toBeNull();
   });
 
   it('offers to connect when Immich is not connected yet', async () => {

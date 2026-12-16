@@ -1,16 +1,22 @@
 // Which Immich to talk to. Each user connects their own API key in the
 // host's "Connect" dialog; the administrator may set the server address so
 // users don't have to type it.
+//
+// The last known state is kept in the plugin's storage (`connection`), so a
+// dialog or the settings page draws at once and the background can offer the
+// settings page's Connect row only while nothing is connected.
 
 import { createClient, normalizeBase } from './client.js';
 import { ImmichError, toImmichError } from './errors.js';
 
 export const PERSONAL = 'personal';
+export const CONNECTION_KEY = 'connection';
 
 /** The admin's server URL (a non-secret config field), or ''. */
 export async function adminServer(api) {
   try {
-    return normalizeBase(await api.admin.getConfig('serverUrl'));
+    const config = await api.config.get();
+    return normalizeBase(config?.serverUrl);
   } catch {
     return '';
   }
@@ -20,7 +26,7 @@ export async function adminServer(api) {
  * @returns {Promise<{ state: 'connected', base: string, credentialId: string }
  *   | { state: 'disconnected', suggestedServer: string }>}
  */
-export async function resolveConnection(api) {
+export async function resolveConnection(api, { remember = true } = {}) {
   const configured = await adminServer(api);
   let accounts = [];
   try {
@@ -29,12 +35,37 @@ export async function resolveConnection(api) {
     accounts = [];
   }
   const mine = accounts.find((a) => a && a.credentialId === PERSONAL && a.connected);
+  let connection;
   if (mine) {
     // Keep the admin's path (Immich under /photos) when it is the same server.
     const base = configured && new URL(configured).origin === mine.origin ? configured : normalizeBase(mine.origin);
-    return { state: 'connected', base, credentialId: PERSONAL };
+    connection = { state: 'connected', base, credentialId: PERSONAL };
+  } else {
+    connection = { state: 'disconnected', suggestedServer: configured };
   }
-  return { state: 'disconnected', suggestedServer: configured };
+  if (remember) await rememberConnection(api, connection);
+  return connection;
+}
+
+/** The state seen last, or null. Read before asking the server, so the UI draws at once. */
+export async function rememberedConnection(api) {
+  try {
+    const value = await api.storage.get(CONNECTION_KEY);
+    if (value?.state === 'connected' && typeof value.base === 'string' && value.base) {
+      return { state: 'connected', base: value.base, credentialId: PERSONAL };
+    }
+    if (value?.state === 'disconnected') return { state: 'disconnected', suggestedServer: String(value.suggestedServer || '') };
+  } catch { /* storage blocked: ask the server */ }
+  return null;
+}
+
+export async function rememberConnection(api, connection) {
+  const value = connection.state === 'connected'
+    ? { state: 'connected', base: connection.base }
+    : { state: 'disconnected', suggestedServer: connection.suggestedServer || '' };
+  try {
+    await api.storage.set(CONNECTION_KEY, value);
+  } catch { /* storage blocked: the next view asks the server again */ }
 }
 
 /** A client for a connected state. */
@@ -47,15 +78,22 @@ export function clientFor(api, connection) {
 export async function connectPersonal(api, suggestedServer) {
   const result = await api.proxy.connect(PERSONAL, { mode: 'password', ...(suggestedServer ? { server: suggestedServer } : {}) });
   if (!result?.connected) return { connected: false };
-  const connection = await resolveConnection(api);
+  // Remembered (and so shown everywhere as connected) only once the key works.
+  const connection = await resolveConnection(api, { remember: false });
   if (connection.state !== 'connected') return { connected: false };
   try {
     await clientFor(api, connection).whoAmI();
   } catch (err) {
-    const e = toImmichError(err);
+    let e = toImmichError(err);
     // A wrong key is not worth keeping: the next try starts clean.
-    if (e.key === 'error.token' || e.key === 'error.not_immich') await api.proxy.disconnect(PERSONAL).catch(() => {});
+    if (e.key === 'error.token' || e.key === 'error.not_immich') {
+      await api.proxy.disconnect(PERSONAL).catch(() => {});
+      await rememberConnection(api, { state: 'disconnected', suggestedServer });
+      // Just typed: not deleted, most likely copied wrong.
+      if (e.key === 'error.token') e = new ImmichError('error.token_new', {}, e.status);
+    }
     return { connected: false, error: e };
   }
+  await rememberConnection(api, connection);
   return { connected: true, connection };
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground } from '../src/lib/background.js';
 import { activate, hooks, slots } from '../src/index.js';
@@ -11,7 +11,7 @@ function api({ connected = true, confirm = false, dialog = null, extra = {} } = 
   const a = fakeApi({
     translations: manifest.locales,
     handlers: {
-      'admin.getConfig': () => '',
+      'config.get': async () => ({}),
       'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []),
       'proxy.fetch': (cred, url, init) => {
         if (url === `${BASE}/api/assets`) { uploads.push({ cred, init }); return proxyResponse('{"id":"n1","status":"created"}'); }
@@ -35,6 +35,8 @@ describe('registerUi', () => {
       ['composer-attach-menu', [['from-immich', 'From Immich', 'photo']]],
       ['attachment-menu', [['save-attachment', 'Save to Immich', 'cloud-upload']]],
     ]);
+    // Not on PDFs: only photos, videos and untyped files (where the name decides).
+    expect(a.calls('ui.setActions')[1].args[1][0].mimeTypes).toEqual(['image/', 'video/', 'application/octet-stream']);
   });
 });
 
@@ -62,12 +64,75 @@ describe('Save to Immich', () => {
     expect(a.calls('toast.success').map((c) => c.args[0])).toEqual(['beach.jpg is in Immich.']);
   });
 
-  it('asks to connect first and uploads nothing when the user says no', async () => {
-    const { api: a, uploads } = api({ connected: false, confirm: false });
+  it("opens the app's Connect dialog at once, without a dialog of its own, and uploads nothing when it is cancelled", async () => {
+    const { api: a, uploads } = api({ connected: false, extra: { 'proxy.connect': async () => ({ connected: false }) } });
     await createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'beach.jpg', type: 'image/jpeg' } });
-    expect(a.calls('ui.confirm')).toHaveLength(1);
-    expect(a.calls('proxy.connect')).toHaveLength(0);
+    expect(a.calls('ui.confirm')).toHaveLength(0);
+    expect(a.calls('proxy.connect').map((c) => c.args[0])).toEqual(['personal']);
     expect(uploads).toHaveLength(0);
+  });
+
+  it('says a key Immich refuses right after connecting was most likely copied wrong', async () => {
+    let connected = false;
+    const { api: a, uploads } = api({
+      connected: false,
+      extra: {
+        'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []),
+        'proxy.connect': async () => { connected = true; return { connected: true }; },
+        'proxy.disconnect': async () => { connected = false; return true; },
+        'proxy.fetch': () => proxyResponse('{"message":"Invalid API key"}', { status: 401 }),
+      },
+    });
+    const bg = createBackground(a);
+    await bg.start();
+    await bg.onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'beach.jpg', type: 'image/jpeg' } });
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('proxy.disconnect')).toHaveLength(1);
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(["Immich didn't accept this API key. Check that you copied all of it, then connect again."]);
+    // Never shown as connected meanwhile: the settings row (and its error) stays.
+    expect(a.calls('ui.setOfferedSlots').map((c) => c.args[0])).not.toContainEqual(['plugin-dialog']);
+    expect((await a.storage.get('connection')).state).toBe('disconnected');
+  });
+});
+
+describe('connection state', () => {
+  it('Disconnect in Settings keeps the key in Immich, says so, and brings the Connect row back', async () => {
+    let connected = true;
+    const { api: a } = api({ extra: { 'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []) } });
+    const bg = createBackground(a);
+    await bg.refresh();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
+    vi.useFakeTimers();
+    try {
+      bg.onDisconnect({ credentialId: 'personal' });
+      // The app deletes the credential after the hook: only then is the Connect row offered again.
+      connected = false;
+      await vi.advanceTimersByTimeAsync(1000);
+    } finally {
+      vi.useRealTimers();
+    }
+    // Nothing revoked on the service: the key is the user's own.
+    expect(a.calls('proxy.fetch')).toHaveLength(0);
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
+    expect(await a.storage.get('connection')).toEqual({ state: 'disconnected', suggestedServer: '' });
+    expect(a.calls('toast.info').map((c) => c.args[0])).toEqual([
+      'Immich is disconnected. The API key is still in Immich: delete it under Account Settings > API Keys if nothing else uses it.',
+    ]);
+  });
+
+  it('offers the settings row from the state seen last, before asking the server', async () => {
+    const { api: a } = api();
+    await a.storage.set('connection', { state: 'connected', base: BASE });
+    await createBackground(a).start();
+    expect(a.calls('ui.setOfferedSlots').map((c) => c.args[0])).toEqual([['plugin-dialog']]);
+    expect(a.calls('proxy.accounts')).toHaveLength(0);
+  });
+
+  it('reads the server address from the settings every user may read', async () => {
+    const { api: a } = api({ connected: false, extra: { 'config.get': async () => ({ serverUrl: 'https://photos.example.org/immich/' }), 'proxy.connect': async () => ({ connected: false }) } });
+    await createBackground(a).onAction({ actionId: 'from-immich', context: { composerId: 'c1' } });
+    expect(a.calls('admin.getConfig')).toHaveLength(0);
+    expect(a.calls('proxy.connect')[0].args[1]).toEqual({ mode: 'password', server: 'https://photos.example.org/immich' });
   });
 
   it('says why a PDF stays out of Immich', async () => {
@@ -88,7 +153,7 @@ describe('plugin exports', () => {
   });
 
   it('asks only for the permissions it uses', () => {
-    expect(manifest.permissions.sort()).toEqual(['admin:config', 'email:blob-read', 'email:blob-write', 'email:read', 'http:proxy', 'ui:composer-toolbar', 'ui:settings-section']);
+    expect(manifest.permissions.sort()).toEqual(['email:blob-read', 'email:blob-write', 'email:read', 'http:proxy', 'ui:composer-toolbar', 'ui:settings-section']);
     expect(manifest.credentials.personal.inject).toEqual({ type: 'header', name: 'X-API-Key' });
   });
 });
