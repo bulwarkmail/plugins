@@ -15,12 +15,13 @@ const DOCS = {
   o2: [{ id: 'd2', name: 'Invoice.pdf', mimeType: 'application/pdf', originalSize: 4, tags: [] }],
 };
 
-function papra({ organizations = [{ id: 'o1', name: 'Home' }, { id: 'o2', name: 'Work' }] } = {}) {
+function papra({ organizations = [{ id: 'o1', name: 'Home' }, { id: 'o2', name: 'Work' }], pending = false } = {}) {
   return fakeApi({
     handlers: {
-      'admin.getConfig': () => '',
+      'config.get': async () => ({}),
       'proxy.accounts': () => [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }],
       'proxy.fetch': (_cred, url) => {
+        if (pending) return new Promise(() => {});
         if (url === `${BASE}/api/organizations`) return proxyResponse(JSON.stringify({ organizations }));
         const list = /organizations\/([^/]+)\/documents\?/.exec(url);
         if (list) return proxyResponse(JSON.stringify({ documents: DOCS[list[1]], documentsCount: DOCS[list[1]].length }));
@@ -60,7 +61,6 @@ describe('From Papra picker', () => {
     const onClose = vi.fn();
     view = await mount(Picker, { composerId: 'c-5', onClose });
     expect(rows(view.container).map((r) => r.textContent)).toEqual([expect.stringContaining('Lease.pdf')]);
-    expect(view.container.querySelector('[data-color="#22c55e"]')).toBeTruthy();
     expect(rows(view.container)[0].textContent).toContain('Home');
     await act(async () => { rows(view.container)[0].click(); });
     await settle();
@@ -84,6 +84,17 @@ describe('From Papra picker', () => {
     await settle();
     expect(rows(view.container).map((r) => r.textContent)).toEqual([expect.stringContaining('Invoice.pdf')]);
     expect(await api.storage.get('organization')).toBe('o2');
+  });
+
+  it('draws the documents seen last at once, with the file icon, before Papra answers', async () => {
+    const api = papra({ pending: true });
+    await api.storage.set('organizations', [{ id: 'o1', name: 'Home' }]);
+    await api.storage.set('organization', 'o1');
+    await api.storage.set('recent:o1', [{ id: 'old', name: 'Old.pdf', createdAt: '', tags: [] }]);
+    setApi(api);
+    view = await mount(Picker, { composerId: 'c-5', base: BASE, onClose: () => {} });
+    expect(rows(view.container).map((r) => r.textContent)).toEqual([expect.stringContaining('Old.pdf')]);
+    expect(rows(view.container)[0].querySelector('[data-file-icon="Old.pdf"]')).toBeTruthy();
   });
 
   it('shows no organization choice with only one', async () => {

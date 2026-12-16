@@ -39,11 +39,13 @@ export function emlName(subject) {
 }
 
 /** What "Save to Papra" saves: one attachment, or the whole message as .eml. */
-export async function readForSaving(api, { kind, emailId, blobId, name, type }) {
+export async function readForSaving(api, { kind, emailId, accountId, blobId, name, type }) {
+  // A message in a team or shared mailbox is read from that account.
+  const account = accountId ? [accountId] : [];
   if (kind === 'message') {
-    const [view, raw] = await Promise.all([api.email.get(emailId).catch(() => null), api.email.getRaw(emailId)]);
+    const [view, raw] = await Promise.all([api.email.get(emailId, ...account).catch(() => null), api.email.getRaw(emailId, ...account)]);
     return { name: emlName(view?.subject), type: 'message/rfc822', data: raw };
   }
-  const file = await api.email.getAttachment(emailId, blobId);
+  const file = await api.email.getAttachment(emailId, blobId, ...account);
   return { name: file?.name || name || 'attachment', type: file?.type || type || 'application/octet-stream', data: file.data };
 }

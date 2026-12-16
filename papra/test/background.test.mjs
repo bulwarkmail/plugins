@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground } from '../src/lib/background.js';
 import { ORGANIZATION_KEY, chooseOrganization } from '../src/lib/connection.js';
@@ -9,15 +9,15 @@ import manifest from '../manifest.json' with { type: 'json' };
 const BASE = 'https://docs.example.com';
 const enc = (s) => new TextEncoder().encode(s);
 
-function api({ connected = true, confirm = false, dialog = null, organizations = [{ id: 'o1', name: 'Home' }], extra = {} } = {}) {
+function api({ connected = true, confirm = false, dialog = null, organizations = [{ id: 'o1', name: 'Home' }], organizationsAnswer = null, extra = {} } = {}) {
   const uploads = [];
   const a = fakeApi({
     translations: manifest.locales,
     handlers: {
-      'admin.getConfig': () => '',
+      'config.get': async () => ({}),
       'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []),
       'proxy.fetch': (cred, url, init) => {
-        if (url === `${BASE}/api/organizations`) return proxyResponse(JSON.stringify({ organizations }));
+        if (url === `${BASE}/api/organizations`) return organizationsAnswer ? organizationsAnswer() : proxyResponse(JSON.stringify({ organizations }));
         const m = /\/api\/organizations\/([^/]+)\/documents$/.exec(url);
         if (m && init.method === 'POST') {
           const body = new TextDecoder().decode(init.body);
@@ -91,11 +91,82 @@ describe('Save to Papra', () => {
     expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(["Your Papra account isn't in an organization yet. Create one in Papra first."]);
   });
 
-  it('asks to connect first and saves nothing when the user says no', async () => {
-    const { api: a, uploads } = api({ connected: false });
+  it("opens the app's Connect dialog at once, without a dialog of its own, and saves nothing when it is cancelled", async () => {
+    const { api: a, uploads } = api({ connected: false, extra: { 'proxy.connect': async () => ({ connected: false }) } });
     await createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1' } });
-    expect(a.calls('ui.confirm')).toHaveLength(1);
+    expect(a.calls('ui.confirm')).toHaveLength(0);
+    expect(a.calls('proxy.connect').map((c) => c.args[0])).toEqual(['personal']);
     expect(uploads).toHaveLength(0);
+  });
+
+  it('saves into the organization seen last without waiting for Papra to list them again', async () => {
+    const { api: a, uploads } = api({ organizationsAnswer: () => new Promise(() => {}) });
+    await a.storage.set('organizations', [{ id: 'o1', name: 'Home' }]);
+    await createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'lease.pdf' } });
+    expect(uploads.map((u) => u.org)).toEqual(['o1']);
+  });
+
+  it('says the file is in Papra already when Papra has the same bytes', async () => {
+    const { api: a } = api({ extra: { 'proxy.fetch': (cred, url, init) => (url === `${BASE}/api/organizations`
+      ? proxyResponse(JSON.stringify({ organizations: [{ id: 'o1', name: 'Home' }] }))
+      : proxyResponse('{"error":{"code":"document.already_exists","message":"Document already exists"}}', { status: 409 })) } });
+    await createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'lease.pdf' } });
+    expect(a.calls('toast.error')).toHaveLength(0);
+    expect(a.calls('toast.info').map((c) => c.args[0])).toEqual(['lease.pdf is in Papra already.']);
+  });
+
+  it('reads a message of a team mailbox from that account', async () => {
+    const reads = [];
+    const { api: a, uploads } = api({ extra: { 'email.getAttachment': async (...args) => { reads.push(args); return { name: 'lease.pdf', type: 'application/pdf', data: enc('%PDF').buffer }; } } });
+    await createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', accountId: 'team-1' } });
+    expect(reads).toEqual([['e1', 'b1', 'team-1']]);
+    expect(uploads).toHaveLength(1);
+  });
+});
+
+describe('connection state', () => {
+  it('Disconnect in Settings keeps the key in Papra, says so, and brings the Connect row back', async () => {
+    let connected = true;
+    const { api: a } = api({ extra: { 'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []) } });
+    const bg = createBackground(a);
+    await bg.refresh();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
+    vi.useFakeTimers();
+    try {
+      bg.onDisconnect({ credentialId: 'personal' });
+      connected = false;
+      await vi.advanceTimersByTimeAsync(1000);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
+    expect(a.calls('toast.info').map((c) => c.args[0])).toEqual([
+      'Papra is disconnected. The API key is still in Papra: delete it under Settings > API keys if nothing else uses it.',
+    ]);
+  });
+
+  it('keeps the settings row while connected to several organizations, to pick where saves go', async () => {
+    const { api: a } = api({ organizations: [{ id: 'o1', name: 'Home' }, { id: 'o2', name: 'Work' }] });
+    await createBackground(a).refresh();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
+  });
+
+  it('says a key Papra refuses right after connecting was most likely copied wrong', async () => {
+    let connected = false;
+    const { api: a } = api({
+      connected: false,
+      organizationsAnswer: () => proxyResponse('{"error":{"code":"auth.unauthorized"}}', { status: 401 }),
+      extra: {
+        'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []),
+        'proxy.connect': async () => { connected = true; return { connected: true }; },
+        'proxy.disconnect': async () => { connected = false; return true; },
+      },
+    });
+    const bg = createBackground(a);
+    await bg.start();
+    await bg.onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1' } });
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(["Papra didn't accept this API key. Check that you copied all of it, then connect again."]);
+    expect(a.calls('ui.setOfferedSlots').map((c) => c.args[0])).not.toContainEqual(['plugin-dialog']);
   });
 });
 
@@ -103,7 +174,7 @@ describe('From Papra', () => {
   it('opens the picker for that composer and says how many went in', async () => {
     const { api: a } = api({ dialog: { attached: 2 } });
     expect(await createBackground(a).onAction({ actionId: 'from-papra', context: { composerId: 'c1' } })).toBe(2);
-    expect(a.calls('ui.openDialog')[0].args[0].extraProps).toEqual({ view: 'picker', composerId: 'c1' });
+    expect(a.calls('ui.openDialog')[0].args[0].extraProps).toEqual({ view: 'picker', composerId: 'c1', base: BASE });
     expect(a.calls('toast.success').map((c) => c.args[0])).toEqual(['Attached from Papra: 2']);
   });
 
@@ -135,5 +206,7 @@ describe('helpers and exports', () => {
     expect(hooks.onAction({ actionId: 'from-papra', context: { composerId: 'c1' } })).toBeUndefined();
     expect(Object.keys(slots).sort()).toEqual(['plugin-dialog', 'settings-section']);
     expect(manifest.credentials.personal.inject).toEqual({ type: 'header', name: 'Authorization', prefix: 'Bearer ' });
+    // The server address comes from the settings every user may read.
+    expect(manifest.permissions).not.toContain('admin:config');
   });
 });
