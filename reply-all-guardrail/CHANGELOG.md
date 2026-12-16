@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-12-16)
+
+### Changed
+- The question lists the recipients as a list under it instead of lines of text, says how many people a message reaches, and its button is no longer red
+- Your own addresses are left out from the first message on, read from your identities instead of learned from what you sent
+- Cancel no longer shows a "Send cancelled" message
+- Texts and settings in 27 languages, with units
+- A change of the organisation number reaches open webmails without a reload
+- The plugin no longer asks for the admin settings permission; it now asks to read your identities
+
+### Fixed
+- A confirmed reply-all is matched to its message again, so the send-time question doesn't come a second time for it
+
 ## 1.3.2 (2026-10-31)
 
 ### Added

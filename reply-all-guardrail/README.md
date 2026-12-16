@@ -1,80 +1,43 @@
-# Reply-All Guardrail
+# Reply-all guardrail
 
-Asks for confirmation before reply-all (and optionally before any send) when
-the recipient count crosses a threshold. Catches the classic "I meant to reply
-to one person, not the entire mailing list" mistake.
+Asks before reply-all, and if you want before any send, when the message would reach at least a
+set number of people. Catches the "I meant to answer one person, not the whole list" mistake.
 
-## Threshold sources
+The question is the webmail's own confirm dialog (a sheet on phones): "Reply to all 6 people?"
+with the recipients listed under it. Cancel keeps the message unsent and says nothing more.
 
-Two sources are merged; the **smaller value wins** so admins can only tighten
-the floor:
-
-1. **Admin-managed `forceThreshold`** — written via:
-   ```
-   PUT /api/admin/plugins/reply-all-guardrail/config
-   { "key": "forceThreshold", "value": 5 }
-   ```
-   Set to `0` (or leave blank) to disable the floor.
-2. **Per-user `threshold`** — set in the plugin's settings panel. Defaults to
-   `5`.
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Settings
 
-| Key            | Default | Effect                                                         |
-| -------------- | ------- | -------------------------------------------------------------- |
-| `threshold`    | `5`     | Recipient count that triggers the prompt.                      |
-| `warnOnSend`   | `true`  | Apply the same threshold to every outgoing send, not only reply-all. |
-| `excludeSelf`  | `true`  | Exclude addresses you have sent from in the past.              |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Ask from | 5 recipients | How many people a message has to reach before the question comes. |
+| Also ask when sending | on | Ask before any message that reaches that many people, not only before reply-all. |
+| Leave out my own addresses | on | Your own addresses (your identities) don't count. |
+
+On the plugin's page in the admin dashboard, **Ask from, for everyone** sets a number for the whole
+organisation. The smaller of it and a user's own number wins, so admins can tighten the floor
+without stopping users from tightening it further. 0 turns it off. A change reaches open webmails
+without a reload.
 
 ## Permissions
 
-- `email:read`   — required by `onBeforeReplyAll`.
-- `email:send`   — required by `onBeforeEmailSend`.
-- `admin:config` — read the org-wide `forceThreshold`.
+- `email:read`: the recipients of the message you reply to (`onBeforeReplyAll`).
+- `email:send`: the recipients of the message you send (`onBeforeEmailSend`).
+- `identity:read`: your own addresses, to leave them out of the count.
 
-## Hooks used
+The organisation setting is read with `api.config.get`, which needs no permission.
 
-- `onBeforeReplyAll` — counts `From + To + Cc` on the original message and
-  prompts before the composer opens. Returning `false` cancels.
-- `onBeforeEmailSend` — counts `To + Cc + Bcc` on the outgoing email and
-  prompts before the JMAP / S/MIME pipeline. Returning `false` cancels.
+## How it works
 
-## Behaviour
+- `onBeforeReplyAll` counts From, To and Cc of the original and asks before the composer opens.
+  Returning `false` cancels.
+- `onBeforeEmailSend` counts To, Cc and Bcc of the outgoing message and asks before it is sent. A
+  reply-all the user already confirmed isn't asked about twice.
+- The question is `api.ui.confirm` with the recipients as `items`.
 
-The plugin captures the active sender address from outgoing sends and stores
-it under `plugin:reply-all-guardrail:myAddresses` in localStorage. When
-`excludeSelf` is on, those addresses are not counted toward the threshold so
-the dialog reflects the number of *other* people who would receive the
-message.
+## Build
 
-The host enforces a 5 s timeout on intercept hooks. The dialog therefore
-auto-cancels at 4.5 s if the user does not respond, which is fail-closed behavior
-appropriate for a guardrail. The user can simply click Reply All / Send again.
-
-When `warnOnSend` is on alongside the reply-all gate, a reply-all you
-already confirmed is not asked about again at send time, as long as it goes
-to no one outside the recipients you confirmed (within 15 minutes). If you
-add recipients in the composer, the send-time dialog still appears.
-
-Recipients are compared by address only, case-insensitively, so
-`Alice <Alice@Example.com>` and `alice@example.com` count as one person.
-
-## Build & install
-
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../reply-all-guardrail.zip manifest.json index.js
-```
-
-Upload `reply-all-guardrail.zip` via Admin → Plugins.
-
-## Notes
-
-- Pure DOM dialog — no React, no runtime dependencies.
-- Dark mode is detected via the host's `.dark` class on `<html>` plus a
-  luminance fallback so third-party themes are also covered.
-- **Cancel** is the default focus target; **Esc** or clicking the overlay
-  cancels; **Enter** confirms.
-- `i18n` ships English and German out of the box.
+From the repository root: `node scripts/build.mjs reply-all-guardrail` writes
+`reply-all-guardrail/reply-all-guardrail.zip`; `npx vitest run reply-all-guardrail` runs the tests.
