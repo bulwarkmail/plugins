@@ -39,7 +39,8 @@ describe('kit gallery', () => {
     const text = readFileSync(path.resolve('slot-showcase/src/lib/kit-gallery.js'), 'utf8')
       + readFileSync(path.resolve('slot-showcase/src/lib/surfaces.js'), 'utf8');
     const unused = Object.keys(kit)
-      .filter((k) => /^[A-Z]/.test(k) && !['KIT_VERSION', 'SlotPropsContext'].includes(k))
+      // Card is deprecated (drawn flat): the showcase doesn't present it as a part to use.
+      .filter((k) => /^[A-Z]/.test(k) && !['KIT_VERSION', 'SlotPropsContext', 'Card'].includes(k))
       .filter((k) => !new RegExp(`\\b${k}\\b`).test(text));
     expect(unused).toEqual([]);
   });

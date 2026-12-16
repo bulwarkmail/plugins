@@ -27,7 +27,9 @@ describe('slot showcase', () => {
       for (const el of container.querySelectorAll('[style]')) {
         throw new Error(`${name} has an inline style: ${el.getAttribute('style')}`);
       }
-      expect(container.textContent, name).toMatch(name === 'navigation-rail-bottom' ? /rail/ : new RegExp(`slot: ${name}`));
+      // Named where an author sees it: in the text, or as the name of an icon-only button.
+      const named = [container.textContent, ...[...container.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label'))].join(' ');
+      expect(named, name).toMatch(new RegExp(`slot: ${name}`));
       unmount();
     }
   });
