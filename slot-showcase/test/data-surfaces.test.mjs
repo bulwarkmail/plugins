@@ -22,7 +22,11 @@ describe('slot showcase data surfaces', () => {
     await activateDataSurfaces(api);
     expect(api.ui.setSidebarSection.mock.calls[0][0].rows.length).toBeGreaterThan(2);
     expect(api.ui.setKeywordBadges.mock.calls[0][0][0]).toMatchObject({ keyword: '$flagged', tone: 'info' });
-    expect(api.ui.setActions).toHaveBeenCalledWith('calendar-event-actions', [expect.objectContaining({ id: 'event-meet' })]);
+    expect(api.ui.setActions).toHaveBeenCalledWith('calendar-event-actions', [
+      expect.objectContaining({ id: 'event-meet', notMeetingLink: '*' }),
+      expect.objectContaining({ id: 'event-join', hasMeetingLink: 'https://meet.example.com/' }),
+    ]);
+    expect(api.ui.setActions).toHaveBeenCalledWith('calendar-event-detail', [expect.objectContaining({ id: 'event-copy-link', hasMeetingLink: '*' })]);
   });
 
   it('still starts on a webmail without the data surfaces', async () => {
@@ -63,5 +67,22 @@ describe('slot showcase data surfaces', () => {
     expect(api.ui.setOfferedSlots).toHaveBeenLastCalledWith(['sidebar-section']);
     await dataAction(api, { surface: 'command-palette', actionId: 'data-toggle-widget', context: {} }, ['sidebar-widget', 'sidebar-section']);
     expect(api.ui.setOfferedSlots).toHaveBeenLastCalledWith(null);
+  });
+
+  it("lists the next events under a heading in their calendars' colours, and a click opens the event", async () => {
+    const getEvents = vi.fn(async () => [{ id: 'ev1', calendarId: 'cal-work', title: 'Standup', start: '2026-12-17T09:00:00', location: 'Room 4' }]);
+    const api = { ...fakeApi({ openEvent: vi.fn(async () => true) }), calendar: { getEvents } };
+    await activateDataSurfaces(api);
+    const rows = api.ui.setSidebarSection.mock.calls.at(-1)[0].rows;
+    expect(rows.find((r) => r.id === 'event:ev1')).toMatchObject({ calendarId: 'cal-work', group: 'Next events', detail: '09:00', title: 'Standup\nRoom 4' });
+    expect(rows.filter((r) => r.group === 'Colour dots').map((r) => r.color)).toEqual([0, 6]);
+    await dataAction(api, { surface: 'sidebar-rows', actionId: 'event:ev1', context: { place: 'row' } }, []);
+    expect(api.ui.openEvent).toHaveBeenCalledWith('ev1');
+  });
+
+  it('copies the meeting link from the event details', async () => {
+    const api = fakeApi({ copyText: vi.fn(async () => true) });
+    await dataAction(api, { surface: 'calendar-event-detail', actionId: 'event-copy-link', context: { event: { virtualLocation: 'https://meet.example.com/a' } } }, []);
+    expect(api.ui.copyText).toHaveBeenCalledWith('https://meet.example.com/a');
   });
 });

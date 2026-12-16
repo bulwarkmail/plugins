@@ -9,8 +9,13 @@
 //   sidebar-section frame; "Slot showcase: sidebar section as a frame" swaps back)
 // - detail rows: onEmailDetailRows, under the server's checks and at the bottom
 // - keyword badges: ui.setKeywordBadges for starred mail
+// - sidebar rows under group headings, with calendar colour dots (a palette
+//   place, or the next events' own calendars); a click on an event opens it
+//   (ui.openEvent)
 // - event form buttons: setActions on calendar-event-actions, the click
-//   answers { virtualLocation }
+//   answers { virtualLocation }; Add only without a meeting link, Join only
+//   for a showcase room (notMeetingLink / hasMeetingLink, checked by the host)
+// - event detail buttons: Copy meeting link (ui.copyText) on calendar-event-detail
 // - ui.setOfferedSlots: a command takes the sidebar widget away and back
 
 /** Command palette entries for the commands below. */
@@ -21,6 +26,24 @@ export const DATA_COMMANDS = [
 
 let rowsShown = true;
 let widgetOffered = true;
+/** Rows for the next events: the calendar's own colour, a click opens the event (ui.openEvent). */
+let eventRows = [];
+
+/** The next three events of the coming week, as rows under "Next events". */
+async function loadEventRows(api) {
+  if (!api.calendar?.getEvents) return [];
+  const start = new Date();
+  const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const events = await api.calendar.getEvents({ from: start.toISOString(), to: end.toISOString() });
+  return events.slice(0, 3).map((ev) => ({
+    id: `event:${ev.id}`,
+    calendarId: ev.calendarId,
+    label: ev.title || 'Event',
+    detail: (ev.start || '').slice(11, 16),
+    group: 'Next events',
+    title: [ev.title, ev.location].filter(Boolean).join('\n'),
+  }));
+}
 
 /** The rows of the showcase's sidebar section. */
 function section() {
@@ -30,7 +53,11 @@ function section() {
       { id: 'row-plain', icon: 'flask-2', label: 'Plain row', detail: 'Detail' },
       { id: 'row-count', icon: 'inbox', label: 'Row with a count', badge: 12 },
       { id: 'row-success', icon: 'circle-check', label: 'Delivered', detail: 'Today', tone: 'success' },
-      { id: 'row-warning', icon: 'alert-triangle', label: 'Needs a look', detail: 'Tomorrow', tone: 'warning', title: 'A tooltip with more text than the row has room for' },
+      { id: 'row-warning', icon: 'alert-triangle', label: 'Needs a look', detail: 'Tomorrow', tone: 'warning', title: 'A tooltip with more text than the row has room for\nand a second line' },
+      // Under a heading, with a dot from the calendar palette (1.24).
+      { id: 'row-dot-blue', color: 0, label: 'Palette colour 0', detail: '09:00', group: 'Colour dots' },
+      { id: 'row-dot-teal', color: 6, label: 'Palette colour 6', detail: '14:00', group: 'Colour dots' },
+      ...eventRows,
     ],
     actions: [
       { id: 'rows-refresh', label: 'Refresh', icon: 'refresh' },
@@ -51,12 +78,34 @@ export async function activateDataSurfaces(api) {
   }
   if (typeof ui.setOfferedSlots === 'function') await ui.setOfferedSlots(null);
   try {
-    await ui.setActions('calendar-event-actions', [{ id: 'event-meet', label: 'Add showcase meeting', icon: 'video' }]);
+    // Add only for an event without a meeting link, Join only for one in the
+    // showcase's room service: the host checks both as the link changes.
+    await ui.setActions('calendar-event-actions', [
+      { id: 'event-meet', label: 'Add showcase meeting', icon: 'video', notMeetingLink: '*' },
+      { id: 'event-join', label: 'Join showcase meeting', icon: 'door-enter', hasMeetingLink: SHOWCASE_ROOMS },
+    ]);
   } catch (err) {
     // A webmail before 1.24 has the frame slot only.
     api.log.info(`event form buttons as data not supported: ${err.message}`);
   }
+  try {
+    // In the event's details: copy its meeting link (ui.copyText).
+    await ui.setActions('calendar-event-detail', [{ id: 'event-copy-link', label: 'Copy meeting link', icon: 'copy', hasMeetingLink: '*' }]);
+  } catch (err) {
+    api.log.info(`event detail buttons as data not supported: ${err.message}`);
+  }
+  if (typeof ui.setSidebarSection === 'function' && typeof ui.openEvent === 'function') {
+    try {
+      eventRows = await loadEventRows(api);
+      if (eventRows.length && rowsShown) await ui.setSidebarSection(section());
+    } catch (err) {
+      api.log.info(`next events not read: ${err.message}`);
+    }
+  }
 }
+
+/** Meeting links the showcase's Join button is for. */
+const SHOWCASE_ROOMS = 'https://meet.example.com/';
 
 /** onReaderNotices: one notice per message, a warning for a message with failed checks. */
 export function readerNotices(email) {
@@ -118,7 +167,10 @@ export async function dataAction(api, { surface, actionId, context }, slotNames)
     return { handled: true };
   }
   if (surface === 'sidebar-rows') {
-    if (actionId === 'rows-add') {
+    if (actionId.startsWith('event:')) {
+      // Opens the event in the calendar, in place or by moving the tab there.
+      await ui.openEvent(actionId.slice('event:'.length));
+    } else if (actionId === 'rows-add') {
       const next = section();
       next.rows.push({ id: `row-${Date.now()}`, icon: 'plus', label: 'Added row' });
       await ui.setSidebarSection(next);
@@ -129,7 +181,18 @@ export async function dataAction(api, { surface, actionId, context }, slotNames)
   }
   if (surface === 'calendar-event-actions' && actionId === 'event-meet') {
     const room = Math.random().toString(36).slice(2, 8);
-    return { handled: true, answer: { virtualLocation: `https://meet.example.com/showcase-${room}` } };
+    return { handled: true, answer: { virtualLocation: `${SHOWCASE_ROOMS}showcase-${room}` } };
+  }
+  if (surface === 'calendar-event-actions' && actionId === 'event-join') {
+    const link = context.eventData?.virtualLocation;
+    if (link) await ui.openExternalUrl(link);
+    return { handled: true };
+  }
+  if (surface === 'calendar-event-detail' && actionId === 'event-copy-link') {
+    // Right after the click, so the host may write the clipboard; it shows "Copied".
+    const link = context.event?.virtualLocation;
+    if (link && typeof ui.copyText === 'function') await ui.copyText(link);
+    return { handled: true };
   }
   if (actionId === 'data-frame-section') {
     rowsShown = !rowsShown;
