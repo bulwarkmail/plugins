@@ -18,6 +18,15 @@ import { makeNoteEditor, notesOf, NOTES_KEY } from './lib/notes.js';
 const NoteEditor = makeNoteEditor(React, slotApi);
 
 let api = null;
+
+/**
+ * Settled once activate() has what the notices need. The reader may ask
+ * before that (many plugins starting); the answer waits for it, up to 4 s
+ * of the host's 5.
+ */
+let markReady;
+const ready = new Promise((resolve) => { markReady = resolve; });
+const whenReady = () => Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 4000))]);
 let notes = {};
 /** emailId -> accountId of messages the reader asked about, to update their notice. */
 const seen = new Map();
@@ -78,8 +87,9 @@ export const slots = {
 };
 
 export const hooks = {
-  onReaderNotices(_notices, { email } = {}) {
+  async onReaderNotices(_notices, { email } = {}) {
     if (!email?.id) return [];
+    await whenReady();
     seen.set(email.id, email.accountId);
     if (seen.size > 300) seen.delete(seen.keys().next().value);
     return noticesFor(email.id);
@@ -94,6 +104,7 @@ export const hooks = {
 export async function activate(pluginApi) {
   api = pluginApi;
   notes = notesOf(await api.storage.get(NOTES_KEY));
+  markReady();
   api.storage.onChange(NOTES_KEY, ({ value }) => {
     const before = notes;
     notes = notesOf(value);

@@ -36,18 +36,18 @@ describe('the note above the message', () => {
     await api.storage.set('notes', { m1: { text: 'Call back on Friday', updatedAt: '2026-10-14T09:00:00.000Z' } });
     const p = await plugin(api);
     await p.activate(api);
-    expect(p.hooks.onReaderNotices([], { email: { id: 'm1' } })).toEqual([{
+    expect(await p.hooks.onReaderNotices([], { email: { id: 'm1' } })).toEqual([{
       id: 'note', tone: 'neutral', icon: 'note', title: 'Note', text: 'Call back on Friday',
       actions: [{ id: 'edit', label: 'Edit note', icon: 'pencil' }],
     }]);
-    expect(p.hooks.onReaderNotices([], { email: { id: 'm2' } })).toEqual([]);
+    expect(await p.hooks.onReaderNotices([], { email: { id: 'm2' } })).toEqual([]);
   });
 
   it('follows an edit at once, without waiting for the message to open again', async () => {
     const api = apiWith();
     const p = await plugin(api);
     await p.activate(api);
-    expect(p.hooks.onReaderNotices([], { email: { id: 'm1', accountId: 'team' } })).toEqual([]);
+    expect(await p.hooks.onReaderNotices([], { email: { id: 'm1', accountId: 'team' } })).toEqual([]);
     await api.storage.set('notes', withNote({}, 'm1', 'Ask Dana', 100));
     const [call] = api.calls('ui.setReaderNotices');
     expect(call.args[0]).toEqual({ id: 'm1', accountId: 'team' });
@@ -59,7 +59,7 @@ describe('the note above the message', () => {
     await api.storage.set('notes', { m1: { text: 'x', updatedAt: '2026-10-14T09:00:00.000Z' } });
     const p = await plugin(api);
     await p.activate(api);
-    expect(p.hooks.onReaderNotices([], { email: { id: 'm1' } })).toEqual([]);
+    expect(await p.hooks.onReaderNotices([], { email: { id: 'm1' } })).toEqual([]);
   });
 });
 

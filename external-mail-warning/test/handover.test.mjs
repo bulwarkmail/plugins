@@ -77,7 +77,7 @@ describe("with Bulwark's recipient warning on", () => {
     const { api, plugin } = await started({ externalSenderLabel: false, externalRecipientWarning: true });
     expect(await plugin.hooks.onBeforeEmailSend(OUTGOING)).toBeUndefined();
     expect(api.calls('ui.confirm')).toHaveLength(0);
-    expect(plugin.hooks.onReaderNotices([], INCOMING)).toHaveLength(1);
+    expect(await plugin.hooks.onReaderNotices([], INCOMING)).toHaveLength(1);
     plugin.hooks.onNewEmailReceived({ from: [{ email: 'dave@org-two.test' }] });
     expect(api.calls('toast.warning')).toHaveLength(1);
   });
@@ -93,7 +93,7 @@ describe("with Bulwark's recipient warning on", () => {
 describe("with Bulwark's sender label on", () => {
   it('shows no notice or toast but still asks before sending outside', async () => {
     const { api, plugin } = await started({ externalSenderLabel: true, externalRecipientWarning: false });
-    expect(plugin.hooks.onReaderNotices([], INCOMING)).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], INCOMING)).toEqual([]);
     plugin.hooks.onNewEmailReceived({ from: [{ email: 'dave@org-two.test' }] });
     expect(api.calls('toast.warning')).toHaveLength(0);
     expect(await plugin.hooks.onBeforeEmailSend(OUTGOING)).toBe(false);
@@ -106,7 +106,7 @@ describe('on a host without api.host', () => {
     const { api, plugin } = await started(undefined);
     expect(await plugin.hooks.onBeforeEmailSend(OUTGOING)).toBe(false);
     expect(api.calls('ui.confirm')).toHaveLength(1);
-    expect(plugin.hooks.onReaderNotices([], INCOMING)).toHaveLength(1);
+    expect(await plugin.hooks.onReaderNotices([], INCOMING)).toHaveLength(1);
     plugin.hooks.onNewEmailReceived({ from: [{ email: 'dave@org-two.test' }] });
     expect(api.calls('toast.warning')).toHaveLength(1);
   });

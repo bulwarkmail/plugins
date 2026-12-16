@@ -24,6 +24,15 @@ import {
 import { coreConfirmsRecipients, coreLabelsSenders } from './lib/handover.js';
 
 let api = null;
+
+/**
+ * Settled once activate() has what the notices need. The reader may ask
+ * before that (many plugins starting); the answer waits for it, up to 4 s
+ * of the host's 5.
+ */
+let markReady;
+const ready = new Promise((resolve) => { markReady = resolve; });
+const whenReady = () => Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 4000))]);
 let adminDomains = [];
 let identityDomains = [];
 let myAddresses = new Set();
@@ -97,7 +106,8 @@ export function noticesFor(email) {
 }
 
 export const hooks = {
-  onReaderNotices(_notices, { email } = {}) {
+  async onReaderNotices(_notices, { email } = {}) {
+    await whenReady();
     return noticesFor(email);
   },
 
@@ -143,4 +153,5 @@ export async function activate(pluginApi) {
   api.config.onChange((config) => { adminDomains = parseDomains(config?.safeDomains); });
   // Ready before the first message opens: the notice is answered at once.
   await Promise.all([readAdminDomains(), refreshIdentities()]);
+  markReady();
 }

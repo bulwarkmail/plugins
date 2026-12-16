@@ -51,26 +51,26 @@ const from = (email, auth) => ({ email: { id: 'm', from: [{ name: 'Max Weber', e
 describe('the reader notice', () => {
   it('marks mail from outside the safe domains, without repeating the sender', async () => {
     const { plugin } = await started();
-    const [notice] = plugin.hooks.onReaderNotices([], from('max@partner.example.com'));
+    const [notice] = await plugin.hooks.onReaderNotices([], from('max@partner.example.com'));
     expect(notice).toEqual({ id: 'external', tone: 'warning', icon: 'alert-triangle', title: 'Sent from outside your organisation' });
     expect(JSON.stringify(notice)).not.toContain('Max Weber');
   });
 
   it('leaves safe domains, their subdomains and the user’s own mail alone', async () => {
     const { plugin } = await started({ settings: { safeDomainsCsv: ['partner.example.com'] } });
-    expect(plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
-    expect(plugin.hooks.onReaderNotices([], from('ops@eu.example.org'))).toEqual([]);
-    expect(plugin.hooks.onReaderNotices([], from('alice@example.org'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('ops@eu.example.org'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('alice@example.org'))).toEqual([]);
   });
 
   it('still reads the old comma-separated text of the user’s list', async () => {
     const { plugin } = await started({ settings: { safeDomainsCsv: 'partner.example.com, other.test' } });
-    expect(plugin.hooks.onReaderNotices([], from('max@other.test'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('max@other.test'))).toEqual([]);
   });
 
   it('warns about failed sender checks, also for a safe domain', async () => {
     const { plugin } = await started();
-    const [notice] = plugin.hooks.onReaderNotices([], from('service@example.org', { spf: { result: 'fail' }, dmarc: { result: 'fail' } }));
+    const [notice] = await plugin.hooks.onReaderNotices([], from('service@example.org', { spf: { result: 'fail' }, dmarc: { result: 'fail' } }));
     expect(notice).toMatchObject({
       id: 'unverified', tone: 'danger',
       title: "The sender couldn't be verified",
@@ -80,24 +80,24 @@ describe('the reader notice', () => {
 
   it('follows the administrator’s list when it changes', async () => {
     const { plugin, changeConfig } = await started({ config: { safeDomains: [] } });
-    expect(plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toHaveLength(1);
+    expect(await plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toHaveLength(1);
     changeConfig({ safeDomains: ['partner.example.com'] });
-    expect(plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
   });
 
   it('marks nobody when no safe domain is known at all', async () => {
     const { plugin } = await started({ config: { safeDomains: [] }, settings: { treatIdentityDomainAsSafe: false } });
-    expect(plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
   });
 
   it('shows nothing while the user turned the notice off', async () => {
     const { plugin } = await started({ settings: { warnOnIncoming: false } });
-    expect(plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
+    expect(await plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toEqual([]);
   });
 
   it('is in the user’s language', async () => {
     const { plugin } = await started({ locale: 'de' });
-    expect(plugin.hooks.onReaderNotices([], from('max@partner.example.com'))[0].title).toBe('Von außerhalb Ihrer Organisation gesendet');
+    expect((await plugin.hooks.onReaderNotices([], from('max@partner.example.com')))[0].title).toBe('Von außerhalb Ihrer Organisation gesendet');
   });
 });
 
@@ -145,5 +145,26 @@ describe('strings', () => {
     expect(manifest.settingsSchema.safeDomainsCsv).toMatchObject({ type: 'list', items: 'domain' });
     expect(manifest.configSchema.safeDomains).toMatchObject({ type: 'list', items: 'domain' });
     expect(manifest.permissions).not.toContain('admin:config');
+  });
+});
+
+describe('a reader that asks before the plugin is ready', () => {
+  it('gets the notice once the safe domains are read, not an empty answer', async () => {
+    let release;
+    const api = fakeApi({
+      id: 'external-mail-warning', translations: manifest.locales,
+      handlers: {
+        'user.getIdentities': () => new Promise((r) => { release = () => r([{ email: 'alice@example.org' }]); }),
+        'config.get': async () => ({ safeDomains: ['example.org'] }),
+        'config.onChange': () => () => {},
+      },
+    });
+    const plugin = load();
+    const starting = plugin.activate(api);
+    const asked = plugin.hooks.onReaderNotices([], from('max@partner.example.com'));
+    await new Promise((r) => setTimeout(r, 20));
+    release();
+    await starting;
+    expect(await asked).toHaveLength(1);
   });
 });
