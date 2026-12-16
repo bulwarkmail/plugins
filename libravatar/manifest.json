@@ -1,7 +1,7 @@
 {
   "id": "libravatar",
   "name": "Libravatar avatars",
-  "version": "1.5.0",
+  "version": "1.2.0",
   "author": "Bulwark Mail Community",
   "description": "Shows the Libravatar picture of people who have one, in the message list and the reader.",
   "type": "hook",

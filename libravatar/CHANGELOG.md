@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.5.0 (2026-12-16)
+## 1.2.0 (2026-12-16)
 
 ### Changed
 - The settings are in 27 languages and name their choices in words ("The app's initials") instead of codes, with px after the size
