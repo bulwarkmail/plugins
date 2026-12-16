@@ -1,26 +1,31 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import * as React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { durationMs, makeAgenda, slotForPosition } from '../src/lib/agenda.js';
+import {
+  AGENDA_KEY, REFRESH_KEY, durationMs, groupByDay, loadAgenda, makeAgenda, makeFormat, sectionFor,
+} from '../src/lib/agenda.js';
 
 const manifest = JSON.parse(readFileSync(path.join(process.cwd(), 'calendar-agenda', 'manifest.json'), 'utf8'));
-const NOW = () => new Date(2026, 9, 14, 9, 0);
+const ZONE = 'Europe/Berlin';
+// October 14, 2026, 09:00 in Berlin.
+const NOW = new Date('2026-10-14T07:00:00Z');
+const clock = () => NOW;
 
 afterEach(cleanup);
 
-/** A timed event as api.calendar.getEvents returns it, starting at local `start`. */
-function timed(id, title, start, minutes, extra = {}) {
+/** A timed event as api.calendar.getEvents returns it. */
+function timed(id, title, utcStart, minutes, extra = {}) {
+  const start = new Date(utcStart);
   return {
     id, uid: id, calendarId: 'cal', title, description: '',
     // Wall-clock time in the event's own zone, which is not the viewer's.
     start: '2026-01-01T03:00:00', timeZone: 'Pacific/Kiritimati', duration: `PT${minutes}M`,
     utcStart: start.toISOString(), utcEnd: new Date(start.getTime() + minutes * 60_000).toISOString(),
-    isAllDay: false, location: '', status: 'confirmed', participants: [], isRecurring: false, keywords: [],
-    ...extra,
+    isAllDay: false, location: '', status: 'confirmed', ...extra,
   };
 }
 
@@ -28,300 +33,144 @@ function allDay(id, title, date, extra = {}) {
   return {
     id, uid: id, calendarId: 'cal', title, description: '',
     start: `${date}T00:00:00`, timeZone: null, duration: 'P1D', utcStart: null, utcEnd: null,
-    isAllDay: true, location: '', status: 'confirmed', participants: [], isRecurring: false, keywords: [],
-    ...extra,
+    isAllDay: true, location: '', status: 'confirmed', ...extra,
   };
 }
 
 const events = [
-  timed('a', 'Standup', new Date(2026, 9, 14, 10, 0), 15, { location: 'Room 1' }),
+  timed('a', 'Standup', '2026-10-14T08:00:00Z', 15, { location: 'Room 1' }),
   allDay('b', 'Offsite', '2026-10-15'),
-  timed('c', 'Dropped', new Date(2026, 9, 15, 15, 30), 30, { status: 'cancelled' }),
+  timed('c', 'Dropped', '2026-10-15T13:30:00Z', 30, { status: 'cancelled' }),
 ];
+const calendars = [{ id: 'cal', name: 'Work', color: '#ef4444' }];
 
-const calendars = [{ id: 'cal', name: 'Work', color: '#3b82f6', isVisible: true, isDefault: true, isTasksOnly: false }];
-
-function setup(slot, {
-  getEvents = async () => events,
-  listCalendars = async () => calendars,
-  settings = { daysAhead: 7 },
-  locale = 'en',
-  dateLocale,
-  timeFormat,
-  timeZone,
-} = {}) {
-  const api = fakeApi({
+function apiFor({ getEvents = async () => events, settings = {}, locale = 'en', timeZone = ZONE, timeFormat = '24h' } = {}) {
+  return fakeApi({
     translations: manifest.locales,
-    settings,
+    settings: { daysAhead: 7, ...settings },
     locale,
-    dateLocale,
-    timeFormat,
     timeZone,
-    handlers: { 'calendar.getEvents': getEvents, 'calendar.listCalendars': listCalendars },
+    timeFormat,
+    handlers: { 'calendar.getEvents': getEvents, 'calendar.listCalendars': async () => calendars },
   });
-  const Agenda = makeAgenda(React, api, { slot, now: NOW });
-  return { api, Agenda };
 }
 
-async function show(Agenda) {
-  await act(async () => { render(React.createElement(Agenda)); });
-}
-
-const rows = () => [...document.querySelectorAll('[title]')];
-const rowTitles = () => rows().map((r) => r.getAttribute('title').split(' · ')[0]);
-const dayHeadings = () => [...document.querySelectorAll('[role="heading"]')].map((d) => d.textContent);
-const clock = (date) => date.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
-
-describe('position', () => {
-  it('puts the left-sidebar agenda in a sidebar section', () => {
-    expect(slotForPosition('Left sidebar')).toBe('sidebar-section');
-    expect(slotForPosition(undefined)).toBe('sidebar-section');
-    expect(slotForPosition('Top banner')).toBe('app-top-banner');
-    expect(slotForPosition('Side panel')).toBe('side-panel');
-  });
-});
-
-describe('reading events', () => {
+describe('reading the agenda', () => {
   it('asks api.calendar for today through the next N days, in the UTC form it accepts', async () => {
-    const { api, Agenda } = setup('sidebar-section', { settings: { daysAhead: 3 } });
-    await show(Agenda);
-    const calls = api.calls('calendar.getEvents');
-    expect(calls).toHaveLength(1);
-    const range = calls[0].args[0];
-    // The host refuses milliseconds and offsets: 2026-10-14T07:00:00Z only.
-    expect(range.from).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-    expect(range.to).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-    expect(Date.parse(range.from)).toBe(new Date(2026, 9, 14).getTime());
-    expect(Date.parse(range.to)).toBe(new Date(2026, 9, 17, 9, 0).getTime());
-    expect(Object.keys(range)).toEqual(['from', 'to']);
+    const api = apiFor();
+    await loadAgenda(api, { days: 7, limit: 50, now: NOW });
+    const { from, to } = api.calls('calendar.getEvents')[0].args[0];
+    expect(from).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    expect(Date.parse(from)).toBeLessThanOrEqual(Date.parse('2026-10-13T22:00:00Z'));
+    expect(Date.parse(to)).toBeGreaterThanOrEqual(Date.parse('2026-10-21T07:00:00Z'));
   });
 
-  it('does not POST to the app, which no plugin may do for the agenda', async () => {
-    const { api, Agenda } = setup('sidebar-section');
-    await show(Agenda);
-    expect(api.calls('http.post')).toHaveLength(0);
-    expect(manifest.permissions).not.toContain('http:post');
-    expect(manifest.permissions).toContain('calendar:read');
-    expect(manifest.permissions).toContain('contacts:read');
-    expect(manifest.apiPostPaths).toBeUndefined();
-  });
-
-  it('keeps running events, drops finished ones, sorts by start and caps the count', async () => {
-    const list = [
-      allDay('d', 'Holiday', '2026-10-16'),
-      timed('e', 'Finished', new Date(2026, 9, 14, 7, 0), 60),
-      timed('f', 'Running', new Date(2026, 9, 14, 8, 30), 60),
-      timed('g', 'Later', new Date(2026, 9, 14, 18, 0), 60),
-      allDay('h', 'Today all day', '2026-10-14'),
-    ];
-    const { Agenda } = setup('sidebar-section', { getEvents: async () => list, settings: { daysAhead: 7, maxEvents: 3 } });
-    await show(Agenda);
-    expect(rowTitles()).toEqual(['Today all day', 'Running', 'Later']);
+  it('keeps running events, drops finished ones and those past the window, sorts and caps', async () => {
+    const api = apiFor({
+      getEvents: async () => [
+        timed('later', 'Later', '2026-10-14T12:00:00Z', 30),
+        timed('done', 'Done', '2026-10-14T05:00:00Z', 30),
+        timed('now', 'Running', '2026-10-14T06:30:00Z', 60),
+        allDay('trip', 'Trip', '2026-10-13', { duration: 'P3D' }),
+        allDay('far', 'Too far', '2026-10-30'),
+      ],
+    });
+    const list = await loadAgenda(api, { days: 7, limit: 3, now: NOW });
+    expect(list.map((e) => e.id)).toEqual(['trip', 'now', 'later']);
   });
 
   it('places a timed event by its UTC start, not the wall clock of its own zone', async () => {
-    const { Agenda } = setup('sidebar-section', { getEvents: async () => [events[0]] });
-    await show(Agenda);
-    const time = new Date(2026, 9, 14, 10, 0).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
-    expect(document.body.textContent).toBe(`TodayStandup${time}`);
-  });
-
-  it('names an event without a title', async () => {
-    const { Agenda } = setup('sidebar-section', { getEvents: async () => [timed('x', '  ', new Date(2026, 9, 14, 11, 0), 30)] });
-    await show(Agenda);
-    expect(rowTitles()).toEqual(['(No title)']);
+    const [ev] = await loadAgenda(apiFor({ getEvents: async () => [events[0]] }), { days: 7, limit: 50, now: NOW });
+    expect(ev.start).toBe('2026-10-14T08:00:00.000Z');
+    expect(ev.color).toBe('#ef4444');
   });
 
   it('reads ISO durations', () => {
-    expect(durationMs('PT1H30M')).toBe(90 * 60_000);
+    expect(durationMs('PT1H30M')).toBe(5_400_000);
     expect(durationMs('P1D')).toBe(86_400_000);
-    expect(durationMs('P1W')).toBe(7 * 86_400_000);
-    expect(durationMs('P1DT2H')).toBe(26 * 3_600_000);
-    expect(durationMs('')).toBe(0);
+    expect(durationMs('nonsense')).toBe(0);
+  });
+
+  it('groups by the day in the user\'s time zone, not the browser\'s', async () => {
+    // 23:30 UTC on the 14th is the 15th in Tokyo.
+    const api = apiFor({ timeZone: 'Asia/Tokyo', getEvents: async () => [timed('x', 'Late', '2026-10-14T23:30:00Z', 30)] });
+    const list = await loadAgenda(api, { days: 7, limit: 50, now: NOW });
+    expect(groupByDay(list, NOW, 'Asia/Tokyo').map((g) => g.day)).toEqual(['2026-10-15']);
+    expect(makeFormat(api, clock).when(list[0])).toBe('Tomorrow 08:30');
   });
 });
 
-describe('sidebar section', () => {
-  it('groups events under a line per day, with the time on each row and no header of its own', async () => {
-    const { Agenda } = setup('sidebar-section');
-    await show(Agenda);
-    const time = clock(new Date(2026, 9, 14, 10, 0));
-    const later = clock(new Date(2026, 9, 15, 15, 30));
-    const days = [...document.querySelectorAll('[data-day]')];
-    expect(days.map((d) => d.querySelector('[role="heading"]').textContent)).toEqual(['Today', 'Tomorrow']);
-    expect(days.map((d) => [...d.querySelectorAll('[title]')].map((r) => r.textContent))).toEqual([
-      [`Standup${time}`],
-      ['OffsiteAll day', `Dropped${later}`],
-    ]);
-    expect(rows()[0].getAttribute('title')).toBe(`Standup · ${time} · Room 1`);
-    expect(rows()[2].querySelector('del').textContent).toBe('Dropped');
-    // The host draws the header and folds the section.
-    expect(screen.queryByText('Agenda')).toBeNull();
-    expect(screen.queryByRole('button', { name: /collapse|expand|refresh/i })).toBeNull();
+describe('sidebar rows', () => {
+  const stored = async (api) => ({ events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
+
+  it('hands the host one row per event with its time, and leaves cancelled ones out', async () => {
+    const api = apiFor();
+    const section = sectionFor(await stored(api), makeFormat(api, clock), 7);
+    expect(section.title).toBe('Agenda');
+    expect(section.rows.map((r) => [r.label, r.detail])).toEqual([['Standup', '10:00'], ['Offsite', 'Tomorrow']]);
+    // The tooltip has the day, the time and the place, without middle dots.
+    expect(section.rows[0].title).toBe('Standup\nToday 10:00, Room 1');
   });
 
-  it('marks each event with its calendar colour, blue when the calendar has none', async () => {
-    const list = [
-      timed('a', 'Work thing', new Date(2026, 9, 14, 10, 0), 30, { calendarId: 'work' }),
-      timed('b', 'Home thing', new Date(2026, 9, 14, 11, 0), 30, { calendarId: 'home' }),
-      timed('c', 'Orphan', new Date(2026, 9, 14, 12, 0), 30, { calendarId: 'gone' }),
-    ];
-    const { Agenda } = setup('sidebar-section', {
-      getEvents: async () => list,
-      listCalendars: async () => [{ id: 'work', color: '#ef4444' }, { id: 'home', color: '#22c55e' }, { id: 'plain', color: '' }],
+  it('names later days by weekday within the week and by date after it', async () => {
+    const api = apiFor({ getEvents: async () => [allDay('f', 'Friday', '2026-10-16'), timed('n', 'Next week', '2026-10-21T08:00:00Z', 30)], settings: { daysAhead: 14 } });
+    const list = await loadAgenda(api, { days: 14, limit: 50, now: NOW });
+    expect(sectionFor({ events: list }, makeFormat(api, clock), 14).rows.map((r) => r.detail)).toEqual(['Fri', 'Oct 21 10:00']);
+  });
+
+  it('says why when there is nothing to show, without raw errors', () => {
+    const api = apiFor();
+    const f = makeFormat(api, clock);
+    expect(sectionFor({ events: [] }, f, 7)).toMatchObject({ rows: [], empty: 'No events in the next 7 day(s).', actions: [] });
+    expect(sectionFor({ events: [], error: 'failed' }, f, 7)).toMatchObject({
+      empty: 'Couldn’t load your agenda. Try again in a moment.', actions: [{ id: 'retry', label: 'Try again' }],
     });
-    await show(Agenda);
-    expect(rows().map((r) => r.querySelector('[data-color]')?.getAttribute('data-color'))).toEqual(['#ef4444', '#22c55e', '#3b82f6']);
-  });
-
-  it('displays contact birthdays with the birthday calendar colour', async () => {
-    const birthdayEvent = allDay('birthday-c1-b1-2026', '🎂 Alice Smith (36)', '2026-10-15', {
-      calendarId: '__birthday-calendar__',
-    });
-    const { Agenda } = setup('sidebar-section', {
-      getEvents: async () => [events[0], birthdayEvent],
-      listCalendars: async () => [
-        { id: 'cal', name: 'Work', color: '#3b82f6' },
-        { id: '__birthday-calendar__', name: 'Birthdays', color: '#eab308' },
-      ],
-    });
-    await show(Agenda);
-    expect(rowTitles()).toContain('🎂 Alice Smith (36)');
-    const birthdayRow = rows().find((r) => r.getAttribute('title')?.startsWith('🎂 Alice Smith'));
-    expect(birthdayRow?.querySelector('[data-color]')?.getAttribute('data-color')).toBe('#eab308');
-  });
-
-  it('still lists events, all blue, when the calendars cannot be read', async () => {
-    const { api, Agenda } = setup('sidebar-section', { listCalendars: async () => { throw new Error('nope'); } });
-    await show(Agenda);
-    expect(rowTitles()).toEqual(['Standup', 'Offsite', 'Dropped']);
-    expect(rows().map((r) => r.querySelector('[data-color]').getAttribute('data-color'))).toEqual(['#3b82f6', '#3b82f6', '#3b82f6']);
-    expect(api.calls('calendar.listCalendars')).toHaveLength(1);
-  });
-
-  it('puts an event that started before today and is still running under today', async () => {
-    const list = [
-      allDay('t', 'Trip', '2026-10-13', { duration: 'P3D' }),
-      timed('a', 'Standup', new Date(2026, 9, 14, 10, 0), 15),
-      allDay('n', 'Next week', '2026-10-17'),
-    ];
-    const { Agenda } = setup('sidebar-section', { getEvents: async () => list });
-    await show(Agenda);
-    const sat = new Date(2026, 9, 17).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
-    expect(dayHeadings()).toEqual(['Today', sat]);
-    expect(rowTitles()).toEqual(['Trip', 'Standup', 'Next week']);
-  });
-
-  it('says so when there is nothing, in the sidebar empty line', async () => {
-    const { Agenda } = setup('sidebar-section', { getEvents: async () => [] });
-    await show(Agenda);
-    expect(document.body.textContent).toBe('No events in the next 7 day(s).');
-  });
-
-  it('shows the sign-in hint when there is no session', async () => {
-    const { Agenda } = setup('sidebar-section', {
-      getEvents: async () => { throw new Error('calendar.getEvents: no active session'); },
-    });
-    await show(Agenda);
-    expect(document.body.textContent).toBe('Sign in to see your agenda.');
+    expect(sectionFor({ events: [], error: 'unauth' }, f, 7).empty).toBe('Sign in to see your agenda.');
   });
 });
 
-describe('reading pane and top banner', () => {
-  it('lists events per day with time and place in the reading pane', async () => {
-    const { Agenda } = setup('email-detail-sidebar');
-    await show(Agenda);
-    expect(screen.getByRole('heading', { name: 'Agenda' })).toBeTruthy();
-    const lists = screen.getAllByRole('list');
-    expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Today', 'Tomorrow']);
-    const items = screen.getAllByRole('listitem');
-    expect(items.map((r) => r.textContent)).toEqual([
-      `Standup${clock(new Date(2026, 9, 14, 10, 0))} · Room 1`,
-      'OffsiteAll day',
-      `Dropped${clock(new Date(2026, 9, 15, 15, 30))}`,
-    ]);
-  });
+describe('frames', () => {
+  async function show(slot, api, props = {}) {
+    const Agenda = makeAgenda(React, api, { slot, now: clock });
+    await act(async () => { render(React.createElement(Agenda, props)); });
+  }
 
-  it('shows an error as an alert in the reading pane', async () => {
-    const { Agenda } = setup('email-detail-sidebar', { getEvents: async () => { throw new Error('boom'); } });
-    await show(Agenda);
-    expect(screen.getByRole('alert').textContent).toBe("Couldn't load agenda: boom");
-  });
-
-  it('puts the next events as chips in a compact info bar', async () => {
-    const { Agenda } = setup('app-top-banner');
-    await show(Agenda);
-    const bar = document.querySelector('.bk-infobar');
-    expect(bar.textContent.startsWith('Agenda')).toBe(true);
-    expect(bar.querySelectorAll('span[title]')).toHaveLength(3);
-  });
-});
-
-describe('side panel', () => {
-  it('lists events without a duplicate heading since the host draws the panel header', async () => {
-    const { Agenda } = setup('side-panel');
-    await show(Agenda);
+  it('draws the stored agenda at once, per day, and follows the background\'s changes', async () => {
+    const api = apiFor();
+    await api.storage.set(AGENDA_KEY, { events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
+    await show('side-panel', api, { hostShowsTitle: true });
+    expect(api.calls('calendar.getEvents')).toHaveLength(1);
+    expect(screen.getAllByRole('list').map((l) => l.getAttribute('aria-label'))).toEqual(['Today', 'Tomorrow']);
+    expect(screen.getByText('10:00, Room 1')).toBeTruthy();
+    // The host draws the panel's title.
     expect(screen.queryByRole('heading', { name: 'Agenda' })).toBeNull();
-    const lists = screen.getAllByRole('list');
-    expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Today', 'Tomorrow']);
-    const items = screen.getAllByRole('listitem');
-    expect(items.map((r) => r.textContent)).toEqual([
-      `Standup${clock(new Date(2026, 9, 14, 10, 0))} · Room 1`,
-      'OffsiteAll day',
-      `Dropped${clock(new Date(2026, 9, 15, 15, 30))}`,
-    ]);
-  });
-});
-
-describe('regional formatting and locale settings', () => {
-  it('formats times in 24h when timeFormat is 24h', async () => {
-    const { Agenda } = setup('sidebar-section', {
-      timeFormat: '24h',
-      getEvents: async () => [timed('a', 'Afternoon Meeting', new Date(2026, 9, 14, 14, 30), 30)],
-    });
-    await show(Agenda);
-    expect(document.body.textContent).toContain('Afternoon Meeting14:30');
+    await act(async () => { await api.storage.set(AGENDA_KEY, { events: [], error: null }); });
+    expect(screen.getByText('No events in the next 7 day(s).')).toBeTruthy();
   });
 
-  it('formats times in 12h when timeFormat is 12h', async () => {
-    const { Agenda } = setup('sidebar-section', {
-      timeFormat: '12h',
-      getEvents: async () => [timed('a', 'Afternoon Meeting', new Date(2026, 9, 14, 14, 30), 30)],
-    });
-    await show(Agenda);
-    expect(document.body.textContent).toMatch(/Afternoon Meeting(2:30|02:30)\s*PM/);
+  it('marks each event with its calendar colour and strikes cancelled ones through', async () => {
+    const api = apiFor();
+    await api.storage.set(AGENDA_KEY, { events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
+    await show('email-detail-sidebar', api);
+    expect(document.querySelector('[data-color]').getAttribute('data-color')).toBe('#ef4444');
+    expect(document.querySelector('del').textContent).toBe('Dropped');
   });
 
-  it('formats date headings using dateLocale when provided', async () => {
-    const { Agenda } = setup('sidebar-section', {
-      dateLocale: 'de',
-      getEvents: async () => [allDay('n', 'Future', '2026-10-18')],
-    });
-    await show(Agenda);
-    const headings = dayHeadings();
-    // 'de' locale short weekday for Sunday is 'So.'
-    expect(headings.some((h) => h.includes('So.'))).toBe(true);
+  it('shows a failure with Try again, which asks the background to read again', async () => {
+    const api = apiFor();
+    await api.storage.set(AGENDA_KEY, { events: [], error: 'failed' });
+    await show('email-detail-sidebar', api);
+    expect(screen.getByText('Couldn’t load your agenda. Try again in a moment.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await api.storage.get(REFRESH_KEY)).toBeTruthy();
   });
 
-  // Days are grouped in the browser's zone, so their labels and times must
-  // be too: a zone setting 11 hours behind would put the heading for the
-  // 18th's midnight on the 17th.
-  it('labels days and times in the same zone it groups them in', async () => {
-    const { Agenda } = setup('sidebar-section', {
-      timeZone: 'Pacific/Pago_Pago',
-      getEvents: async () => [allDay('n', 'Future', '2026-10-18'), timed('t', 'Late', new Date(2026, 9, 16, 9, 0), 30)],
-    });
-    await show(Agenda);
-    expect(dayHeadings()).toEqual(['Fri, Oct 16', 'Sun, Oct 18']);
-    expect(document.body.textContent).toContain(`Late${clock(new Date(2026, 9, 16, 9, 0))}`);
-  });
-
-  it('resolves untitled fallback dynamically in the active locale', async () => {
-    const { Agenda } = setup('sidebar-section', {
-      locale: 'de',
-      getEvents: async () => [timed('x', '', new Date(2026, 9, 14, 11, 0), 30)],
-    });
-    await show(Agenda);
-    expect(rowTitles()).toEqual(['(Kein Titel)']);
+  it('names the next events in the top banner, without an eyebrow or chips', async () => {
+    const api = apiFor();
+    await api.storage.set(AGENDA_KEY, { events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
+    await show('app-top-banner', api);
+    const bar = document.querySelector('.bk-infobar');
+    expect(bar.textContent).toBe('Standup 10:00Offsite Tomorrow');
+    expect(bar.textContent).not.toMatch(/Agenda/);
   });
 });

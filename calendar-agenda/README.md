@@ -1,52 +1,53 @@
-# Calendar Agenda Plugin
+# Calendar agenda
 
-A sidebar section that shows an agenda of your **upcoming calendar events**, each with when it starts (Today 14:00, Tomorrow 09:30, Wed, Oct 16). A companion to the Quick Notes plugin, sharing its slot-iframe and background-hook architecture.
+Shows your upcoming calendar events where you want them: in the mail sidebar (the default),
+beside an open message, in the side panel or in a bar at the top of the app.
 
-## Features
+- **Left sidebar:** one row per event under "Agenda", like the folders: the title and, at the
+  row's end, the time today, "Tomorrow", the weekday within the week or the date after it. The
+  tooltip has the day, time and place. A click opens the calendar. Cancelled events are left out.
+  On a phone the section is in the menu with the folders.
+- **Email reading pane** and **Side panel:** the events per day with their calendar's colour, the
+  time and the place; cancelled ones struck through. On a phone they open over the screen from the
+  message's More menu (reading pane) or the panel button (side panel).
+- **Top banner:** a bar naming the next three events (the next one on a phone).
 
-- **Sidebar agenda** — Upcoming events for the next _N_ days as sidebar rows, with the start time where a folder shows its count and the location in the tooltip.
-- **Recurring events** — Recurring series are expanded, so the right occurrences show up.
-- **Shared calendars** — Events from calendars shared with you and group calendars are included.
-- **Live updates** — Refreshes on a timer, on focus, and immediately whenever you create/update/delete an event.
-- **Looks like the app** — Drawn with the app's UI kit (sidebar rows, list rows, info bar), so it follows light, dark and custom themes.
-- **Read-only** — Needs only `calendar:read` and `contacts:read` (to show contact birthdays); it never changes your calendar.
+Changing the place in the settings applies at once. Days and times follow the time zone and the
+12 or 24 hour clock set in the webmail.
 
-## How it works
-
-The widget reads events from the start of today to _N_ days ahead with `api.calendar.getEvents()`, keeps the ones still running or yet to start, and sorts them by start. The app expands recurring series and includes shared calendars.
-
-The background hooks (`onAfterEventCreate`, `onAfterEventUpdate`, `onAfterEventDelete`, `onEventsImport`, `onEventRsvp`, `onCalendarChange`, `onICalSubscriptionChange`) bump a `agendaDirty` marker in plugin storage; the widget watches it and refetches promptly.
-
-## Demonstrates
-
-- `api.calendar.getEvents()` — reading events in a date range
-- `slots['sidebar-section']` with `api.ui.setSectionTitle()`, and `slots['side-panel']` with `api.ui.setSidePanel()` — the host draws the header, button and folding
-- `@plugin-host/ui` — `SidebarRow`, `ListRow`, `InfoBar` and `Chip` from the app's UI kit
-- `api.hooks.onAfter*` calendar hooks — reacting to data changes from the background iframe
-- `api.storage` — cross-iframe coordination via a dirty marker
-- `api.plugin.settings` — number settings
-- React `useState`, `useEffect`, `useCallback`, `useRef` without JSX
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Settings
 
-| Setting          | Default        | Description                                                                 |
-| ---------------- | -------------- | --------------------------------------------------------------------------- |
-| `position`       | `Left sidebar` | Where the widget renders: **Left sidebar**, **Email reading pane**, **Top banner**, or **Side panel** |
-| `daysAhead`      | 7              | How many days of upcoming events to include                                 |
-| `maxEvents`      | 50             | Cap on how many events are shown                                            |
-| `refreshMinutes` | 10             | Background auto-refresh interval (also refreshes on edit)                   |
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Widget position | Left sidebar | Where the agenda appears. |
+| Days to look ahead | 7 days | How far ahead it lists events (1-90). |
+| Maximum events | 50 | At most this many (the sidebar shows up to 50). |
+| Refresh every | 10 minutes | How often it reads the events again; it also does right after you change an event and when the day changes. |
 
-### Position
+## How it works
 
-The agenda can live in one of four slots: `sidebar-section` (left sidebar, a section below the folders), `side-panel` (beside the mail list and reader, with its button in the rail), `email-detail-sidebar` (beside an open email), or `app-top-banner` (top of the app). At load time the plugin reads the `position` setting and registers **only** the matching slot, so the other locations reserve no space. Changing the position requires reloading the plugin (re-enable it from Admin → Plugins) so it re-registers against the new slot.
+The plugin's background frame reads the events with `api.calendar.getEvents` (shared calendars
+and recurring series included) and keeps them in plugin storage.
 
-## Build & Install
+- In the sidebar the background hands the host rows (`api.ui.setSidebarSection`). The host draws
+  them like its folders and shows the last ones as soon as the page loads.
+- The other places are frames drawn with the UI kit. They draw the stored agenda at once and
+  follow its changes (`api.storage.onChange`); they never load events themselves.
+- Only the chosen place is offered (`api.ui.setOfferedSlots`), so a change of the setting needs no
+  reload, and a reading pane offer doesn't hold room beside messages while the agenda is elsewhere.
 
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../calendar-agenda.zip manifest.json index.js
-```
+## Permissions
 
-Upload `calendar-agenda.zip` via Admin → Plugins.
+| Permission | Why |
+| --- | --- |
+| `calendar:read` | Read your upcoming events and your calendars' colours. |
+| `ui:sidebar-widget` | The sidebar rows and the side panel. |
+| `ui:email-details` | The agenda beside an open message. |
+| `ui:app-top-banner` | The bar at the top. |
+
+## Build
+
+From the repository root: `node scripts/build.mjs calendar-agenda` writes
+`calendar-agenda/calendar-agenda.zip`; `npx vitest run calendar-agenda` runs the tests.

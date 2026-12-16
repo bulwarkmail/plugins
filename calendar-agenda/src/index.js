@@ -1,81 +1,121 @@
 /**
- * Calendar Agenda Plugin — upcoming-events agenda.
+ * Calendar agenda: upcoming events where the user wants them.
  *
- *   - The slot component (src/lib/agenda.js) runs in its own iframe and reads
- *     upcoming events with api.calendar.getEvents (calendar:read), which
- *     covers shared calendars and expands recurring series.
- *   - The `hooks` export runs in the BACKGROUND iframe and stamps a "dirty"
- *     marker into plugin storage whenever calendar data changes, so the
- *     agenda refetches promptly instead of waiting for the next poll.
+ * The background frame reads the events (api.calendar.getEvents, which
+ * covers shared calendars and expands recurring series) when the app
+ * starts, soon after an event changes, every few minutes and when the day
+ * changes, and keeps the result in plugin storage.
  *
- * In the left sidebar it is a `sidebar-section`: the host draws the header
- * (titled "Agenda" with api.ui.setSectionTitle) and remembers whether it is
- * folded, like Folders and Tags. In the side panel beside the mail it is a
- * `side-panel`, with its title and calendar icon set with api.ui.setSidePanel.
+ *   - Left sidebar: the background hands the host rows
+ *     (api.ui.setSidebarSection); no frame.
+ *   - Email reading pane, Side panel, Top banner: a frame that draws the
+ *     stored agenda at once and follows its changes.
+ *
+ * Only the slot of the chosen place is offered (api.ui.setOfferedSlots), so
+ * a change of the setting applies without a reload.
  */
 
 const React = require('react');
-const slotApi = require('@plugin-host');
+const api = require('@plugin-host');
 
-import { DIRTY_KEY, makeAgenda, slotForPosition } from './lib/agenda.js';
-
-// ─── Position → slot wiring ─────────────────────────────────
-//
-// Slot *offers* count toward host layout even when a `shouldShow` gate hides
-// the iframe (e.g. the email viewer reserves its sidebar whenever any plugin
-// offers `email-detail-sidebar`), so we register ONLY the slot the
-// `position` setting selects. The `slots` export is evaluated at module
-// load, where `@plugin-host` already exposes the resolved settings (in both
-// the background and slot iframes). Changing `position` reloads the plugin.
-
-const activeSlot = slotForPosition(slotApi?.plugin?.settings?.position);
+import {
+  AGENDA_KEY, FRAME_SLOTS, REFRESH_KEY, RETRY_ACTION, dayKey, errorKind, loadAgenda, makeAgenda, makeFormat, sectionFor, slotForPosition,
+} from './lib/agenda.js';
 
 export const slots = {
-  [activeSlot]: {
-    component: makeAgenda(React, slotApi, { slot: activeSlot }),
-    order: 15,
-  },
+  'email-detail-sidebar': { component: makeAgenda(React, api, { slot: 'email-detail-sidebar' }), order: 15, placeholderHeight: 160 },
+  'app-top-banner': { component: makeAgenda(React, api, { slot: 'app-top-banner' }), order: 15, placeholderHeight: 37 },
+  'side-panel': { component: makeAgenda(React, api, { slot: 'side-panel' }), order: 15 },
 };
 
-// ─── Hooks (background iframe) ──────────────────────────────
+// ─── Background ─────────────────────────────────────────────
 
-let pluginApi = null;
+const CHANGE_DELAY_MS = 1500;
+let state = null;
+let lastDay = null;
+let refreshTimer = null;
+let changeTimer = null;
+let running = null;
 
-function markDirty() {
-  if (!pluginApi) return;
-  void pluginApi.storage.set(DIRTY_KEY, Date.now());
+const settings = () => api.plugin.settings || {};
+const days = () => Number(settings().daysAhead) || 7;
+const place = () => slotForPosition(settings().position);
+
+function showSection() {
+  const section = place() === 'sidebar-rows' && state ? sectionFor(state, makeFormat(api), days()) : null;
+  Promise.resolve(api.ui.setSidebarSection(section)).catch((err) => api.log.warn('calendar-agenda: setSidebarSection failed', err));
 }
 
-export const hooks = {
-  onAfterEventCreate() { markDirty(); },
-  onAfterEventUpdate() { markDirty(); },
-  onAfterEventDelete() { markDirty(); },
-  onEventsImport() { markDirty(); },
-  onEventRsvp() { markDirty(); },
-  onCalendarChange() { markDirty(); },
-  onICalSubscriptionChange() { markDirty(); },
-};
-
-// ─── Activate ───────────────────────────────────────────────
-
-function setTitle(api) {
-  if (activeSlot === 'sidebar-section') {
-    Promise.resolve(api.ui.setSectionTitle(api.i18n.t('header.title'))).catch((err) => {
-      api.log.warn('calendar-agenda: setSectionTitle failed', err);
-    });
-  } else if (activeSlot === 'side-panel') {
-    Promise.resolve(api.ui.setSidePanel?.({
-      title: api.i18n.t('header.title'),
-      icon: 'calendar',
-    })).catch((err) => {
-      api.log.warn('calendar-agenda: setSidePanel failed', err);
-    });
+/** Read the events again and store them; one read at a time. */
+async function refresh() {
+  if (running) return running;
+  running = (async () => {
+    try {
+      const events = await loadAgenda(api, { days: days(), limit: Number(settings().maxEvents) || 50 });
+      state = { events, error: null, at: Date.now() };
+    } catch (err) {
+      api.log.warn('calendar-agenda: reading the events failed', err);
+      // Events read earlier stay; the error shows only without them.
+      state = state?.events?.length && !state.error ? state : { events: [], error: errorKind(err), at: Date.now() };
+    }
+    lastDay = dayKey(new Date(), api.i18n.timeZone);
+    await api.storage.set(AGENDA_KEY, state);
+    showSection();
+  })();
+  try {
+    await running;
+  } finally {
+    running = null;
   }
 }
 
-export async function activate(api) {
-  pluginApi = api;
-  setTitle(api);
-  api.i18n.onLocaleChange?.(() => setTitle(api));
-  api.log.info('Calendar Agenda plugin activated');
+function refreshSoon() {
+  clearTimeout(changeTimer);
+  changeTimer = setTimeout(() => { void refresh(); }, CHANGE_DELAY_MS);
+}
+
+function schedule() {
+  clearInterval(refreshTimer);
+  const minutes = Math.max(1, Number(settings().refreshMinutes) || 10);
+  refreshTimer = setInterval(() => { void refresh(); }, minutes * 60_000);
+}
+
+async function applyPlace() {
+  const slot = place();
+  await api.ui.setOfferedSlots(FRAME_SLOTS.includes(slot) ? [slot] : []);
+  if (slot === 'side-panel') await api.ui.setSidePanel({ title: api.i18n.t('header.title'), icon: 'calendar' });
+  showSection();
+}
+
+export const hooks = {
+  onAfterEventCreate: refreshSoon,
+  onAfterEventUpdate: refreshSoon,
+  onAfterEventDelete: refreshSoon,
+  onEventsImport: refreshSoon,
+  onEventRsvp: refreshSoon,
+  onCalendarChange: refreshSoon,
+  onICalSubscriptionChange: refreshSoon,
+  // Once a minute: a new day moves "Tomorrow" to "Today".
+  onInterval() {
+    if (lastDay && dayKey(new Date(), api.i18n.timeZone) !== lastDay) void refresh();
+  },
+  async onAction({ surface, actionId } = {}) {
+    if (surface !== 'sidebar-rows') return;
+    if (actionId === RETRY_ACTION) await refresh();
+    else await api.ui.openCalendar({ view: 'agenda' });
+  },
+};
+
+export async function activate() {
+  state = (await api.storage.get(AGENDA_KEY)) ?? null;
+  await applyPlace();
+  schedule();
+  void refresh();
+  api.storage.onChange(REFRESH_KEY, () => { void refresh(); });
+  api.plugin.onSettingsChange(() => {
+    void applyPlace();
+    schedule();
+    void refresh();
+  });
+  api.i18n.onLocaleChange(() => { void applyPlace(); });
 }

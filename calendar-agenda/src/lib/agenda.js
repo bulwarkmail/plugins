@@ -1,43 +1,69 @@
-// The agenda, drawn with the app's UI kit for the place the user picked:
-//   - sidebar-section: events grouped under a line per day, one sidebar row
-//     per event with a dot in its calendar's colour. The host draws the
-//     section header (the title set with api.ui.setSectionTitle) and folds it.
-//   - email-detail-sidebar: a heading, then per day a label and a list of rows.
-//   - app-top-banner: a one-line info bar with the next events as chips.
-// Built from a factory so tests can hand in React and a fake api.
+// The agenda: upcoming events, read in the background frame and kept in
+// plugin storage, drawn for the place the user picked:
+//   - Left sidebar: rows the host draws (api.ui.setSidebarSection), no frame.
+//   - Email reading pane, Side panel: a frame with the events per day.
+//   - Top banner: a frame with a one-line bar naming the next events.
+// The frames render what the background stored, at once, and follow its
+// changes (api.storage.onChange); they never load events themselves.
 
 import {
-  Alert, Chip, ColorDot, EmptyState, Heading, InfoBar, List, ListRow, Loading, Page,
-  SidebarEmpty, SidebarRow, Stack, Text,
+  ColorDot, EmptyState, ErrorState, Heading, Icon, InfoBar, List, ListRow, Panel, SectionHeader, Skeleton, Stack, Text,
 } from '@plugin-host/ui';
 
-export const DIRTY_KEY = 'agendaDirty'; // timestamp bumped by calendar hooks
-/** Chips shown in the top banner. */
-export const BANNER_EVENTS = 4;
-/** What the calendar view uses for a calendar without a colour. */
-export const DEFAULT_COLOR = '#3b82f6';
+/** Where the background keeps the agenda: `{ events, error, at }`. */
+export const AGENDA_KEY = 'agenda';
+/** A frame asks the background to read again (Try again). */
+export const REFRESH_KEY = 'refreshRequest';
+/** Events shown in the top banner on a wide screen. */
+export const BANNER_EVENTS = 3;
+/** The host draws at most 50 sidebar rows. */
+export const SIDEBAR_ROWS = 50;
+export const RETRY_ACTION = 'retry';
 
 export const POSITION_TO_SLOT = {
-  'Left sidebar': 'sidebar-section',
+  'Left sidebar': 'sidebar-rows',
   'Email reading pane': 'email-detail-sidebar',
   'Top banner': 'app-top-banner',
   'Side panel': 'side-panel',
 };
-export const DEFAULT_SLOT = 'sidebar-section';
+export const FRAME_SLOTS = ['email-detail-sidebar', 'app-top-banner', 'side-panel'];
+export const DEFAULT_SLOT = 'sidebar-rows';
 
 export function slotForPosition(position) {
   return POSITION_TO_SLOT[position] || DEFAULT_SLOT;
 }
 
-function startOfDay(d) {
-  const n = new Date(d);
-  n.setHours(0, 0, 0, 0);
-  return n;
+// ─── Days in the user's time zone ───────────────────────────
+
+/** "2026-10-14": the day an instant falls on in `zone`. */
+export function dayKey(instant, zone) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: zone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date(instant));
+  } catch {
+    return new Date(instant).toISOString().slice(0, 10);
+  }
 }
+
+const keyToUtc = (key) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+
+/** Whole days from `from` to `to`, both day keys. */
+export function daysBetween(from, to) {
+  return Math.round((keyToUtc(to) - keyToUtc(from)) / 86_400_000);
+}
+
+function addDays(key, days) {
+  return new Date(keyToUtc(key) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+// ─── Reading ────────────────────────────────────────────────
 
 /** `2026-10-22T07:30:00Z`, the UTC form calendar.getEvents takes (no milliseconds). */
 function utcBound(date) {
-  return `${date.toISOString().slice(0, 19)}Z`;
+  return `${new Date(date).toISOString().slice(0, 19)}Z`;
 }
 
 /** Milliseconds in an ISO 8601 duration such as PT1H30M or P1D. */
@@ -49,24 +75,28 @@ export function durationMs(duration) {
 }
 
 /**
- * An event from api.calendar.getEvents as the agenda draws it. A timed
+ * An event from api.calendar.getEvents as the agenda keeps it. A timed
  * event's `start` is wall-clock time in its own zone, so its UTC start
- * places it; an all-day event starts at local midnight.
+ * places it; an all-day event is its date and a number of days, the same
+ * in every zone.
  */
-export function toAgendaEvent(view, untitled = '', colors = new Map()) {
+export function toAgendaEvent(view, colors = new Map()) {
   const allDay = !!view.isAllDay;
-  const start = !allDay && view.utcStart ? new Date(view.utcStart) : new Date(view.start);
-  const end = !allDay && view.utcEnd ? new Date(view.utcEnd) : new Date(start.getTime() + durationMs(view.duration));
-  return {
+  const base = {
     id: view.id,
-    title: (view.title || '').trim() || untitled,
-    start: start.toISOString(),
-    end: end.toISOString(),
+    title: (view.title || '').trim(),
     allDay,
-    status: view.status || null,
-    location: view.location || null,
-    color: colors.get(view.calendarId) || DEFAULT_COLOR,
+    cancelled: view.status === 'cancelled',
+    location: view.location || '',
+    color: colors.get(view.calendarId) || '',
   };
+  if (allDay) {
+    const days = Math.max(1, Math.round(durationMs(view.duration) / 86_400_000) || 1);
+    return { ...base, date: String(view.start).slice(0, 10), days };
+  }
+  const start = view.utcStart ? new Date(view.utcStart) : new Date(view.start);
+  const end = view.utcEnd ? new Date(view.utcEnd) : new Date(start.getTime() + durationMs(view.duration));
+  return { ...base, start: start.toISOString(), end: end.toISOString() };
 }
 
 /** Calendar id → colour. If this fails the agenda still loads, every dot in the default colour. */
@@ -80,215 +110,214 @@ async function calendarColors(api) {
   }
 }
 
+/** The day key an event is listed under: its first day, or today while it runs. */
+export function listDay(ev, today, zone) {
+  const first = ev.allDay ? ev.date : dayKey(ev.start, zone);
+  return first < today ? today : first;
+}
+
+function endsAfter(ev, now, today) {
+  return ev.allDay ? addDays(ev.date, ev.days) > today : Date.parse(ev.end) >= now.getTime();
+}
+
 /**
  * Events still running or starting in the next `days` days, earliest first.
  * Reads through api.calendar (calendar:read), which covers shared calendars
  * and expands recurring series.
  */
-export async function loadAgenda(api, { days, limit, now = new Date(), untitled = '' }) {
-  const from = startOfDay(now);
-  const to = new Date(now.getTime() + days * 86_400_000);
+export async function loadAgenda(api, { days, limit, now = new Date() }) {
+  const zone = api.i18n.timeZone;
+  const today = dayKey(now, zone);
+  // A day on each side: all-day events are dates, the bounds are instants.
+  const from = new Date(keyToUtc(today) - 86_400_000);
+  const to = new Date(now.getTime() + (days + 1) * 86_400_000);
   const [views, colors] = await Promise.all([
     api.calendar.getEvents({ from: utcBound(from), to: utcBound(to) }),
     calendarColors(api),
   ]);
+  const last = addDays(today, days);
   return (views || [])
     .filter((v) => typeof v?.start === 'string' && !Number.isNaN(Date.parse(v.start)))
-    .map((v) => toAgendaEvent(v, untitled, colors))
-    .filter((ev) => Date.parse(ev.end) >= now.getTime())
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .map((v) => toAgendaEvent(v, colors))
+    .filter((ev) => endsAfter(ev, now, today) && listDay(ev, today, zone) <= last)
+    .sort((a, b) => {
+      const da = listDay(a, today, zone);
+      const db = listDay(b, today, zone);
+      if (da !== db) return da < db ? -1 : 1;
+      if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+      const sa = a.allDay ? a.date : a.start;
+      const sb = b.allDay ? b.date : b.start;
+      return sa < sb ? -1 : sa > sb ? 1 : 0;
+    })
     .slice(0, limit);
 }
 
-/**
- * Sorted events in one group per local day. An event that began before today
- * and is still running goes under today.
- */
-export function groupByDay(events, now = new Date()) {
-  const today = startOfDay(now).getTime();
+/** Events in one group per day of the user's zone, in order. */
+export function groupByDay(events, now, zone) {
+  const today = dayKey(now, zone);
   const groups = [];
   for (const ev of events) {
-    const day = new Date(Math.max(startOfDay(new Date(ev.start)).getTime(), today));
+    const day = listDay(ev, today, zone);
     const last = groups[groups.length - 1];
-    if (last && last.day.getTime() === day.getTime()) last.events.push(ev);
-    else groups.push({ key: day.getTime(), day, events: [ev] });
+    if (last && last.day === day) last.events.push(ev);
+    else groups.push({ key: day, day, events: [ev] });
   }
   return groups;
 }
 
+/** What went wrong, as one of the plain-words messages. */
+export function errorKind(err) {
+  return /no active session/i.test(String(err?.message ?? err)) ? 'unauth' : 'failed';
+}
+
+// ─── Words ──────────────────────────────────────────────────
+
 export function makeFormat(api, now = () => new Date()) {
   const t = (key, vars) => api.i18n.t(key, vars);
-  const locale = () => api.i18n.dateLocale || api.i18n.locale || (api.i18n.getLocale && api.i18n.getLocale()) || undefined;
-  // Days are grouped by the browser's midnight (startOfDay), so labels use the
-  // browser's zone too. In the host's zone setting a heading or an all-day
-  // event could show the day before or after the one it is grouped under.
-  const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = () => api.i18n.timeZone;
+  const today = () => dayKey(now(), zone());
 
-  function dayLabel(date) {
-    const diffDays = Math.round((startOfDay(date).getTime() - startOfDay(now()).getTime()) / 86_400_000);
-    if (diffDays === 0) return t('day.today');
-    if (diffDays === 1) return t('day.tomorrow');
-    if (typeof api.i18n?.formatDate === 'function') {
-      return api.i18n.formatDate(date, { weekday: 'short', month: 'short', day: 'numeric', timeZone: zone() });
-    }
-    return date.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  /** "Today", "Tomorrow", "Fri, Oct 24" for a day key. */
+  function dayLabel(key) {
+    const diff = daysBetween(today(), key);
+    if (diff === 0) return t('day.today');
+    if (diff === 1) return t('day.tomorrow');
+    // Noon UTC of that date, drawn in UTC: the date itself in every zone.
+    return api.i18n.formatDate(keyToUtc(key) + 43_200_000, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+
+  /** "Fri" within the week, "Oct 24" after it: the short form for a sidebar row. */
+  function shortDay(key) {
+    const diff = daysBetween(today(), key);
+    if (diff === 0) return t('day.today');
+    if (diff === 1) return t('day.tomorrow');
+    const opts = diff < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' };
+    return api.i18n.formatDate(keyToUtc(key) + 43_200_000, { ...opts, timeZone: 'UTC' });
   }
 
   function timeLabel(ev) {
     if (ev.allDay) return t('event.all_day');
-    if (typeof api.i18n?.formatTime === 'function') {
-      return api.i18n.formatTime(ev.start, { hour: '2-digit', minute: '2-digit', timeZone: zone() });
-    }
-    return new Date(ev.start).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+    return api.i18n.formatTime(ev.start, { hour: '2-digit', minute: '2-digit' });
   }
 
-  /** "14:00" today, "Tomorrow 09:30", "Wed, Oct 16" for an all-day event. */
+  const day = (ev) => listDay(ev, today(), zone());
+
+  /** "14:00" today, "Tomorrow 09:30", "Fri 09:30", "Oct 24": a row's short detail. */
   function when(ev) {
-    const start = new Date(ev.start);
-    const today = Math.round((startOfDay(start).getTime() - startOfDay(now()).getTime()) / 86_400_000) === 0;
-    if (today) return timeLabel(ev);
-    return ev.allDay ? dayLabel(start) : `${dayLabel(start)} ${timeLabel(ev)}`;
+    const key = day(ev);
+    if (key === today()) return timeLabel(ev);
+    return ev.allDay ? shortDay(key) : `${shortDay(key)} ${timeLabel(ev)}`;
   }
 
-  return { t, dayLabel, timeLabel, when };
+  const titleOf = (ev) => ev.title || t('event.untitled');
+
+  /** The tooltip: the title, then when and where. */
+  function tooltip(ev) {
+    const place = [dayLabel(day(ev)), ev.allDay ? t('event.all_day') : timeLabel(ev)].join(' ');
+    return `${titleOf(ev)}\n${[place, ev.location].filter(Boolean).join(', ')}`;
+  }
+
+  return { t, dayLabel, timeLabel, when, titleOf, tooltip, day };
 }
 
-export function makeAgenda(React, api, { slot = DEFAULT_SLOT, now } = {}) {
-  const { createElement: h, useCallback, useEffect, useRef, useState } = React;
-  const fmt = makeFormat(api, now);
+/** The message for a stored error, or for an empty agenda; null when there are events. */
+export function messageFor(state, fmt, days) {
+  if (state?.error === 'unauth') return fmt.t('state.unauth');
+  if (state?.error) return fmt.t('state.failed');
+  if (!state?.events?.length) return fmt.t('state.empty', { days });
+  return null;
+}
+
+/** The left-sidebar agenda as host-drawn rows. Cancelled events are left out. */
+export function sectionFor(state, fmt, days) {
+  const events = (state?.events ?? []).filter((ev) => !ev.cancelled).slice(0, SIDEBAR_ROWS);
+  const message = state?.error ? messageFor(state, fmt, days) : fmt.t('state.empty', { days });
+  return {
+    title: fmt.t('header.title'),
+    order: 15,
+    rows: state?.error ? [] : events.map((ev) => ({
+      id: `ev:${String(ev.id).replace(/[^a-z0-9_.:-]/gi, '_').slice(0, 59)}`,
+      icon: 'calendar-event',
+      label: fmt.titleOf(ev),
+      detail: fmt.when(ev),
+      title: fmt.tooltip(ev),
+    })),
+    actions: state?.error && state.error !== 'unauth' ? [{ id: RETRY_ACTION, label: fmt.t('state.retry'), icon: 'refresh' }] : [],
+    empty: message,
+  };
+}
+
+// ─── Frames ─────────────────────────────────────────────────
+
+export function makeAgenda(React, api, { slot = 'side-panel', now } = {}) {
+  const { createElement: h, useEffect, useState } = React;
+  const clock = now ?? (() => new Date());
+  const fmt = makeFormat(api, clock);
   const { t } = fmt;
+  const days = () => Number(api.plugin?.settings?.daysAhead) || 7;
+  const retry = () => { void api.storage.set(REFRESH_KEY, Date.now()); };
 
-  // A cancelled event keeps its row, struck through. Fall back to "(No title)" if title is blank.
-  const titleTextOf = (ev) => ev.title || t('event.untitled');
-  const titleOf = (ev) => (ev.status === 'cancelled' ? h('del', null, titleTextOf(ev)) : titleTextOf(ev));
-  const tooltip = (ev) => [titleTextOf(ev), fmt.when(ev), ev.location].filter(Boolean).join(' · ');
-
+  /** The stored agenda, and every change the background makes to it. */
   function useAgenda() {
-    const [events, setEvents] = useState([]);
-    const [state, setState] = useState('loading'); // loading | ready | error | unauth
-    const [error, setError] = useState('');
-    const lastDirtyRef = useRef(null);
-    const inFlightRef = useRef(false);
-
-    const settings = api.plugin?.settings || {};
-    const days = Number(settings.daysAhead) || 7;
-    const limit = Number(settings.maxEvents) || 50;
-    const refreshMs = Math.max(1, Number(settings.refreshMinutes) || 10) * 60_000;
-
-    const fetchAgenda = useCallback(async () => {
-      if (inFlightRef.current) return;
-      inFlightRef.current = true;
-      try {
-        setEvents(await loadAgenda(api, { days, limit, now: now ? now() : new Date() }));
-        setState('ready');
-      } catch (err) {
-        const text = String((err && err.message) || err);
-        if (/no active session/.test(text)) {
-          setState('unauth');
-          return;
-        }
-        api.log.warn('calendar-agenda: fetch failed', err);
-        setError(text);
-        setState('error');
-      } finally {
-        inFlightRef.current = false;
-      }
-    }, [days, limit]);
-
+    const [state, setState] = useState(undefined);
     useEffect(() => {
-      void fetchAgenda();
-      const pollId = setInterval(() => { void fetchAgenda(); }, refreshMs);
-      // Refetch when calendar data changes (background hooks bump the
-      // marker) or when the iframe regains focus.
-      const dirtyId = setInterval(async () => {
-        try {
-          const mark = await api.storage.get(DIRTY_KEY);
-          if (mark && mark !== lastDirtyRef.current) {
-            lastDirtyRef.current = mark;
-            void fetchAgenda();
-          }
-        } catch { /* ignore */ }
-      }, 4000);
-      const onFocus = () => { void fetchAgenda(); };
-      window.addEventListener('focus', onFocus);
-      return () => {
-        clearInterval(pollId);
-        clearInterval(dirtyId);
-        window.removeEventListener('focus', onFocus);
-      };
-    }, [fetchAgenda, refreshMs]);
-
-    let message = null;
-    if (state === 'loading') message = t('state.loading');
-    else if (state === 'unauth') message = t('state.unauth');
-    else if (state === 'error') message = t('state.error', { error });
-    else if (events.length === 0) message = t('state.empty', { days });
-    return { events, state, message };
+      let live = true;
+      void Promise.resolve(api.storage.get(AGENDA_KEY)).then((value) => { if (live) setState(value ?? null); }, () => { if (live) setState(null); });
+      const off = api.storage.onChange(AGENDA_KEY, ({ value }) => { if (live) setState(value ?? null); });
+      return () => { live = false; if (typeof off === 'function') off(); };
+    }, []);
+    return state;
   }
 
-  // The calendar's colour, in a 16 px box so it lines up with the folder icons.
-  const dot = (ev) => h('span', {
-    style: { display: 'inline-flex', width: '16px', justifyContent: 'center', verticalAlign: 'middle', marginInlineEnd: '8px', lineHeight: 0 },
-  }, h(ColorDot, { color: ev.color }));
+  const titleOf = (ev) => (ev.cancelled ? h('del', null, fmt.titleOf(ev)) : fmt.titleOf(ev));
 
-  // In a chip the dot needs no icon column, just a gap before the title.
-  const chipDot = (ev) => h('span', {
-    style: { display: 'inline-flex', verticalAlign: 'middle', marginInlineEnd: '6px', lineHeight: 0 },
-  }, h(ColorDot, { color: ev.color }));
-
-  // "TODAY", "TOMORROW", "FRI, OCT 24" above that day's events.
-  const dayHeading = (date, padding) => h('div', {
-    role: 'heading', 'aria-level': 4,
-    style: { padding, textTransform: 'uppercase', letterSpacing: '0.04em' },
-  }, h(Text, { size: 'xs', tone: 'muted', weight: 'semibold' }, fmt.dayLabel(date)));
-
-  const groups = (events) => groupByDay(events, now ? now() : new Date());
-
-  function SidebarAgenda() {
-    const { events, message } = useAgenda();
-    if (message) return h(SidebarEmpty, null, message);
-    return h(React.Fragment, null, ...groups(events).map((g) => h('div', { key: g.key, 'data-day': '' },
-      dayHeading(g.day, '8px 12px 2px 32px'),
-      ...g.events.map((ev) => h(SidebarRow, {
-        key: ev.id,
-        label: h(React.Fragment, null, dot(ev), titleOf(ev)),
-        detail: fmt.timeLabel(ev),
-        title: tooltip(ev),
-      })))));
-  }
-
-  function PanelAgenda() {
-    const { events, state, message } = useAgenda();
+  function PanelAgenda({ hostShowsTitle } = {}) {
+    const state = useAgenda();
+    // The pane's own title is drawn by the host where it has one.
+    const heading = slot === 'email-detail-sidebar' && !hostShowsTitle ? h(Heading, { level: 3 }, t('header.title')) : null;
     let body;
-    if (state === 'loading') body = h(Loading, { label: message });
-    else if (state === 'error') body = h(Alert, { tone: 'danger', icon: 'alert-triangle' }, message);
-    else if (message) body = h(EmptyState, { compact: true, icon: 'calendar', title: message });
+    if (state === undefined || (state === null)) body = h(Skeleton, { lines: 3 });
+    else if (state.error) {
+      body = state.error === 'unauth'
+        ? h(EmptyState, { compact: true, icon: 'calendar', title: t('state.unauth') })
+        : h(ErrorState, { compact: true, title: t('state.failed'), onRetry: retry, retryLabel: t('state.retry') });
+    } else if (!state.events?.length) body = h(EmptyState, { compact: true, icon: 'calendar', title: t('state.empty', { days: days() }) });
     else {
-      body = h(Stack, { gap: 3 }, ...groups(events).map((g) => h(Stack, { key: g.key, gap: 1 },
-        dayHeading(g.day, '0'),
+      body = h(Stack, { gap: 3 }, ...groupByDay(state.events, clock(), api.i18n.timeZone).map((g) => h(SectionHeader, { key: g.key, title: fmt.dayLabel(g.day) },
         h(List, { label: fmt.dayLabel(g.day) }, ...g.events.map((ev) => h(ListRow, {
           key: ev.id,
-          icon: h(ColorDot, { color: ev.color }),
+          icon: ev.color ? h(ColorDot, { color: ev.color }) : h(Icon, { name: 'calendar-event', size: 'sm' }),
           title: titleOf(ev),
-          subtitle: [fmt.timeLabel(ev), ev.location].filter(Boolean).join(' · '),
+          subtitle: [fmt.timeLabel(ev), ev.location].filter(Boolean).join(', '),
         }))))));
     }
-    return h(Page, null, h(Stack, { gap: 3 },
-      slot !== 'side-panel' ? h(Heading, { level: 3 }, t('header.title')) : null,
-      body,
-    ));
+    return h(Panel, null, heading, body);
+  }
+
+  /** Narrow frames (phones) name only the next event. */
+  function useNarrow() {
+    const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 600);
+    useEffect(() => {
+      const on = () => setNarrow(window.innerWidth < 600);
+      window.addEventListener('resize', on);
+      return () => window.removeEventListener('resize', on);
+    }, []);
+    return narrow;
   }
 
   function BannerAgenda() {
-    const { events, message } = useAgenda();
-    return h(InfoBar, { compact: true, tone: 'primary', icon: 'calendar', eyebrow: t('header.title'), title: message || undefined },
-      ...(message ? [] : events.slice(0, BANNER_EVENTS).map((ev) => h(Chip, {
-        key: ev.id, label: h(React.Fragment, null, chipDot(ev), titleOf(ev)), detail: fmt.when(ev), title: tooltip(ev),
-      }))),
-      !message && events.length > BANNER_EVENTS ? h(Text, { key: 'more', size: 'xs', tone: 'muted' }, `+${events.length - BANNER_EVENTS}`) : null);
+    const state = useAgenda();
+    const narrow = useNarrow();
+    if (state === undefined) return null;
+    const message = messageFor(state, fmt, days());
+    if (message) return h(InfoBar, { compact: true, icon: 'calendar', title: message });
+    const upcoming = state.events.filter((ev) => !ev.cancelled).slice(0, narrow ? 1 : BANNER_EVENTS);
+    const item = (ev) => h('span', { key: ev.id, title: fmt.tooltip(ev) },
+      h(Text, { weight: 'medium' }, fmt.titleOf(ev)), ' ', h(Text, { tone: 'muted' }, fmt.when(ev)));
+    const [first, ...rest] = upcoming;
+    return h(InfoBar, { compact: true, icon: 'calendar', title: first ? item(first) : t('state.empty', { days: days() }) },
+      ...rest.map(item));
   }
 
-  if (slot === 'email-detail-sidebar' || slot === 'side-panel') return PanelAgenda;
-  if (slot === 'app-top-banner') return BannerAgenda;
-  return SidebarAgenda;
+  return slot === 'app-top-banner' ? BannerAgenda : PanelAgenda;
 }
