@@ -1,12 +1,14 @@
 # Jitsi Meet Plugin
 
-Adds a **"Add Jitsi meeting"** button to the calendar event editor. Meeting URLs are generated server-side by a sidecar service, which handles room name generation, optional JWT signing, and user authentication via OIDC.
+Adds **Add Jitsi meeting** and **Join as moderator** to the calendar event form. Meeting URLs are generated server-side by a sidecar service, which handles room name generation, optional JWT signing, and user authentication via OIDC.
+
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Architecture
 
 The plugin has two parts:
 
-- **Client** (`dist/index.js`) — UI plugin that registers a calendar event action button. On click, it sends an authenticated `POST /api/jitsi` request to the sidecar.
+- **Client** (`src/`): declares the two buttons as data (`api.ui.setActions` on `calendar-event-actions`), which the event form draws itself, on phones too. On click it sends an authenticated `POST /api/jitsi` request to the sidecar and answers the form with `{ virtualLocation }`.
 - **Server sidecar** (`server/`) — A Node.js HTTP service that verifies the user's OIDC Bearer token, generates a unique Jitsi room name, and, with JWT auth, signs a short-lived moderator token for the organizer when they join.
 
 ## Setup
@@ -102,35 +104,31 @@ Upload or deploy `jitsi-meet` through Admin → Plugins. No plugin configuration
 
 ### 4. Use
 
-Open any calendar event form and an **"Add Jitsi meeting"** button appears. Clicking it:
+Open any calendar event form: **Add Jitsi meeting** sits under the meeting link field. Clicking it:
 
-1. Sends the event title to the sidecar with the user's OIDC Bearer token
-2. The sidecar verifies the token and generates a room name
-3. The meeting link is populated on the event
+1. Asks first when the event already has a meeting link
+2. Sends the event title to the sidecar with the user's OIDC Bearer token
+3. The sidecar verifies the token and generates a room name
+4. The meeting link is filled into the form; saving the event sends it
+
+When the server has no sidecar behind `/api/jitsi`, the button says so in plain words and names the administrator as the one to set it up.
 
 The link in the event is the plain room link, such as `https://meet.example.com/planning-1a2b3c4d-…`. It goes to every attendee with the invitation, so it never carries a token.
 
 ### Moderator rights
 
-With `JITSI_JWT_SECRET` set, the room name ends in a tag made from the organizer's OIDC subject and the secret. When the organizer opens the event form again, a **"Join as moderator"** button appears next to the meeting link. It asks the sidecar for a link with a Jitsi JWT for the organizer alone (their name and email, `moderator: true`, valid for one hour) and opens the meeting in a new tab. That link is never written into the event. The sidecar refuses it to anyone else, attendees who sign in to the same webmail included.
+With `JITSI_JWT_SECRET` set, the room name ends in a tag made from the organizer's OIDC subject and the secret. When the organizer opens the event form again, **Join as moderator** joins that room. It asks the sidecar for a link with a Jitsi JWT for the organizer alone (their name and email, `moderator: true`, valid for one hour) and opens the meeting in a new tab. That link is never written into the event. The sidecar refuses it to anyone else, attendees who sign in to the same webmail included.
 
 Attendees join with the plain link, so your Jitsi instance has to let people without a token in. With docker-jitsi-meet that is `ENABLE_GUESTS=1` next to the JWT settings: guests wait until someone with a token, such as the organizer, has joined.
 
-Events made with version 1.3.1 or earlier carry the organizer's token in their link (`?jwt=…`). When such an event is opened in the form, the plugin takes the token out; save the event to send attendees the clean link. Copies already sent keep the token until it expires, 24 hours after it was made. To make them useless right away, change `JITSI_JWT_SECRET` and the matching secret in Jitsi (`JWT_APP_SECRET`). Rooms made before 1.4.0 have no tag, so nobody can join those as moderator through the button.
+Events made with version 1.3.1 or earlier carry the organizer's token in their link (`?jwt=…`). When the organizer clicks **Join as moderator** on such an event, the plugin takes the token out of the form's link; save the event to send attendees the clean link. Copies already sent keep the token until it expires, 24 hours after it was made. To make them useless right away, change `JITSI_JWT_SECRET` and the matching secret in Jitsi (`JWT_APP_SECRET`). Rooms made before 1.4.0 have no tag, so nobody can join those as moderator through the button.
 
 ## Building
 
-```bash
-cd jitsi-meet
-npm install
-npm run build
-```
-
-The built client bundle will be at `dist/index.js`.
+From the repository root: `node scripts/build.mjs jitsi-meet` writes `jitsi-meet/jitsi-meet.zip`.
 
 ## Permissions
 
-- `calendar:read` — Read calendar event data
-- `calendar:write` — Set the meeting link on events
-- `ui:calendar-action` — Register an action button in the event editor
-- `http:post` — Make authenticated HTTP requests to the sidecar via the webmail proxy
+- `calendar:read`: the event's title and meeting link, when a button is clicked
+- `ui:calendar-action`: the buttons in the event form
+- `http:post`: the authenticated request to the sidecar through the webmail

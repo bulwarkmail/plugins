@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.5.0 (2026-12-16)
+
+### Changed
+- The buttons are drawn by the event form itself instead of a frame, on phones too, and sized for touch
+- Add Jitsi meeting asks first when the event already has a meeting link
+- Errors say what to do, for example that the administrator has to set up the Jitsi sidecar, instead of showing the HTTP status
+- All texts in 27 languages
+- The plugin no longer asks for permission to change calendar events
+
 ## 1.4.0 (2026-11-16)
 
 ### Security

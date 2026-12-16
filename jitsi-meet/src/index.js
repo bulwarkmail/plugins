@@ -1,24 +1,31 @@
 /**
- * Jitsi Meet Plugin — adds "Add Jitsi meeting" to calendar events.
+ * Jitsi Meet: "Add Jitsi meeting" and "Join as moderator" in the event form.
  *
- * The calendar-event-actions slot receives `setVirtualLocation` as an RPC
- * callback prop. The button (src/lib/button.js, the app's own outline
- * button from the UI kit) asks the /api/jitsi sidecar for a meeting URL
- * and puts it straight into the event form's meeting link field.
+ * The buttons are declared as data (api.ui.setActions on
+ * calendar-event-actions) and drawn by the form, on phones too. A click
+ * arrives as onAction; "Add" answers { virtualLocation } with a room link
+ * the /api/jitsi sidecar made, which the form puts into its meeting link
+ * field.
  */
 
-const React = require('react');
-const slotApi = require('@plugin-host');
+import { SURFACE, eventActions, onEventAction } from './lib/actions.js';
 
-import { makeJitsiButton } from './lib/button.js';
+let pluginApi = null;
 
-export const slots = {
-  'calendar-event-actions': {
-    component: makeJitsiButton(React, slotApi),
-    order: 10,
+function register(api) {
+  Promise.resolve(api.ui.setActions(SURFACE, eventActions((key) => api.i18n.t(key))))
+    .catch((err) => api.log.warn('could not add the event form buttons', err));
+}
+
+export const hooks = {
+  async onAction({ surface, actionId, context } = {}) {
+    if (!pluginApi || surface !== SURFACE) return undefined;
+    return onEventAction(pluginApi, actionId, context?.eventData ?? {});
   },
 };
 
-export async function activate(api) {
-  api.log.info('Jitsi Meet plugin activated');
+export function activate(api) {
+  pluginApi = api;
+  register(api);
+  api.i18n.onLocaleChange(() => register(api));
 }
