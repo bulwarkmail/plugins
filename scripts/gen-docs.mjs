@@ -11,12 +11,16 @@
 //   lib/plugin-slot-catalog.ts              UI surfaces
 //   lib/plugin-types.ts                     ALL_PERMISSIONS, IMPLICIT_PERMISSIONS
 //   lib/plugin-sandbox/permission-text.ts   HIGH_RISK_PERMISSIONS
-//   lib/plugin-sandbox/host-api.ts          PERM_PER_METHOD (read as text)
-//   lib/plugin-sandbox/assistant/<area>.ts  PERMS of each area, spread into it
+//   lib/plugin-sandbox/host-api.ts          PERM_PER_METHOD, joined from the
+//                                           method tables of host-api-*.ts and
+//                                           lib/plugin-sandbox/assistant/
 //   locales/en/common.json                  what the consent dialog says
 //
 // The TypeScript files are bundled with esbuild into a temporary ES module
-// and imported. Each table sits between markers in WRITING_PLUGINS.md:
+// and imported. For the method tables only those files are bundled as they
+// are; everything they import (stores, the JMAP client, React) is replaced
+// by an inert stand-in, since only the tables' `permission` fields are read
+// and no handler runs. Each table sits between markers in WRITING_PLUGINS.md:
 //   <!-- generated:hooks -->  ...  <!-- /generated:hooks -->
 // Text outside the markers is never touched.
 
@@ -79,40 +83,54 @@ async function loadCatalogues() {
   }
 }
 
-/** PERM_PER_METHOD as written in host-api.ts: 'method': 'permission' | null. */
-function readMethodPermissions() {
-  const src = readFileSync(need('lib/plugin-sandbox/host-api.ts'), 'utf8');
-  const start = src.indexOf('export const PERM_PER_METHOD');
-  const end = src.indexOf('\n};', start);
-  if (start < 0 || end < 0) throw new Error('PERM_PER_METHOD not found in host-api.ts');
-  const out = [];
-  for (const m of src.slice(start, end).matchAll(/^\s*(?:'([\w.]+)'\s*:\s*(null|'([\w:-]+)')|\.\.\.ASSISTANT_PERMS\b)/gm)) {
-    if (m[1]) out.push([m[1], m[3] ?? null]);
-    else out.push(...readAssistantPermissions());
-  }
-  // A key written twice keeps its first place and its last value, as in the object itself.
-  return [...new Map(out).entries()];
-}
+// The files that make up the method tables; every other import becomes a stand-in.
+const METHOD_TABLE_FILES = /[\\/]lib[\\/]plugin-sandbox[\\/](?:host-api[^\\/]*|api-method)\.ts$|[\\/]lib[\\/]plugin-sandbox[\\/]assistant[\\/][^\\/]+\.ts$/;
+// Callable, constructible, and every property of it is itself again, so the
+// tables' modules load whatever they do with their imports at the top.
+const STAND_IN = `const self = new Proxy(function () {}, {
+  get: (_t, key) => (key === 'then' ? undefined : key === Symbol.toPrimitive ? () => '' : key === Symbol.iterator ? [][Symbol.iterator] : self),
+  apply: () => self,
+  construct: () => ({}),
+});
+module.exports = self;`;
 
-/** The PERMS tables of the assistant's areas (lib/plugin-sandbox/assistant), in the order index.ts merges them. */
-function readAssistantPermissions() {
-  const dir = 'lib/plugin-sandbox/assistant';
-  const index = readFileSync(need(`${dir}/index.ts`), 'utf8');
-  const out = [];
-  for (const [, area] of index.matchAll(/^import \* as \w+ from '\.\/([\w-]+)';/gm)) {
-    const src = readFileSync(need(`${dir}/${area}.ts`), 'utf8');
-    const start = src.indexOf('export const PERMS');
-    if (start < 0) continue;
-    const firstLine = src.slice(start, src.indexOf('\n', start));
-    if (/=\s*\{\s*\};/.test(firstLine)) continue; // an area without methods
-    const end = src.indexOf('\n};', start);
-    if (end < 0) throw new Error(`PERMS of ${area}.ts not closed`);
-    const block = src.slice(start, end);
-    for (const m of block.matchAll(/^\s*'([\w.]+)'\s*:\s*(null|'([\w:-]+)')/gm)) {
-      out.push([m[1], m[3] ?? null]);
-    }
+/**
+ * PERM_PER_METHOD of host-api.ts: [method, permission | null] in the order
+ * of the joined method tables (each area's table, then the assistant's).
+ */
+async function readMethodPermissions() {
+  const file = need('lib/plugin-sandbox/host-api.ts');
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'bulwark-gen-docs-'));
+  const out = path.join(dir, 'methods.mjs');
+  try {
+    await build({
+      stdin: { contents: `export { PERM_PER_METHOD } from ${JSON.stringify(file)};`, resolveDir: WEBMAIL, loader: 'ts' },
+      bundle: true,
+      format: 'esm',
+      platform: 'node',
+      outfile: out,
+      logLevel: 'error',
+      plugins: [{
+        name: 'stand-ins',
+        setup(b) {
+          // Packages (React, zustand, the JMAP client) are never needed for the tables.
+          // (Go regular expressions have no lookahead: the app's own `@/` paths are let through here.)
+          b.onResolve({ filter: /^[^./]/ }, (args) => (args.path.startsWith('@/') || path.isAbsolute(args.path) ? undefined : { path: args.path, namespace: 'stand-in' }));
+          b.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({ contents: STAND_IN, loader: 'js' }));
+          b.onLoad({ filter: /\.(?:[cm]?[jt]sx?|json)$/ }, (args) => (METHOD_TABLE_FILES.test(args.path) ? undefined : { contents: STAND_IN, loader: 'js' }));
+        },
+      }],
+    });
+    const { PERM_PER_METHOD } = await import(pathToFileURL(out).href);
+    if (!PERM_PER_METHOD || typeof PERM_PER_METHOD !== 'object') throw new Error('PERM_PER_METHOD not found in host-api.ts');
+    const entries = Object.entries(PERM_PER_METHOD);
+    const odd = entries.filter(([method, perm]) => !/^[\w]+\.[\w.]+$/.test(method) || (perm !== null && typeof perm !== 'string'));
+    if (odd.length) throw new Error(`PERM_PER_METHOD has entries the generator can't read: ${odd.slice(0, 5).map(([m]) => m).join(', ')}`);
+    if (entries.length < 50) throw new Error(`PERM_PER_METHOD has only ${entries.length} methods; the method tables did not load`);
+    return entries;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-  return out;
 }
 
 // Markdown table cells: no pipes or line breaks inside.
@@ -337,7 +355,7 @@ const locale = JSON.parse(readFileSync(need('locales/en/common.json'), 'utf8'));
 // The host's method names differ from the api object in a few places.
 // proxy.cancel has no method of its own: it is the signal of api.proxy.fetch.
 const RENAME = { contact: 'contacts', addressbook: 'addressBooks', 'plugin.getConfig': 'config.get', 'contact.delete': 'contacts.remove' };
-const methods = readMethodPermissions().filter(([m]) => m !== 'proxy.cancel').map(([m, p]) => {
+const methods = (await readMethodPermissions()).filter(([m]) => m !== 'proxy.cancel').map(([m, p]) => {
   if (RENAME[m]) return [RENAME[m], p];
   const [ns, fn] = m.split('.');
   return [RENAME[ns] ? `${RENAME[ns]}.${fn}` : m, p];
