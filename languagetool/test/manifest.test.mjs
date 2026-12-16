@@ -17,7 +17,8 @@ describe('manifest', () => {
 
   it('needs the webmail that has text checkers', () => {
     expect(manifest.id).toBe('languagetool');
-    expect(manifest.minAppVersion).toBe('1.20.0');
+    // storage.onChange, config.onChange, list fields and the kit's TagInput.
+    expect(manifest.minAppVersion).toBe('1.24.0');
     expect(pkg.version).toBe(manifest.version);
   });
 
@@ -40,7 +41,9 @@ describe('manifest', () => {
     expect(manifest.configSchema.serverUrl.default).toBe('');
     expect(manifest.configSchema.allowPublicApi.default).toBe(false);
     expect(manifest.configSchema.userMayChange.default).toBe(true);
-    expect(manifest.configSchema.wordList.multiline).toBe(true);
+    for (const key of ['wordList', 'preferredVariants', 'disabledRules', 'disabledCategories']) {
+      expect(manifest.configSchema[key], key).toMatchObject({ type: 'list', default: [] });
+    }
     expect(manifest.configSchema.serverUrl.description).toContain('PLUGIN_PROXY_PRIVATE_ORIGINS');
   });
 
@@ -72,5 +75,15 @@ describe('manifest', () => {
     const used = new Set([...code.matchAll(/['"`]((?:settings|error)\.[a-z_]+)['"`]/g)].map((m) => m[1]));
     expect(used.size).toBeGreaterThan(30);
     for (const key of used) expect(manifest.locales.en, key).toHaveProperty([key]);
+    // And no string the code no longer uses.
+    for (const key of Object.keys(manifest.locales.en)) expect(used.has(key), key).toBe(true);
+  });
+
+  it("takes the admin's list entries the form allows", () => {
+    const ok = (field, value) => new RegExp(`^(?:${manifest.configSchema[field].pattern})$`, 'u').test(value);
+    expect(ok('preferredVariants', 'de-AT')).toBe(true);
+    expect(ok('preferredVariants', 'German')).toBe(false);
+    expect(ok('disabledRules', 'EN_QUOTES')).toBe(true);
+    expect(ok('disabledRules', 'EN QUOTES')).toBe(false);
   });
 });

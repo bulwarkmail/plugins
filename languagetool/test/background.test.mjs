@@ -16,7 +16,6 @@ async function start({ config = SERVER, accounts = [], hostFeatures } = {}) {
   const registered = [];
   const updates = [];
   let rechecks = 0;
-  let tick = null;
   let clock = 0;
   const cfg = { current: config };
   const api = fakeApi({
@@ -32,14 +31,13 @@ async function start({ config = SERVER, accounts = [], hostFeatures } = {}) {
       },
     },
   });
-  const bg = createBackground(api, { now: () => clock, setInterval: (fn) => { tick = fn; return 1; }, clearInterval: () => {} });
+  const bg = createBackground(api, { now: () => clock });
   await bg.activate();
-  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0)); };
   return {
     api, bg, requests, registered, updates, cfg,
     get rechecks() { return rechecks; },
     advance: (ms) => { clock += ms; },
-    poll: async () => { tick(); for (let i = 0; i < 5; i++) await flush(); },
     flush,
   };
 }
@@ -70,7 +68,7 @@ describe('registration', () => {
   it('starts with the send warning the user chose', async () => {
     const api = fakeApi({ handlers: { 'config.get': async () => SERVER, 'composer.registerChecker': async (def) => ({ ...def, update: async () => true, recheck: async () => true }) } });
     await savePrefs(api, { warnBeforeSend: true });
-    const bg = createBackground(api, { setInterval: () => 1 });
+    const bg = createBackground(api);
     await bg.activate();
     expect(api.calls('composer.registerChecker')[0].args[0].warnBeforeSend).toBe(true);
   });
@@ -101,8 +99,8 @@ describe('actions from the popup', () => {
     const second = await check(req('Bulwark and teh', { composerId: 'c2' }));
     expect(second.annotations).toHaveLength(1);
     expect(t.requests).toHaveLength(1);
-    // The poll doesn't recheck again for the plugin's own change.
-    await t.poll();
+    // The change event of its own write doesn't recheck again.
+    await t.flush();
     expect(t.rechecks).toBe(1);
   });
 
@@ -135,27 +133,59 @@ describe('actions from the popup', () => {
   });
 });
 
-describe('changes from the settings section', () => {
-  it('applies a new dictionary word and the send warning on the next poll', async () => {
+describe('changes from the settings section and the administrator', () => {
+  it('applies a new dictionary word and the send warning as they are stored, without polling', async () => {
     const t = await start();
     await addToDictionary(t.api, 'teh');
+    await t.flush();
+    expect(t.rechecks).toBe(1);
     await savePrefs(t.api, { warnBeforeSend: true });
-    await t.poll();
+    await t.flush();
     expect(t.updates).toEqual([{ warnBeforeSend: true }]);
-    expect(t.rechecks).toBe(1);
+    expect(t.rechecks).toBe(2);
     expect((await t.registered[0].check(req('teh'))).annotations).toHaveLength(0);
-    await t.poll();
-    expect(t.rechecks).toBe(1);
+    // Keys of other parts change nothing.
+    await t.api.storage.set('other', 1);
+    await t.flush();
+    expect(t.rechecks).toBe(2);
   });
 
-  it('reads a changed admin config after a minute and rechecks', async () => {
+  it('takes a changed admin config as soon as it is announced and rechecks', async () => {
     const t = await start({ config: {} });
+    expect((await t.registered[0].check(req('teh'))).status).toBe('unavailable');
     t.cfg.current = SERVER;
-    await t.poll();
-    expect(t.rechecks).toBe(0);
-    t.advance(61_000);
-    await t.poll();
+    t.api.changeConfig(SERVER);
+    await t.flush();
     expect(t.rechecks).toBe(1);
     expect((await t.registered[0].check(req('teh'))).status).toBe('ok');
+  });
+
+  it('reads the setup again when the server refused, at most once a minute (a token set alone announces nothing)', async () => {
+    let accounts = [];
+    const requests = [];
+    const api = fakeApi({
+      translations: manifest.locales,
+      handlers: {
+        'proxy.fetch': async (credentialId, url, init) => {
+          requests.push(credentialId);
+          return credentialId === 'server-token' ? proxyHandler({ requests: [] })(credentialId, url, init) : { status: 401, headers: {}, body: '' };
+        },
+        'config.get': async () => SERVER,
+        'proxy.accounts': async () => accounts,
+        'composer.registerChecker': async (def) => ({ ...def, update: async () => true, recheck: async () => true }),
+      },
+    });
+    let clock = 0;
+    const bg = createBackground(api, { now: () => clock });
+    await bg.activate();
+    const check = api.calls('composer.registerChecker')[0].args[0].check;
+    expect((await check(req('teh'))).message).toBe(manifest.locales.en['error.auth']);
+    accounts = [{ credentialId: 'server-token', connected: true }];
+    // Within the minute: no new look.
+    clock = 30_000;
+    expect((await check(req('teh'))).message).toBe(manifest.locales.en['error.auth']);
+    clock = 61_000;
+    expect((await check(req('teh'))).status).toBe('ok');
+    expect(requests.at(-1)).toBe('server-token');
   });
 });

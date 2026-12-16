@@ -18,6 +18,8 @@ export default {
     await background.activate();
   },
   slots: {
-    'settings-section': { component: SettingsPanel },
+    // The room the section takes until its choices are read; after that the
+    // host remembers its height.
+    'settings-section': { component: SettingsPanel, placeholderHeight: 640 },
   },
 };

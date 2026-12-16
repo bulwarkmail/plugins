@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.1.0 (2026-12-16)
+
+### Changed
+- The settings section draws at once in the size it will have, without a loading line, and follows changes made elsewhere (a word added from a suggestion, the administrator's settings) without a reload
+- The personal dictionary is one field: type a word and press Enter, remove a word with its button. Turned-off rules are rows with a button to turn each back on
+- The spelling variants of English, German and Portuguese are folded under one line that names them, while the language follows the writing language
+- The administrator's settings take effect at once instead of after up to a minute, and changes to your own choices no longer need the plugin to look every five seconds
+- The administrator's word list, preferred variants and turned-off rules and categories are lists; what was typed before is kept
+- Named LanguageTool, so the name fits on a phone
+- Needs Bulwark 1.24.0 or later
+
 ## 1.0.0 (2026-11-02)
 
 ### Added

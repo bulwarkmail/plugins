@@ -1,79 +1,80 @@
 // The background frame: registers the checker, keeps the admin config and
 // the user's choices current, and answers the host's checks and actions.
 //
-// Keeping current:
-// - the admin config (api.config.get) and whether an access token is set
-//   (api.proxy.accounts) are read at start and again when older than a
-//   minute;
-// - the user's choices are in api.storage, which the settings section
-//   writes too. The host has no change event for storage, so this frame
-//   reads the `rev` key every few seconds and before each check. A new
-//   value reloads the choices, updates the send warning and asks the host
-//   to check again (served from the cache, no request).
+// Keeping current, without polling:
+// - the admin config comes with api.config.onChange; whether an access
+//   token is set (api.proxy.accounts) is read with it. A token alone isn't
+//   part of the config the plugin sees, so a check the server refused or
+//   that found nothing set up reads both again (at most once a minute);
+// - the user's choices and dictionary are in api.storage, which the
+//   settings section writes too: api.storage.onChange reloads them, updates
+//   the send warning and asks the host to check again (served from the
+//   cache, no request).
+//
+// Per composer the plugin keeps only the issues the user ignored there; the
+// host keeps everything else (writing language, signed or encrypted
+// drafts) and doesn't ask while a draft may not be checked.
 
 import { CREDENTIALS, endpointFor, readAdmin } from './config.js';
 import { LT_LANGUAGES } from './languages.js';
 import { createCache } from './cache.js';
 import { createBudget, ignoreKey, runCheck } from './checker.js';
-import { addToDictionary, disableRule, loadAll, loadRev } from './prefs.js';
+import { KEYS, addToDictionary, disableRule, loadAll } from './prefs.js';
 import { wordMatcher } from './words.js';
 
 export const CHECKER_ID = 'languagetool';
-export const POLL_MS = 5000;
-export const CONFIG_TTL_MS = 60_000;
+/** A refused or unset check reads the setup again, at most this often. */
+export const SETUP_RETRY_MS = 60_000;
 const MAX_COMPOSERS = 50;
 
-export function createBackground(api, {
-  pollMs = POLL_MS,
-  configTtlMs = CONFIG_TTL_MS,
-  now = () => Date.now(),
-  setInterval: every = (fn, ms) => setInterval(fn, ms),
-  clearInterval: stop = (id) => clearInterval(id),
-} = {}) {
+export function createBackground(api, { now = () => Date.now() } = {}) {
   const cache = createCache();
   const budget = createBudget();
   const ignores = new Map();
   let handle = null;
-  let timer = null;
   let admin = readAdmin({});
   let tokenSet = false;
-  let configAt = -Infinity;
-  let configSig = '';
-  let prefsState = { prefs: null, dictionary: [], rev: undefined };
+  let setupAt = -Infinity;
+  let prefsState = { prefs: null, dictionary: [] };
+  let prefsSig = '';
   let words = wordMatcher([]);
   let warn = false;
+  const unsubscribe = [];
 
   const t = (key, vars) => api.i18n?.t?.(key, vars) ?? key;
   const features = () => api.host?.features ?? {};
   const endpoint = () => endpointFor(admin, { tokenSet, noThirdPartyTraffic: features().noThirdPartyTraffic === true });
+  const setupSig = () => JSON.stringify([admin, tokenSet]);
 
-  /** Read the admin config when it is stale; true when it changed. */
-  async function refreshConfig(force = false) {
-    if (!force && now() - configAt < configTtlMs) return false;
-    configAt = now();
-    const [raw, accounts] = await Promise.all([
-      Promise.resolve().then(() => api.config.get()).catch(() => null),
-      Promise.resolve().then(() => api.proxy.accounts()).catch(() => null),
-    ]);
-    if (raw && typeof raw === 'object') admin = readAdmin(raw);
+  async function readToken() {
+    const accounts = await Promise.resolve().then(() => api.proxy.accounts()).catch(() => null);
     if (Array.isArray(accounts)) tokenSet = accounts.some((a) => a?.credentialId === CREDENTIALS.serverToken && a.connected);
-    const sig = JSON.stringify([admin, tokenSet]);
-    const changed = configSig !== '' && sig !== configSig;
-    configSig = sig;
-    return changed;
   }
 
-  /** Read the user's choices when `rev` moved; true when they changed. */
-  async function refreshPrefs(force = false) {
-    if (!force) {
-      const rev = await loadRev(api);
-      if (rev === prefsState.rev) return false;
-    }
-    const before = prefsState.rev;
+  /** Take an admin config (read or announced); true when the setup changed. */
+  async function applyConfig(raw) {
+    const before = setupSig();
+    if (raw && typeof raw === 'object') admin = readAdmin(raw);
+    await readToken();
+    setupAt = now();
+    words = wordMatcher(prefsState.dictionary, admin.words);
+    return setupSig() !== before;
+  }
+
+  async function readConfig() {
+    const raw = await Promise.resolve().then(() => api.config.get()).catch(() => null);
+    return applyConfig(raw);
+  }
+
+  /** Read the user's choices; true when they changed. */
+  async function refreshPrefs() {
     prefsState = await loadAll(api);
     words = wordMatcher(prefsState.dictionary, admin.words);
     await applyWarn();
-    return before !== undefined && prefsState.rev !== before;
+    const sig = JSON.stringify(prefsState);
+    const changed = sig !== prefsSig;
+    prefsSig = sig;
+    return changed;
   }
 
   async function applyWarn() {
@@ -91,14 +92,6 @@ export function createBackground(api, {
     if (handle) void Promise.resolve().then(() => handle.recheck()).catch(() => {});
   }
 
-  /** Apply changes made elsewhere: the settings section, the admin. */
-  async function sync() {
-    const configChanged = await refreshConfig();
-    if (configChanged) words = wordMatcher(prefsState.dictionary, admin.words);
-    const prefsChanged = await refreshPrefs();
-    if (configChanged || prefsChanged) recheck();
-  }
-
   function ignoredFor(composerId) {
     let set = ignores.get(composerId);
     if (!set) {
@@ -109,14 +102,20 @@ export function createBackground(api, {
     return set;
   }
 
+  const run = (request) => runCheck(request, {
+    api, admin, prefs: prefsState.prefs, dictionary: prefsState.dictionary, words, endpoint: endpoint(),
+    cache, budget, now, t, ignored: ignores.get(request?.composerId),
+  });
+
   async function check(request) {
-    try {
-      await sync();
-    } catch { /* keep the last known settings */ }
-    return runCheck(request, {
-      api, admin, prefs: prefsState.prefs, dictionary: prefsState.dictionary, words, endpoint: endpoint(),
-      cache, budget, now, t, ignored: ignores.get(request?.composerId),
-    });
+    const result = await run(request);
+    // Not set up, or refused: the admin may have set the server or a token
+    // since (a token alone announces no config change). Look once more.
+    const stale = result.status === 'unavailable' && [t('error.not_set_up'), t('error.auth')].includes(result.message);
+    if (stale && now() - setupAt >= SETUP_RETRY_MS) {
+      if (await readConfig().catch(() => false)) return run(request);
+    }
+    return result;
   }
 
   async function onAction(event) {
@@ -127,21 +126,15 @@ export function createBackground(api, {
         if (typeof event.composerId === 'string') ignoredFor(event.composerId).add(ignoreKey(a.ruleId, a.text));
         return;
       case 'dictionary': {
-        const { added, rev } = await addToDictionary(api, a.text);
-        if (!added) return;
-        await refreshPrefs(true);
-        prefsState.rev = rev ?? prefsState.rev;
-        recheck();
+        if (!(await addToDictionary(api, a.text)).added) return;
+        if (await refreshPrefs()) recheck();
         return;
       }
       case 'disable-rule': {
         // With the admin's lock the user's own list isn't used: nothing to add.
         if (!admin.userMayChange || !a.ruleId) return;
-        const { added, rev } = await disableRule(api, { id: a.ruleId, label: a.ruleLabel });
-        if (!added) return;
-        await refreshPrefs(true);
-        prefsState.rev = rev ?? prefsState.rev;
-        recheck();
+        if (!(await disableRule(api, { id: a.ruleId, label: a.ruleLabel })).added) return;
+        if (await refreshPrefs()) recheck();
         return;
       }
       default:
@@ -149,9 +142,11 @@ export function createBackground(api, {
   }
 
   async function activate() {
-    await refreshConfig(true).catch(() => {});
-    await refreshPrefs(true).catch(() => {});
+    await readConfig().catch(() => {});
+    await refreshPrefs().catch(() => {});
     warn = prefsState.prefs?.warnBeforeSend === true;
+    // Versions before 1.1 marked each change with this key for their poll.
+    void Promise.resolve().then(() => api.storage.remove('rev')).catch(() => {});
     // Registered also when no server is set up: every check then says so
     // ("unavailable", with the reason), and the admin's later setup works
     // without the user reloading.
@@ -166,14 +161,23 @@ export function createBackground(api, {
       onAction,
     });
     api.host?.onFeaturesChange?.(() => recheck());
-    timer = every(() => { void sync().catch(() => {}); }, pollMs);
+    // The settings section (or another tab) changed the choices or the dictionary.
+    unsubscribe.push(api.storage.onChange(({ key }) => {
+      if (key !== KEYS.prefs && key !== KEYS.dictionary) return;
+      void refreshPrefs().then((changed) => { if (changed) recheck(); }).catch(() => {});
+    }));
+    // The administrator changed the setup.
+    unsubscribe.push(api.config.onChange((config) => {
+      void applyConfig(config).then((changed) => { if (changed) recheck(); }).catch(() => {});
+    }));
     return handle;
   }
 
   function dispose() {
-    if (timer !== null) stop(timer);
-    timer = null;
+    for (const off of unsubscribe.splice(0)) {
+      try { off?.(); } catch { /* already gone */ }
+    }
   }
 
-  return { activate, check, onAction, sync, dispose, get handle() { return handle; }, get admin() { return admin; } };
+  return { activate, check, onAction, dispose, get handle() { return handle; }, get admin() { return admin; } };
 }

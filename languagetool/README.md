@@ -1,4 +1,4 @@
-# Proofreading (LanguageTool)
+# LanguageTool
 
 Underlines spelling, grammar and style mistakes while you write a message,
 with suggestions to fix them, using [LanguageTool](https://languagetool.org).
@@ -7,8 +7,7 @@ self-hosted server, or the public api.languagetool.org only if the
 administrator allows it. Nothing is sent for a message that will be signed or
 encrypted.
 
-Needs Bulwark 1.20 or later, which brought proofreading plugins (the
-`compose:check` permission). Plugins don't run in Bulwark Lite.
+Needs Bulwark 1.24 or later. Plugins don't run in Bulwark Lite.
 
 ## What users see
 
@@ -45,7 +44,7 @@ Under Settings, the plugin's section shows which server checks your text
 - **Picky mode**: also style and typography.
 - **Warn before sending**: Bulwark asks before sending while LanguageTool
   still marks something. Off by default.
-- **Personal dictionary**: add and remove words.
+- **Personal dictionary**: type a word and press Enter; each word has its own remove button. A word added from a suggestion shows here at once.
 - **Turned-off rules**: turn a rule back on.
 
 The dictionary, the turned-off rules and these choices are kept in the
@@ -186,10 +185,10 @@ is off; a server you entered on the plugin's admin page stays reachable.
 |---|---|
 | Default level | Default or picky. Users may change it unless locked. |
 | Default language | `auto` (detect) or a code such as `de-DE`. See "Language". |
-| Preferred variants | For example `de-AT,en-GB`: the spelling variant per language. |
-| Rules turned off for everyone | LanguageTool rule ids, comma separated (`WHITESPACE_RULE,EN_QUOTES`). Sent to the server and filtered in the browser. |
-| Categories turned off for everyone | Category ids, comma separated (`TYPOGRAPHY,STYLE`). |
-| Organisation word list | Company and product names, one per line, accepted for everyone in addition to each user's dictionary. |
+| Preferred variants | A list, for example `de-AT` and `en-GB`: the spelling variant per language. |
+| Rules turned off for everyone | A list of LanguageTool rule ids (`WHITESPACE_RULE`, `EN_QUOTES`). Sent to the server and filtered in the browser. |
+| Categories turned off for everyone | A list of category ids (`TYPOGRAPHY`, `STYLE`). |
+| Organisation word list | A list of company and product names, accepted for everyone in addition to each user's dictionary. |
 | Users may change language, level and turned-off rules | On by default. Off: users see these read-only and their own values are ignored. |
 
 Dictionary matching: a word matches as written and in capitals ("Bulwark"

@@ -62,7 +62,8 @@ export function readAdmin(config = {}) {
     variants: cleanVariants(config.preferredVariants),
     disabledRules: list(config.disabledRules),
     disabledCategories: list(config.disabledCategories).map((c) => c.toUpperCase()),
-    words: list(String(config.wordList ?? '').split('\n')),
+    // A list since 1.1.0; older settings stored one word per line.
+    words: list(Array.isArray(config.wordList) ? config.wordList : String(config.wordList ?? '').split('\n')),
     userMayChange: bool(config.userMayChange, true),
   };
 }

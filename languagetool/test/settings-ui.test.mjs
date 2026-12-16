@@ -24,7 +24,7 @@ describe('the settings section', () => {
   it('names the server text goes to, by host name only, and where proofreading is switched', async () => {
     await show({ serverUrl: 'http://languagetool:8010/v2' });
     expect(screen.getByTestId('lt-status').textContent).toBe('Your text is checked on languagetool:8010.');
-    expect(screen.getByText('Turn proofreading on or off under Composing.')).toBeTruthy();
+    expect(screen.getByText(/Turn proofreading on or off under Composing./)).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
@@ -45,6 +45,7 @@ describe('the settings section', () => {
   it('saves the language, a variant, picky mode and the send warning', async () => {
     const api = await show({ serverUrl: 'https://lt.example.com' });
     expect(screen.getByRole('combobox', { name: 'Language' }).value).toBe('follow');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Spelling variants/ })); });
     await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Spelling for English' }), { target: { value: 'en-GB' } }); });
     await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), { target: { value: 'de' } }); });
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'Picky mode' })); });
@@ -52,7 +53,6 @@ describe('the settings section', () => {
     const prefs = await api.storage.get('prefs');
     expect(prefs).toMatchObject({ language: 'de', picky: true, warnBeforeSend: true });
     expect(prefs.variants).toContain('en-GB');
-    expect(await api.storage.get('rev')).toBeTruthy();
     // With German picked, only German's variant is offered.
     expect(screen.queryByRole('combobox', { name: 'Spelling for English' })).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Spelling for German' }).value).toBe('de-DE');
@@ -66,6 +66,8 @@ describe('the settings section', () => {
     const language = screen.getByRole('combobox', { name: 'Language' });
     expect(language.value).toBe('fr');
     expect(language.disabled).toBe(true);
+    // One language of its own: no folded variants of the others.
+    expect(screen.queryByRole('button', { name: /^Spelling variants/ })).toBeNull();
     const picky = screen.getByRole('switch', { name: 'Picky mode' });
     expect(picky.getAttribute('aria-checked')).toBe('true');
     expect(picky.disabled).toBe(true);
@@ -79,9 +81,9 @@ describe('the settings section', () => {
     const api = await show({ serverUrl: 'https://lt.example.com', wordList: 'Acme\nWidget' }, {
       before: (a) => savePrefs(a, { disabledRules: [{ id: 'R1', label: 'Rule one' }] }),
     });
-    expect(screen.getByText('No words yet.')).toBeTruthy();
     expect(screen.getByText("Words from your organisation's list are accepted too: 2.")).toBeTruthy();
-    const input = screen.getByRole('textbox', { name: 'Add a word' });
+    const input = screen.getByRole('textbox', { name: 'Personal dictionary' });
+    expect(input.getAttribute('placeholder')).toBe('Add a word');
     await act(async () => { fireEvent.change(input, { target: { value: ' Bulwark ' } }); });
     await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
     expect(await api.storage.get('dictionary')).toEqual(['Bulwark']);
@@ -89,7 +91,38 @@ describe('the settings section', () => {
     expect(await api.storage.get('dictionary')).toEqual([]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Turn Rule one back on' })); });
     expect((await api.storage.get('prefs')).disabledRules).toEqual([]);
-    expect(screen.getByText('No rules turned off.')).toBeTruthy();
+    expect(await screen.findByText('No rules turned off.')).toBeTruthy();
+  });
+
+  it('refuses a dictionary entry that is too long, with the reason', async () => {
+    const api = await show({ serverUrl: 'https://lt.example.com' });
+    const input = screen.getByRole('textbox', { name: 'Personal dictionary' });
+    await act(async () => { fireEvent.change(input, { target: { value: 'x'.repeat(101) } }); });
+    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }); });
+    expect(screen.getByRole('alert').textContent).toBe('Words can be up to 100 characters long.');
+    expect(await api.storage.get('dictionary')).toBeNull();
+  });
+
+  it('folds the spelling variants while it follows the writing language', async () => {
+    await show({ serverUrl: 'https://lt.example.com' });
+    const fold = screen.getByRole('button', { name: /^Spelling variants/ });
+    // The folded line names what is in effect.
+    expect(fold.textContent).toContain('American English');
+    expect(screen.queryByRole('combobox', { name: 'Spelling for English' })).toBeNull();
+    await act(async () => { fireEvent.click(fold); });
+    expect(screen.getByRole('combobox', { name: 'Spelling for German' })).toBeTruthy();
+  });
+
+  it('shows a word added elsewhere (a suggestion, another tab) without a reload', async () => {
+    const api = await show({ serverUrl: 'https://lt.example.com' });
+    await act(async () => { await api.storage.set('dictionary', ['Bulwark']); });
+    expect(await screen.findByText('Bulwark')).toBeTruthy();
+  });
+
+  it("follows the administrator's changes", async () => {
+    const api = await show({ serverUrl: 'https://lt.example.com' });
+    await act(async () => { api.changeConfig({ serverUrl: 'https://proof.example.org' }); });
+    expect(screen.getByTestId('lt-status').textContent).toBe('Your text is checked on proof.example.org.');
   });
 
   it('speaks the user language', async () => {
