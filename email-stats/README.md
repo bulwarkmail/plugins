@@ -1,32 +1,29 @@
-# Email Stats Plugin
+# Email stats
 
-A sidebar section that tracks email activity.
+Counts the messages you open, send and receive, and shows the counts as rows in the mail
+sidebar, under "Mail activity".
 
-## Features
+- Opened and Sent count in every browser where the webmail is open; Received counts mail
+  that arrives while a tab is open.
+- The counts stay until you reset them with the button in the section's header.
+- Settings: turn counting of opened or sent messages off; that row then goes away.
 
-- Counts emails opened, sent, and received in the current session
-- Persists lifetime totals across sessions using plugin storage
-- Configurable via settings (toggle tracking of opens and sends)
-- Counters as sidebar rows, the number where a folder shows its count
+Needs Bulwark Mail 1.24.0 or later.
 
-## Demonstrates
+## How it works
 
-- `slots['sidebar-section']` — a section in the mail sidebar; the host draws its header
-- `@plugin-host/ui` — `SidebarRow` and `SidebarEmpty` from the app's UI kit
-- `api.hooks.onEmailOpen()` — tracking email opens
-- `api.hooks.onAfterEmailSend()` — tracking sent emails
-- `api.hooks.onNewEmailReceived()` — tracking incoming emails
-- `api.storage` — persistent data across sessions
-- `api.plugin.settings` — reading user-configured settings
-- React `useState` + `useEffect` without JSX
+Everything runs in the plugin's background frame; there is no slot frame.
 
-## Build & Install
+- `onEmailOpen`, `onAfterEmailSend` and `onNewEmailReceived` add to counters in plugin
+  storage. Each count reads, adds and writes, so two open tabs add up.
+- `api.ui.setSidebarSection` hands the host the rows. The host draws them like Folders and
+  Tags and shows the last ones from the first paint of the next page load.
+- `api.storage.onChange` brings counts from other tabs in; `api.plugin.onSettingsChange` and
+  `api.i18n.onLocaleChange` redraw the rows.
+- The reset button arrives as `onAction` with surface `sidebar-rows`; `api.ui.confirm` asks
+  first.
 
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../email-stats.zip manifest.json index.js
-```
+## Build
 
-Upload `email-stats.zip` via Admin → Plugins.
+From the repository root: `node scripts/build.mjs email-stats` writes `email-stats.zip`.
+Upload it in the admin dashboard under Plugins.

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-12-16)
+
+### Added
+- Reset the counters from the button in the section header
+
+### Changed
+- The counters are drawn by the webmail as sidebar rows: they show with the folders from the first paint, without a loading line
+- Name and texts in 27 languages; the section is called "Mail activity"
+- A counter you turn off in the settings leaves the sidebar at once
+
+### Fixed
+- Two open tabs no longer overwrite each other's counts
+- The settings no longer say the counts are per session; they are kept until you reset them
+
 ## 1.3.2 (2026-10-31)
 
 ### Added

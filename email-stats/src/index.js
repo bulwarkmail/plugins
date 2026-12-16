@@ -1,67 +1,54 @@
 /**
- * Email Stats Plugin — a sidebar section with lifetime counters.
+ * Email stats: three counters in the mail sidebar.
  *
- *   - The `hooks` export runs inside the BACKGROUND iframe and bumps the
- *     persisted lifetime counters in plugin storage.
- *   - The `slots['sidebar-section']` component (src/lib/widget.js) runs in
- *     its own iframe and reads the same storage. The host draws the section
- *     header with the plugin's name; the plugin draws only the rows.
- *
- * Settings (trackOpens / trackSent) are honoured inside the hook handlers
- * rather than skipping registration, because hook registration is static.
+ * Everything runs in the background frame. The hooks count, the counts live
+ * in plugin storage, and the section is handed to the host as rows
+ * (api.ui.setSidebarSection), which draws it like Folders and Tags without
+ * a frame and remembers it for the next page load.
  */
 
-const React = require('react');
-const slotApi = require('@plugin-host');
-
-import { makeStatsWidget } from './lib/widget.js';
-
-export const slots = {
-  'sidebar-section': {
-    component: makeStatsWidget(React, slotApi),
-    order: 10,
-  },
-};
-
-// ─── Hooks (background iframe) ──────────────────────────────
+import { RESET_ACTION, createCounter, sectionFor } from './lib/stats.js';
 
 let pluginApi = null;
-let lifetime = { opened: 0, sent: 0, received: 0 };
+let counter = null;
 
-async function bump(field) {
-  if (!pluginApi) return;
-  lifetime[field]++;
-  // Fire-and-forget; serialise to storage but don't block the hook on it.
-  void pluginApi.storage.set('lifetime', lifetime);
+function show() {
+  if (!pluginApi || !counter) return;
+  Promise.resolve(pluginApi.ui.setSidebarSection(sectionFor(counter.stats, pluginApi.plugin.settings, pluginApi.i18n)))
+    .catch((err) => pluginApi.log.warn('email-stats: could not show the section', err));
+}
+
+async function confirmReset(api) {
+  const ok = await api.ui.confirm({
+    title: api.i18n.t('reset.title'),
+    message: api.i18n.t('reset.message'),
+    confirmLabel: api.i18n.t('reset.confirm'),
+  });
+  if (ok) await counter.reset();
 }
 
 export const hooks = {
   onEmailOpen() {
     if (pluginApi?.plugin.settings.trackOpens === false) return;
-    void bump('opened');
+    return counter?.bump('opened');
   },
   onAfterEmailSend() {
     if (pluginApi?.plugin.settings.trackSent === false) return;
-    void bump('sent');
+    return counter?.bump('sent');
   },
   onNewEmailReceived() {
-    void bump('received');
+    return counter?.bump('received');
+  },
+  async onAction({ surface, actionId } = {}) {
+    if (surface === 'sidebar-rows' && actionId === RESET_ACTION && pluginApi) await confirmReset(pluginApi);
   },
 };
 
-// ─── Activate ───────────────────────────────────────────────
-
 export async function activate(api) {
   pluginApi = api;
-  const stored = (await api.storage.get('lifetime')) || null;
-  if (stored && typeof stored === 'object') {
-    lifetime = {
-      opened: Number(stored.opened) || 0,
-      sent: Number(stored.sent) || 0,
-      received: Number(stored.received) || 0,
-    };
-  }
-  api.log.info(
-    `Email Stats activated (lifetime: opened=${lifetime.opened} sent=${lifetime.sent} received=${lifetime.received})`,
-  );
+  counter = createCounter(api, { onChange: show });
+  await counter.load();
+  api.storage.onChange('lifetime', ({ value }) => counter.changed(value));
+  api.plugin.onSettingsChange(show);
+  api.i18n.onLocaleChange(show);
 }
