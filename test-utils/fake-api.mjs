@@ -34,6 +34,13 @@ export function fakeApi({
   const settingsListeners = [];
   const localeListeners = [];
   const hostListeners = [];
+  const storageListeners = [];
+  const storageChanged = (key, value, removed) => {
+    for (const { filter, fn } of [...storageListeners]) {
+      const match = filter === undefined || filter === key || (filter && typeof filter === 'object' && key.startsWith(filter.prefix ?? ''));
+      if (match) fn({ key, value, removed });
+    }
+  };
   let currentLocale = locale;
   let currentDateLocale = dateLocale;
   let currentTimeFormat = timeFormat;
@@ -79,9 +86,19 @@ export function fakeApi({
     },
     storage: {
       get: async (key) => (store.has(key) ? structuredClone(store.get(key)) : null),
-      set: async (key, value) => { store.set(key, structuredClone(value)); },
-      remove: async (key) => { store.delete(key); },
+      set: async (key, value) => {
+        const before = store.has(key) ? JSON.stringify(store.get(key)) : undefined;
+        store.set(key, structuredClone(value));
+        if (before !== JSON.stringify(value)) storageChanged(key, structuredClone(value), false);
+      },
+      remove: async (key) => { if (store.delete(key)) storageChanged(key, null, true); },
       keys: async () => [...store.keys()],
+      // As the host: a key, { prefix } or every key; the listener gets { key, value, removed }.
+      onChange(filter, listener) {
+        const entry = typeof filter === 'function' ? { fn: filter } : { filter, fn: listener };
+        storageListeners.push(entry);
+        return () => { const i = storageListeners.indexOf(entry); if (i >= 0) storageListeners.splice(i, 1); };
+      },
     },
     i18n: {
       get locale() { return currentLocale; },
