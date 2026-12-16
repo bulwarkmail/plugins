@@ -7,7 +7,7 @@
 // changes (api.storage.onChange); they never load events themselves.
 
 import {
-  ColorDot, EmptyState, ErrorState, Heading, Icon, InfoBar, List, ListRow, Panel, SectionHeader, Skeleton, Stack, Text,
+  ColorDot, EmptyState, ErrorState, Heading, InfoBar, List, ListRow, Panel, Row, SectionHeader, Skeleton, Stack, Text,
 } from '@plugin-host/ui';
 
 /** Where the background keeps the agenda: `{ events, error, at }`. */
@@ -19,6 +19,8 @@ export const BANNER_EVENTS = 3;
 /** The host draws at most 50 sidebar rows. */
 export const SIDEBAR_ROWS = 50;
 export const RETRY_ACTION = 'retry';
+/** What the calendar view uses for a calendar without a colour. */
+export const DEFAULT_COLOR = '#3b82f6';
 
 export const POSITION_TO_SLOT = {
   'Left sidebar': 'sidebar-rows',
@@ -190,7 +192,6 @@ export function makeFormat(api, now = () => new Date()) {
   function shortDay(key) {
     const diff = daysBetween(today(), key);
     if (diff === 0) return t('day.today');
-    if (diff === 1) return t('day.tomorrow');
     const opts = diff < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' };
     return api.i18n.formatDate(keyToUtc(key) + 43_200_000, { ...opts, timeZone: 'UTC' });
   }
@@ -202,7 +203,7 @@ export function makeFormat(api, now = () => new Date()) {
 
   const day = (ev) => listDay(ev, today(), zone());
 
-  /** "14:00" today, "Tomorrow 09:30", "Fri 09:30", "Oct 24": a row's short detail. */
+  /** "14:00" today, "Fri 09:30" within the week, "Oct 24" after it: a row's short detail. */
   function when(ev) {
     const key = day(ev);
     if (key === today()) return timeLabel(ev);
@@ -286,7 +287,7 @@ export function makeAgenda(React, api, { slot = 'side-panel', now } = {}) {
       body = h(Stack, { gap: 3 }, ...groupByDay(state.events, clock(), api.i18n.timeZone).map((g) => h(SectionHeader, { key: g.key, title: fmt.dayLabel(g.day) },
         h(List, { label: fmt.dayLabel(g.day) }, ...g.events.map((ev) => h(ListRow, {
           key: ev.id,
-          icon: ev.color ? h(ColorDot, { color: ev.color }) : h(Icon, { name: 'calendar-event', size: 'sm' }),
+          icon: h(ColorDot, { color: ev.color || DEFAULT_COLOR }),
           title: titleOf(ev),
           subtitle: [fmt.timeLabel(ev), ev.location].filter(Boolean).join(', '),
         }))))));
@@ -312,11 +313,11 @@ export function makeAgenda(React, api, { slot = 'side-panel', now } = {}) {
     const message = messageFor(state, fmt, days());
     if (message) return h(InfoBar, { compact: true, icon: 'calendar', title: message });
     const upcoming = state.events.filter((ev) => !ev.cancelled).slice(0, narrow ? 1 : BANNER_EVENTS);
-    const item = (ev) => h('span', { key: ev.id, title: fmt.tooltip(ev) },
-      h(Text, { weight: 'medium' }, fmt.titleOf(ev)), ' ', h(Text, { tone: 'muted' }, fmt.when(ev)));
-    const [first, ...rest] = upcoming;
-    return h(InfoBar, { compact: true, icon: 'calendar', title: first ? item(first) : t('state.empty', { days: days() }) },
-      ...rest.map(item));
+    if (!upcoming.length) return h(InfoBar, { compact: true, icon: 'calendar', title: t('state.empty', { days: days() }) });
+    // One line: the title, then its time in the muted colour, per event.
+    const item = (ev) => h('span', { key: ev.id, title: fmt.tooltip(ev) }, h(Row, { gap: 1, wrap: false, align: 'baseline' },
+      h(Text, { weight: 'medium', truncate: true }, fmt.titleOf(ev)), h(Text, { tone: 'muted' }, fmt.when(ev))));
+    return h(InfoBar, { compact: true, icon: 'calendar', title: h(Row, { gap: 4 }, ...upcoming.map(item)) });
   }
 
   return slot === 'app-top-banner' ? BannerAgenda : PanelAgenda;

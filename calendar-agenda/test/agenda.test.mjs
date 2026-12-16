@@ -96,7 +96,7 @@ describe('reading the agenda', () => {
     const api = apiFor({ timeZone: 'Asia/Tokyo', getEvents: async () => [timed('x', 'Late', '2026-10-14T23:30:00Z', 30)] });
     const list = await loadAgenda(api, { days: 7, limit: 50, now: NOW });
     expect(groupByDay(list, NOW, 'Asia/Tokyo').map((g) => g.day)).toEqual(['2026-10-15']);
-    expect(makeFormat(api, clock).when(list[0])).toBe('Tomorrow 08:30');
+    expect(makeFormat(api, clock).when(list[0])).toBe('Thu 08:30');
   });
 });
 
@@ -107,7 +107,7 @@ describe('sidebar rows', () => {
     const api = apiFor();
     const section = sectionFor(await stored(api), makeFormat(api, clock), 7);
     expect(section.title).toBe('Agenda');
-    expect(section.rows.map((r) => [r.label, r.detail])).toEqual([['Standup', '10:00'], ['Offsite', 'Tomorrow']]);
+    expect(section.rows.map((r) => [r.label, r.detail])).toEqual([['Standup', '10:00'], ['Offsite', 'Thu']]);
     // The tooltip has the day, the time and the place, without middle dots.
     expect(section.rows[0].title).toBe('Standup\nToday 10:00, Room 1');
   });
@@ -170,7 +170,7 @@ describe('frames', () => {
     await api.storage.set(AGENDA_KEY, { events: await loadAgenda(api, { days: 7, limit: 50, now: NOW }), error: null });
     await show('app-top-banner', api);
     const bar = document.querySelector('.bk-infobar');
-    expect(bar.textContent).toBe('Standup 10:00Offsite Tomorrow');
+    expect(bar.textContent).toBe('Standup10:00OffsiteThu');
     expect(bar.textContent).not.toMatch(/Agenda/);
   });
 });
