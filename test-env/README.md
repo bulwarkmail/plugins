@@ -160,8 +160,9 @@ to that have no small image of their own. Routes and data are in
 - Immich: admin server URL `http://localhost:18098/immich`, API key `test-immich-key`
 - Papra: admin server URL `http://localhost:18098/papra`, API key `test-papra-token` (two organizations)
 - LanguageTool: admin server `http://localhost:18098/languagetool`, token `test-lt-token` or none
-- LibreTranslate: webmail environment `TRANSLATION_PROVIDER=libretranslate` and
-  `LIBRETRANSLATE_URL=http://localhost:18098/libretranslate`, optional key `test-libretranslate-key`
+- LibreTranslate: webmail environment
+  `LIBRETRANSLATE_URL=http://localhost:18098/libretranslate`, optional key `test-libretranslate-key`.
+  Without it the webmail answers that translation isn't set up.
 
 ### Ollama (optional)
 

@@ -225,7 +225,7 @@ or a restart. `http://localhost:18098` must be in the webmail's
 | | Connect dialog: API key | `test-papra-token` (sent as `Authorization: Bearer`) |
 | Proofreading (LanguageTool) | Admin: LanguageTool server | `http://localhost:18098/languagetool` |
 | | Admin: Access token (optional) | `test-lt-token`, or leave empty |
-| Translate | Webmail environment | `TRANSLATION_PROVIDER=libretranslate`, `LIBRETRANSLATE_URL=http://localhost:18098/libretranslate`, optional `LIBRETRANSLATE_API_KEY=test-libretranslate-key` |
+| Translate | Webmail environment | `LIBRETRANSLATE_URL=http://localhost:18098/libretranslate`, optional `LIBRETRANSLATE_API_KEY=test-libretranslate-key` |
 
 Set the admin server URL for Immich and Papra. The connect dialog only keeps
 the origin, so without the admin URL the plugins call `/api/...` on

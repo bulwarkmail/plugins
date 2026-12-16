@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { adminApi, installPlugin, preparePage, signIn, waitForPlugin } from '../../e2e/helpers.mjs';
 import { WIDTHS, deliverRaw, notices, openMessage, removeDelivered, textMessage } from '../../e2e/mail.mjs';
 
-// The webmail needs a translation service (TRANSLATION_PROVIDER, LIBRETRANSLATE_URL):
+// The webmail needs its LibreTranslate (LIBRETRANSLATE_URL):
 // the rig points it at its LibreTranslate mock. A Swedish and an English
 // message: only the Swedish one is offered, and the translation takes the
 // place of the body until Show original.
