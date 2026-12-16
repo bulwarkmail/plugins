@@ -1,59 +1,31 @@
-# Gravatar Avatars Plugin
+# Gravatar avatars
 
-Resolves Gravatar profile pictures for email contacts and feeds them to the
-host's avatar pipeline via the `onAvatarResolve` transform hook.
+Shows the Gravatar picture of people who have one, in the message list and the reader. It feeds the
+webmail's avatar pipeline through the `onAvatarResolve` hook and leaves addresses another avatar
+plugin already answered alone.
 
-## Features
-
-- SHA-256 hashing through the Web Crypto API (no dependencies)
-- Persistent cache with separate hit / miss TTLs
-  - 7 days for known profiles
-  - 1 day for "no Gravatar" so newly created profiles are eventually picked up
-- In-flight request coalescing — concurrent renders for the same address share
-  one HEAD request
-- 3-second abort on the existence check (well under the 5s hook timeout)
-- Defers to higher-priority avatar plugins instead of overriding them
-- Configurable image size, content rating, and fallback style
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Settings
 
-| Setting        | Description                                                                          |
-| -------------- | ------------------------------------------------------------------------------------ |
-| `size`         | Avatar size in pixels (clamped to 16–512)                                            |
-| `rating`       | Maximum Gravatar content rating (`g` / `pg` / `r` / `x`)                             |
-| `defaultStyle` | What to show when no profile exists. `404` defers to the host's own initials/favicon |
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Image size | 160 px | Size of the picture (16 to 512). Larger pictures look sharper on high-resolution screens. |
+| Highest rating shown | Suitable for everyone | Pictures rated above this are not shown. |
+| Without a picture | The app's initials | What shows for an address without a Gravatar: the webmail's own initials, or one of Gravatar's generated images. |
 
-## Demonstrates
+A change applies at once, without reloading the page.
 
-- `api.hooks.onAvatarResolve()` — transform hook with cooperative chaining
-- `api.storage` — TTL-based persistent cache scoped to the plugin
-- `api.plugin.settings` — schema-driven user configuration
-- Web Crypto + `AbortSignal.timeout` for safe outbound requests
+## How it works
 
-## Marketplace media
+- SHA-256 of the address through Web Crypto; the request goes through the webmail (`api.http.fetch`,
+  allowed for `https://gravatar.com` in `httpOrigins`).
+- With "The app's initials" a HEAD request checks that a picture exists (3 s at most).
+- Results are remembered in plugin storage: 7 days for a picture, 1 day for none. A burst of lookups
+  is written in one go; a change of the settings starts afresh.
+- Lookups for the same address at the same time share one request.
 
-The manifest declares three optional image paths (`icon`, `banner`,
-`screenshots`) that the extension directory ingests from this git repo,
-these images do **not** ship in the runtime zip. Drop the corresponding
-files into `media/`:
+## Build
 
-| Field         | Path                       | Recommended size      | Cap     |
-| ------------- | -------------------------- | --------------------- | ------- |
-| `icon`        | `media/icon.png`           | 256×256 (square)      | 256 KB  |
-| `banner`      | `media/banner.png`         | 1200×675 (16:9)       | 512 KB  |
-| `screenshots` | `media/screenshot-N.png`   | 1280×800              | 512 KB each, 6 max |
-
-Allowed formats: PNG, JPG, WebP, SVG. The directory's approval pipeline
-fetches these straight from the GitHub source at the submitted ref,
-missing files surface as warnings on approval but don't block the release.
-
-## Build & Install
-
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../gravatar.zip manifest.json index.js
-```
-
-Upload `gravatar.zip` via Admin → Plugins.
+From the repository root: `node scripts/build.mjs gravatar` writes `gravatar/gravatar.zip`;
+`npx vitest run gravatar` runs the tests.

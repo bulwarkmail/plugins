@@ -18,6 +18,8 @@ const CACHE_TTL_HIT_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const CACHE_TTL_MISS_MS = 24 * 60 * 60 * 1000; // 1 day
 const HEAD_TIMEOUT_MS = 3000;
 const MAX_CACHE_ENTRIES = 500;
+/** Lookups that come together are written to storage in one go. */
+const SAVE_DELAY_MS = 2000;
 
 const VALID_RATINGS = new Set(['g', 'pg', 'r', 'x']);
 const VALID_DEFAULTS = new Set([
@@ -57,16 +59,19 @@ function buildExistenceUrl(hash) {
 }
 
 async function gravatarExists(hash) {
+  let timer = null;
   try {
     // The sandbox has no network of its own; the host makes the request
     // and checks it against httpOrigins in the manifest.
     const res = await Promise.race([
       pluginApi.http.fetch(buildExistenceUrl(hash), { method: 'HEAD' }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), HEAD_TIMEOUT_MS)),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), HEAD_TIMEOUT_MS); }),
     ]);
     return res.ok;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -109,13 +114,19 @@ let pluginApi = null;
 let settings = readSettings({});
 const cache = new Map();
 const inFlight = new Map();
+let saveTimer = null;
+
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { void pluginApi.storage.set(CACHE_KEY, Object.fromEntries(cache)); }, SAVE_DELAY_MS);
+}
 
 function rememberAndPersist(email, url) {
   const ttl = url ? CACHE_TTL_HIT_MS : CACHE_TTL_MISS_MS;
   cache.set(email, { url, expires: Date.now() + ttl });
   trimCache(cache);
-  // Fire-and-forget; serialise to storage but don't block the resolver.
-  void pluginApi.storage.set(CACHE_KEY, Object.fromEntries(cache));
+  // Not awaited, and one write for a burst of lookups.
+  saveSoon();
 }
 
 async function resolveFor(email) {
@@ -151,6 +162,14 @@ async function resolveFor(email) {
 export async function activate(api) {
   pluginApi = api;
   settings = readSettings(api.plugin.settings || {});
+
+  // The remembered addresses hold the size and style they were looked up
+  // with: a change of the settings starts afresh, without a reload.
+  api.plugin.onSettingsChange((next) => {
+    settings = readSettings(next || {});
+    cache.clear();
+    saveSoon();
+  });
 
   const stored = await api.storage.get(CACHE_KEY);
   const loaded = loadCacheFromStored(stored);
