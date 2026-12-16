@@ -14,11 +14,12 @@
 // A plugin can add esbuild options under "bulwarkBuild" in its package.json,
 // e.g. { "alias": { "crypto": "./src/node-crypto-shim.js" } }.
 
-import { build } from 'esbuild';
+import { build, version as esbuildVersion } from 'esbuild';
 import JSZip from 'jszip';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pluginsWithDependencies, staleDependencies } from './plugin-deps.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // @plugin-host/ui is the app's UI kit, provided by the sandbox like React.
@@ -33,7 +34,22 @@ function pluginDirs() {
     .map((d) => d.name);
 }
 
+// A plugin with dependencies of its own builds from <plugin>/node_modules;
+// with an old install the zip would differ from the committed one.
+const OWN_DEPENDENCIES = new Set(pluginsWithDependencies(ROOT));
+
+// Another esbuild than the lockfile's bundles a little differently, so the
+// zips wouldn't match the committed ones.
+const lockedEsbuild = JSON.parse(readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')).packages?.['node_modules/esbuild']?.version;
+if (lockedEsbuild && lockedEsbuild !== esbuildVersion) {
+  console.warn(`esbuild ${esbuildVersion} is installed, package-lock.json has ${lockedEsbuild}: the zips will differ from the committed ones. Run: npm ci`);
+}
+
 async function bundle(dir) {
+  if (OWN_DEPENDENCIES.has(dir)) {
+    const stale = staleDependencies(dir, ROOT);
+    if (stale.length) throw new Error(`${dir}/node_modules doesn't match ${dir}/package-lock.json (${stale.slice(0, 3).join(', ')}${stale.length > 3 ? ', ...' : ''}). Run: npm ci --prefix ${dir}`);
+  }
   const pkgPath = path.join(ROOT, dir, 'package.json');
   const extra = existsSync(pkgPath) ? JSON.parse(readFileSync(pkgPath, 'utf8')).bulwarkBuild ?? {} : {};
   const alias = Object.fromEntries(Object.entries(extra.alias ?? {})

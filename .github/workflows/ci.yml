@@ -26,9 +26,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
+      # Also installs smime/node_modules (postinstall): the S/MIME tests decrypt
+      # with the plugin's own pkijs/asn1js.
       - run: npm ci
-      # The S/MIME tests decrypt with the plugin's own pkijs/asn1js.
-      - run: npm ci --prefix smime
       - run: npm test
 
   build:

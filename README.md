@@ -51,7 +51,11 @@ What each permission allows is listed in
 ## Build
 
 Install the development tools once with `npm ci` (esbuild, JSZip, Vitest,
-React Testing Library, jsdom, Playwright). Plugins are written as ES modules in `<plugin>/src/`
+React Testing Library, jsdom, Playwright). It also installs the dependencies
+of plugins that have their own (smime) into `<plugin>/node_modules` from
+their lockfile; the build stops with the command to run when those are out
+of date, and warns when the installed esbuild isn't the lockfile's, since
+either would give a different ZIP. Plugins are written as ES modules in `<plugin>/src/`
 and bundled into one CommonJS file with React and the host API left
 external. From the repository root:
 
