@@ -15,19 +15,37 @@ test.beforeAll(async () => {
 });
 
 for (const width of WIDTHS) {
-  // Open: on a phone the reader shows no plugin avatar on the rig (see the
-  // polish pass report, Core gaps); the desktop reader does.
   test(`shows the Gravatar picture of a sender in the reader (${width})`, async ({ page }) => {
-    test.fixme(width < 600, 'phone reader asks no avatar plugin');
     await page.route('https://gravatar.com/avatar/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: PNG }));
     // Pictures looked up in an earlier run stay remembered; start afresh.
-    await page.addInitScript(() => { for (const k of Object.keys(localStorage)) if (/^plugin:gravatar:.*cache/.test(k)) localStorage.removeItem(k); });
+    await page.addInitScript(() => { for (const k of Object.keys(localStorage)) if (/^plugin:gravatar:.*cache|^plugin-avatars:/.test(k)) localStorage.removeItem(k); });
     await openApp(page, { width, plugin: ID });
-    // The list's avatars are drawn before the plugins start and don't ask them
-    // (see the polish pass report); the reader's are drawn after.
     await openMessage(page, 'Can we meet on Thursday?');
     const img = page.locator('img[src*="gravatar.com/avatar/"]').first();
     await expect(img).toBeVisible({ timeout: 60_000 });
     await expect(img).toHaveAttribute('src', /[?&]s=160(&|$)/);
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`shows the Gravatar picture in the list and keeps it for the next load (${width})`, async ({ page }) => {
+    await page.route('https://gravatar.com/avatar/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: PNG }));
+    // A brand logo (BIMI) would come before the plugin's picture; the rig's domains have none.
+    await page.route('**/api/bimi**', (route) => route.fulfill({ status: 404, body: '' }));
+    // Start afresh once; the reload below keeps what the app remembered.
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('avatar-e2e-cleared')) return;
+      sessionStorage.setItem('avatar-e2e-cleared', '1');
+      for (const k of Object.keys(localStorage)) if (/^plugin:(libravatar|gravatar):.*cache|^plugin-avatars:/.test(k)) localStorage.removeItem(k);
+    });
+    await openApp(page, { width, plugin: ID });
+    // The list's avatars are drawn before the plugin starts; they get the picture once it does.
+    const row = page.locator('[data-email-id]', { hasText: 'Can we meet on Thursday?' }).first();
+    await expect(row.locator('img[src*="gravatar.com/avatar/"]')).toBeVisible({ timeout: 60_000 });
+    // The next page load draws it with the row, before the plugin has started.
+    await page.waitForTimeout(2500);
+    await page.reload();
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    expect(await row.locator('img[src*="gravatar.com/avatar/"]').count()).toBe(1);
   });
 }
