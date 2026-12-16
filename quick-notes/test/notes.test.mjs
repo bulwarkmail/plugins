@@ -5,38 +5,64 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { makeNoteBanner, makeNotesPanel, withNote, SAVE_DELAY_MS } from '../src/lib/notes.js';
+import { makeNoteEditor, withNote, SAVE_DELAY_MS } from '../src/lib/notes.js';
 
-const manifest = JSON.parse(readFileSync(path.join(process.cwd(), 'quick-notes', 'manifest.json'), 'utf8'));
-const api = () => fakeApi({ translations: manifest.locales });
+const DIR = path.join(process.cwd(), 'quick-notes');
+const manifest = JSON.parse(readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-describe('note banner', () => {
-  it('is a one-line info bar', () => {
-    render(React.createElement(makeNoteBanner(React, api())));
-    const bar = document.querySelector('.bk-infobar');
-    expect(bar.textContent).toBe('This email has a note attached.');
-    expect(document.querySelector('[style]')).toBeNull();
-  });
-});
+function apiWith(handlers = {}, settings = {}) {
+  return fakeApi({ id: 'quick-notes', translations: manifest.locales, settings, handlers });
+}
 
-describe('notes panel', () => {
-  it('loads the note into the kit textarea under a labelled field and saves edits', async () => {
-    const api = fakeApi({ translations: manifest.locales });
+describe('the editor', () => {
+  it('loads the note into a named textarea in the panel and saves edits after a pause', async () => {
+    const api = apiWith();
     await api.storage.set('notes', { m1: { text: 'call back', updatedAt: '2026-10-14T09:00:00.000Z' } });
-    const Panel = makeNotesPanel(React, api);
-    await act(async () => { render(React.createElement(Panel, { email: { id: 'm1' } })); });
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { email: { id: 'm1' } })); });
     const box = screen.getByLabelText('Note for this email');
-    expect(box.tagName).toBe('TEXTAREA');
     expect(box.value).toBe('call back');
-    expect(screen.getByRole('heading', { name: 'Quick Notes' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Saved half a second|Quick Notes/);
 
     vi.useFakeTimers();
     fireEvent.change(box, { target: { value: 'call back tomorrow' } });
     await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS); });
     vi.useRealTimers();
     expect((await api.storage.get('notes')).m1.text).toBe('call back tomorrow');
+    expect(screen.getByText(/^Saved /)).toBeTruthy();
+  });
+
+  it('saves every change in the dialog and closes with Done', async () => {
+    const api = apiWith();
+    const onResult = vi.fn();
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { emailId: 'm1', onResult })); });
+    fireEvent.change(screen.getByLabelText('Note for this email'), { target: { value: 'phone note' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect((await api.storage.get('notes')).m1.text).toBe('phone note');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
+    expect(onResult).toHaveBeenCalledWith(null);
+  });
+
+  it('shows a note written in another frame', async () => {
+    const api = apiWith();
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { email: { id: 'm1' } })); });
+    await act(async () => { await api.storage.set('notes', withNote({}, 'm1', 'from the dialog', 100)); });
+    expect(screen.getByLabelText('Note for this email').value).toBe('from the dialog');
+  });
+
+  it('says when the note could not be saved', async () => {
+    const api = apiWith();
+    api.storage.set = async () => { throw new Error('Plugin storage is full (1024 KB per account)'); };
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { emailId: 'm1', onResult: () => {} })); });
+    fireEvent.change(screen.getByLabelText('Note for this email'), { target: { value: 'x' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(screen.getByText(/storage for plugins is full/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('1024 KB');
   });
 
   it('keeps only the newest notes and drops emptied ones', () => {
