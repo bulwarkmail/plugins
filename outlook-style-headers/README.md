@@ -1,8 +1,11 @@
-# Outlook-style Quote Headers
+# Outlook-style quote headers
 
 Replaces the default reply/forward header in the Bulwark Mail composer with
-the layout Outlook uses, including `To` and `Cc` and a long-form localized
-`Sent:` datetime.
+the layout Outlook uses, including `To` and `Cc` and a long-form `Sent:`
+date. The field names are in your language, as Outlook writes them, and the
+time follows the 12 or 24 hour clock and the time zone set in the webmail.
+
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Before
 
@@ -27,7 +30,7 @@ Subject: Headers
 ```
 ─────────────────────────────────────────────
 From:    John Smith <john@example.com>
-Sent:    Friday, May 16, 2026 2:30 PM
+Sent:    Friday, May 16, 2026 at 14:30
 To:      Linus <linus@example.com>
 Cc:      Others <others@example.com>
 Subject: Headers
@@ -37,9 +40,9 @@ Subject: Headers
 
 ## Settings
 
-- **Apply to** — `reply` / `forward` / `both` (default `both`).
-- **Bold field labels** — render `From / Sent / To / Cc / Subject` in bold.
-- **Thin rule above the header** — adds a `<hr>` above the block.
+- **Use for**: Replies, Forwards, or Replies and forwards (the default).
+- **Bold field names**: From, Sent, To, Cc and Subject in bold.
+- **Line above the header**: a thin line between your text and the quoted message.
 
 ## How it works
 
@@ -50,9 +53,5 @@ in directly after, without a blockquote.
 
 ## Build
 
-```
-npm install
-npm run build
-```
-
-The bundled plugin lives in `dist/index.js`.
+From the repository root: `node scripts/build.mjs outlook-style-headers` writes
+`outlook-style-headers/outlook-style-headers.zip`; `npx vitest run outlook-style-headers` runs the tests.
