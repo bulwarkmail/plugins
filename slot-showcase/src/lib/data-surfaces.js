@@ -34,7 +34,7 @@ async function loadEventRows(api) {
   if (!api.calendar?.getEvents) return [];
   const start = new Date();
   const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const events = await api.calendar.getEvents({ from: start.toISOString(), to: end.toISOString() });
+  const events = await api.calendar.getEvents({ from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) });
   return events.slice(0, 3).map((ev) => ({
     id: `event:${ev.id}`,
     calendarId: ev.calendarId,
@@ -82,7 +82,7 @@ export async function activateDataSurfaces(api) {
     // showcase's room service: the host checks both as the link changes.
     await ui.setActions('calendar-event-actions', [
       { id: 'event-meet', label: 'Add showcase meeting', icon: 'video', notMeetingLink: '*' },
-      { id: 'event-join', label: 'Join showcase meeting', icon: 'door-enter', hasMeetingLink: SHOWCASE_ROOMS },
+      { id: 'event-join', label: 'Join showcase meeting', icon: 'arrow-right', hasMeetingLink: SHOWCASE_ROOMS },
     ]);
   } catch (err) {
     // A webmail before 1.24 has the frame slot only.
