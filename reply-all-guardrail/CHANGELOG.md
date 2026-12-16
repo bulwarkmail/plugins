@@ -13,6 +13,7 @@
 - The plugin no longer asks for the admin settings permission; it now asks to read your identities
 
 ### Fixed
+- A reply-all right after the webmail starts is asked about too; the plugin no longer waits for the organisation setting before it listens
 - A confirmed reply-all is matched to its message again, so the send-time question doesn't come a second time for it
 
 ## 1.3.2 (2026-10-31)
