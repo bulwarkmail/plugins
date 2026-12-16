@@ -1,30 +1,24 @@
 {
   "id": "my-plugin",
   "name": "My Plugin",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "Your Name",
   "description": "A custom plugin for Bulwark Mail",
   "type": "ui-extension",
   "permissions": [
-    "email:read",
     "ui:sidebar-widget",
     "ui:observe",
     "ui:commands"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.15.0",
+  "minAppVersion": "1.24.0",
   "settingsSchema": {
-    "enabled": {
-      "type": "boolean",
-      "label": "Enable Plugin",
-      "description": "Toggle the main functionality on or off",
-      "default": true
-    },
     "sectionTitle": {
       "type": "string",
-      "label": "Section title",
-      "description": "Shown as the header of the sidebar section. Leave empty for the default.",
-      "default": ""
+      "label": "settings.sectionTitle",
+      "description": "settings.sectionTitleHelp",
+      "default": "",
+      "placeholder": "section.title"
     }
   },
   "locales": {
@@ -32,23 +26,31 @@
       "section.title": "My Plugin",
       "section.empty": "Nothing here yet",
       "action.add": "Add item",
+      "row.removeHint": "Click to remove",
+      "remove.title": "Remove {name}?",
+      "remove.confirm": "Remove",
       "dialog.title": "Add item",
       "dialog.name": "Name",
-      "dialog.hint": "Shown in the sidebar section.",
+      "dialog.placeholder": "Groceries",
       "dialog.cancel": "Cancel",
       "dialog.add": "Add",
-      "toast.added": "Added {name}"
+      "settings.sectionTitle": "Section title",
+      "settings.sectionTitleHelp": "The header of the section in the mail sidebar."
     },
     "de": {
       "section.title": "Mein Plugin",
       "section.empty": "Noch nichts hier",
       "action.add": "Eintrag hinzufügen",
+      "row.removeHint": "Zum Entfernen klicken",
+      "remove.title": "{name} entfernen?",
+      "remove.confirm": "Entfernen",
       "dialog.title": "Eintrag hinzufügen",
       "dialog.name": "Name",
-      "dialog.hint": "Erscheint im Bereich in der Seitenleiste.",
+      "dialog.placeholder": "Einkaufsliste",
       "dialog.cancel": "Abbrechen",
       "dialog.add": "Hinzufügen",
-      "toast.added": "{name} hinzugefügt"
+      "settings.sectionTitle": "Titel des Bereichs",
+      "settings.sectionTitleHelp": "Die Überschrift des Bereichs in der Mail-Seitenleiste."
     }
   }
 }

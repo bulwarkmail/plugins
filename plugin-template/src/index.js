@@ -1,126 +1,95 @@
 /**
- * Bulwark Mail Plugin Template — sandboxed contract.
+ * Bulwark Mail plugin template.
  *
- * Plugins export three top-level fields:
+ * A plugin exports up to three things:
  *
- *   slots:    { [SlotName]: { component, shouldShow?, order? } }
- *             React components rendered inside their own opaque-origin
- *             iframe. Each slot needs its ui:* permission in the manifest,
- *             or the host does not render it. The component receives the
- *             props of the spot it sits in. The slot iframe has the same
- *             `api` as the background iframe: get it with
- *             `require('@plugin-host')`.
+ *   activate(api)  runs once in the plugin's hidden background frame.
+ *   hooks          handlers the host calls in the background frame
+ *                  (each needs its permission in manifest.json).
+ *   slots          React components the host shows in frames of their own,
+ *                  for content that needs real layout. They get the same
+ *                  `api` through require('@plugin-host').
  *
- *   hooks:    { [HookName]: handler }
- *             Handlers dispatched into the background iframe via
- *             postMessage RPC. Handlers may return a Promise. NO DOM
- *             access from hooks — the background iframe is hidden. Each
- *             hook needs a permission (onEmailOpen needs email:read).
- *             onAction receives clicks on the buttons and menu entries
- *             declared with api.ui.setActions.
+ * Prefer what the host draws for you over a frame of your own: it shows with
+ * the surrounding UI from the first paint, follows theme, language and
+ * phones, and costs no frame. This template uses three of those:
  *
- *   activate(api): one-shot side effects (storage init, actions, titles).
- *             Runs once in the background iframe.
+ *   - a sidebar section as rows (api.ui.setSidebarSection),
+ *   - a command palette entry (api.ui.setActions),
+ *   - a confirm dialog (api.ui.confirm), a sheet on phones.
  *
- * Drawing UI:
- *   - Use the app's UI kit, `@plugin-host/ui` (src/lib/ui.js shows how).
- *     The kit components are the app's own buttons, inputs, rows and bars,
- *     themed like the rest of the app. The iframe has no other CSS, so
- *     no Tailwind classes, no own stylesheets and no hard-coded colours.
- *   - Buttons and menu entries on the app's surfaces (top bar, message
- *     toolbar, composer, command palette) are host-drawn: declare them with
- *     api.ui.setActions(surface, [...]) instead of drawing them yourself.
- *   - Dialogs: api.ui.openDialog({ title, slot: 'plugin-dialog' }). Put the
- *     buttons in the host's footer with <DialogButtons>.
- *
- * Async API surface:
- *   - api.storage.get/set/remove/keys     → returns a Promise
- *   - api.http.post/fetch                  → returns a Promise
- *   - api.ui.confirm/alert/openDialog/openExternalUrl/setActions → Promise
- *   - api.toast.success/info/warning/error → fire-and-forget
- *   - api.log.*                             → local console
- *   - api.plugin.settings                   → current settings, with the
- *     manifest's settingsSchema defaults filled in. Slots re-render when
- *     they change; elsewhere use api.plugin.onSettingsChange(cb).
- *   - api.i18n.t(key, vars) / has(key)      → strings from manifest.locales.
- *     t() returns the key itself when it is missing.
- *
- * IMPORTANT:
- *   - Use `require('react')`; React and the UI kit are provided by the host
- *     and left out of the bundle.
- *   - The slot iframes and the background iframe are separate. State you
- *     mutate in one is not visible in the other; share it through
- *     api.storage.
+ * Its one frame is the "Add item" dialog (slot plugin-dialog), drawn with the
+ * app's UI kit (@plugin-host/ui). See src/lib/ui.js.
  */
 
 const React = require('react');
 const api = require('@plugin-host');
 
-import { addItem, askForItem, makeDialog, makeSection } from './lib/ui.js';
-
-// ─── Slots ──────────────────────────────────────────────────
+import { askForItem, makeDialog, readItems, removeItem, addItem, ITEMS_KEY } from './lib/ui.js';
 
 export const slots = {
-  // A section in the mail sidebar, below the folders (ui:sidebar-widget).
-  'sidebar-section': {
-    component: makeSection(React, api),
-    // shouldShow runs in the BACKGROUND iframe. Return false to skip
-    // mounting the slot iframe entirely.
-    shouldShow: () => api.plugin.settings.enabled !== false,
-    order: 100,
-  },
-  // The body of the dialog api.ui.openDialog opens (ui:observe).
-  'plugin-dialog': {
-    component: makeDialog(React, api),
-  },
+  // The body of the dialog api.ui.openDialog opens.
+  'plugin-dialog': { component: makeDialog(React, api) },
 };
 
-// ─── Hooks ──────────────────────────────────────────────────
+const t = (key, vars) => api.i18n.t(key, vars);
 
-export const hooks = {
-  // Needs email:read, declared in manifest.json.
-  onEmailOpen(email) {
-    if (api.plugin.settings.enabled === false) return;
-    api.log.info('Email opened:', email?.subject);
-  },
-
-  // A click on an entry declared with api.ui.setActions.
-  async onAction({ actionId }) {
-    if (actionId !== 'add') return;
-    const name = await askForItem(api);
-    if (name) {
-      await addItem(api, name);
-      api.toast.success(api.i18n.t('toast.added', { name }));
-    }
-  },
-
-  // Intercept hooks may return a Promise. Return `false` to cancel.
-  // onBeforeEmailSend needs email:send.
-  // async onBeforeEmailSend(draft) {
-  //   const ok = await api.ui.confirm({ title: 'Send?', message: '...' });
-  //   return ok ? undefined : false;
-  // },
-};
-
-// ─── Activate (one-shot init) ───────────────────────────────
-
-// The sidebar section's header and the command palette entry are drawn by
-// the host. Without a title the header shows the plugin's name. Both are
-// set again when the user switches language or changes the settings.
-async function publish(pluginApi) {
-  const t = (key) => pluginApi.i18n.t(key);
-  const custom = String(pluginApi.plugin.settings.sectionTitle || '').trim();
-  await pluginApi.ui.setSectionTitle((custom || t('section.title')).slice(0, 40));
-  // A command palette (Ctrl+K) entry, needs ui:commands.
-  await pluginApi.ui.setActions('command-palette', [{ id: 'add', label: t('action.add'), icon: 'plus' }]);
+/** The sidebar section: the host draws the header, rows and empty line. */
+async function showSection() {
+  const items = await readItems(api);
+  const custom = String(api.plugin.settings.sectionTitle || '').trim();
+  await api.ui.setSidebarSection({
+    title: (custom || t('section.title')).slice(0, 40),
+    rows: items.map((item) => ({ id: item.id, icon: 'bookmark', label: item.name, title: t('row.removeHint') })),
+    actions: [{ id: 'add', label: t('action.add'), icon: 'plus' }],
+    empty: t('section.empty'),
+  });
 }
 
-export async function activate(pluginApi) {
-  if (pluginApi.plugin.settings.enabled === false) {
-    pluginApi.log.info('Plugin disabled by user settings');
-    return;
-  }
-  await publish(pluginApi);
-  pluginApi.i18n.onLocaleChange(() => { void publish(pluginApi); });
-  pluginApi.plugin.onSettingsChange(() => { void publish(pluginApi); });
+async function add() {
+  const name = await askForItem(api);
+  if (name) await addItem(api, name);
+}
+
+async function remove(id) {
+  const item = (await readItems(api)).find((i) => i.id === id);
+  if (!item) return;
+  const ok = await api.ui.confirm({
+    title: t('remove.title', { name: item.name }),
+    confirmLabel: t('remove.confirm'),
+    danger: true,
+  });
+  if (ok) await removeItem(api, id);
+}
+
+export const hooks = {
+  // Clicks on the section's header button and rows (surface "sidebar-rows")
+  // and on the command palette entry (surface "command-palette").
+  async onAction({ surface, actionId }) {
+    if (actionId === 'add') await add();
+    else if (surface === 'sidebar-rows') await remove(actionId);
+  },
+
+  // Runs before the user removes the plugin; it has 5 seconds. The host
+  // deletes the plugin's storage and settings itself: remove here only what
+  // the plugin put elsewhere (calendar events, keywords, tokens on other
+  // servers). This template keeps nothing elsewhere.
+  onUninstall({ reason }) {
+    api.log.info(`removed by the ${reason}`);
+  },
+};
+
+async function publish() {
+  await showSection();
+  // A command palette (Ctrl+K) entry, needs ui:commands.
+  await api.ui.setActions('command-palette', [{ id: 'add', label: t('action.add'), icon: 'plus' }]);
+}
+
+export async function activate() {
+  await publish();
+  // Redraw on every change, wherever it came from: another tab, the
+  // settings page, the language switch. No polling.
+  api.storage.onChange(ITEMS_KEY, () => { void showSection(); });
+  api.plugin.onSettingsChange(() => { void showSection(); });
+  api.i18n.onLocaleChange(() => { void publish(); });
 }
