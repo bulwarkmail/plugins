@@ -1,16 +1,17 @@
 {
   "id": "auto-tag",
-  "name": "Auto Tag",
-  "version": "1.3.2",
+  "name": "Auto tag",
+  "version": "1.4.0",
   "author": "Bulwark Mail Community",
-  "description": "Automatically tags incoming emails based on configurable rules",
+  "description": "Tags new mail as Newsletter, Invoice or GitHub while the webmail is open.",
   "type": "hook",
   "permissions": [
     "email:read",
-    "email:write"
+    "email:write",
+    "settings:write"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.7.0",
+  "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "screenshots": [
@@ -19,21 +20,320 @@
   "settingsSchema": {
     "tagNewsletter": {
       "type": "boolean",
-      "label": "Tag newsletters",
-      "description": "Auto-tag emails with 'List-Unsubscribe' header as 'newsletter'",
+      "label": "settings.tagNewsletter",
+      "description": "settings.tagNewsletterHelp",
       "default": true
     },
     "tagInvoice": {
       "type": "boolean",
-      "label": "Tag invoices",
-      "description": "Auto-tag emails with invoice/receipt keywords as 'invoice'",
+      "label": "settings.tagInvoice",
+      "description": "settings.tagInvoiceHelp",
       "default": true
     },
     "tagGithub": {
       "type": "boolean",
-      "label": "Tag GitHub notifications",
-      "description": "Auto-tag emails from notifications@github.com as 'github'",
+      "label": "settings.tagGithub",
+      "description": "settings.tagGithubHelp",
       "default": true
+    }
+  },
+  "locales": {
+    "en": {
+      "tag.newsletter": "Newsletter",
+      "tag.invoice": "Invoice",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Tag newsletters",
+      "settings.tagNewsletterHelp": "Mail with an unsubscribe link, or from a newsletter sender.",
+      "settings.tagInvoice": "Tag invoices",
+      "settings.tagInvoiceHelp": "Mail whose subject names an invoice, a receipt or an order confirmation.",
+      "settings.tagGithub": "Tag GitHub notifications",
+      "settings.tagGithubHelp": "Mail from GitHub’s notification address."
+    },
+    "de": {
+      "tag.newsletter": "Newsletter",
+      "tag.invoice": "Rechnung",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Newsletter markieren",
+      "settings.tagNewsletterHelp": "Mail mit einem Abmeldelink oder von einem Newsletter-Absender.",
+      "settings.tagInvoice": "Rechnungen markieren",
+      "settings.tagInvoiceHelp": "Mail, deren Betreff eine Rechnung, Quittung oder Bestellbestätigung nennt.",
+      "settings.tagGithub": "GitHub-Benachrichtigungen markieren",
+      "settings.tagGithubHelp": "Mail von der Benachrichtigungsadresse von GitHub."
+    },
+    "fr": {
+      "tag.newsletter": "Newsletter",
+      "tag.invoice": "Facture",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Étiqueter les newsletters",
+      "settings.tagNewsletterHelp": "Les messages avec un lien de désinscription ou d’un expéditeur de newsletter.",
+      "settings.tagInvoice": "Étiqueter les factures",
+      "settings.tagInvoiceHelp": "Les messages dont l’objet mentionne une facture, un reçu ou une confirmation de commande.",
+      "settings.tagGithub": "Étiqueter les notifications GitHub",
+      "settings.tagGithubHelp": "Les messages de l’adresse de notification de GitHub."
+    },
+    "es": {
+      "tag.newsletter": "Boletín",
+      "tag.invoice": "Factura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Etiquetar boletines",
+      "settings.tagNewsletterHelp": "Correo con un enlace para darse de baja o de un remitente de boletines.",
+      "settings.tagInvoice": "Etiquetar facturas",
+      "settings.tagInvoiceHelp": "Correo cuyo asunto menciona una factura, un recibo o una confirmación de pedido.",
+      "settings.tagGithub": "Etiquetar avisos de GitHub",
+      "settings.tagGithubHelp": "Correo de la dirección de avisos de GitHub."
+    },
+    "it": {
+      "tag.newsletter": "Newsletter",
+      "tag.invoice": "Fattura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Etichetta le newsletter",
+      "settings.tagNewsletterHelp": "Posta con un link per disiscriversi o da un mittente di newsletter.",
+      "settings.tagInvoice": "Etichetta le fatture",
+      "settings.tagInvoiceHelp": "Posta il cui oggetto nomina una fattura, una ricevuta o una conferma d’ordine.",
+      "settings.tagGithub": "Etichetta le notifiche di GitHub",
+      "settings.tagGithubHelp": "Posta dall’indirizzo di notifica di GitHub."
+    },
+    "pt": {
+      "tag.newsletter": "Newsletter",
+      "tag.invoice": "Fatura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Etiquetar newsletters",
+      "settings.tagNewsletterHelp": "Correio com uma ligação para cancelar a subscrição ou de um remetente de newsletters.",
+      "settings.tagInvoice": "Etiquetar faturas",
+      "settings.tagInvoiceHelp": "Correio cujo assunto refere uma fatura, um recibo ou uma confirmação de encomenda.",
+      "settings.tagGithub": "Etiquetar notificações do GitHub",
+      "settings.tagGithubHelp": "Correio do endereço de notificações do GitHub."
+    },
+    "nl": {
+      "tag.newsletter": "Nieuwsbrief",
+      "tag.invoice": "Factuur",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Nieuwsbrieven taggen",
+      "settings.tagNewsletterHelp": "Mail met een afmeldlink of van een nieuwsbriefafzender.",
+      "settings.tagInvoice": "Facturen taggen",
+      "settings.tagInvoiceHelp": "Mail waarvan het onderwerp een factuur, bon of orderbevestiging noemt.",
+      "settings.tagGithub": "GitHub-meldingen taggen",
+      "settings.tagGithubHelp": "Mail van het meldingsadres van GitHub."
+    },
+    "ca": {
+      "tag.newsletter": "Butlletí",
+      "tag.invoice": "Factura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Etiqueta els butlletins",
+      "settings.tagNewsletterHelp": "Correu amb un enllaç per donar-se de baixa o d’un remitent de butlletins.",
+      "settings.tagInvoice": "Etiqueta les factures",
+      "settings.tagInvoiceHelp": "Correu amb un assumpte que esmenta una factura, un rebut o una confirmació de comanda.",
+      "settings.tagGithub": "Etiqueta els avisos de GitHub",
+      "settings.tagGithubHelp": "Correu de l’adreça d’avisos de GitHub."
+    },
+    "cs": {
+      "tag.newsletter": "Zpravodaj",
+      "tag.invoice": "Faktura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Štítkovat zpravodaje",
+      "settings.tagNewsletterHelp": "Pošta s odkazem na odhlášení nebo od odesílatele zpravodaje.",
+      "settings.tagInvoice": "Štítkovat faktury",
+      "settings.tagInvoiceHelp": "Pošta, jejíž předmět zmiňuje fakturu, účtenku nebo potvrzení objednávky.",
+      "settings.tagGithub": "Štítkovat oznámení GitHubu",
+      "settings.tagGithubHelp": "Pošta z oznamovací adresy GitHubu."
+    },
+    "da": {
+      "tag.newsletter": "Nyhedsbrev",
+      "tag.invoice": "Faktura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Tag nyhedsbreve",
+      "settings.tagNewsletterHelp": "Mail med et afmeldingslink eller fra en nyhedsbrevsafsender.",
+      "settings.tagInvoice": "Tag fakturaer",
+      "settings.tagInvoiceHelp": "Mail, hvis emne nævner en faktura, kvittering eller ordrebekræftelse.",
+      "settings.tagGithub": "Tag GitHub-notifikationer",
+      "settings.tagGithubHelp": "Mail fra GitHubs notifikationsadresse."
+    },
+    "nb": {
+      "tag.newsletter": "Nyhetsbrev",
+      "tag.invoice": "Faktura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Merk nyhetsbrev",
+      "settings.tagNewsletterHelp": "E-post med en avmeldingslenke eller fra en nyhetsbrevavsender.",
+      "settings.tagInvoice": "Merk fakturaer",
+      "settings.tagInvoiceHelp": "E-post der emnet nevner en faktura, kvittering eller ordrebekreftelse.",
+      "settings.tagGithub": "Merk GitHub-varsler",
+      "settings.tagGithubHelp": "E-post fra GitHubs varslingsadresse."
+    },
+    "pl": {
+      "tag.newsletter": "Newsletter",
+      "tag.invoice": "Faktura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Oznaczaj newslettery",
+      "settings.tagNewsletterHelp": "Poczta z linkiem do wypisania się lub od nadawcy newslettera.",
+      "settings.tagInvoice": "Oznaczaj faktury",
+      "settings.tagInvoiceHelp": "Poczta, której temat wspomina fakturę, paragon lub potwierdzenie zamówienia.",
+      "settings.tagGithub": "Oznaczaj powiadomienia GitHuba",
+      "settings.tagGithubHelp": "Poczta z adresu powiadomień GitHuba."
+    },
+    "sk": {
+      "tag.newsletter": "Spravodaj",
+      "tag.invoice": "Faktúra",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Štítkovať spravodaje",
+      "settings.tagNewsletterHelp": "Pošta s odkazom na odhlásenie alebo od odosielateľa spravodaja.",
+      "settings.tagInvoice": "Štítkovať faktúry",
+      "settings.tagInvoiceHelp": "Pošta, ktorej predmet uvádza faktúru, účtenku alebo potvrdenie objednávky.",
+      "settings.tagGithub": "Štítkovať oznámenia GitHubu",
+      "settings.tagGithubHelp": "Pošta z oznamovacej adresy GitHubu."
+    },
+    "hu": {
+      "tag.newsletter": "Hírlevél",
+      "tag.invoice": "Számla",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Hírlevelek címkézése",
+      "settings.tagNewsletterHelp": "Leiratkozási hivatkozást tartalmazó vagy hírlevélküldőtől érkező levelek.",
+      "settings.tagInvoice": "Számlák címkézése",
+      "settings.tagInvoiceHelp": "Levelek, amelyek tárgya számlát, nyugtát vagy rendelés-visszaigazolást említ.",
+      "settings.tagGithub": "GitHub-értesítések címkézése",
+      "settings.tagGithubHelp": "A GitHub értesítési címéről érkező levelek."
+    },
+    "ro": {
+      "tag.newsletter": "Buletin informativ",
+      "tag.invoice": "Factură",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Etichetează buletinele",
+      "settings.tagNewsletterHelp": "Mesaje cu un link de dezabonare sau de la un expeditor de buletine.",
+      "settings.tagInvoice": "Etichetează facturile",
+      "settings.tagInvoiceHelp": "Mesaje al căror subiect pomenește o factură, o chitanță sau o confirmare de comandă.",
+      "settings.tagGithub": "Etichetează notificările GitHub",
+      "settings.tagGithubHelp": "Mesaje de la adresa de notificări GitHub."
+    },
+    "tr": {
+      "tag.newsletter": "Bülten",
+      "tag.invoice": "Fatura",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Bültenleri etiketle",
+      "settings.tagNewsletterHelp": "Abonelikten çıkma bağlantısı olan ya da bir bülten göndericisinden gelen iletiler.",
+      "settings.tagInvoice": "Faturaları etiketle",
+      "settings.tagInvoiceHelp": "Konusunda fatura, makbuz ya da sipariş onayı geçen iletiler.",
+      "settings.tagGithub": "GitHub bildirimlerini etiketle",
+      "settings.tagGithubHelp": "GitHub bildirim adresinden gelen iletiler."
+    },
+    "lv": {
+      "tag.newsletter": "Jaunumu vēstule",
+      "tag.invoice": "Rēķins",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Atzīmēt jaunumu vēstules",
+      "settings.tagNewsletterHelp": "Vēstules ar atteikšanās saiti vai no jaunumu sūtītāja.",
+      "settings.tagInvoice": "Atzīmēt rēķinus",
+      "settings.tagInvoiceHelp": "Vēstules, kuru tēmā minēts rēķins, kvīts vai pasūtījuma apstiprinājums.",
+      "settings.tagGithub": "Atzīmēt GitHub paziņojumus",
+      "settings.tagGithubHelp": "Vēstules no GitHub paziņojumu adreses."
+    },
+    "ru": {
+      "tag.newsletter": "Рассылка",
+      "tag.invoice": "Счёт",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Отмечать рассылки",
+      "settings.tagNewsletterHelp": "Письма со ссылкой для отписки или от отправителя рассылки.",
+      "settings.tagInvoice": "Отмечать счета",
+      "settings.tagInvoiceHelp": "Письма, в теме которых упомянуты счёт, чек или подтверждение заказа.",
+      "settings.tagGithub": "Отмечать уведомления GitHub",
+      "settings.tagGithubHelp": "Письма с адреса уведомлений GitHub."
+    },
+    "uk": {
+      "tag.newsletter": "Розсилка",
+      "tag.invoice": "Рахунок",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Позначати розсилки",
+      "settings.tagNewsletterHelp": "Листи з посиланням для відписки або від відправника розсилки.",
+      "settings.tagInvoice": "Позначати рахунки",
+      "settings.tagInvoiceHelp": "Листи, у темі яких згадано рахунок, чек або підтвердження замовлення.",
+      "settings.tagGithub": "Позначати сповіщення GitHub",
+      "settings.tagGithubHelp": "Листи з адреси сповіщень GitHub."
+    },
+    "mn": {
+      "tag.newsletter": "Мэдээллийн хуудас",
+      "tag.invoice": "Нэхэмжлэх",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "Мэдээллийн хуудсыг шошголох",
+      "settings.tagNewsletterHelp": "Захиалгаас гарах холбоостой эсвэл мэдээллийн хуудас илгээгчээс ирсэн захидал.",
+      "settings.tagInvoice": "Нэхэмжлэхийг шошголох",
+      "settings.tagInvoiceHelp": "Гарчигт нь нэхэмжлэх, баримт эсвэл захиалгын баталгаа дурдсан захидал.",
+      "settings.tagGithub": "GitHub мэдэгдлийг шошголох",
+      "settings.tagGithubHelp": "GitHub-ийн мэдэгдлийн хаягаас ирсэн захидал."
+    },
+    "ar": {
+      "tag.newsletter": "نشرة إخبارية",
+      "tag.invoice": "فاتورة",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "وسم النشرات الإخبارية",
+      "settings.tagNewsletterHelp": "البريد الذي فيه رابط لإلغاء الاشتراك أو من مرسل نشرات.",
+      "settings.tagInvoice": "وسم الفواتير",
+      "settings.tagInvoiceHelp": "البريد الذي يذكر موضوعه فاتورة أو إيصالًا أو تأكيد طلب.",
+      "settings.tagGithub": "وسم إشعارات GitHub",
+      "settings.tagGithubHelp": "البريد من عنوان إشعارات GitHub."
+    },
+    "fa": {
+      "tag.newsletter": "خبرنامه",
+      "tag.invoice": "صورت‌حساب",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "برچسب زدن خبرنامه‌ها",
+      "settings.tagNewsletterHelp": "نامه‌هایی با پیوند لغو اشتراک یا از فرستندهٔ خبرنامه.",
+      "settings.tagInvoice": "برچسب زدن صورت‌حساب‌ها",
+      "settings.tagInvoiceHelp": "نامه‌هایی که موضوعشان صورت‌حساب، رسید یا تأیید سفارش است.",
+      "settings.tagGithub": "برچسب زدن اعلان‌های GitHub",
+      "settings.tagGithubHelp": "نامه‌هایی از نشانی اعلان‌های GitHub."
+    },
+    "he": {
+      "tag.newsletter": "ניוזלטר",
+      "tag.invoice": "חשבונית",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "תיוג ניוזלטרים",
+      "settings.tagNewsletterHelp": "דואר עם קישור להסרה מרשימה או משולח ניוזלטרים.",
+      "settings.tagInvoice": "תיוג חשבוניות",
+      "settings.tagInvoiceHelp": "דואר שהנושא שלו מזכיר חשבונית, קבלה או אישור הזמנה.",
+      "settings.tagGithub": "תיוג התראות GitHub",
+      "settings.tagGithubHelp": "דואר מכתובת ההתראות של GitHub."
+    },
+    "ja": {
+      "tag.newsletter": "ニュースレター",
+      "tag.invoice": "請求書",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "ニュースレターにタグを付ける",
+      "settings.tagNewsletterHelp": "配信停止リンクがあるメール、またはニュースレターの送信者からのメール。",
+      "settings.tagInvoice": "請求書にタグを付ける",
+      "settings.tagInvoiceHelp": "件名に請求書、領収書、注文確認とあるメール。",
+      "settings.tagGithub": "GitHub の通知にタグを付ける",
+      "settings.tagGithubHelp": "GitHub の通知用アドレスからのメール。"
+    },
+    "ko": {
+      "tag.newsletter": "뉴스레터",
+      "tag.invoice": "청구서",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "뉴스레터에 태그",
+      "settings.tagNewsletterHelp": "수신 거부 링크가 있거나 뉴스레터 발신자가 보낸 메일.",
+      "settings.tagInvoice": "청구서에 태그",
+      "settings.tagInvoiceHelp": "제목에 청구서, 영수증, 주문 확인이 들어 있는 메일.",
+      "settings.tagGithub": "GitHub 알림에 태그",
+      "settings.tagGithubHelp": "GitHub 알림 주소에서 온 메일."
+    },
+    "zh": {
+      "tag.newsletter": "新闻简报",
+      "tag.invoice": "发票",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "标记新闻简报",
+      "settings.tagNewsletterHelp": "带有退订链接或来自新闻简报发件人的邮件。",
+      "settings.tagInvoice": "标记发票",
+      "settings.tagInvoiceHelp": "主题提到发票、收据或订单确认的邮件。",
+      "settings.tagGithub": "标记 GitHub 通知",
+      "settings.tagGithubHelp": "来自 GitHub 通知地址的邮件。"
+    },
+    "zh-TW": {
+      "tag.newsletter": "電子報",
+      "tag.invoice": "發票",
+      "tag.github": "GitHub",
+      "settings.tagNewsletter": "標記電子報",
+      "settings.tagNewsletterHelp": "帶有取消訂閱連結或來自電子報寄件人的郵件。",
+      "settings.tagInvoice": "標記發票",
+      "settings.tagInvoiceHelp": "主旨提到發票、收據或訂單確認的郵件。",
+      "settings.tagGithub": "標記 GitHub 通知",
+      "settings.tagGithubHelp": "來自 GitHub 通知位址的郵件。"
     }
   }
 }

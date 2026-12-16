@@ -1,150 +1,95 @@
 /**
- * Auto Tag Plugin — automatically tags incoming emails based on rules.
+ * Auto Tag: tags new mail as Newsletter, Invoice or GitHub.
  *
- * Demonstrates:
- *   - `hooks` export with onNewEmailReceived (runs in the background iframe)
- *   - `activate(api)` for one-shot init (load lifetime counter from storage)
- *   - `api.plugin.onSettingsChange` to pick up new settings without a reload
- *   - `api.email.setKeyword` (needs `email:write`) to tag a message
- *   - Async storage (`await api.storage.get/set`)
- *
- * The hook gets the new message the way the mail view sees it: an id,
- * `from` as a list of { name, email }, a subject, a preview and sometimes
- * its headers. Any of these can be missing, so every rule reads them
- * defensively.
+ *   - The tags are the app's own (keywords `$label:<id>`), registered with
+ *     api.keywords.add so they show with a name and colour in the list and
+ *     under Tags. Removing the plugin removes the tags it added
+ *     (onUninstall); the messages keep their keywords, as when a user
+ *     deletes a tag in Settings.
+ *   - onNewEmailReceived checks each new message while the webmail is open.
+ *     The newsletter rule reads the List-Unsubscribe header with
+ *     api.email.getHeaders, only when the cheaper rules didn't match.
+ *   - api.plugin.onSettingsChange picks up the rules without a reload.
  */
 
-let rules = [];
-let totalTagged = 0;
+/** The tags, in the order the rules are tried. Ids are the part after `$label:`. */
+export const TAGS = [
+  { id: 'github', setting: 'tagGithub', label: 'tag.github' },
+  { id: 'invoice', setting: 'tagInvoice', label: 'tag.invoice' },
+  { id: 'newsletter', setting: 'tagNewsletter', label: 'tag.newsletter' },
+];
+export const keywordOf = (id) => `$label:${id}`;
+
+/** All sender addresses as one lowercase string. */
+function fromText(email) {
+  const list = Array.isArray(email?.from) ? email.from : email?.from ? [email.from] : [];
+  return list.map((a) => (typeof a === 'string' ? a : `${a?.name || ''} <${a?.email || ''}>`)).join(', ').toLowerCase();
+}
+
+const subjectText = (email) => String(email?.subject || '').toLowerCase();
+
+const INVOICE_WORDS = ['invoice', 'receipt', 'payment confirmation', 'order confirmation', 'billing statement', 'rechnung', 'quittung'];
+const NEWSLETTER_WORDS = ['weekly digest', 'monthly update', 'newsletter'];
+
+/** Rules that need nothing but the new-mail summary. */
+const QUICK = {
+  github: (email) => /(^|[<\s])(notifications|noreply)@github\.com/.test(fromText(email)),
+  invoice: (email) => INVOICE_WORDS.some((w) => subjectText(email).includes(w)),
+  newsletter: (email) => fromText(email).includes('newsletter') || NEWSLETTER_WORDS.some((w) => subjectText(email).includes(w)),
+};
+
+/** The tag for a new message, or null. Reads headers only when the quick rules found nothing. */
+export async function tagFor(api, email, settings) {
+  const on = TAGS.filter((tag) => settings?.[tag.setting] !== false);
+  const quick = on.find((tag) => QUICK[tag.id](email));
+  if (quick) return quick.id;
+  if (!on.some((tag) => tag.id === 'newsletter')) return null;
+  try {
+    const headers = await api.email.getHeaders(String(email.id), ['List-Unsubscribe'], email.accountId || undefined);
+    return headers?.['List-Unsubscribe']?.length ? 'newsletter' : null;
+  } catch (err) {
+    api.log.warn('auto-tag: could not read the headers', err);
+    return null;
+  }
+}
+
 let pluginApi = null;
 
-/** All sender names and addresses as one lowercase string. */
-function fromText(email) {
-  const from = email && email.from;
-  if (!from) return '';
-  if (typeof from === 'string') return from.toLowerCase();
-  const list = Array.isArray(from) ? from : [from];
-  return list
-    .filter(Boolean)
-    .map((a) => (typeof a === 'string' ? a : `${a.name || ''} <${a.email || ''}>`))
-    .join(', ')
-    .toLowerCase();
-}
-
-function subjectText(email) {
-  return String((email && email.subject) || '').toLowerCase();
-}
-
-/** Whether the message carries a header, for JMAP `[{name, value}]` or a plain object. */
-function hasHeader(email, name) {
-  const headers = email && email.headers;
-  if (!headers) return false;
-  const wanted = name.toLowerCase();
-  if (Array.isArray(headers)) {
-    return headers.some((h) => h && String(h.name || '').toLowerCase() === wanted);
+/** The tags as the app shows them, named in the user's language. */
+async function registerTags(api) {
+  const t = (key) => api.i18n.t(key);
+  try {
+    await api.keywords.add(TAGS.map((tag) => ({ id: tag.id, label: t(tag.label) })));
+  } catch (err) {
+    api.log.warn('auto-tag: could not add the tags', err);
   }
-  if (typeof headers === 'object') {
-    return Object.keys(headers).some((k) => k.toLowerCase() === wanted);
-  }
-  return false;
-}
-
-function buildRules(settings) {
-  const out = [];
-
-  // GitHub first: its notifications also come from a noreply address, and
-  // only the first matching rule tags a message.
-  if (settings.tagGithub !== false) {
-    out.push({
-      name: 'GitHub',
-      keyword: '$github',
-      check: (email) => {
-        const from = fromText(email);
-        return (
-          from.includes('notifications@github.com') ||
-          from.includes('noreply@github.com')
-        );
-      },
-    });
-  }
-
-  if (settings.tagNewsletter !== false) {
-    out.push({
-      name: 'Newsletter',
-      keyword: '$newsletter',
-      check: (email) => {
-        const from = fromText(email);
-        const subject = subjectText(email);
-        return (
-          hasHeader(email, 'List-Unsubscribe') ||
-          from.includes('newsletter') ||
-          from.includes('noreply') ||
-          from.includes('no-reply') ||
-          subject.includes('unsubscribe') ||
-          subject.includes('weekly digest') ||
-          subject.includes('monthly update')
-        );
-      },
-    });
-  }
-
-  if (settings.tagInvoice !== false) {
-    out.push({
-      name: 'Invoice',
-      keyword: '$invoice',
-      check: (email) => {
-        const subject = subjectText(email);
-        return (
-          subject.includes('invoice') ||
-          subject.includes('receipt') ||
-          subject.includes('payment confirmation') ||
-          subject.includes('order confirmation') ||
-          subject.includes('billing statement')
-        );
-      },
-    });
-  }
-
-  return out;
-}
-
-export async function activate(api) {
-  pluginApi = api;
-  rules = buildRules(api.plugin.settings || {});
-  api.plugin.onSettingsChange((settings) => {
-    rules = buildRules(settings || {});
-  });
-  totalTagged = Number((await api.storage.get('totalTagged')) || 0);
-
-  if (rules.length === 0) {
-    api.log.info('Auto Tag: no rules enabled');
-    return;
-  }
-  api.log.info(`Auto Tag: ${rules.length} rule(s) active, ${totalTagged} message(s) tagged so far`);
 }
 
 export const hooks = {
   async onNewEmailReceived(email) {
-    if (!pluginApi || rules.length === 0) return;
-    if (!email || typeof email !== 'object') return;
-    const emailId = email.id || email.emailId;
-    if (!emailId) return;
-
-    const rule = rules.find((r) => {
-      try { return r.check(email); } catch { return false; }
-    });
-    if (!rule) return;
-    if (email.keywords && email.keywords[rule.keyword]) return; // already tagged
-
+    if (!pluginApi || !email?.id) return;
+    const id = await tagFor(pluginApi, email, pluginApi.plugin.settings);
+    if (!id) return;
+    const keyword = keywordOf(id);
+    if (email.keywords?.[keyword]) return;
     try {
-      await pluginApi.email.setKeyword(String(emailId), rule.keyword, email.accountId || undefined);
+      await pluginApi.email.setKeyword(String(email.id), keyword, email.accountId || undefined);
     } catch (err) {
-      pluginApi.log.warn(`Auto Tag: could not tag "${email.subject || ''}" as ${rule.keyword}`, err);
-      return;
+      pluginApi.log.warn(`auto-tag: could not tag "${email.subject || ''}"`, err);
     }
-    pluginApi.log.info(`Auto Tag: tagged "${email.subject || ''}" as ${rule.keyword} (rule "${rule.name}")`);
-    totalTagged++;
-    // Fire-and-forget; we don't block the hook on persistence.
-    void pluginApi.storage.set('totalTagged', totalTagged);
+  },
+
+  // The tags this plugin added go with it (only its own: a tag the user made
+  // with the same name stays).
+  async onUninstall() {
+    if (!pluginApi) return;
+    await pluginApi.keywords.remove(TAGS.map((tag) => tag.id));
   },
 };
+
+export async function activate(api) {
+  pluginApi = api;
+  // Named once, in the language of the moment; the user may rename them in
+  // Settings like any tag. Tags that exist already are left as they are.
+  await registerTags(api);
+}
