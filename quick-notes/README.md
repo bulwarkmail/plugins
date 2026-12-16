@@ -1,32 +1,21 @@
-# Quick Notes Plugin
+# Quick Notes
 
-Per-email sticky notes in the sidebar. Jot down notes while reading emails and see them again when you revisit.
+A note on any message, kept in this browser.
 
-## Features
+- **Note** in the message's actions (in More on phones) opens the note: in
+  the side panel next to the message where the reader has one, else in a
+  dialog.
+- A message with a note shows it above the message, with **Edit note**, on
+  every device.
+- The note saves while you type. Clear the text to delete it.
+- Notes stay in this browser and don't follow you to other devices. The
+  oldest go first once there are more than **Notes kept** (100 by default).
 
-- **Side panel** — A note field beside the open message, one note per email
-- **Email banner** — A one-line info bar above emails that have a note
-- **Persistent storage** — Notes survive page reloads and sessions
-- **Auto-cleanup** — Oldest notes removed when storage limit reached
-- **Looks like the app** — Drawn with the app's UI kit, so it follows light, dark and custom themes
+Drawn with the app's UI kit and host surfaces: the note above the message is
+a reader notice (`onReaderNotices`), the action is a reader action, and the
+editor is the kit's textarea in `email-detail-sidebar` or `plugin-dialog`.
+Needs Bulwark 1.24.0 or later.
 
-## Demonstrates
+## Build
 
-- `slots['email-detail-sidebar']` — a panel next to the open message
-- `slots['email-banner']` — conditional banner with a `shouldShow` predicate
-- `api.hooks.onEmailOpen()` / `onEmailClose()` — tracking the active email
-- `api.storage` — persisting structured data (notes object)
-- `api.plugin.settings` — number and boolean settings
-- React `useState`, `useEffect`, `useCallback` without JSX
-- `@plugin-host/ui` — `InfoBar`, `Field`, `Textarea` and `Heading` from the app's UI kit
-
-## Build & Install
-
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../quick-notes.zip manifest.json index.js
-```
-
-Upload `quick-notes.zip` via Admin → Plugins.
+From the repo root: `node scripts/build.mjs quick-notes`.

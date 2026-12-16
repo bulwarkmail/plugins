@@ -4,6 +4,7 @@ import {
   BASE, USER, PASSWORD, adminApi, installPlugin, setPluginConfig, preparePage, signIn, waitForPlugin,
 } from '../../e2e/helpers.mjs';
 import { makePdf } from '../test/helpers.mjs';
+import { notices } from '../../e2e/mail.mjs';
 
 // Against a webmail signed in to a Stalwart server (JMAP_URL, default the
 // VM 106 test server) with BULWARK_USER / BULWARK_PASSWORD. The test puts
@@ -13,7 +14,8 @@ import { makePdf } from '../test/helpers.mjs';
 const PLUGIN = 'e-invoice';
 const JMAP_URL = process.env.JMAP_URL || 'https://stalwart-1.internal.bulwarkmail.org';
 const ACCOUNTING = process.env.ACCOUNTING_ADDRESS || 'userb@example.org';
-const SLOT = `iframe[title="plugin-${PLUGIN}-slot"]`;
+// The frame inside the plugin's dialog.
+const SLOT = `[data-plugin-dialog="${PLUGIN}"] iframe`;
 const RUN = Date.now().toString(36);
 const fixture = (name) => readFileSync(new URL(`../test/fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -28,6 +30,13 @@ async function connect() {
   if (!res.ok) throw new Error(`JMAP session: HTTP ${res.status}`);
   session = await res.json();
   session.accountId = session.primaryAccounts['urn:ietf:params:jmap:mail'];
+  // A test server behind another name than the one it reports (the rig's Stalwart).
+  const base = new URL(JMAP_URL);
+  for (const key of ['apiUrl', 'uploadUrl']) {
+    const u = new URL(session[key].replace('{accountId}', 'ACCOUNT'));
+    u.protocol = base.protocol; u.host = base.host;
+    session[key] = decodeURI(u.toString()).replace('ACCOUNT', '{accountId}');
+  }
   return session;
 }
 
@@ -149,13 +158,14 @@ test('shows a ZUGFeRD invoice, prints it and forwards it to accounting after one
   await waitForPlugin(page, PLUGIN);
   await openMessage(page, SUBJECT_PDF);
 
-  const banner = await frameWith(page, 'Invoice RE-2026-117 from Musterlieferant GmbH');
-  await expect(banner.getByText('ZUGFeRD / Factur-X · EN 16931')).toBeVisible();
-  await expect(banner.getByText(/€846\.00, due /)).toBeVisible();
-  await page.screenshot({ path: `test-results/e-invoice-banner-${RUN}.png` });
+  // The notice above the message, drawn by the host.
+  const notice = notices(page, PLUGIN).first();
+  await expect(notice).toContainText('Invoice RE-2026-117 from Musterlieferant GmbH', { timeout: 60_000 });
+  await expect(notice).toContainText(/€846\.00, due /);
+  await page.screenshot({ path: `test-results/e-invoice-notice-${RUN}.png` });
 
   // The readable invoice.
-  await banner.getByRole('button', { name: 'Show invoice' }).click();
+  await notice.getByRole('button', { name: 'Show invoice' }).click();
   const view = page.frameLocator(SLOT).last();
   await expect(view.getByRole('table', { name: 'Items' })).toBeVisible({ timeout: 30_000 });
   await expect(view.getByRole('row', { name: /Beratung/ })).toBeVisible();
@@ -187,13 +197,15 @@ test('shows a ZUGFeRD invoice, prints it and forwards it to accounting after one
   expect(sent.to.map((a) => a.email)).toEqual([ACCOUNTING]);
   expect(sent.attachments.map((a) => a.name)).toEqual(['Rechnung-RE-2026-117.pdf']);
   await expect.poll(async () => (await emailWithSubject(SUBJECT_PDF))?.keywords || {}).toMatchObject({ $forwarded: true, $einvoice: true });
-  await footer.getByRole('button', { name: 'Close', exact: true }).click();
+  // The dialog's own close button: no Close of the plugin's next to it.
+  await page.keyboard.press('Escape');
 
-  // An XRechnung XML, forwarded from the bar: no second question for the same address.
+  // An XRechnung XML, forwarded from the notice: no second question for the same address.
   await openMessage(page, SUBJECT_XML);
-  const xmlBanner = await frameWith(page, 'XRechnung 3.0 (UBL)');
-  await xmlBanner.getByRole('button', { name: 'Forward to accounting' }).click();
-  await expect(xmlBanner.getByText(`Forwarded to ${ACCOUNTING} on`, { exact: false })).toBeVisible({ timeout: 60_000 });
+  const xmlNotice = notices(page, PLUGIN).first();
+  await expect(xmlNotice).toContainText('Invoice RE-2026-117', { timeout: 60_000 });
+  await xmlNotice.getByRole('button', { name: 'Forward to accounting' }).click();
+  await expect(xmlNotice).toContainText(`Forwarded to ${ACCOUNTING} on`, { timeout: 60_000 });
   await expect(page.getByRole('dialog').filter({ hasText: 'forward mail to' })).toHaveCount(0);
   await expect.poll(() => emailWithSubject(`Fwd: ${SUBJECT_XML}`), { timeout: 60_000 }).not.toBeNull();
 
@@ -201,7 +213,23 @@ test('shows a ZUGFeRD invoice, prints it and forwards it to accounting after one
   await page.getByRole('link', { name: 'Settings' }).first().click();
   await page.getByRole('button', { name: 'Add-ons', exact: true }).first().click();
   await page.getByText('E-Invoices', { exact: true }).first().click();
-  await expect(page.getByText('Forwards mail to')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Forwards mail to' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(ACCOUNTING, { exact: true })).toBeVisible();
   await page.screenshot({ path: `test-results/e-invoice-settings-${RUN}.png` });
+});
+
+test('shows the invoice notice and the readable invoice on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await preparePage(page);
+  await signIn(page);
+  await waitForPlugin(page, PLUGIN);
+  await openMessage(page, SUBJECT_PDF);
+  const notice = notices(page, PLUGIN).first();
+  await expect(notice).toContainText('Invoice RE-2026-117 from Musterlieferant GmbH', { timeout: 60_000 });
+  await notice.getByRole('button', { name: 'Show invoice' }).click();
+  const view = page.frameLocator(SLOT).last();
+  await expect(view.getByRole('table', { name: 'Items' })).toBeVisible({ timeout: 30_000 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `test-results/e-invoice-phone-${RUN}.png` });
 });

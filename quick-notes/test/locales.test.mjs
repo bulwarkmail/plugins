@@ -5,7 +5,7 @@ import path from 'node:path';
 import * as React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { makeNoteBanner, makeNotesPanel } from '../src/lib/notes.js';
+import { makeNoteEditor } from '../src/lib/notes.js';
 
 // jsdom gives import.meta.url an http scheme; tests run from the repo root.
 const DIR = path.join(process.cwd(), 'quick-notes');
@@ -38,7 +38,9 @@ describe('translations', () => {
   });
 
   it.each(WEBMAIL_LOCALES.filter((l) => l !== 'en'))('%s is translated, not English copied over', (locale) => {
-    const same = Object.keys(en).filter((k) => manifest.locales[locale][k] === en[k]);
+    // The same word in those languages.
+    const sameWord = { fr: ['note', 'settings.unit'], da: ['note'], ca: ['settings.unit'] }[locale] ?? [];
+    const same = Object.keys(en).filter((k) => manifest.locales[locale][k] === en[k] && !sameWord.includes(k));
     expect(same, locale).toEqual([]);
   });
 
@@ -55,7 +57,11 @@ describe('translations', () => {
     for (const field of Object.values(manifest.settingsSchema)) {
       expect(en[field.label], field.label).toBeTruthy();
       if (field.description) expect(en[field.description], field.description).toBeTruthy();
+      if (field.unit) expect(en[field.unit], field.unit).toBeTruthy();
     }
+    // The admin page shows the description as it is, so it is text, not a key.
+    expect(manifest.description).toMatch(/ /);
+    expect(manifest.description in en).toBe(false);
   });
 
   it('is written as real characters, not \\u escapes', () => {
@@ -68,29 +74,21 @@ describe('translations', () => {
 const pseudo = Object.fromEntries(Object.entries(en).map(([k, v]) => [k, [`‹${k}›`, ...placeholders(v).map((p) => `{${p}}`)].join(' ')]));
 const pseudoApi = () => fakeApi({ locale: 'xx', translations: { en, xx: pseudo } });
 
-describe('the note UI in another language', () => {
-  it('draws the banner from the locale', () => {
-    render(React.createElement(makeNoteBanner(React, pseudoApi())));
-    expect(document.querySelector('.bk-infobar').textContent).toBe('‹banner.title›');
-  });
-
-  it('draws the panel from the locale: heading, field, hint, placeholder and saved time', async () => {
+describe('the note editor in another language', () => {
+  it('draws the field, placeholder and saved time from the locale', async () => {
     const api = pseudoApi();
     await api.storage.set('notes', { m1: { text: 'call back', updatedAt: '2026-10-14T09:00:00.000Z' } });
-    const Panel = makeNotesPanel(React, api);
-    await act(async () => { render(React.createElement(Panel, { email: { id: 'm1' } })); });
-    expect(screen.getByRole('heading', { name: '‹panel.title›' })).toBeTruthy();
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { email: { id: 'm1' } })); });
     const box = screen.getByLabelText('‹panel.label›');
     expect(box.getAttribute('placeholder')).toBe('‹panel.placeholder›');
-    expect(screen.getByText('‹panel.hint›')).toBeTruthy();
     expect(screen.getByText(/^‹panel\.saved› \S/)).toBeTruthy();
     for (const text of Object.values(en)) expect(document.body.textContent).not.toContain(text);
   });
 
   it('draws the no-message state from the locale', async () => {
-    const Panel = makeNotesPanel(React, pseudoApi());
-    await act(async () => { render(React.createElement(Panel, {})); });
-    expect(document.body.textContent).toContain('‹panel.title›');
+    const Editor = makeNoteEditor(React, pseudoApi());
+    await act(async () => { render(React.createElement(Editor, {})); });
     expect(document.body.textContent).toContain('‹panel.empty›');
   });
 });

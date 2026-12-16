@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Badge, DetailHeading, DetailList, DetailRow, DialogButtons, LinkButton, Row, Stack, Table, Text,
+  Badge, DetailHeading, DetailList, DetailRow, DialogButtons, LinkButton, Row, Stack, Table, Text,
 } from '@plugin-host/ui';
 import { getApi, i18n } from './host.js';
 import { present, formatName } from '../lib/present.js';
 import { checkInvoice } from '../lib/check.js';
 import { printHtml } from '../lib/print.js';
 import { currentAddress, forwardToAccounting, forwardedInfo } from '../lib/forward.js';
-
-const preLine = { whiteSpace: 'pre-line' };
 
 function fromBase64(b64) {
   const bin = atob(b64);
@@ -20,16 +18,16 @@ function fromBase64(b64) {
 function Party({ title, party }) {
   if (!party) return null;
   return (
-    <Stack gap={1}>
-      <DetailHeading>{title}</DetailHeading>
-      <Text weight="medium">{party.name}</Text>
-      {party.lines.map((line, i) => <Text key={i} tone="muted">{line}</Text>)}
+    <Stack gap={2}>
+      <Stack gap={1}>
+        <DetailHeading>{title}</DetailHeading>
+        <Text weight="medium">{party.name}</Text>
+        {party.lines.map((line, i) => <Text key={i} tone="muted">{line}</Text>)}
+      </Stack>
       {party.details.length > 0 && (
-        <div style={{ marginTop: 6 }}>
-          <DetailList>
-            {party.details.map((d) => <DetailRow key={d.label} label={d.label}>{d.value}</DetailRow>)}
-          </DetailList>
-        </div>
+        <DetailList>
+          {party.details.map((d) => <DetailRow key={d.label} label={d.label}>{d.value}</DetailRow>)}
+        </DetailList>
       )}
     </Stack>
   );
@@ -78,12 +76,12 @@ export function InvoiceView({ invoice, source, email, onResult }) {
     void Promise.resolve(api.ui.print({
       title: `${p.title} ${p.number}`.trim(),
       html: printHtml(p, t, { generatedFrom: t('print.footer', { format: formatName(invoice, source), file: source?.embeddedName || source?.name || '' }) }),
-    })).catch((err) => api.toast.error(err?.message || String(err)));
+    })).catch((err) => { api.log.warn('e-invoice: print failed', err); api.toast.error(t('print.failed')); });
   };
 
   const download = (a) => {
     void Promise.resolve(api.ui.downloadFile({ content: fromBase64(a.base64), filename: a.name, contentType: a.mimeType || 'application/octet-stream' }))
-      .catch((err) => api.toast.error(t('attachment.download_failed', { error: err?.message || String(err) })));
+      .catch((err) => { api.log.warn('e-invoice: download failed', err); api.toast.error(t('attachment.download_failed')); });
   };
 
   const columns = [
@@ -98,10 +96,10 @@ export function InvoiceView({ invoice, source, email, onResult }) {
     key: l.key,
     position: l.position,
     item: (
-      <div style={l.sub ? { paddingInlineStart: 16 } : undefined}>
-        <span>{l.name}</span>
-        {l.details.map((d, i) => <Text key={i} size="xs" tone="muted"><span style={preLine}>{d}</span></Text>)}
-      </div>
+      <Stack gap={0}>
+        <Text>{l.name}</Text>
+        {l.details.map((d, i) => <Text key={i} size="xs" tone="muted" preLine>{d}</Text>)}
+      </Stack>
     ),
     quantity: l.quantity,
     unitPrice: l.unitPrice,
@@ -116,33 +114,29 @@ export function InvoiceView({ invoice, source, email, onResult }) {
     try { return new Intl.NumberFormat(locale, cur ? { style: 'currency', currency: cur } : {}).format(n); } catch { return String(n); }
   };
 
+  // The dialog's own close button closes it.
   const buttons = [
-    { id: 'close', label: t('dialog.close'), variant: 'secondary' },
     { id: 'print', label: t('dialog.print'), variant: 'secondary' },
     ...(email ? [{ id: 'forward', label: forwarded ? t('dialog.forward_again') : t('dialog.forward'), variant: forwarded ? 'secondary' : 'primary', disabled: busy }] : []),
   ];
   const onButton = (id) => {
-    if (id === 'close') onResult?.(null);
-    else if (id === 'print') print();
+    if (id === 'print') print();
     else if (id === 'forward') void forward();
   };
 
   return (
     <Stack gap={4}>
-      <Stack gap={1}>
-        <Row gap={2} align="baseline">
-          <Text size="base" weight="semibold">{p.title} {p.number}</Text>
-          {invoice.isCreditNote && <Badge tone="info">{t('badge.credit_note')}</Badge>}
-        </Row>
-        <Text tone="muted" size="xs">{formatName(invoice, source)}{source?.name ? ` · ${source.name}` : ''}</Text>
-      </Stack>
+      <Row gap={2} align="baseline">
+        <Text size="base" weight="semibold">{p.title} {p.number}</Text>
+        {invoice.isCreditNote && <Badge tone="info">{t('badge.credit_note')}</Badge>}
+      </Row>
 
       {(warnings.length > 0 || infos.length > 0 || ok || forwarded) && (
-        <Stack gap={2}>
-          {forwarded && <Alert tone="success" icon="mail-forward">{t('forward.already', { address: forwarded.to, date: new Date(forwarded.at).toLocaleString(locale) })}</Alert>}
-          {warnings.map((c, i) => <Alert key={`w${i}`} tone="warning" icon="alert-triangle">{checkText(t, c, fmtMoney)}</Alert>)}
-          {infos.map((c, i) => <Alert key={`i${i}`} tone="info" icon="info-circle">{checkText(t, c, fmtMoney)}</Alert>)}
-          {ok && warnings.length === 0 && <Text tone="success" size="xs">{t('check.sums_ok')} {t('check.not_validation')}</Text>}
+        <Stack gap={1}>
+          {warnings.map((c, i) => <Text key={`w${i}`} tone="warning">{checkText(t, c, fmtMoney)}</Text>)}
+          {infos.map((c, i) => <Text key={`i${i}`}>{checkText(t, c, fmtMoney)}</Text>)}
+          {forwarded && <Text tone="muted">{t('forward.already', { address: forwarded.to, date: api.i18n.formatDate(new Date(forwarded.at), { dateStyle: 'medium', timeStyle: 'short' }) })}</Text>}
+          {ok && warnings.length === 0 && <Text tone="muted" size="xs">{t('check.sums_ok')} {t('check.not_validation')}</Text>}
         </Stack>
       )}
 
@@ -192,7 +186,7 @@ export function InvoiceView({ invoice, source, email, onResult }) {
           <DetailList>
             {p.payment.map((d, i) => (
               <DetailRow key={`${d.label}${i}`} label={d.label} mono={d.label === t('pay.iban') || d.label === t('pay.bic')}>
-                <span style={preLine}>{d.value}</span>
+                <Text preLine>{d.value}</Text>
               </DetailRow>
             ))}
           </DetailList>
@@ -202,7 +196,7 @@ export function InvoiceView({ invoice, source, email, onResult }) {
       {p.notes.length > 0 && (
         <Stack gap={1}>
           <DetailHeading>{t('section.notes')}</DetailHeading>
-          {p.notes.map((n, i) => <Text key={i}><span style={preLine}>{n}</span></Text>)}
+          {p.notes.map((n, i) => <Text key={i} preLine>{n}</Text>)}
         </Stack>
       )}
 
@@ -211,7 +205,10 @@ export function InvoiceView({ invoice, source, email, onResult }) {
           <DetailHeading>{t('section.attachments')}</DetailHeading>
           {p.attachments.map((a) => (
             <Row key={a.key} gap={2} justify="between">
-              <Text truncate>{a.name}{a.description ? ` · ${a.description}` : ''}</Text>
+              <Stack gap={0}>
+                <Text truncate>{a.name}</Text>
+                {a.description ? <Text size="xs" tone="muted">{a.description}</Text> : null}
+              </Stack>
               {a.base64 ? <LinkButton icon="download" onClick={() => download(a)}>{t('attachment.download')}</LinkButton> : <Text tone="muted" size="xs">{a.uri}</Text>}
             </Row>
           ))}

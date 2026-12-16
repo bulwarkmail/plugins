@@ -42,7 +42,7 @@ const ALL_READY = [
   { credentialId: 'linkcheck-open', scope: 'admin', connected: true },
 ];
 
-async function started({ config = {}, accounts = ALL_READY, endpoint, google, confirm = false, dialog = null, hostFeatures = { noThirdPartyTraffic: false }, settings = {} } = {}) {
+async function started({ config = {}, accounts = ALL_READY, endpoint, google, confirm = false, hostFeatures = { noThirdPartyTraffic: false }, settings = {}, onConfig } = {}) {
   const api = fakeApi({
     id: 'external-link-warning',
     settings: { rememberLocalChoices: false, ...settings },
@@ -57,7 +57,7 @@ async function started({ config = {}, accounts = ALL_READY, endpoint, google, co
       },
       'ui.confirm': async () => confirm,
       'ui.alert': async () => undefined,
-      'ui.openDialog': async () => dialog,
+      'config.onChange': (fn) => { onConfig?.(fn); return () => {}; },
     },
   });
   const plugin = load(api);
@@ -98,7 +98,7 @@ describe('the manifest', () => {
 
   it('keeps the keys on the server and reads no admin config with secrets', () => {
     expect(manifest.permissions).toEqual(['http:proxy']);
-    expect(manifest.minAppVersion).toBe('1.20.0');
+    expect(manifest.minAppVersion).toBe('1.24.0');
     expect(manifest.configSchema.safeBrowsingKey.type).toBe('secret');
     expect(manifest.configSchema.endpointToken.type).toBe('secret');
     expect(manifest.credentials.safebrowsing).toMatchObject({ origin: 'https://safebrowsing.googleapis.com', inject: { type: 'header', name: 'X-Goog-Api-Key' }, secretKey: 'safeBrowsingKey' });
@@ -116,6 +116,43 @@ describe('without a lookup (the default)', () => {
     await vi.waitFor(() => expect(api.calls('ui.confirm')).toHaveLength(1));
     expect(api.calls('ui.confirm')[0].args[0].message).toContain('unknown.test');
     expect(api.calls('proxy.fetch')).toHaveLength(0);
+  });
+
+  it('trusts the domain from then on when the user ticks "Always trust", for the account', async () => {
+    const { api, plugin } = await started({ confirm: { confirmed: true, checked: true }, settings: { rememberLocalChoices: true } });
+    expect(await click(plugin, 'https://unknown.test/a')).toBe(false);
+    await vi.waitFor(() => expect(api.calls('ui.openExternalUrl')).toHaveLength(1));
+    expect(api.calls('ui.confirm')[0].args[0].checkbox).toEqual({ label: 'Always trust unknown.test' });
+    // No second dialog asking about it.
+    expect(api.calls('ui.confirm')).toHaveLength(1);
+    expect(await api.storage.get('localTrusted')).toEqual(['unknown.test']);
+    expect(await click(plugin, 'https://docs.unknown.test/b')).toBeUndefined();
+    // Turning the offer off forgets it.
+    api.changeSettings({ rememberLocalChoices: false });
+    await vi.waitFor(async () => expect(await api.storage.get('localTrusted')).toBeNull());
+    expect(await click(plugin, 'https://docs.unknown.test/b')).toBe(false);
+  });
+
+  it('opens without trusting when the box stays unticked', async () => {
+    const { api, plugin } = await started({ confirm: { confirmed: true, checked: false }, settings: { rememberLocalChoices: true } });
+    expect(await click(plugin, 'https://unknown.test/a')).toBe(false);
+    await vi.waitFor(() => expect(api.calls('ui.openExternalUrl')).toHaveLength(1));
+    expect(await api.storage.get('localTrusted')).toBeNull();
+  });
+
+  it('takes the administrator\'s new trusted list without a reload', async () => {
+    let push;
+    const { plugin } = await started({ config: { trustedDomains: ['example.com'] }, onConfig: (fn) => { push = fn; } });
+    expect(await click(plugin, 'https://docs.example.com/a')).toBeUndefined();
+    push({ trustedDomains: ['example.com', 'partner.test'] });
+    expect(await click(plugin, 'https://partner.test/x')).toBeUndefined();
+  });
+
+  it('reads the user\'s trusted domains as a list, and the old comma-separated text', async () => {
+    const list = await started({ settings: { trustedDomainsCsv: ['mine.test'] } });
+    expect(await click(list.plugin, 'https://mine.test/a')).toBeUndefined();
+    const text = await started({ settings: { trustedDomainsCsv: 'mine.test, other.test' } });
+    expect(await click(text.plugin, 'https://other.test/a')).toBeUndefined();
   });
 
   it('opens the link itself after Continue', async () => {
@@ -258,13 +295,14 @@ describe('with Google Safe Browsing', () => {
   const config = { lookup: 'safebrowsing' };
   const MALWARE = 'http://malware.testing.google.test/testing/malware/';
 
-  it('opens Google\'s dialog with the advisory for a listed link', async () => {
-    const { api, plugin } = await started({ config, google: () => proxyResponse(sbMatch), dialog: 'open' });
+  it('warns with Google\'s verdict and its advisory link in the host\'s confirm', async () => {
+    const { api, plugin } = await started({ config, google: () => proxyResponse(sbMatch), confirm: true });
     expect(await click(plugin, MALWARE)).toBe(false);
-    await vi.waitFor(() => expect(api.calls('ui.openDialog')).toHaveLength(1));
-    const options = api.calls('ui.openDialog')[0].args[0];
-    expect(options.slot).toBe('plugin-dialog');
-    expect(options.extraProps.paragraphs[0]).toContain('malware.testing.google.test');
+    await vi.waitFor(() => expect(api.calls('ui.confirm')).toHaveLength(1));
+    const options = api.calls('ui.confirm')[0].args[0];
+    expect(options.message).toContain('malware.testing.google.test');
+    expect(options.link).toEqual({ label: 'Advisory provided by Google', url: 'https://developers.google.com/safe-browsing/v4/advisory' });
+    expect(api.calls('ui.openDialog')).toHaveLength(0);
     await vi.waitFor(() => expect(api.calls('ui.openExternalUrl')).toHaveLength(1));
     // The URL went to Google only as hash prefixes.
     expect(api.calls('proxy.fetch')[0].args[1]).not.toContain('malware');

@@ -6,7 +6,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { makeUi, bannerRows } from '../src/ui.js';
-import { composeActions, handleComposeAction } from '../src/compose-actions.js';
+import { composeActions, handleComposeAction, publishComposeActions } from '../src/compose-actions.js';
 import { errorText } from '../src/i18n.js';
 
 // jsdom gives import.meta.url an http scheme; tests run from the repo root.
@@ -17,7 +17,7 @@ const WEBMAIL_LOCALES = ['ar', 'ca', 'cs', 'da', 'de', 'en', 'es', 'fa', 'fr', '
 const en = manifest.locales.en;
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 // Words that are the same as in English in some languages.
-const MAY_MATCH_ENGLISH = ['field.format', 'field.algorithm', 'compose.sign', 'compose.encrypt', 'settings.notActive'];
+const MAY_MATCH_ENGLISH = ['field.format', 'field.algorithm', 'compose.sign', 'compose.encrypt', 'settings.notActive', 'option.aes128'];
 // The same word in that language (French "Signature", Italian "Email", Romanian "Import").
 const SAME_WORD = { fr: ['banner.signature', 'format.opaque', 'opaque'], it: ['field.email'], ro: ['import.confirm'] };
 
@@ -85,6 +85,7 @@ describe('translations', () => {
       if (field.description) expect(en[field.description], field.description).toBeTruthy();
     }
     for (const option of manifest.settingsSchema.signatureFormat.options) expect(en[option], option).toBeTruthy();
+    for (const option of manifest.settingsSchema.encryptionStrength.options) expect(en[option.label], option.value).toBeTruthy();
   });
 
   it('is written as real characters, not \\u escapes', () => {
@@ -156,8 +157,9 @@ describe('S/MIME in another language', () => {
     expect(composeActions({ intent: {}, ready: false, detached: true, t })[1].description).toBe('‹compose.noKey›');
 
     const api = pseudoApi();
-    await handleComposeAction(api, deps(), { surface: 'composer-options-menu', actionId: 'sign' });
+    await handleComposeAction(api, deps(), { surface: 'composer-options-menu', actionId: 'sign', context: { composerId: 'c1' } });
     expect(api.calls('toast.info')[0].args[0]).toBe('‹compose.noKey›');
+    await publishComposeActions(api, deps());
     expect(api.calls('ui.setActions')[0].args[1][0].label).toBe('‹compose.sign›');
   });
 
@@ -181,32 +183,29 @@ describe('S/MIME in another language', () => {
 
   it('draws the signature details from the locale', async () => {
     const api = pseudoApi();
-    await api.storage.set('verify:m1', {
+    const status = {
       isSigned: true, signatureValid: true, cryptoValid: true, signerEmailMatch: true, format: 'detached',
       signerCert: { email: 'a@x.org', subject: 'CN=A', issuer: 'CN=CA', algorithm: 'RSA', serialNumber: '01', fingerprint: 'ab', notAfter: '2999-01-01', notBefore: '2000-01-01' },
-    });
-    const { EmailBanner } = makeUi(api, deps());
-    await act(async () => { render(React.createElement(EmailBanner, { email: { id: 'm1' } })); });
-    fireEvent.click(screen.getByRole('button', { name: '‹banner.showDetails›' }));
+    };
+    const { DetailsDialog } = makeUi(api, deps());
+    await act(async () => { render(React.createElement(DetailsDialog, { status, emailId: 'm1' })); });
     const text = document.body.textContent;
     for (const key of ['check.unchanged', 'check.validUntil', 'check.senderMatch', 'check.issuerUntrusted', 'check.revocation', 'field.subject', 'field.email', 'field.issuer', 'field.valid', 'field.serial', 'field.format', 'format.detached']) {
       expect(text, key).toContain(`‹${key}›`);
     }
-    expect(screen.getByRole('button', { name: '‹banner.hideDetails›' })).toBeTruthy();
     expectNoEnglish(text);
   });
 
   it('draws the reasons a signer is not verified, and the trust action, from the locale', async () => {
     const prompts = [];
     const api = pseudoApi({ 'ui.confirm': async (p) => { prompts.push(p); return false; } });
-    await api.storage.set('verify:m1', {
+    const status = {
       isSigned: true, signatureValid: true, cryptoValid: true, signerEmailMatch: true, fromEmail: 'a@x.org', selfSigned: true,
       signerVerified: false, trustReasons: ['self'],
       signerCert: { email: 'a@x.org', emails: ['a@x.org'], subject: 'CN=A', issuer: 'CN=A', fingerprint: 'ab', notAfter: '2999-01-01', notBefore: '2000-01-01' },
-    });
-    const { EmailBanner } = makeUi(api, deps({ saveTrusted: async () => {}, generateUUID: () => 'u' }));
-    await act(async () => { render(React.createElement(EmailBanner, { email: { id: 'm1' } })); });
-    fireEvent.click(screen.getByRole('button', { name: '‹banner.showDetails›' }));
+    };
+    const { DetailsDialog } = makeUi(api, deps({ saveTrusted: async () => {}, generateUUID: () => 'u', renderAfresh: async () => {} }));
+    await act(async () => { render(React.createElement(DetailsDialog, { status, emailId: 'm1' })); });
     expect(document.body.textContent).toContain('‹check.selfSigned›');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '‹banner.trust›' })); });
     expect(prompts[0]).toMatchObject({ title: '‹trust.title›', message: '‹trust.message› a@x.org ab', confirmLabel: '‹trust.confirm›' });
@@ -218,13 +217,12 @@ describe('S/MIME in another language', () => {
       [['issuer', 'weakKey'], 'check.weakKey'],
     ]) {
       const other = pseudoApi();
-      await other.storage.set('verify:m2', {
+      const status = {
         isSigned: true, signatureValid: true, cryptoValid: true, signerEmailMatch: true, fromEmail: 'a@x.org', signerVerified: false, trustReasons: reasons,
         signerCert: { email: 'a@x.org', fingerprint: 'ab', notAfter: '2999-01-01', notBefore: '2000-01-01' },
-      });
-      const { EmailBanner: Banner } = makeUi(other, deps({ saveTrusted: async () => {} }));
-      await act(async () => { render(React.createElement(Banner, { email: { id: 'm2' } })); });
-      fireEvent.click(screen.getByRole('button', { name: '‹banner.showDetails›' }));
+      };
+      const { DetailsDialog: Dialog } = makeUi(other, deps({ saveTrusted: async () => {} }));
+      await act(async () => { render(React.createElement(Dialog, { status, emailId: 'm2' })); });
       expect(document.body.textContent).toContain(`‹${key}›`);
       expect(document.body.textContent).toContain('‹check.issuerUntrusted›');
       // Trusting the certificate would not cure this, so it isn't offered.
@@ -307,7 +305,8 @@ describe('S/MIME in another language', () => {
     let unlocked = false;
     const prompts = [];
     const api = pseudoApi({
-      'ui.prompt': async (p) => { prompts.push(p); return { pass: 'secret' }; },
+      // As the host: the dialog runs validate before it closes.
+      'ui.prompt': async (p) => { prompts.push(p); return (await p.validate?.({ pass: 'secret' })) ? null : { pass: 'secret' }; },
       'ui.confirm': async () => true,
     });
     const { SettingsSection } = makeUi(api, deps({

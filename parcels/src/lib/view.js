@@ -95,11 +95,6 @@ export function formatDate(value, locale) {
   }
 }
 
-/** "The shipment has been picked up · Bonn, DE · 10 Oct 2026, 18:40" */
-export function eventLine(parcel, locale) {
-  return [parcel.text, parcel.location, formatTime(parcel.time, locale)].filter(Boolean).join(' · ');
-}
-
 const oneLine = (s, max) => {
   const flat = String(s || '').replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
@@ -109,7 +104,7 @@ const oneLine = (s, max) => {
 export function notificationFor(t, parcel) {
   const title = oneLine(t('notify.title', { status: statusLabel(t, parcel.status) }), 120);
   const what = `${carrierLabel(t, parcel)} ${parcel.number}`;
-  const body = oneLine([what, parcel.subject, parcel.text].filter(Boolean).join(' · '), 300);
+  const body = oneLine([what, parcel.subject, parcel.text].filter(Boolean).join(', '), 300);
   const tag = `parcel-${String(parcel.number).replace(/[^A-Za-z0-9._:-]/g, '').slice(0, 50)}`;
   return { title, body, tag };
 }

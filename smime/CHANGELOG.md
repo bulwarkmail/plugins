@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.7.0 (2026-12-16)
+
+### Changed
+- The signature and encryption state are notices Bulwark draws above the message, there as soon as the verdict is, instead of a bar that kept looking for it; the certificate details open in a dialog
+- Sign and Encrypt are ticked per composer: two open messages each keep their own choice, and a new one starts from the defaults in Settings
+- A wrong passphrase is said under the passphrase field and the dialog stays open, instead of a message after it closed
+- Proofreading pauses in a composer while Sign or Encrypt is ticked there
+- Removing the plugin deletes its keys, certificates and trust settings from the browser
+- The lists of keys, certificates and issuers say they are empty in one quiet line
+- The encryption strength choices have readable names, and changing the signature format takes effect without a reload
+- No dashes in the notices; every text stays translated in all 27 languages
+- Needs Bulwark 1.24.0 or later
+
 ## 1.6.0 (2026-11-20)
 
 ### Changed

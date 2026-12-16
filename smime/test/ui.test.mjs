@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeApi as bareFakeApi } from '../../test-utils/fake-api.mjs';
 import { makeUi, bannerRows } from '../src/ui.js';
-import { composeActions, handleComposeAction, publishComposeActions, resetComposeIntent, INTENT_KEY } from '../src/compose-actions.js';
+import { composeActions, handleComposeAction, intentFor, forgetComposer, publishComposeActions, resetComposers } from '../src/compose-actions.js';
+import { noticesFor } from '../src/notices.js';
 import { parseCertificatePemOrDer, extractCertificateInfo, issuerCapabilities, pemCertificates } from '../src/certificate-utils.js';
 import { makeCa, makeLeaf, pem } from './helpers/test-certificates.mjs';
 
@@ -49,91 +50,69 @@ describe('composer Options entries', () => {
     expect(actions[0].description).toMatch(/Import your S\/MIME key/);
   });
 
-  it('a click flips that entry, stores it for the send, and republishes the menu', async () => {
+  it('a click flips that entry in its composer only, without declaring new defaults', async () => {
+    resetComposers();
     const api = fakeApi();
     const d = deps({ listKeyRecords: async () => [{ id: 'k' }] });
     await publishComposeActions(api, d);
     await handleComposeAction(api, d, { surface: 'composer-options-menu', actionId: 'encrypt', context: { composerId: 'c1' } });
-    expect(await api.storage.get(INTENT_KEY)).toEqual({ sign: false, encrypt: true });
-    const last = api.calls('ui.setActions').at(-1).args;
-    expect(last[0]).toBe('composer-options-menu');
-    expect(last[1].find((a) => a.id === 'encrypt').checked).toBe(true);
+    expect(api.calls('ui.setActions')).toHaveLength(1);
+    const states = api.calls('ui.setActionState').map((c) => c.args);
+    expect(states.find((a) => a[1] === 'encrypt')).toEqual(['composer-options-menu', 'encrypt', { composerId: 'c1', checked: true }]);
+    // Signing inside the encryption now, which the Sign entry says in that composer.
+    expect(states.find((a) => a[1] === 'sign')[2]).toMatchObject({ composerId: 'c1', checked: false, description: t('compose.signInside') });
+    expect(await intentFor('c1', d)).toEqual({ sign: false, encrypt: true });
+    expect(await intentFor('c2', d)).toEqual({ sign: false, encrypt: false });
+    forgetComposer('c1');
+    expect(await intentFor('c1', d)).toEqual({ sign: false, encrypt: false });
   });
 
   it('a click without a key changes nothing and explains', async () => {
+    resetComposers();
     const api = fakeApi();
-    await handleComposeAction(api, deps(), { surface: 'composer-options-menu', actionId: 'sign' });
-    expect(await api.storage.get(INTENT_KEY)).toBeNull();
+    await handleComposeAction(api, deps(), { surface: 'composer-options-menu', actionId: 'sign', context: { composerId: 'c1' } });
+    expect(api.calls('ui.setActionState')).toEqual([]);
+    expect(await intentFor('c1', deps())).toEqual({ sign: false, encrypt: false });
     expect(api.calls('toast.info')).toHaveLength(1);
   });
 
   it('a new composer starts from the defaults in Settings', async () => {
+    resetComposers();
     const api = fakeApi();
-    await api.storage.set(INTENT_KEY, { sign: false, encrypt: true });
     const d = deps({ listKeyRecords: async () => [{ id: 'k' }], getPrefs: async () => ({ defaultSign: true, defaultEncrypt: false }) });
-    await resetComposeIntent(api, d);
+    await publishComposeActions(api, d);
     const last = api.calls('ui.setActions').at(-1).args[1];
     expect(last.map((a) => [a.id, a.checked])).toEqual([['sign', true], ['encrypt', false]]);
+    expect(await intentFor('new-one', d)).toEqual({ sign: true, encrypt: false });
   });
 });
 
-describe('reader banner', () => {
-  it('shows one info bar per status, in the status tone', async () => {
-    const api = fakeApi();
-    await api.storage.set('verify:m1', { isEncrypted: true, decryptionSuccess: true, isSigned: true, signatureValid: true, signerVerified: true, fromEmail: 'a@x.org', signerCert: { email: 'a@x.org', notAfter: '2999-01-01', notBefore: '2000-01-01' }, signerEmailMatch: true });
-    const { EmailBanner } = makeUi(api, deps());
-    await act(async () => { render(React.createElement(EmailBanner, { email: { id: 'm1' } })); });
-    const bars = document.querySelectorAll('.bk-infobar');
-    expect([...bars].map((b) => b.getAttribute('data-tone'))).toEqual(['success', 'success']);
-    expect(bars[1].textContent).toMatch(/Valid signature by a@x.org/);
-    fireEvent.click(screen.getByRole('button', { name: /Show certificate details/ }));
-    expect(screen.getByText(/Certificate is for the sender's address/)).toBeTruthy();
-    expect(document.querySelector('[style]')).toBeNull();
-  });
+describe('reader notices', () => {
+  const valid = { isEncrypted: true, decryptionSuccess: true, isSigned: true, signatureValid: true, signerVerified: true, fromEmail: 'a@x.org', signerCert: { email: 'a@x.org', notAfter: '2999-01-01', notBefore: '2000-01-01' }, signerEmailMatch: true };
 
-  it('turns into the verdict when verification finishes after the banner opened', async () => {
-    const api = fakeApi();
-    const { EmailBanner } = makeUi(api, deps({ detectSmime: () => ({ type: 'detached-sig' }) }));
-    const email = { id: 'm2', headers: { 'Content-Type': 'multipart/signed; protocol="application/pkcs7-signature"' } };
-    await act(async () => { render(React.createElement(EmailBanner, { email })); });
-    expect(document.querySelector('.bk-infobar').textContent).toMatch(/Signed message/);
-    // The render hook in the background instance stores its result later.
-    await api.storage.set('verify:m2', { isSigned: true, signatureValid: true, signerVerified: true, fromEmail: 'a@x.org', signerCert: { email: 'a@x.org', notAfter: '2999-01-01', notBefore: '2000-01-01' }, signerEmailMatch: true });
-    await waitFor(() => expect(document.querySelector('.bk-infobar').textContent).toMatch(/Valid signature by a@x.org/));
-    expect(document.querySelector('.bk-infobar').getAttribute('data-tone')).toBe('success');
+  it('gives one notice per line, in the status tone, without the small label above', () => {
+    const notices = noticesFor(valid, t);
+    expect(notices.map((n) => n.tone)).toEqual(['success', 'success']);
+    expect(notices[1]).toMatchObject({ title: 'Valid signature by a@x.org', actions: [{ id: 'details', label: t('banner.showDetails') }] });
+    expect(JSON.stringify(notices)).not.toMatch(new RegExp(t('banner.signature')));
   });
 
   it('offers Unlock now on a locked message', () => {
     const rows = bannerRows({ isEncrypted: true, decryptionError: 'locked' }, { t });
     expect(rows).toEqual([expect.objectContaining({ tone: 'warning', action: 'unlock' })]);
+    expect(noticesFor({ isEncrypted: true, decryptionError: 'locked' }, t)[0].actions[0]).toMatchObject({ id: 'unlock', primary: true });
   });
 
-  it('waits for the verdict on a mail whose only hint is a pkcs7 attachment', async () => {
-    const api = fakeApi();
-    const { EmailBanner } = makeUi(api, deps());
-    const email = {
-      id: 'm3', headers: { 'Content-Type': 'multipart/mixed; boundary="b"' },
-      attachments: [{ blobId: 'b1', name: 'smime.p7s', type: 'application/pkcs7-signature', size: 2 }],
-    };
-    await act(async () => { render(React.createElement(EmailBanner, { email })); });
-    expect(document.querySelector('.bk-infobar')).toBeNull();
-    // The render hook stores its verdict after the banner looked the first time.
-    await api.storage.set('verify:m3', { partlySigned: true, at: Date.now() });
-    await waitFor(() => expect(document.querySelector('.bk-infobar')?.textContent).toMatch(/Part of this message is signed/));
-    expect(document.querySelector('.bk-infobar').getAttribute('data-tone')).toBe('warning');
+  it('says when only part of the message is signed', () => {
+    expect(noticesFor({ partlySigned: true }, t)[0]).toMatchObject({ tone: 'warning', title: t('banner.partlySigned') });
   });
 
-  it('looks once for a mail without a hint (control)', async () => {
+  it('draws the certificate details in the dialog', async () => {
     const api = fakeApi();
-    const read = api.storage.get;
-    let reads = 0;
-    api.storage.get = async (key) => { reads++; return read(key); };
-    const { EmailBanner } = makeUi(api, deps());
-    const email = { id: 'm4', headers: { 'Content-Type': 'text/plain' }, attachments: [{ blobId: 'b1', name: 'a.pdf', type: 'application/pdf', size: 2 }] };
-    await act(async () => { render(React.createElement(EmailBanner, { email })); });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
-    expect(reads).toBe(1);
-    expect(document.querySelector('.bk-infobar')).toBeNull();
+    const { DetailsDialog } = makeUi(api, deps());
+    await act(async () => { render(React.createElement(DetailsDialog, { status: valid, emailId: 'm1' })); });
+    expect(screen.getByText(/Certificate is for the sender's address/)).toBeTruthy();
+    expect(document.querySelector('[style]')).toBeNull();
   });
 });
 
@@ -257,34 +236,34 @@ describe('trusted issuers and certificates', () => {
   });
 
   it('keeps the certificate of a signature as trusted after the user confirms, and verifies again', async () => {
-    const api = fakeApi({ handlers: { 'ui.confirm': async () => true, 'ui.rerenderEmail': async () => {} } });
-    await api.storage.set('verify:m5', {
+    const api = fakeApi({ handlers: { 'ui.confirm': async () => true } });
+    const status = {
       isSigned: true, signatureValid: true, cryptoValid: true, signerEmailMatch: true, fromEmail: 'bob@example.org',
       signerVerified: false, trustReasons: ['issuer'],
       signerCert: { email: 'bob@example.org', emails: ['bob@example.org'], subject: 'CN=Bob', issuer: 'CN=Somebody', fingerprint: 'ab:cd', notAfter: '2999-01-01', notBefore: '2000-01-01' },
-    });
-    const { d, saved } = certDeps();
-    const { EmailBanner } = makeUi(api, d);
-    await act(async () => { render(React.createElement(EmailBanner, { email: { id: 'm5' } })); });
-    expect(document.querySelector('.bk-infobar').getAttribute('data-tone')).toBe('warning');
-    fireEvent.click(screen.getByRole('button', { name: /Show certificate details/ }));
+    };
+    expect(noticesFor(status, t)[0].tone).toBe('warning');
+    const rendered = [];
+    const onResult = (value) => rendered.push(['closed', value]);
+    const { d, saved } = certDeps({ renderAfresh: async (id) => { rendered.push(['render', id]); } });
+    const { DetailsDialog } = makeUi(api, d);
+    await act(async () => { render(React.createElement(DetailsDialog, { status, emailId: 'm5', onResult })); });
     expect(screen.getByText('Revocation is not checked')).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Trust this certificate' })); });
     expect(api.calls('ui.confirm')[0].args[0].message).toContain('ab:cd');
     expect(saved).toEqual([expect.objectContaining({ kind: 'signer', fingerprint: 'ab:cd', emails: ['bob@example.org'] })]);
-    expect(api.calls('ui.rerenderEmail')).toHaveLength(1);
+    expect(rendered).toEqual([['render', 'm5'], ['closed', 'trusted']]);
   });
 
   it('keeps nothing when the user says no', async () => {
     const api = fakeApi({ handlers: { 'ui.confirm': async () => false } });
-    await api.storage.set('verify:m6', {
+    const status = {
       isSigned: true, signatureValid: true, signerVerified: false, trustReasons: ['self'], fromEmail: 'bob@example.org', signerEmailMatch: true,
       signerCert: { email: 'bob@example.org', fingerprint: 'ab:cd', notAfter: '2999-01-01', notBefore: '2000-01-01' },
-    });
-    const { d, saved } = certDeps();
-    const { EmailBanner } = makeUi(api, d);
-    await act(async () => { render(React.createElement(EmailBanner, { email: { id: 'm6' } })); });
-    fireEvent.click(screen.getByRole('button', { name: /Show certificate details/ }));
+    };
+    const { d, saved } = certDeps({ renderAfresh: async () => {} });
+    const { DetailsDialog } = makeUi(api, d);
+    await act(async () => { render(React.createElement(DetailsDialog, { status, emailId: 'm6' })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Trust this certificate' })); });
     expect(saved).toEqual([]);
   });

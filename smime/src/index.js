@@ -42,9 +42,10 @@ import { makeTrust, vouchedFor, weakKey } from './trust.js';
 import { generateUUID } from './util.js';
 import { rawSendOptions } from './send-options.js';
 import { makeUi, fmtDate } from './ui.js';
+import { guessFromHeaders, noticesFor } from './notices.js';
 import { errorMessage, localeOf, translator } from './i18n.js';
 import {
-  INTENT_KEY, publishComposeActions, resetComposeIntent, handleComposeAction,
+  INTENT_KEY, publishComposeActions, handleComposeAction, intentFor, forgetComposer,
 } from './compose-actions.js';
 import {
   saveKeyRecord, listKeyRecords, deleteKeyRecord,
@@ -285,15 +286,16 @@ async function senderKeyRecords(fromEmail) {
 }
 
 // Ensure a key's private material is unlocked in the session store. If it's
-// locked, ask for the storage passphrase via a host popup and unlock it in
-// place. Returns the unlocked session keys, or null if the user cancels or the
-// passphrase is wrong (a wrong-passphrase toast is shown in the latter case).
+// locked, ask for the storage passphrase in a host dialog that tries it before
+// it closes: a wrong one is said under the field and the dialog stays.
+// Returns the unlocked session keys, or null if the user cancels.
 async function ensureKeyUnlocked(keyRecord) {
   if (keyRecord.source === 'os') return { signingKey: osKeys.signingHandle(keyRecord) };
 
   const existing = await getSessionKeys(keyRecord.id);
   if (existing && existing.signingKey) return existing;
 
+  let unlocked = false;
   const answers = await host.ui.prompt({
     title: t('unlock.title'),
     message: keyRecord.email ? t('unlock.sendMessage', { email: keyRecord.email }) : t('unlock.sendMessageNoEmail'),
@@ -301,18 +303,25 @@ async function ensureKeyUnlocked(keyRecord) {
     fields: [
       { name: 'pass', label: t('unlock.passphrase'), type: 'password', required: true },
     ],
+    validate: async ({ pass }) => {
+      const problem = await unlockWith(keyRecord, pass);
+      unlocked = !problem;
+      return problem ? { pass: problem } : null;
+    },
   });
-  if (!answers) return null; // cancelled
-  const pass = answers.pass || '';
-  if (!pass) return null;
+  if (!answers || !unlocked) return null; // cancelled
+  return getSessionKeys(keyRecord.id);
+}
 
+/** Unlock a key into the session store: null, or what to say under the passphrase field. */
+async function unlockWith(keyRecord, pass) {
+  if (!pass) return t('unlock.failedWrongPassphrase');
   try {
     const { signingKey, decryptionKey, sealedPkcs8 } = await unlockPrivateKey(keyRecord, pass);
     await saveSessionKeys({ id: keyRecord.id, signingKey, decryptionKey, sealedPkcs8 });
-    return await getSessionKeys(keyRecord.id);
-  } catch (err) {
-    host.toast.error(err && err.message ? errorMessage(t, err) : t('unlock.failedWrongPassphrase'));
     return null;
+  } catch (err) {
+    return err && err.message ? errorMessage(t, err) : t('unlock.failedWrongPassphrase');
   }
 }
 
@@ -538,11 +547,8 @@ async function resolveIntent(req) {
   let encrypt = pick(req.encrypt, req.smimeEncrypt, req.intent && req.intent.encrypt, req.smime && req.smime.encrypt);
 
   if (sign === undefined && encrypt === undefined) {
-    // Fall back to the Options menu's stored intent, then prefs.
-    const stored = (await host.storage.get(INTENT_KEY)) || {};
-    const prefs = await getPrefs();
-    sign = typeof stored.sign === 'boolean' ? stored.sign : prefs.defaultSign;
-    encrypt = typeof stored.encrypt === 'boolean' ? stored.encrypt : prefs.defaultEncrypt;
+    // What the user ticked in this composer's Options menu, else the defaults.
+    ({ sign, encrypt } = await intentFor(req.composerId, composeDeps));
   }
   return { sign: !!sign, encrypt: !!encrypt };
 }
@@ -664,10 +670,8 @@ async function onComposeSend(req) {
       : encrypt ? 'encrypted'
         : useDetachedSignature() ? 'signedDetached' : 'signedOpaque';
     host.toast.success(t(`${req.delayedUntil ? 'scheduled' : 'sent'}.${how}`));
-    // Clear the per-message intent so the next compose starts from defaults.
-    // The mail is already out, so a storage error must not turn into an abort.
-    await host.storage.set(INTENT_KEY, {}).catch((err) => host.log.warn('clearing send intent failed', err));
-    void publishComposeActions(host, composeDeps).catch(() => {});
+    // The composer is done; the next one starts from the defaults.
+    forgetComposer(req.composerId);
     return false; // we handled the send
   } catch (err) {
     host.log.error('onComposeSend failed', err);
@@ -751,9 +755,26 @@ async function maybeAutoImportSigner(status, chain = []) {
   }
 }
 
-// `at` lets the banner tell this opening's verdict from an earlier one.
+// The verdicts of this page's openings, by message id, and the account of each
+// message the reader showed (the render hook gets the id only).
+const verdicts = new Map();
+const accounts = new Map();
+const REMEMBERED_VERDICTS = 300;
+
+/** The reader notices for a message, drawn by the host, replaced with each new verdict. */
+function pushNotices(emailId, status) {
+  const accountId = accounts.get(emailId);
+  void Promise.resolve(host.ui.setReaderNotices({ id: emailId, ...(accountId ? { accountId } : {}) }, noticesFor(status, t)))
+    .catch((err) => host.log.warn('S/MIME: could not show the verdict', err));
+}
+
+// Stored too, so a message opened again shows its last verdict at once.
 async function persistVerifyStatus(emailId, status) {
   if (!emailId) return;
+  verdicts.delete(emailId);
+  verdicts.set(emailId, status);
+  while (verdicts.size > REMEMBERED_VERDICTS) verdicts.delete(verdicts.keys().next().value);
+  pushNotices(emailId, status);
   try { await host.storage.set(VERIFY_PREFIX + emailId, { ...status, at: Date.now() }); } catch { /* ignore */ }
 }
 
@@ -762,6 +783,10 @@ async function persistVerifyStatus(emailId, status) {
 // waiting, and goes the next time.
 async function clearVerifyStatus(emailId) {
   if (!emailId) return;
+  if (verdicts.has(emailId)) {
+    verdicts.delete(emailId);
+    pushNotices(emailId, null);
+  }
   const key = VERIFY_PREFIX + emailId;
   try {
     const stored = await host.storage.get(key);
@@ -1097,7 +1122,46 @@ const composeDeps = {
   detached: useDetachedSignature,
 };
 
-const { EmailBanner, SettingsSection } = makeUi(host, {
+/** Render the message again past the shared result of a recent render (see shareRender). */
+async function renderAfresh(emailId) {
+  await host.storage.set(FRESH_PREFIX + emailId, true);
+  await host.ui.rerenderEmail();
+}
+
+/** "Unlock now": every locked imported key, one passphrase prompt each, until one is cancelled. */
+async function unlockLockedKeys() {
+  let unlockedAny = false;
+  for (const record of await listKeyRecords()) {
+    const session = await getSessionKeys(record.id);
+    if (session && session.decryptionKey) continue;
+    const keys = await ensureKeyUnlocked(record);
+    if (keys && (keys.decryptionKey || keys.signingKey)) unlockedAny = true;
+    else break;
+  }
+  return unlockedAny;
+}
+
+/** The last verdict for a message: this page's, else the stored one. */
+async function verdictFor(emailId) {
+  if (verdicts.has(emailId)) return verdicts.get(emailId);
+  try { return (await host.storage.get(VERIFY_PREFIX + emailId)) || null; } catch { return null; }
+}
+
+/** Clicks on the reader notices. */
+async function onNoticeAction(actionId, { emailId }) {
+  if (!emailId) return;
+  if (actionId === 'retry') await renderAfresh(emailId);
+  else if (actionId === 'unlock') {
+    if (await unlockLockedKeys()) await renderAfresh(emailId);
+  } else if (actionId === 'details') {
+    const status = await verdictFor(emailId);
+    if (!status) return;
+    await host.ui.openDialog({ title: t('banner.signature'), slot: 'plugin-dialog', width: 560, extraProps: { emailId, status } });
+  }
+}
+
+const { DetailsDialog, SettingsSection } = makeUi(host, {
+  renderAfresh,
   VERIFY_PREFIX, DEFAULT_PREFS, NOT_PRIVILEGED_MSG,
   settings, isCapable, getPrefs, setPrefs, detectSmime, ensureKeyUnlocked,
   listKeyRecords, saveKeyRecord, deleteKeyRecord, getSessionKeys, saveSessionKeys, deleteSessionKeys,
@@ -1121,11 +1185,9 @@ async function onBeforeEmailSend(email) {
   try {
     if (!email || typeof email !== 'object') return true;
     if (!(await isCapable())) return true;
-    // Resolve the sign intent the way onComposeSend does: the Options menu's
-    // stored intent, falling back to prefs. (Encrypt needs no private key.)
-    const stored = (await host.storage.get(INTENT_KEY)) || {};
-    const prefs = await getPrefs();
-    const sign = typeof stored.sign === 'boolean' ? stored.sign : prefs.defaultSign;
+    // The sign intent as onComposeSend reads it: this composer's choice, else
+    // the defaults. (Encrypt needs no private key.)
+    const { sign } = await intentFor(email.composerId, composeDeps);
     if (!sign) return true;
 
     const from = parseAddr(email.fromEmail || email.from || '');
@@ -1165,20 +1227,35 @@ export const hooks = {
     forgetRebuiltKeys();
     try { await clearSessionKeys(); } catch (err) { host.log.warn('clearSessionKeys failed', err); }
   },
-  // Each new message starts with Sign / Encrypt as set under "Defaults for
-  // new messages".
-  async onComposerOpen() {
-    if (!(await isCapable())) return;
-    await resetComposeIntent(host, composeDeps);
-  },
   async onAction(click) {
     if (!(await isCapable())) return;
+    if (click?.surface === 'reader-notices') {
+      await onNoticeAction(click.actionId, click.context || {});
+      return;
+    }
     await handleComposeAction(host, composeDeps, click || {});
+  },
+  // Each message the reader shows: its last verdict at once, else a guess from the
+  // header until the render hook has this opening's.
+  async onReaderNotices(_notices, { email } = {}) {
+    if (!email?.id || !(await isCapable())) return [];
+    accounts.set(email.id, email.accountId);
+    if (accounts.size > REMEMBERED_VERDICTS) accounts.delete(accounts.keys().next().value);
+    const status = (await verdictFor(email.id)) ?? guessFromHeaders(email, detectSmime);
+    return noticesFor(status, t);
+  },
+  // Removed by the user or the administrator: the keys and the trust store go too.
+  async onUninstall() {
+    forgetRebuiltKeys();
+    try { await clearSessionKeys(); } catch { /* the databases go below */ }
+    for (const name of ['smime-plugin-store', 'smime-plugin-trust']) {
+      try { globalThis.indexedDB?.deleteDatabase(name); } catch (err) { host.log.warn(`S/MIME: could not delete ${name}`, err); }
+    }
   },
 };
 
 export const slots = {
-  'email-banner': { component: EmailBanner, order: 20 },
+  'plugin-dialog': { component: DetailsDialog },
   'settings-section': { component: SettingsSection, order: 100 },
 };
 
@@ -1224,6 +1301,12 @@ export async function activate(api) {
   let keyCount = 0;
   try { keyCount = (await listKeyRecords()).length; } catch (err) { api.log.warn('S/MIME: listKeyRecords failed', err); }
   try { await publishComposeActions(api, composeDeps); } catch (err) { api.log.warn('S/MIME: setActions failed', err); }
+  // The signature format names itself in the Sign entry: redraw it when it changes.
+  api.plugin.onSettingsChange(() => { void publishComposeActions(api, composeDeps).catch(() => {}); });
+  // New defaults in Settings: what new composers start with.
+  api.storage.onChange(PREFS_KEY, () => { void publishComposeActions(api, composeDeps).catch(() => {}); });
+  // 1.x kept one Sign / Encrypt choice for all composers; each has its own now.
+  void Promise.resolve(api.storage.remove(INTENT_KEY)).catch(() => {});
   // The Options entries carry translated labels: redraw them in the new language.
   api.i18n.onLocaleChange?.(() => { void publishComposeActions(api, composeDeps).catch(() => {}); });
   api.log.info(`S/MIME plugin activated (${keyCount} key${keyCount === 1 ? '' : 's'} imported)`);

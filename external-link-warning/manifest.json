@@ -1,7 +1,7 @@
 {
   "id": "external-link-warning",
   "name": "External Link Warning",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "Bulwark Mail Community",
   "description": "Warns before external links open a domain that isn't on the trusted list. Admins can add trusted domains and check links with their own link check service or Google Safe Browsing first.",
   "type": "hook",
@@ -9,7 +9,7 @@
     "http:proxy"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.20.0",
+  "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "screenshots": [
@@ -18,12 +18,12 @@
   ],
   "configSchema": {
     "trustedDomains": {
-      "type": "string",
-      "multiline": true,
+      "type": "list",
+      "items": "domain",
       "label": "Trusted domains (organisation-wide)",
-      "description": "Comma- or newline-separated list of trusted domains. Applies to every user. Subdomains match automatically (example.com also trusts docs.example.com).",
-      "placeholder": "example.com, github.com, slack.com",
-      "default": ""
+      "description": "Applies to every user. A domain covers its subdomains: example.com also trusts docs.example.com.",
+      "placeholder": "example.com",
+      "default": []
     },
     "lookup": {
       "type": "select",
@@ -54,19 +54,39 @@
       "label": "Link check service URL",
       "description": "Bulwark posts {\"url\", \"host\"} here and expects {\"verdict\": \"safe\" | \"unsafe\" | \"unknown\"}. https only; a plain-http address works only when the server admin lists its origin in PLUGIN_PROXY_PRIVATE_ORIGINS. See the plugin README for the full contract.",
       "placeholder": "https://linkcheck.example.com/check",
-      "default": ""
+      "default": "",
+      "visibleWhen": {
+        "lookup": [
+          "endpoint",
+          "both"
+        ]
+      },
+      "pattern": "https?://.+",
+      "error": "Enter the whole address with https://, like https://linkcheck.example.com/check."
     },
     "endpointToken": {
       "type": "secret",
       "label": "Link check service token",
       "description": "Optional. Sent as \"Authorization: Bearer <token>\". Leave empty if the service needs none.",
-      "default": ""
+      "default": "",
+      "visibleWhen": {
+        "lookup": [
+          "endpoint",
+          "both"
+        ]
+      }
     },
     "safeBrowsingKey": {
       "type": "secret",
       "label": "Google Safe Browsing API key",
       "description": "An API key of a Google Cloud project with the Safe Browsing API enabled. The Safe Browsing API is for non-commercial use only.",
-      "default": ""
+      "default": "",
+      "visibleWhen": {
+        "lookup": [
+          "safebrowsing",
+          "both"
+        ]
+      }
     },
     "onFailure": {
       "type": "select",
@@ -82,7 +102,14 @@
           "label": "Don't open the link (fail closed)",
           "value": "closed"
         }
-      ]
+      ],
+      "visibleWhen": {
+        "lookup": [
+          "endpoint",
+          "safebrowsing",
+          "both"
+        ]
+      }
     },
     "onUnsafe": {
       "type": "select",
@@ -98,13 +125,27 @@
           "label": "Block",
           "value": "block"
         }
-      ]
+      ],
+      "visibleWhen": {
+        "lookup": [
+          "endpoint",
+          "safebrowsing",
+          "both"
+        ]
+      }
     },
     "skipTrusted": {
       "type": "boolean",
       "label": "Don't check trusted domains",
       "description": "Links to trusted domains open without a check.",
-      "default": true
+      "default": true,
+      "visibleWhen": {
+        "lookup": [
+          "endpoint",
+          "safebrowsing",
+          "both"
+        ]
+      }
     }
   },
   "credentials": {
@@ -139,15 +180,17 @@
   },
   "settingsSchema": {
     "trustedDomainsCsv": {
-      "type": "string",
-      "label": "Trusted domains",
-      "description": "Comma- or newline-separated list of trusted domains (e.g. example.com, github.com). Subdomains are matched automatically.",
-      "default": ""
+      "type": "list",
+      "items": "domain",
+      "label": "settings.trusted",
+      "description": "settings.trustedHelp",
+      "placeholder": "example.com",
+      "default": []
     },
     "rememberLocalChoices": {
       "type": "boolean",
-      "label": "Offer “Always trust”",
-      "description": "After you continue to an unknown domain, ask whether to always trust it on this device. Only the “Always trust” button remembers the domain.",
+      "label": "settings.remember",
+      "description": "settings.rememberHelp",
       "default": true
     }
   },
@@ -157,11 +200,7 @@
       "dialog.message": "أنت على وشك زيارة {host}.\n\n{href}\n\nهذا النطاق غير موجود في قائمة النطاقات الموثوقة لديك. تابع فقط إذا كنت تعرفه.",
       "dialog.continue": "متابعة",
       "dialog.cancel": "إلغاء",
-      "trust.title": "هل تثق بـ {host} من الآن فصاعدًا؟",
-      "trust.message": "ستُفتح الروابط إلى {host} ونطاقاته الفرعية دون هذا التحذير على هذا الجهاز.",
-      "trust.confirm": "الثقة دائمًا بـ {host}",
-      "trust.cancel": "هذه المرة فقط",
-      "trustedAdded": "تمت إضافة {host} إلى نطاقاتك الموثوقة",
+      "trust.checkbox": "الثقة دائمًا بـ {host}",
       "check.safe": "تم الفحص: لا تهديدات معروفة.",
       "check.failed": "تعذّر فحص هذا الرابط.",
       "text.mismatch": "نص الرابط يقول {text}، لكن الرابط يؤدي إلى {host}.",
@@ -183,18 +222,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "يفيد Google Safe Browsing بأن هذا الموقع قد يعرض تطبيقات قد تضر بجهازك.",
       "google.imperfect": "هذه التحذيرات ليست صحيحة دائمًا، والموقع الذي لا يحمل تحذيرًا ليس آمنًا دائمًا.",
       "google.blocked": "لا تسمح مؤسستك بفتح روابط مثل هذا.",
-      "google.advisory": "إرشادات مقدّمة من Google"
+      "google.advisory": "إرشادات مقدّمة من Google",
+      "settings.trusted": "النطاقات الموثوقة",
+      "settings.trustedHelp": "تُفتح الروابط إلى هذه النطاقات ونطاقاتها الفرعية دون تحذير.",
+      "settings.remember": "عرض الثقة الدائمة بنطاق",
+      "settings.rememberHelp": "يحصل التحذير على خانة \"الثقة دائمًا\". النطاقات التي تحددها تنتقل معك إلى أجهزتك الأخرى؛ وإيقاف هذا الخيار ينساها."
     },
     "ca": {
       "dialog.title": "Voleu obrir l'enllaç extern?",
       "dialog.message": "Esteu a punt de visitar {host}.\n\n{href}\n\nAquest domini no és a la vostra llista de dominis de confiança. Continueu només si el reconeixeu.",
       "dialog.continue": "Continua",
       "dialog.cancel": "Cancel·la",
-      "trust.title": "Voleu confiar en {host} a partir d'ara?",
-      "trust.message": "Els enllaços a {host} i els seus subdominis s'obriran sense aquest avís en aquest dispositiu.",
-      "trust.confirm": "Confia sempre en {host}",
-      "trust.cancel": "Només aquesta vegada",
-      "trustedAdded": "S'ha afegit {host} als vostres dominis de confiança",
+      "trust.checkbox": "Confia sempre en {host}",
       "check.safe": "Comprovat: cap amenaça coneguda.",
       "check.failed": "No s'ha pogut comprovar aquest enllaç.",
       "text.mismatch": "El text de l'enllaç diu {text}, però l'enllaç porta a {host}.",
@@ -216,18 +255,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Segons Google Safe Browsing, aquest lloc pot oferir aplicacions que podrien danyar el vostre dispositiu.",
       "google.imperfect": "Aquests avisos no sempre encerten, i un lloc sense avís no sempre és segur.",
       "google.blocked": "La vostra organització no permet obrir enllaços com aquest.",
-      "google.advisory": "Avís proporcionat per Google"
+      "google.advisory": "Avís proporcionat per Google",
+      "settings.trusted": "Dominis de confiança",
+      "settings.trustedHelp": "Els enllaços a aquests dominis i als seus subdominis s'obren sense avís.",
+      "settings.remember": "Oferir confiar sempre en un domini",
+      "settings.rememberHelp": "L'avís inclou una casella «Confia-hi sempre». Els dominis marcats us segueixen als altres dispositius; si desactiveu això, s'obliden."
     },
     "cs": {
       "dialog.title": "Otevřít externí odkaz?",
       "dialog.message": "Chystáte se navštívit {host}.\n\n{href}\n\nTato doména není ve vašem seznamu důvěryhodných domén. Pokračujte, jen pokud ji znáte.",
       "dialog.continue": "Pokračovat",
       "dialog.cancel": "Zrušit",
-      "trust.title": "Důvěřovat od teď {host}?",
-      "trust.message": "Odkazy na {host} a její subdomény se na tomto zařízení otevřou bez tohoto upozornění.",
-      "trust.confirm": "Vždy důvěřovat {host}",
-      "trust.cancel": "Jen tentokrát",
-      "trustedAdded": "{host} byla přidána mezi vaše důvěryhodné domény",
+      "trust.checkbox": "Vždy důvěřovat {host}",
       "check.safe": "Zkontrolováno: žádné známé hrozby.",
       "check.failed": "Tento odkaz se nepodařilo zkontrolovat.",
       "text.mismatch": "Text odkazu uvádí {text}, ale odkaz vede na {host}.",
@@ -249,18 +288,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Podle Google Safe Browsing může tato stránka nabízet aplikace, které by mohly poškodit vaše zařízení.",
       "google.imperfect": "Tato upozornění nejsou vždy správná a stránka bez upozornění není vždy bezpečná.",
       "google.blocked": "Vaše organizace nepovoluje otevírat takové odkazy.",
-      "google.advisory": "Upozornění poskytuje Google"
+      "google.advisory": "Upozornění poskytuje Google",
+      "settings.trusted": "Důvěryhodné domény",
+      "settings.trustedHelp": "Odkazy na tyto domény a jejich subdomény se otevřou bez upozornění.",
+      "settings.remember": "Nabízet trvalou důvěru doméně",
+      "settings.rememberHelp": "Upozornění dostane zaškrtávací políčko „Vždy důvěřovat“. Zaškrtnuté domény platí i na vašich dalších zařízeních; vypnutím této volby se zapomenou."
     },
     "da": {
       "dialog.title": "Åbn eksternt link?",
       "dialog.message": "Du er ved at besøge {host}.\n\n{href}\n\nDette domæne er ikke på din liste over betroede domæner. Fortsæt kun, hvis du kender det.",
       "dialog.continue": "Fortsæt",
       "dialog.cancel": "Annuller",
-      "trust.title": "Stol på {host} fremover?",
-      "trust.message": "Links til {host} og dets underdomæner åbnes uden denne advarsel på denne enhed.",
-      "trust.confirm": "Stol altid på {host}",
-      "trust.cancel": "Kun denne gang",
-      "trustedAdded": "{host} er føjet til dine betroede domæner",
+      "trust.checkbox": "Stol altid på {host}",
       "check.safe": "Tjekket: ingen kendte trusler.",
       "check.failed": "Linket kunne ikke tjekkes.",
       "text.mismatch": "Linkteksten siger {text}, men linket går til {host}.",
@@ -282,18 +321,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing rapporterer, at dette websted kan tilbyde apps, der kan skade din enhed.",
       "google.imperfect": "Disse advarsler er ikke altid rigtige, og et websted uden advarsel er ikke altid sikkert.",
       "google.blocked": "Din organisation tillader ikke at åbne links som dette.",
-      "google.advisory": "Rådgivning leveret af Google"
+      "google.advisory": "Rådgivning leveret af Google",
+      "settings.trusted": "Betroede domæner",
+      "settings.trustedHelp": "Links til disse domæner og deres underdomæner åbner uden advarsel.",
+      "settings.remember": "Tilbyd altid at stole på et domæne",
+      "settings.rememberHelp": "Advarslen får et felt \"Stol altid på\". De domæner, du markerer, følger dig til dine andre enheder; slår du dette fra, glemmes de."
     },
     "de": {
       "dialog.title": "Externen Link öffnen?",
       "dialog.message": "Sie sind dabei, {host} zu besuchen.\n\n{href}\n\nDiese Domain steht nicht auf Ihrer Liste vertrauenswürdiger Domains. Fahren Sie nur fort, wenn Sie sie kennen.",
       "dialog.continue": "Fortfahren",
       "dialog.cancel": "Abbrechen",
-      "trust.title": "{host} ab jetzt vertrauen?",
-      "trust.message": "Links zu {host} und seinen Subdomains öffnen sich auf diesem Gerät dann ohne diese Warnung.",
-      "trust.confirm": "{host} immer vertrauen",
-      "trust.cancel": "Nur dieses Mal",
-      "trustedAdded": "{host} zu Ihren vertrauenswürdigen Domains hinzugefügt",
+      "trust.checkbox": "{host} immer vertrauen",
       "check.safe": "Geprüft: keine bekannten Gefahren.",
       "check.failed": "Dieser Link konnte nicht geprüft werden.",
       "text.mismatch": "Der Linktext nennt {text}, der Link führt aber zu {host}.",
@@ -315,18 +354,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Laut Google Safe Browsing bietet diese Website möglicherweise Apps an, die Ihrem Gerät schaden könnten.",
       "google.imperfect": "Solche Warnungen sind nicht immer richtig, und eine Website ohne Warnung ist nicht immer sicher.",
       "google.blocked": "Ihre Organisation erlaubt nicht, solche Links zu öffnen.",
-      "google.advisory": "Hinweis bereitgestellt von Google"
+      "google.advisory": "Hinweis bereitgestellt von Google",
+      "settings.trusted": "Vertrauenswürdige Domains",
+      "settings.trustedHelp": "Links zu diesen Domains und ihren Subdomains öffnen ohne Warnung.",
+      "settings.remember": "Anbieten, einer Domain immer zu vertrauen",
+      "settings.rememberHelp": "Die Warnung bekommt ein Kästchen „Immer vertrauen“. Die angehakten Domains gelten auch auf Ihren anderen Geräten; wenn Sie dies ausschalten, werden sie vergessen."
     },
     "en": {
       "dialog.title": "Open external link?",
       "dialog.message": "You're about to visit {host}.\n\n{href}\n\nThis domain isn't on your trusted list. Only continue if you recognise it.",
       "dialog.continue": "Continue",
       "dialog.cancel": "Cancel",
-      "trust.title": "Trust {host} from now on?",
-      "trust.message": "Links to {host} and its subdomains will open without this warning on this device.",
-      "trust.confirm": "Always trust {host}",
-      "trust.cancel": "Just this once",
-      "trustedAdded": "{host} added to your trusted domains",
+      "trust.checkbox": "Always trust {host}",
       "check.safe": "Checked: no known threats.",
       "check.failed": "Couldn't check this link.",
       "text.mismatch": "The link text says {text}, but the link goes to {host}.",
@@ -348,18 +387,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing reports that this site may offer apps that could harm your device.",
       "google.imperfect": "These warnings aren't always right, and a site without a warning isn't always safe.",
       "google.blocked": "Your organisation doesn't allow opening links like this.",
-      "google.advisory": "Advisory provided by Google"
+      "google.advisory": "Advisory provided by Google",
+      "settings.trusted": "Trusted domains",
+      "settings.trustedHelp": "Links to these domains and their subdomains open without a warning.",
+      "settings.remember": "Offer to always trust a domain",
+      "settings.rememberHelp": "The warning gets an \"Always trust\" checkbox. The domains you tick follow you to your other devices; turning this off forgets them."
     },
     "es": {
       "dialog.title": "¿Abrir enlace externo?",
       "dialog.message": "Vas a visitar {host}.\n\n{href}\n\nEste dominio no está en tu lista de dominios de confianza. Continúa solo si lo conoces.",
       "dialog.continue": "Continuar",
       "dialog.cancel": "Cancelar",
-      "trust.title": "¿Confiar en {host} a partir de ahora?",
-      "trust.message": "Los enlaces a {host} y sus subdominios se abrirán sin este aviso en este dispositivo.",
-      "trust.confirm": "Confiar siempre en {host}",
-      "trust.cancel": "Solo esta vez",
-      "trustedAdded": "{host} se ha añadido a tus dominios de confianza",
+      "trust.checkbox": "Confiar siempre en {host}",
       "check.safe": "Comprobado: sin amenazas conocidas.",
       "check.failed": "No se pudo comprobar este enlace.",
       "text.mismatch": "El texto del enlace dice {text}, pero el enlace lleva a {host}.",
@@ -381,18 +420,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Según Google Safe Browsing, este sitio puede ofrecer aplicaciones que podrían dañar tu dispositivo.",
       "google.imperfect": "Estos avisos no siempre aciertan, y un sitio sin aviso no siempre es seguro.",
       "google.blocked": "Tu organización no permite abrir enlaces como este.",
-      "google.advisory": "Aviso proporcionado por Google"
+      "google.advisory": "Aviso proporcionado por Google",
+      "settings.trusted": "Dominios de confianza",
+      "settings.trustedHelp": "Los enlaces a estos dominios y sus subdominios se abren sin aviso.",
+      "settings.remember": "Ofrecer confiar siempre en un dominio",
+      "settings.rememberHelp": "El aviso incluye una casilla «Confiar siempre». Los dominios que marques te siguen a tus otros dispositivos; al desactivar esto se olvidan."
     },
     "et": {
       "dialog.title": "Kas avada väline link?",
       "dialog.message": "Olete avamas saiti {host}.\n\n{href}\n\nSee domeen ei ole teie usaldusväärsete domeenide loendis. Jätkake ainult siis, kui tunnete seda.",
       "dialog.continue": "Jätka",
       "dialog.cancel": "Tühista",
-      "trust.title": "Kas usaldada {host} edaspidi?",
-      "trust.message": "Lingid domeenile {host} ja selle alamdomeenidele avanevad selles seadmes ilma selle hoiatuseta.",
-      "trust.confirm": "Usalda alati {host}",
-      "trust.cancel": "Ainult seekord",
-      "trustedAdded": "{host} lisati teie usaldusväärsete domeenide hulka",
+      "trust.checkbox": "Usalda alati {host}",
       "check.safe": "Kontrollitud: teadaolevaid ohte pole.",
       "check.failed": "Seda linki ei õnnestunud kontrollida.",
       "text.mismatch": "Lingi tekst ütleb {text}, kuid link viib aadressile {host}.",
@@ -414,18 +453,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsingu andmetel võib see sait pakkuda rakendusi, mis võivad teie seadet kahjustada.",
       "google.imperfect": "Need hoiatused ei ole alati õiged ja hoiatuseta sait ei ole alati ohutu.",
       "google.blocked": "Teie organisatsioon ei luba selliseid linke avada.",
-      "google.advisory": "Nõuande pakub Google"
+      "google.advisory": "Nõuande pakub Google",
+      "settings.trusted": "Usaldusväärsed domeenid",
+      "settings.trustedHelp": "Nende domeenide ja nende alamdomeenide lingid avanevad hoiatuseta.",
+      "settings.remember": "Paku domeeni alati usaldamist",
+      "settings.rememberHelp": "Hoiatusel on märkeruut „Usalda alati“. Märgitud domeenid kehtivad ka teie teistes seadmetes; selle väljalülitamine unustab need."
     },
     "fa": {
       "dialog.title": "پیوند بیرونی باز شود؟",
       "dialog.message": "در حال رفتن به {host} هستید.\n\n{href}\n\nاین دامنه در فهرست دامنه‌های مورد اعتماد شما نیست. فقط اگر آن را می‌شناسید ادامه دهید.",
       "dialog.continue": "ادامه",
       "dialog.cancel": "لغو",
-      "trust.title": "از این پس به {host} اعتماد شود؟",
-      "trust.message": "پیوندهای {host} و زیردامنه‌های آن در این دستگاه بدون این هشدار باز می‌شوند.",
-      "trust.confirm": "همیشه به {host} اعتماد کن",
-      "trust.cancel": "فقط همین بار",
-      "trustedAdded": "{host} به دامنه‌های مورد اعتماد شما افزوده شد",
+      "trust.checkbox": "همیشه به {host} اعتماد کن",
       "check.safe": "بررسی شد: تهدید شناخته‌شده‌ای نیست.",
       "check.failed": "این پیوند بررسی نشد.",
       "text.mismatch": "متن پیوند {text} را نشان می‌دهد، اما پیوند به {host} می‌رود.",
@@ -447,18 +486,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "به گزارش Google Safe Browsing، این سایت ممکن است برنامه‌هایی ارائه دهد که به دستگاه شما آسیب بزنند.",
       "google.imperfect": "این هشدارها همیشه درست نیستند و سایتی بدون هشدار همیشه امن نیست.",
       "google.blocked": "سازمان شما اجازهٔ باز کردن چنین پیوندهایی را نمی‌دهد.",
-      "google.advisory": "توصیه از سوی Google"
+      "google.advisory": "توصیه از سوی Google",
+      "settings.trusted": "دامنه‌های مورد اعتماد",
+      "settings.trustedHelp": "پیوندهای این دامنه‌ها و زیردامنه‌هایشان بدون هشدار باز می‌شوند.",
+      "settings.remember": "پیشنهاد اعتماد همیشگی به یک دامنه",
+      "settings.rememberHelp": "هشدار یک کادر «همیشه اعتماد کن» می‌گیرد. دامنه‌هایی که علامت می‌زنید در دستگاه‌های دیگرتان هم اعمال می‌شوند؛ خاموش کردن این گزینه آن‌ها را فراموش می‌کند."
     },
     "fr": {
       "dialog.title": "Ouvrir le lien externe ?",
       "dialog.message": "Vous allez ouvrir {host}.\n\n{href}\n\nCe domaine ne figure pas dans votre liste de domaines de confiance. Ne continuez que si vous le connaissez.",
       "dialog.continue": "Continuer",
       "dialog.cancel": "Annuler",
-      "trust.title": "Faire confiance à {host} désormais ?",
-      "trust.message": "Les liens vers {host} et ses sous-domaines s'ouvriront sans cet avertissement sur cet appareil.",
-      "trust.confirm": "Toujours faire confiance à {host}",
-      "trust.cancel": "Juste cette fois",
-      "trustedAdded": "{host} a été ajouté à vos domaines de confiance",
+      "trust.checkbox": "Toujours faire confiance à {host}",
       "check.safe": "Vérifié : aucune menace connue.",
       "check.failed": "Impossible de vérifier ce lien.",
       "text.mismatch": "Le texte du lien indique {text}, mais le lien mène à {host}.",
@@ -480,18 +519,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Selon Google Safe Browsing, ce site pourrait proposer des applications susceptibles de nuire à votre appareil.",
       "google.imperfect": "Ces avertissements ne sont pas toujours justes, et un site sans avertissement n'est pas toujours sûr.",
       "google.blocked": "Votre organisation ne permet pas d'ouvrir ce type de lien.",
-      "google.advisory": "Avis fourni par Google"
+      "google.advisory": "Avis fourni par Google",
+      "settings.trusted": "Domaines de confiance",
+      "settings.trustedHelp": "Les liens vers ces domaines et leurs sous-domaines s'ouvrent sans avertissement.",
+      "settings.remember": "Proposer de toujours faire confiance à un domaine",
+      "settings.rememberHelp": "L'avertissement propose une case « Toujours faire confiance ». Les domaines cochés vous suivent sur vos autres appareils ; désactiver cette option les oublie."
     },
     "he": {
       "dialog.title": "לפתוח קישור חיצוני?",
       "dialog.message": "אתם עומדים לעבור אל {host}.\n\n{href}\n\nהדומיין הזה לא ברשימת הדומיינים המהימנים שלכם. המשיכו רק אם אתם מכירים אותו.",
       "dialog.continue": "המשך",
       "dialog.cancel": "ביטול",
-      "trust.title": "לסמוך על {host} מעכשיו?",
-      "trust.message": "קישורים אל {host} ואל תתי-הדומיינים שלו ייפתחו במכשיר הזה בלי האזהרה הזו.",
-      "trust.confirm": "תמיד לסמוך על {host}",
-      "trust.cancel": "רק הפעם",
-      "trustedAdded": "{host} נוסף לדומיינים המהימנים שלכם",
+      "trust.checkbox": "תמיד לסמוך על {host}",
       "check.safe": "נבדק: אין איומים ידועים.",
       "check.failed": "לא ניתן היה לבדוק את הקישור הזה.",
       "text.mismatch": "טקסט הקישור אומר {text}, אבל הקישור מוביל אל {host}.",
@@ -513,18 +552,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "לפי Google Safe Browsing, האתר הזה עשוי להציע אפליקציות שעלולות להזיק למכשיר שלכם.",
       "google.imperfect": "האזהרות האלה לא תמיד נכונות, ואתר בלי אזהרה לא תמיד בטוח.",
       "google.blocked": "הארגון שלכם לא מאפשר לפתוח קישורים כאלה.",
-      "google.advisory": "הייעוץ ניתן על ידי Google"
+      "google.advisory": "הייעוץ ניתן על ידי Google",
+      "settings.trusted": "דומיינים מהימנים",
+      "settings.trustedHelp": "קישורים לדומיינים האלה ולתת-הדומיינים שלהם נפתחים בלי אזהרה.",
+      "settings.remember": "להציע לתת אמון תמידי בדומיין",
+      "settings.rememberHelp": "לאזהרה נוספת תיבת סימון \"תמיד לתת אמון\". הדומיינים שסימנת עוברים איתך למכשירים האחרים; כיבוי האפשרות שוכח אותם."
     },
     "hu": {
       "dialog.title": "Megnyitja a külső hivatkozást?",
       "dialog.message": "Ön a(z) {host} oldalra készül.\n\n{href}\n\nEz a domain nincs a megbízható domainek listáján. Csak akkor folytassa, ha ismeri.",
       "dialog.continue": "Folytatás",
       "dialog.cancel": "Mégse",
-      "trust.title": "Megbízik mostantól a(z) {host} domainben?",
-      "trust.message": "A(z) {host} és aldomainjei hivatkozásai ezen az eszközön figyelmeztetés nélkül nyílnak meg.",
-      "trust.confirm": "Mindig megbízom: {host}",
-      "trust.cancel": "Csak most",
-      "trustedAdded": "{host} hozzáadva a megbízható domainekhez",
+      "trust.checkbox": "Mindig megbízom: {host}",
       "check.safe": "Ellenőrizve: nincs ismert fenyegetés.",
       "check.failed": "A hivatkozást nem sikerült ellenőrizni.",
       "text.mismatch": "A hivatkozás szövege {text}, de a hivatkozás ide vezet: {host}.",
@@ -546,18 +585,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "A Google Safe Browsing szerint ez a webhely olyan alkalmazásokat kínálhat, amelyek kárt tehetnek az eszközében.",
       "google.imperfect": "Ezek a figyelmeztetések nem mindig pontosak, és egy figyelmeztetés nélküli webhely sem mindig biztonságos.",
       "google.blocked": "A szervezete nem engedi az ilyen hivatkozások megnyitását.",
-      "google.advisory": "A tájékoztatást a Google biztosítja"
+      "google.advisory": "A tájékoztatást a Google biztosítja",
+      "settings.trusted": "Megbízható tartományok",
+      "settings.trustedHelp": "Az ezekre a tartományokra és altartományaikra mutató linkek figyelmeztetés nélkül nyílnak meg.",
+      "settings.remember": "Felajánlja, hogy mindig megbízz egy tartományban",
+      "settings.rememberHelp": "A figyelmeztetés kap egy „Mindig megbízom” jelölőnégyzetet. A bejelölt tartományok a többi eszközödön is érvényesek; ha ezt kikapcsolod, elfelejtődnek."
     },
     "it": {
       "dialog.title": "Aprire il link esterno?",
       "dialog.message": "Stai per visitare {host}.\n\n{href}\n\nQuesto dominio non è nel tuo elenco di domini attendibili. Continua solo se lo conosci.",
       "dialog.continue": "Continua",
       "dialog.cancel": "Annulla",
-      "trust.title": "Considerare {host} attendibile d'ora in poi?",
-      "trust.message": "I link a {host} e ai suoi sottodomini si apriranno senza questo avviso su questo dispositivo.",
-      "trust.confirm": "Considera sempre attendibile {host}",
-      "trust.cancel": "Solo questa volta",
-      "trustedAdded": "{host} aggiunto ai tuoi domini attendibili",
+      "trust.checkbox": "Considera sempre attendibile {host}",
       "check.safe": "Controllato: nessuna minaccia nota.",
       "check.failed": "Impossibile controllare questo link.",
       "text.mismatch": "Il testo del link dice {text}, ma il link porta a {host}.",
@@ -579,18 +618,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Secondo Google Safe Browsing, questo sito potrebbe offrire app che potrebbero danneggiare il tuo dispositivo.",
       "google.imperfect": "Questi avvisi non sono sempre corretti, e un sito senza avviso non è sempre sicuro.",
       "google.blocked": "La tua organizzazione non consente di aprire link come questo.",
-      "google.advisory": "Avviso fornito da Google"
+      "google.advisory": "Avviso fornito da Google",
+      "settings.trusted": "Domini attendibili",
+      "settings.trustedHelp": "I link a questi domini e ai loro sottodomini si aprono senza avviso.",
+      "settings.remember": "Proponi di considerare sempre attendibile un dominio",
+      "settings.rememberHelp": "L'avviso ha una casella «Considera sempre attendibile». I domini selezionati ti seguono sugli altri dispositivi; disattivando questa opzione vengono dimenticati."
     },
     "ja": {
       "dialog.title": "外部リンクを開きますか？",
       "dialog.message": "{host} にアクセスしようとしています。\n\n{href}\n\nこのドメインは信頼済みドメインのリストにありません。知っている場合のみ続行してください。",
       "dialog.continue": "続行",
       "dialog.cancel": "キャンセル",
-      "trust.title": "今後 {host} を信頼しますか？",
-      "trust.message": "このデバイスでは、{host} とそのサブドメインへのリンクがこの警告なしで開きます。",
-      "trust.confirm": "{host} を常に信頼",
-      "trust.cancel": "今回のみ",
-      "trustedAdded": "{host} を信頼済みドメインに追加しました",
+      "trust.checkbox": "{host} を常に信頼",
       "check.safe": "確認済み: 既知の脅威はありません。",
       "check.failed": "このリンクを確認できませんでした。",
       "text.mismatch": "リンクのテキストは {text} ですが、リンク先は {host} です。",
@@ -612,18 +651,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google セーフ ブラウジングによると、このサイトはお使いのデバイスに害を与える可能性のあるアプリを提供している可能性があります。",
       "google.imperfect": "これらの警告は常に正しいとは限りません。また、警告のないサイトが常に安全とは限りません。",
       "google.blocked": "組織では、このようなリンクを開くことは許可されていません。",
-      "google.advisory": "Google による注意情報"
+      "google.advisory": "Google による注意情報",
+      "settings.trusted": "信頼するドメイン",
+      "settings.trustedHelp": "これらのドメインとそのサブドメインへのリンクは警告なしで開きます。",
+      "settings.remember": "ドメインを常に信頼する選択肢を表示する",
+      "settings.rememberHelp": "警告に「常に信頼する」チェックボックスが付きます。チェックしたドメインはほかのデバイスにも引き継がれます。オフにすると忘れます。"
     },
     "ko": {
       "dialog.title": "외부 링크를 여시겠습니까?",
       "dialog.message": "{host}(으)로 이동하려고 합니다.\n\n{href}\n\n이 도메인은 신뢰하는 도메인 목록에 없습니다. 알고 있는 경우에만 계속하세요.",
       "dialog.continue": "계속",
       "dialog.cancel": "취소",
-      "trust.title": "앞으로 {host}을(를) 신뢰할까요?",
-      "trust.message": "이 기기에서 {host} 및 하위 도메인 링크가 이 경고 없이 열립니다.",
-      "trust.confirm": "{host} 항상 신뢰",
-      "trust.cancel": "이번만",
-      "trustedAdded": "{host}을(를) 신뢰하는 도메인에 추가했습니다",
+      "trust.checkbox": "{host} 항상 신뢰",
       "check.safe": "확인됨: 알려진 위협이 없습니다.",
       "check.failed": "이 링크를 확인할 수 없습니다.",
       "text.mismatch": "링크 텍스트는 {text}이지만 링크는 {host}(으)로 연결됩니다.",
@@ -645,18 +684,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google 세이프 브라우징에 따르면 이 사이트는 기기에 해를 끼칠 수 있는 앱을 제공할 수 있습니다.",
       "google.imperfect": "이러한 경고가 항상 정확한 것은 아니며, 경고가 없는 사이트가 항상 안전한 것도 아닙니다.",
       "google.blocked": "조직에서 이러한 링크를 여는 것을 허용하지 않습니다.",
-      "google.advisory": "Google에서 제공하는 권고"
+      "google.advisory": "Google에서 제공하는 권고",
+      "settings.trusted": "신뢰하는 도메인",
+      "settings.trustedHelp": "이 도메인과 하위 도메인으로 가는 링크는 경고 없이 열립니다.",
+      "settings.remember": "도메인을 항상 신뢰하는 옵션 제공",
+      "settings.rememberHelp": "경고에 \"항상 신뢰\" 확인란이 생깁니다. 선택한 도메인은 다른 기기에서도 적용되며, 이 설정을 끄면 잊힙니다."
     },
     "lv": {
       "dialog.title": "Vai atvērt ārēju saiti?",
       "dialog.message": "Jūs gatavojaties apmeklēt {host}.\n\n{href}\n\nŠis domēns nav jūsu uzticamo domēnu sarakstā. Turpiniet tikai tad, ja to pazīstat.",
       "dialog.continue": "Turpināt",
       "dialog.cancel": "Atcelt",
-      "trust.title": "Vai turpmāk uzticēties {host}?",
-      "trust.message": "Saites uz {host} un tā apakšdomēniem šajā ierīcē tiks atvērtas bez šī brīdinājuma.",
-      "trust.confirm": "Vienmēr uzticēties {host}",
-      "trust.cancel": "Tikai šoreiz",
-      "trustedAdded": "{host} pievienots jūsu uzticamajiem domēniem",
+      "trust.checkbox": "Vienmēr uzticēties {host}",
       "check.safe": "Pārbaudīts: zināmu draudu nav.",
       "check.failed": "Šo saiti neizdevās pārbaudīt.",
       "text.mismatch": "Saites tekstā rakstīts {text}, bet saite ved uz {host}.",
@@ -678,18 +717,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing ziņo, ka šī vietne var piedāvāt lietotnes, kas varētu kaitēt jūsu ierīcei.",
       "google.imperfect": "Šie brīdinājumi ne vienmēr ir pareizi, un vietne bez brīdinājuma ne vienmēr ir droša.",
       "google.blocked": "Jūsu organizācija neļauj atvērt šādas saites.",
-      "google.advisory": "Ieteikumu sniedz Google"
+      "google.advisory": "Ieteikumu sniedz Google",
+      "settings.trusted": "Uzticamie domēni",
+      "settings.trustedHelp": "Saites uz šiem domēniem un to apakšdomēniem atveras bez brīdinājuma.",
+      "settings.remember": "Piedāvāt vienmēr uzticēties domēnam",
+      "settings.rememberHelp": "Brīdinājumam ir izvēles rūtiņa “Vienmēr uzticēties”. Atzīmētie domēni darbojas arī citās jūsu ierīcēs; izslēdzot šo, tie tiek aizmirsti."
     },
     "mn": {
       "dialog.title": "Гадаад холбоосыг нээх үү?",
       "dialog.message": "Та {host} руу орох гэж байна.\n\n{href}\n\nЭнэ домэйн таны итгэмжлэгдсэн домэйнуудын жагсаалтад байхгүй. Таньдаг бол л үргэлжлүүлнэ үү.",
       "dialog.continue": "Үргэлжлүүлэх",
       "dialog.cancel": "Цуцлах",
-      "trust.title": "Одооноос {host}-д итгэх үү?",
-      "trust.message": "{host} болон түүний дэд домэйнуудын холбоос энэ төхөөрөмж дээр энэ анхааруулгагүйгээр нээгдэнэ.",
-      "trust.confirm": "{host}-д үргэлж итгэх",
-      "trust.cancel": "Зөвхөн энэ удаа",
-      "trustedAdded": "{host}-г итгэмжлэгдсэн домэйнуудад нэмлээ",
+      "trust.checkbox": "{host}-д үргэлж итгэх",
       "check.safe": "Шалгасан: мэдэгдэж буй аюул алга.",
       "check.failed": "Энэ холбоосыг шалгаж чадсангүй.",
       "text.mismatch": "Холбоосын бичвэрт {text} гэж байгаа ч холбоос {host} руу хөтөлж байна.",
@@ -711,18 +750,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing-ийн мэдээллээр энэ сайт таны төхөөрөмжид хор хөнөөл учруулж болох апп санал болгож магадгүй.",
       "google.imperfect": "Эдгээр анхааруулга үргэлж зөв байдаггүй бөгөөд анхааруулгагүй сайт үргэлж аюулгүй байдаггүй.",
       "google.blocked": "Танай байгууллага ийм холбоос нээхийг зөвшөөрдөггүй.",
-      "google.advisory": "Зөвлөмжийг Google өгсөн"
+      "google.advisory": "Зөвлөмжийг Google өгсөн",
+      "settings.trusted": "Итгэмжлэгдсэн домэйнууд",
+      "settings.trustedHelp": "Эдгээр домэйн болон дэд домэйн руу очих холбоос анхааруулгагүй нээгдэнэ.",
+      "settings.remember": "Домэйнд үргэлж итгэх сонголт санал болгох",
+      "settings.rememberHelp": "Анхааруулгад \"Үргэлж итгэх\" сонгох нүд нэмэгдэнэ. Сонгосон домэйн таны бусад төхөөрөмжид ч хүчинтэй; үүнийг унтраавал мартагдана."
     },
     "nb": {
       "dialog.title": "Åpne ekstern lenke?",
       "dialog.message": "Du er i ferd med å besøke {host}.\n\n{href}\n\nDette domenet står ikke på listen over klarerte domener. Fortsett bare hvis du kjenner det.",
       "dialog.continue": "Fortsett",
       "dialog.cancel": "Avbryt",
-      "trust.title": "Stole på {host} fra nå av?",
-      "trust.message": "Lenker til {host} og underdomenene åpnes uten denne advarselen på denne enheten.",
-      "trust.confirm": "Stol alltid på {host}",
-      "trust.cancel": "Bare denne gangen",
-      "trustedAdded": "{host} er lagt til i de klarerte domenene dine",
+      "trust.checkbox": "Stol alltid på {host}",
       "check.safe": "Sjekket: ingen kjente trusler.",
       "check.failed": "Kunne ikke sjekke denne lenken.",
       "text.mismatch": "Lenketeksten sier {text}, men lenken går til {host}.",
@@ -744,18 +783,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing melder at dette nettstedet kan tilby apper som kan skade enheten din.",
       "google.imperfect": "Disse advarslene stemmer ikke alltid, og et nettsted uten advarsel er ikke alltid trygt.",
       "google.blocked": "Organisasjonen din tillater ikke å åpne lenker som dette.",
-      "google.advisory": "Råd levert av Google"
+      "google.advisory": "Råd levert av Google",
+      "settings.trusted": "Klarerte domener",
+      "settings.trustedHelp": "Lenker til disse domenene og underdomenene deres åpnes uten advarsel.",
+      "settings.remember": "Tilby å alltid stole på et domene",
+      "settings.rememberHelp": "Advarselen får en avkrysningsboks «Stol alltid på». Domenene du krysser av følger deg til de andre enhetene dine; slår du dette av, glemmes de."
     },
     "nl": {
       "dialog.title": "Externe link openen?",
       "dialog.message": "Je staat op het punt {host} te bezoeken.\n\n{href}\n\nDit domein staat niet in je lijst met vertrouwde domeinen. Ga alleen verder als je het kent.",
       "dialog.continue": "Doorgaan",
       "dialog.cancel": "Annuleren",
-      "trust.title": "{host} vanaf nu vertrouwen?",
-      "trust.message": "Links naar {host} en de subdomeinen ervan openen op dit apparaat zonder deze waarschuwing.",
-      "trust.confirm": "{host} altijd vertrouwen",
-      "trust.cancel": "Alleen deze keer",
-      "trustedAdded": "{host} toegevoegd aan je vertrouwde domeinen",
+      "trust.checkbox": "{host} altijd vertrouwen",
       "check.safe": "Gecontroleerd: geen bekende dreigingen.",
       "check.failed": "Deze link kon niet worden gecontroleerd.",
       "text.mismatch": "De linktekst zegt {text}, maar de link gaat naar {host}.",
@@ -777,18 +816,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Volgens Google Safe Browsing biedt deze site mogelijk apps aan die je apparaat kunnen schaden.",
       "google.imperfect": "Deze waarschuwingen kloppen niet altijd, en een site zonder waarschuwing is niet altijd veilig.",
       "google.blocked": "Je organisatie staat niet toe dat links zoals deze worden geopend.",
-      "google.advisory": "Advies van Google"
+      "google.advisory": "Advies van Google",
+      "settings.trusted": "Vertrouwde domeinen",
+      "settings.trustedHelp": "Links naar deze domeinen en hun subdomeinen openen zonder waarschuwing.",
+      "settings.remember": "Aanbieden een domein altijd te vertrouwen",
+      "settings.rememberHelp": "De waarschuwing krijgt een vakje \"Altijd vertrouwen\". Aangevinkte domeinen gaan mee naar je andere apparaten; als je dit uitzet, worden ze vergeten."
     },
     "pl": {
       "dialog.title": "Otworzyć link zewnętrzny?",
       "dialog.message": "Za chwilę otworzysz {host}.\n\n{href}\n\nTej domeny nie ma na Twojej liście zaufanych domen. Kontynuuj tylko, jeśli ją znasz.",
       "dialog.continue": "Kontynuuj",
       "dialog.cancel": "Anuluj",
-      "trust.title": "Ufać {host} od teraz?",
-      "trust.message": "Linki do {host} i jej subdomen będą się otwierać na tym urządzeniu bez tego ostrzeżenia.",
-      "trust.confirm": "Zawsze ufaj {host}",
-      "trust.cancel": "Tylko tym razem",
-      "trustedAdded": "Dodano {host} do zaufanych domen",
+      "trust.checkbox": "Zawsze ufaj {host}",
       "check.safe": "Sprawdzono: brak znanych zagrożeń.",
       "check.failed": "Nie udało się sprawdzić tego linku.",
       "text.mismatch": "Tekst linku mówi {text}, ale link prowadzi do {host}.",
@@ -810,18 +849,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Według Google Safe Browsing ta witryna może oferować aplikacje, które mogą zaszkodzić Twojemu urządzeniu.",
       "google.imperfect": "Te ostrzeżenia nie zawsze są trafne, a witryna bez ostrzeżenia nie zawsze jest bezpieczna.",
       "google.blocked": "Twoja organizacja nie pozwala otwierać takich linków.",
-      "google.advisory": "Ostrzeżenie dostarczone przez Google"
+      "google.advisory": "Ostrzeżenie dostarczone przez Google",
+      "settings.trusted": "Zaufane domeny",
+      "settings.trustedHelp": "Linki do tych domen i ich subdomen otwierają się bez ostrzeżenia.",
+      "settings.remember": "Proponuj stałe zaufanie do domeny",
+      "settings.rememberHelp": "Ostrzeżenie dostaje pole wyboru „Zawsze ufaj”. Zaznaczone domeny obowiązują też na innych urządzeniach; wyłączenie tej opcji je zapomina."
     },
     "pt": {
       "dialog.title": "Abrir link externo?",
       "dialog.message": "Você vai abrir {host}.\n\n{href}\n\nEste domínio não está na sua lista de domínios confiáveis. Continue só se você o reconhecer.",
       "dialog.continue": "Continuar",
       "dialog.cancel": "Cancelar",
-      "trust.title": "Confiar em {host} a partir de agora?",
-      "trust.message": "Links para {host} e seus subdomínios vão abrir sem este aviso neste dispositivo.",
-      "trust.confirm": "Sempre confiar em {host}",
-      "trust.cancel": "Só desta vez",
-      "trustedAdded": "{host} adicionado aos seus domínios confiáveis",
+      "trust.checkbox": "Sempre confiar em {host}",
       "check.safe": "Verificado: nenhuma ameaça conhecida.",
       "check.failed": "Não foi possível verificar este link.",
       "text.mismatch": "O texto do link diz {text}, mas o link leva a {host}.",
@@ -843,18 +882,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Segundo o Google Safe Browsing, este site pode oferecer apps que podem prejudicar o seu dispositivo.",
       "google.imperfect": "Estes avisos nem sempre acertam, e um site sem aviso nem sempre é seguro.",
       "google.blocked": "A sua organização não permite abrir links como este.",
-      "google.advisory": "Aviso fornecido pelo Google"
+      "google.advisory": "Aviso fornecido pelo Google",
+      "settings.trusted": "Domínios confiáveis",
+      "settings.trustedHelp": "Links para estes domínios e seus subdomínios abrem sem aviso.",
+      "settings.remember": "Oferecer confiar sempre em um domínio",
+      "settings.rememberHelp": "O aviso ganha uma caixa \"Confiar sempre\". Os domínios marcados acompanham você nos outros dispositivos; desativar isto faz com que sejam esquecidos."
     },
     "ro": {
       "dialog.title": "Deschizi linkul extern?",
       "dialog.message": "Urmează să vizitezi {host}.\n\n{href}\n\nAcest domeniu nu este în lista ta de domenii de încredere. Continuă doar dacă îl recunoști.",
       "dialog.continue": "Continuă",
       "dialog.cancel": "Anulează",
-      "trust.title": "Ai încredere în {host} de acum înainte?",
-      "trust.message": "Linkurile către {host} și subdomeniile sale se vor deschide fără acest avertisment pe acest dispozitiv.",
-      "trust.confirm": "Ai mereu încredere în {host}",
-      "trust.cancel": "Doar de data asta",
-      "trustedAdded": "{host} a fost adăugat la domeniile tale de încredere",
+      "trust.checkbox": "Ai mereu încredere în {host}",
       "check.safe": "Verificat: nicio amenințare cunoscută.",
       "check.failed": "Linkul nu a putut fi verificat.",
       "text.mismatch": "Textul linkului spune {text}, dar linkul duce la {host}.",
@@ -876,18 +915,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing raportează că acest site poate oferi aplicații care ar putea dăuna dispozitivului tău.",
       "google.imperfect": "Aceste avertismente nu sunt mereu corecte, iar un site fără avertisment nu este mereu sigur.",
       "google.blocked": "Organizația ta nu permite deschiderea unor astfel de linkuri.",
-      "google.advisory": "Recomandare oferită de Google"
+      "google.advisory": "Recomandare oferită de Google",
+      "settings.trusted": "Domenii de încredere",
+      "settings.trustedHelp": "Linkurile către aceste domenii și subdomeniile lor se deschid fără avertizare.",
+      "settings.remember": "Oferiți încredere permanentă într-un domeniu",
+      "settings.rememberHelp": "Avertizarea primește o casetă „Ai încredere mereu”. Domeniile bifate vă urmează pe celelalte dispozitive; dezactivarea opțiunii le uită."
     },
     "ru": {
       "dialog.title": "Открыть внешнюю ссылку?",
       "dialog.message": "Вы собираетесь перейти на {host}.\n\n{href}\n\nЭтого домена нет в вашем списке доверенных доменов. Продолжайте, только если вы его знаете.",
       "dialog.continue": "Продолжить",
       "dialog.cancel": "Отмена",
-      "trust.title": "Доверять {host} с этого момента?",
-      "trust.message": "Ссылки на {host} и его поддомены будут открываться на этом устройстве без этого предупреждения.",
-      "trust.confirm": "Всегда доверять {host}",
-      "trust.cancel": "Только сейчас",
-      "trustedAdded": "{host} добавлен в доверенные домены",
+      "trust.checkbox": "Всегда доверять {host}",
       "check.safe": "Проверено: известных угроз нет.",
       "check.failed": "Не удалось проверить эту ссылку.",
       "text.mismatch": "Текст ссылки говорит {text}, но ссылка ведёт на {host}.",
@@ -909,18 +948,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "По данным Google Safe Browsing, этот сайт может предлагать приложения, которые могут навредить вашему устройству.",
       "google.imperfect": "Эти предупреждения не всегда верны, а сайт без предупреждения не всегда безопасен.",
       "google.blocked": "Ваша организация не разрешает открывать такие ссылки.",
-      "google.advisory": "Рекомендация предоставлена Google"
+      "google.advisory": "Рекомендация предоставлена Google",
+      "settings.trusted": "Доверенные домены",
+      "settings.trustedHelp": "Ссылки на эти домены и их поддомены открываются без предупреждения.",
+      "settings.remember": "Предлагать всегда доверять домену",
+      "settings.rememberHelp": "В предупреждении появляется флажок «Всегда доверять». Отмеченные домены действуют и на других ваших устройствах; если выключить этот параметр, они забудутся."
     },
     "sk": {
       "dialog.title": "Otvoriť externý odkaz?",
       "dialog.message": "Chystáte sa navštíviť {host}.\n\n{href}\n\nTáto doména nie je vo vašom zozname dôveryhodných domén. Pokračujte, len ak ju poznáte.",
       "dialog.continue": "Pokračovať",
       "dialog.cancel": "Zrušiť",
-      "trust.title": "Dôverovať odteraz {host}?",
-      "trust.message": "Odkazy na {host} a jej subdomény sa na tomto zariadení otvoria bez tohto upozornenia.",
-      "trust.confirm": "Vždy dôverovať {host}",
-      "trust.cancel": "Len tentoraz",
-      "trustedAdded": "{host} bola pridaná medzi vaše dôveryhodné domény",
+      "trust.checkbox": "Vždy dôverovať {host}",
       "check.safe": "Skontrolované: žiadne známe hrozby.",
       "check.failed": "Tento odkaz sa nepodarilo skontrolovať.",
       "text.mismatch": "Text odkazu uvádza {text}, ale odkaz vedie na {host}.",
@@ -942,18 +981,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Podľa Google Safe Browsing môže táto stránka ponúkať aplikácie, ktoré by mohli poškodiť vaše zariadenie.",
       "google.imperfect": "Tieto upozornenia nie sú vždy správne a stránka bez upozornenia nie je vždy bezpečná.",
       "google.blocked": "Vaša organizácia nepovoľuje otvárať takéto odkazy.",
-      "google.advisory": "Upozornenie poskytuje Google"
+      "google.advisory": "Upozornenie poskytuje Google",
+      "settings.trusted": "Dôveryhodné domény",
+      "settings.trustedHelp": "Odkazy na tieto domény a ich subdomény sa otvoria bez upozornenia.",
+      "settings.remember": "Ponúkať trvalú dôveru doméne",
+      "settings.rememberHelp": "Upozornenie dostane začiarkavacie políčko „Vždy dôverovať“. Začiarknuté domény platia aj na vašich ďalších zariadeniach; vypnutím tejto voľby sa zabudnú."
     },
     "th": {
       "dialog.title": "เปิดลิงก์ภายนอกไหม",
       "dialog.message": "คุณกำลังจะไปที่ {host}\n\n{href}\n\nโดเมนนี้ไม่อยู่ในรายการโดเมนที่เชื่อถือของคุณ ดำเนินการต่อเฉพาะเมื่อคุณรู้จักโดเมนนี้",
       "dialog.continue": "ดำเนินการต่อ",
       "dialog.cancel": "ยกเลิก",
-      "trust.title": "เชื่อถือ {host} ตั้งแต่นี้ไปไหม",
-      "trust.message": "ลิงก์ไปยัง {host} และโดเมนย่อยจะเปิดโดยไม่มีคำเตือนนี้บนอุปกรณ์นี้",
-      "trust.confirm": "เชื่อถือ {host} เสมอ",
-      "trust.cancel": "ครั้งนี้เท่านั้น",
-      "trustedAdded": "เพิ่ม {host} ในโดเมนที่เชื่อถือแล้ว",
+      "trust.checkbox": "เชื่อถือ {host} เสมอ",
       "check.safe": "ตรวจสอบแล้ว: ไม่พบภัยคุกคามที่ทราบ",
       "check.failed": "ไม่สามารถตรวจสอบลิงก์นี้ได้",
       "text.mismatch": "ข้อความของลิงก์ระบุว่า {text} แต่ลิงก์ไปที่ {host}",
@@ -975,18 +1014,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing รายงานว่าเว็บไซต์นี้อาจเสนอแอปที่อาจเป็นอันตรายต่ออุปกรณ์ของคุณ",
       "google.imperfect": "คำเตือนเหล่านี้ไม่ได้ถูกต้องเสมอไป และเว็บไซต์ที่ไม่มีคำเตือนก็ไม่ได้ปลอดภัยเสมอไป",
       "google.blocked": "องค์กรของคุณไม่อนุญาตให้เปิดลิงก์แบบนี้",
-      "google.advisory": "คำแนะนำจาก Google"
+      "google.advisory": "คำแนะนำจาก Google",
+      "settings.trusted": "โดเมนที่เชื่อถือ",
+      "settings.trustedHelp": "ลิงก์ไปยังโดเมนเหล่านี้และโดเมนย่อยจะเปิดโดยไม่มีคำเตือน",
+      "settings.remember": "เสนอให้เชื่อถือโดเมนเสมอ",
+      "settings.rememberHelp": "คำเตือนจะมีช่องทำเครื่องหมาย \"เชื่อถือเสมอ\" โดเมนที่คุณเลือกจะใช้กับอุปกรณ์อื่นของคุณด้วย หากปิดตัวเลือกนี้ ระบบจะลืมโดเมนเหล่านั้น"
     },
     "tr": {
       "dialog.title": "Harici bağlantı açılsın mı?",
       "dialog.message": "{host} adresini ziyaret etmek üzeresiniz.\n\n{href}\n\nBu alan adı güvenilir alan adları listenizde yok. Yalnızca tanıyorsanız devam edin.",
       "dialog.continue": "Devam",
       "dialog.cancel": "İptal",
-      "trust.title": "{host} bundan sonra güvenilir sayılsın mı?",
-      "trust.message": "{host} ve alt alan adlarına giden bağlantılar bu cihazda bu uyarı olmadan açılır.",
-      "trust.confirm": "{host} her zaman güvenilir",
-      "trust.cancel": "Yalnızca bu kez",
-      "trustedAdded": "{host} güvenilir alan adlarınıza eklendi",
+      "trust.checkbox": "{host} her zaman güvenilir",
       "check.safe": "Denetlendi: bilinen tehdit yok.",
       "check.failed": "Bu bağlantı denetlenemedi.",
       "text.mismatch": "Bağlantı metni {text} diyor, ancak bağlantı {host} adresine gidiyor.",
@@ -1008,18 +1047,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing'e göre bu site cihazınıza zarar verebilecek uygulamalar sunabilir.",
       "google.imperfect": "Bu uyarılar her zaman doğru değildir ve uyarısı olmayan bir site her zaman güvenli değildir.",
       "google.blocked": "Kuruluşunuz bunun gibi bağlantıların açılmasına izin vermiyor.",
-      "google.advisory": "Uyarı Google tarafından sağlanmaktadır"
+      "google.advisory": "Uyarı Google tarafından sağlanmaktadır",
+      "settings.trusted": "Güvenilen alan adları",
+      "settings.trustedHelp": "Bu alan adlarına ve alt alan adlarına giden bağlantılar uyarısız açılır.",
+      "settings.remember": "Bir alan adına her zaman güvenmeyi öner",
+      "settings.rememberHelp": "Uyarıya \"Her zaman güven\" onay kutusu eklenir. İşaretlediğiniz alan adları diğer cihazlarınızda da geçerlidir; bunu kapatmak onları unutturur."
     },
     "uk": {
       "dialog.title": "Відкрити зовнішнє посилання?",
       "dialog.message": "Ви збираєтеся перейти на {host}.\n\n{href}\n\nЦього домену немає у вашому списку довірених доменів. Продовжуйте, лише якщо ви його знаєте.",
       "dialog.continue": "Продовжити",
       "dialog.cancel": "Скасувати",
-      "trust.title": "Довіряти {host} відтепер?",
-      "trust.message": "Посилання на {host} і його піддомени відкриватимуться на цьому пристрої без цього попередження.",
-      "trust.confirm": "Завжди довіряти {host}",
-      "trust.cancel": "Лише цього разу",
-      "trustedAdded": "{host} додано до довірених доменів",
+      "trust.checkbox": "Завжди довіряти {host}",
       "check.safe": "Перевірено: відомих загроз немає.",
       "check.failed": "Не вдалося перевірити це посилання.",
       "text.mismatch": "Текст посилання каже {text}, але посилання веде на {host}.",
@@ -1041,18 +1080,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "За даними Google Safe Browsing, цей сайт може пропонувати застосунки, які можуть зашкодити вашому пристрою.",
       "google.imperfect": "Ці попередження не завжди правильні, а сайт без попередження не завжди безпечний.",
       "google.blocked": "Ваша організація не дозволяє відкривати такі посилання.",
-      "google.advisory": "Рекомендацію надає Google"
+      "google.advisory": "Рекомендацію надає Google",
+      "settings.trusted": "Довірені домени",
+      "settings.trustedHelp": "Посилання на ці домени та їхні піддомени відкриваються без попередження.",
+      "settings.remember": "Пропонувати завжди довіряти домену",
+      "settings.rememberHelp": "У попередженні з’являється прапорець «Завжди довіряти». Позначені домени діють і на інших ваших пристроях; якщо вимкнути цей параметр, вони забудуться."
     },
     "vi": {
       "dialog.title": "Mở liên kết bên ngoài?",
       "dialog.message": "Bạn sắp truy cập {host}.\n\n{href}\n\nTên miền này không có trong danh sách tên miền tin cậy của bạn. Chỉ tiếp tục nếu bạn biết nó.",
       "dialog.continue": "Tiếp tục",
       "dialog.cancel": "Hủy",
-      "trust.title": "Tin cậy {host} từ bây giờ?",
-      "trust.message": "Liên kết đến {host} và các tên miền con của nó sẽ mở mà không có cảnh báo này trên thiết bị này.",
-      "trust.confirm": "Luôn tin cậy {host}",
-      "trust.cancel": "Chỉ lần này",
-      "trustedAdded": "Đã thêm {host} vào các tên miền tin cậy của bạn",
+      "trust.checkbox": "Luôn tin cậy {host}",
       "check.safe": "Đã kiểm tra: không có mối đe dọa đã biết.",
       "check.failed": "Không thể kiểm tra liên kết này.",
       "text.mismatch": "Văn bản liên kết ghi {text}, nhưng liên kết dẫn đến {host}.",
@@ -1074,18 +1113,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "Google Safe Browsing báo cáo rằng trang web này có thể cung cấp ứng dụng có thể gây hại cho thiết bị của bạn.",
       "google.imperfect": "Những cảnh báo này không phải lúc nào cũng đúng, và trang web không có cảnh báo không phải lúc nào cũng an toàn.",
       "google.blocked": "Tổ chức của bạn không cho phép mở các liên kết như thế này.",
-      "google.advisory": "Khuyến cáo do Google cung cấp"
+      "google.advisory": "Khuyến cáo do Google cung cấp",
+      "settings.trusted": "Tên miền tin cậy",
+      "settings.trustedHelp": "Liên kết tới các tên miền này và tên miền con của chúng mở mà không có cảnh báo.",
+      "settings.remember": "Đề nghị luôn tin cậy một tên miền",
+      "settings.rememberHelp": "Cảnh báo có thêm ô \"Luôn tin cậy\". Các tên miền bạn đánh dấu áp dụng trên các thiết bị khác của bạn; tắt tùy chọn này sẽ xoá chúng."
     },
     "zh": {
       "dialog.title": "打开外部链接？",
       "dialog.message": "你即将访问 {host}。\n\n{href}\n\n此域名不在你的受信任域名列表中。只有在你认识它时才继续。",
       "dialog.continue": "继续",
       "dialog.cancel": "取消",
-      "trust.title": "从现在起信任 {host}？",
-      "trust.message": "在此设备上，指向 {host} 及其子域名的链接将不再显示此警告。",
-      "trust.confirm": "始终信任 {host}",
-      "trust.cancel": "仅此一次",
-      "trustedAdded": "已将 {host} 添加到你的受信任域名",
+      "trust.checkbox": "始终信任 {host}",
       "check.safe": "已检查：没有已知威胁。",
       "check.failed": "无法检查此链接。",
       "text.mismatch": "链接文字显示为 {text}，但链接实际指向 {host}。",
@@ -1107,18 +1146,18 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "据 Google 安全浏览报告，此网站可能会提供可能损害你设备的应用。",
       "google.imperfect": "这些警告并不总是准确，没有警告的网站也不一定安全。",
       "google.blocked": "你所在的组织不允许打开此类链接。",
-      "google.advisory": "由 Google 提供的建议"
+      "google.advisory": "由 Google 提供的建议",
+      "settings.trusted": "受信任的域名",
+      "settings.trustedHelp": "指向这些域名及其子域名的链接打开时不再警告。",
+      "settings.remember": "提供\"始终信任\"某个域名的选项",
+      "settings.rememberHelp": "警告中会有\"始终信任\"复选框。勾选的域名在你的其他设备上同样有效；关闭此项会忘记这些域名。"
     },
     "zh-TW": {
       "dialog.title": "要開啟外部連結嗎？",
       "dialog.message": "你即將前往 {host}。\n\n{href}\n\n此網域不在你的信任網域清單中。只有在你認得它時才繼續。",
       "dialog.continue": "繼續",
       "dialog.cancel": "取消",
-      "trust.title": "從現在起信任 {host}？",
-      "trust.message": "在此裝置上，連往 {host} 及其子網域的連結將不再顯示此警告。",
-      "trust.confirm": "一律信任 {host}",
-      "trust.cancel": "僅此一次",
-      "trustedAdded": "已將 {host} 加入你的信任網域",
+      "trust.checkbox": "一律信任 {host}",
       "check.safe": "已檢查：沒有已知威脅。",
       "check.failed": "無法檢查此連結。",
       "text.mismatch": "連結文字顯示為 {text}，但連結實際連往 {host}。",
@@ -1140,7 +1179,11 @@
       "google.POTENTIALLY_HARMFUL_APPLICATION": "根據 Google 安全瀏覽的報告，此網站可能會提供可能危害你裝置的應用程式。",
       "google.imperfect": "這些警告不一定正確，沒有警告的網站也不一定安全。",
       "google.blocked": "你所屬的組織不允許開啟此類連結。",
-      "google.advisory": "由 Google 提供的建議"
+      "google.advisory": "由 Google 提供的建議",
+      "settings.trusted": "受信任的網域",
+      "settings.trustedHelp": "指向這些網域及其子網域的連結開啟時不再警告。",
+      "settings.remember": "提供「一律信任」某個網域的選項",
+      "settings.rememberHelp": "警告中會有「一律信任」核取方塊。勾選的網域在你的其他裝置上同樣有效；關閉此項會忘記這些網域。"
     }
   }
 }

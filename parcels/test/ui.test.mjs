@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The slots of the built bundle, on the UI kit stand-in: the reader's info
-// bars, the deliveries section's rows and its dialogs.
+// The built bundle on the UI kit stand-in: the reader notices and the
+// deliveries section the host draws from data, and the dialogs.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -46,9 +46,9 @@ const SHIPPING = {
 };
 
 /** 17TRACK answering "in transit" for every number; DHL not set up. */
-function makeApi({ settings = {}, locale = 'en', openDialog } = {}) {
+function makeApi({ settings = {}, locale = 'en', openDialog, timeFormat } = {}) {
   return fakeApi({
-    id: 'parcels', settings, locale, translations: manifest.locales,
+    id: 'parcels', settings, locale, timeFormat, translations: manifest.locales,
     handlers: {
       'config.get': async () => ({ track17Url: 'http://localhost:18099/17track/track/v2.2' }),
       'ui.openDialog': openDialog ?? (async () => null),
@@ -72,107 +72,116 @@ async function show(element) {
   await act(async () => { render(element); });
 }
 
-describe('section title', () => {
-  it('is set to the translated "Deliveries" on start and again when the language changes', async () => {
-    vi.useFakeTimers();
-    try {
-      const api = makeApi({ locale: 'de' });
-      load(api).activate();
-      await vi.advanceTimersByTimeAsync(0);
-      expect(api.calls('ui.setSectionTitle').map((c) => c.args)).toEqual([['Lieferungen']]);
-      api.setLocale('fr');
-      await vi.advanceTimersByTimeAsync(0);
-      expect(api.calls('ui.setSectionTitle').map((c) => c.args)).toEqual([['Lieferungen'], ['Livraisons']]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-});
+const lastSection = (api) => api.calls('ui.setSidebarSection').at(-1)?.args[0];
 
-describe('reader card', () => {
-  it('shows one info bar per parcel with carrier, status and the bar buttons', async () => {
+/** activate() and let its first drawing finish (the 5 s first round stays off). */
+async function started(api) {
+  const plugin = load(api);
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  try {
+    plugin.activate();
+    await vi.advanceTimersByTimeAsync(200);
+  } finally {
+    vi.useRealTimers();
+  }
+  return plugin;
+}
+
+describe('reader notices', () => {
+  it('give one notice per parcel with the status, carrier and number, the latest scan and Track and Mark received', async () => {
     const api = makeApi();
-    const { component: Card } = load(api).slots['email-banner'];
-    await show(React.createElement(Card, { email: SHIPPING }));
-    const bars = await screen.findAllByText('In transit');
-    expect(bars).toHaveLength(2);
-    const ups = document.querySelector('[data-parcel="1Z999AA10123456784"]');
-    expect(ups.querySelector('.bk-infobar').textContent).toMatch(/^UPS/);
-    expect(within(ups).getByText('In transit').getAttribute('data-status')).toBe('in_transit');
-    expect(within(ups).getByText(/Sorted · Hannover, DE/)).toBeTruthy();
-    for (const name of ['Track at UPS', 'Refresh', 'Mark received']) expect(within(ups).getByRole('button', { name })).toBeTruthy();
-    // No hand-made styles left in the frame.
-    expect(document.querySelector('style')).toBeNull();
+    const plugin = load(api);
+    // Stored first, then looked up: the notices come back from the store at once.
+    const first = await plugin.hooks.onReaderNotices([], { email: SHIPPING });
+    expect(first.map((n) => n.title)).toEqual(['Waiting for the first update', 'Waiting for the first update']);
+    await waitFor(() => expect(api.storageSnapshot()['parcel:1Z999AA10123456784']?.status).toBe('in_transit'));
+    const [, ups] = await plugin.hooks.onReaderNotices([], { email: SHIPPING });
+    expect(ups).toMatchObject({ tone: 'info', icon: 'truck', title: 'In transit' });
+    expect(ups.text.split('\n').slice(0, 2)).toEqual(['UPS 1Z999AA10123456784', 'Sorted, Hannover, DE']);
+    expect(ups.actions).toEqual([
+      { id: 'track:1Z999AA10123456784', label: 'Track at UPS', icon: 'external-link', primary: true },
+      { id: 'received:1Z999AA10123456784', label: 'Mark received', icon: 'check' },
+    ]);
+    // No small caps carrier label above, no middle dots.
+    expect(JSON.stringify(ups)).not.toContain(' · ');
   });
 
-  it('turns "Mark received" into a pressed "Received" that follows the parcel again', async () => {
+  it('writes the scan time in the user’s 12 or 24-hour format', async () => {
+    const api = makeApi({ settings: { autoLookup: false }, timeFormat: '24h' });
+    await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS', status: 'in_transit', time: '2026-10-12T19:55:00Z' }));
+    const [notice] = await load(api).hooks.onReaderNotices([], { email: { ...SHIPPING, text: 'UPS: 1Z999AA10123456784' } });
+    expect(notice.text).not.toMatch(/AM|PM/);
+    const twelve = makeApi({ settings: { autoLookup: false }, timeFormat: '12h' });
+    await twelve.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS', status: 'in_transit', time: '2026-10-12T19:55:00Z' }));
+    const [notice12] = await load(twelve).hooks.onReaderNotices([], { email: { ...SHIPPING, text: 'UPS: 1Z999AA10123456784' } });
+    expect(notice12.text).toMatch(/AM|PM/);
+  });
+
+  it('leaves mail without a tracking number alone', async () => {
+    const api = makeApi();
+    expect(await load(api).hooks.onReaderNotices([], { email: { id: 'n', text: 'Monthly news. Call 0800 1234567.' } })).toEqual([]);
+    expect(api.storageSnapshot()).toEqual({});
+  });
+
+  it('marks a parcel received from its notice and follows it again', async () => {
     const api = makeApi({ settings: { autoLookup: false } });
-    const { component: Card } = load(api).slots['email-banner'];
-    await show(React.createElement(Card, { email: SHIPPING }));
-    const ups = await waitFor(() => {
-      const el = document.querySelector('[data-parcel="1Z999AA10123456784"]');
-      if (!el) throw new Error('not yet');
-      return el;
-    });
-    // No status yet: the line is the number and the button asks for it.
-    expect(within(ups).getByRole('button', { name: 'Show status' })).toBeTruthy();
-    await act(async () => { fireEvent.click(within(ups).getByRole('button', { name: 'Mark received' })); });
-    const pressed = await within(ups).findByRole('button', { name: 'Received' });
-    expect(pressed.getAttribute('aria-pressed')).toBe('true');
+    const plugin = await started(api);
+    await plugin.hooks.onReaderNotices([], { email: SHIPPING });
+    await plugin.hooks.onAction({ surface: 'reader-notices', actionId: 'received:1Z999AA10123456784', context: { emailId: 'm-ship', noticeId: 'p-1Z999AA10123456784' } });
     expect(api.storageSnapshot()['parcel:1Z999AA10123456784'].received).toBe(true);
-    await act(async () => { fireEvent.click(pressed); });
-    await within(ups).findByRole('button', { name: 'Mark received' });
+    // The store changed: the open message's notices are drawn again.
+    await waitFor(() => {
+      const ups = api.calls('ui.setReaderNotices').at(-1)?.args[1]?.[1];
+      expect(ups).toMatchObject({ title: 'Received', tone: 'success' });
+      expect(ups.actions[1]).toEqual({ id: 'follow:1Z999AA10123456784', label: 'Follow again' });
+    });
+    await plugin.hooks.onAction({ surface: 'reader-notices', actionId: 'follow:1Z999AA10123456784', context: { emailId: 'm-ship' } });
     expect(api.storageSnapshot()['parcel:1Z999AA10123456784'].received).toBe(false);
   });
 
-  it('says why there is no status, as a status line', async () => {
+  it('opens the carrier’s page from Track', async () => {
+    const api = makeApi({ settings: { autoLookup: false } });
+    const plugin = load(api);
+    await plugin.hooks.onReaderNotices([], { email: SHIPPING });
+    await plugin.hooks.onAction({ surface: 'reader-notices', actionId: 'track:00340434161094042557', context: { emailId: 'm-ship' } });
+    expect(api.calls('ui.openExternalUrl')[0].args[0]).toMatch(/00340434161094042557/);
+  });
+
+  it('says why there is no status, in words', async () => {
     const api = makeApi({ settings: { autoLookup: false } });
     await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS', error: 'auth' }));
-    const { component: Card } = load(api).slots['email-banner'];
-    await show(React.createElement(Card, { email: { ...SHIPPING, text: 'UPS: 1Z999AA10123456784' } }));
-    expect((await screen.findByRole('status')).textContent).toBe("The tracking service didn't accept the API key. Ask your administrator to check it.");
-  });
-});
-
-describe('delivery heading actions', () => {
-  it('shows refresh and most recent tracking time in the inline slot', async () => {
-    const api = makeApi();
-    await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784',
-      { carrier: 'ups', lastPolledAt: Date.parse('2026-10-21T19:10:00Z') }));
-    const Header = load(api).slots['sidebar-section-actions'].component;
-    await show(React.createElement(Header));
-    const button = await screen.findByRole('button', { name: 'Refresh' });
-    expect(button).toBeTruthy();
-    expect(screen.getByText(/\d{1,2}:\d\d/)).toBeTruthy();
+    const [notice] = await load(api).hooks.onReaderNotices([], { email: { ...SHIPPING, text: 'UPS: 1Z999AA10123456784' } });
+    expect(notice.tone).toBe('warning');
+    expect(notice.text).toContain("The tracking service didn't accept the API key. Ask your administrator to check it.");
   });
 });
 
 describe('deliveries section', () => {
-  it('says when nothing is on the way, and offers "Add tracking number" as a row', async () => {
-    const api = makeApi();
-    const { component: Section } = load(api).slots['sidebar-section'];
-    await show(React.createElement(Section));
-    expect(await screen.findByText('No parcels on the way.')).toBeTruthy();
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['Add tracking number']);
-    // No own heading: the host draws the section header.
-    expect(document.querySelector('h1, h2, h3, h4')).toBeNull();
+  it('is drawn by the host: the title, a quiet line when nothing is on the way, Refresh and Add as header buttons', async () => {
+    const api = makeApi({ locale: 'de' });
+    await started(api);
+    expect(lastSection(api)).toEqual({
+      title: 'Lieferungen', rows: [], empty: 'Keine Pakete unterwegs.', order: 60,
+      actions: [{ id: 'refresh', icon: 'refresh', label: 'Aktualisieren' }, { id: 'add', icon: 'plus', label: 'Sendungsnummer hinzufügen' }],
+    });
+    expect(api.calls('ui.setSectionTitle')).toEqual([]);
   });
 
-  it('lists parcels as rows with a short status, and opens one in a dialog', async () => {
+  it('lists parcels as rows with a short status and opens one in a dialog', async () => {
     const openDialog = vi.fn(async () => null);
     const api = makeApi({ openDialog });
-    // Just polled, so the refresh on opening the section leaves them alone.
-    const lastPolledAt = Date.now();
+    const lastPolledAt = Date.parse('2026-10-21T19:10:00Z');
     await api.storage.set('parcel:00340434161094042557', parcel('00340434161094042557', { subject: 'Your order has shipped', status: 'out_for_delivery', lastPolledAt }));
     await api.storage.set('parcel:JJD000390007878901234', parcel('JJD000390007878901234', { error: 'timeout', lastPolledAt }));
-    const { component: Section } = load(api).slots['sidebar-section'];
-    await show(React.createElement(Section));
-    const row = await screen.findByRole('button', { name: /Your order has shipped/ });
-    expect(row.textContent).toBe('Your order has shippedOut for delivery');
-    expect(screen.getByRole('button', { name: /DHL JJD000390007878901234/ }).textContent).toBe('DHL JJD000390007878901234No status');
-    expect(screen.queryByText('No parcels on the way.')).toBeNull();
-    await act(async () => { fireEvent.click(row); });
+    const plugin = await started(api);
+    const section = lastSection(api);
+    expect(section.rows.map((r) => [r.label, r.detail])).toEqual(expect.arrayContaining([
+      ['Your order has shipped', 'Out for delivery'],
+      ['DHL JJD000390007878901234', 'No status'],
+    ]));
+    expect(section.actions[0].label).toMatch(/^Refresh, last checked \d{1,2}:\d\d/);
+    const row = section.rows.find((r) => r.label === 'Your order has shipped');
+    await plugin.hooks.onAction({ surface: 'sidebar-rows', actionId: row.id, context: { place: 'row' } });
     expect(openDialog).toHaveBeenCalledWith({
       title: 'Your order has shipped', slot: 'plugin-dialog', extraProps: { mode: 'parcel', number: '00340434161094042557' }, width: 440,
     });
@@ -182,36 +191,25 @@ describe('deliveries section', () => {
     const api = makeApi();
     await api.storage.set('parcel:00340434161094042557', parcel('00340434161094042557', { subject: 'Your order has shipped', status: 'in_transit' }));
     await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS', subject: 'Your order has shipped', status: 'delivered', lastChangeAt: Date.now() - 1000 }));
-    await api.storage.set('parcel:JJD000390007878901234', parcel('JJD000390007878901234', { subject: 'Ihre DHL Sendung', status: 'in_transit' }));
-    const { component: Section } = load(api).slots['sidebar-section'];
-    await show(React.createElement(Section));
-    await screen.findByRole('button', { name: /^DHL · Your order has shipped/ });
-    expect(screen.getByRole('button', { name: /^UPS · Your order has shipped/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Ihre DHL Sendung/ })).toBeTruthy();
+    await started(api);
+    expect(lastSection(api).rows.map((r) => r.label).sort()).toEqual(['DHL: Your order has shipped', 'UPS: Your order has shipped']);
+  });
+
+  it('follows the store without polling it', async () => {
+    const api = makeApi();
+    await started(api);
+    const before = api.calls('ui.setSidebarSection').length;
+    await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS', status: 'in_transit' }));
+    await waitFor(() => expect(lastSection(api).rows).toHaveLength(1));
+    expect(api.calls('ui.setSidebarSection').length).toBe(before + 1);
   });
 
   it('adds a number through the dialog and looks it up right away', async () => {
-    const openDialog = vi.fn();
-    const api = makeApi({ openDialog });
-    const plugin = load(api);
-    let resolve;
-    openDialog.mockImplementation(() => new Promise((r) => { resolve = r; }));
-    const { component: Section } = plugin.slots['sidebar-section'];
-    await show(React.createElement(Section));
-    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Add tracking number' })); });
-    expect(openDialog.mock.calls[0][0]).toMatchObject({ title: 'Add tracking number', slot: 'plugin-dialog', extraProps: { mode: 'add' } });
-    // The dialog (its own frame in the app) saves the number and resolves with it.
-    const Dialog = plugin.slots['plugin-dialog'].component;
-    const onResult = vi.fn();
-    const dialog = render(React.createElement(Dialog, { mode: 'add', onResult }));
-    fireEvent.change(dialog.getByLabelText('Tracking number'), { target: { value: '1Z999AA10123456784' } });
-    await act(async () => { fireEvent.click(dialog.getByRole('button', { name: 'Add' })); });
-    expect(onResult).toHaveBeenCalledWith({ added: '1Z999AA10123456784' });
-    dialog.unmount();
-    expect(api.calls('proxy.fetch')).toHaveLength(0);
-    await act(async () => { resolve(onResult.mock.calls[0][0]); });
+    const api = makeApi({ openDialog: async (opts) => (opts.extraProps.mode === 'add' ? { added: '1Z999AA10123456784' } : null) });
+    await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS' }));
+    const plugin = await started(api);
+    await plugin.hooks.onAction({ surface: 'sidebar-rows', actionId: 'add', context: { place: 'header' } });
     await waitFor(() => expect(api.storageSnapshot()['parcel:1Z999AA10123456784']?.status).toBe('in_transit'));
-    await screen.findByRole('button', { name: /UPS 1Z999AA10123456784/ });
   });
 });
 

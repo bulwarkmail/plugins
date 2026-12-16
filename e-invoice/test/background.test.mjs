@@ -72,10 +72,12 @@ describe('background', () => {
     expect(api.calls('email.get')).toEqual([]);
   });
 
-  it('badges tagged messages in the list', async () => {
-    await start();
-    expect(plugin.hooks.onEmailListItemRender([], { email: { keywords: ['$einvoice'] } })).toEqual([expect.objectContaining({ key: 'einvoice', label: 'E-invoice' })]);
-    expect(plugin.hooks.onEmailListItemRender([], { email: { keywords: [] } })).toBeUndefined();
+  it('badges tagged messages in the list with a keyword badge the host draws', async () => {
+    const api = await start();
+    expect(api.calls('ui.setKeywordBadges')[0].args[0]).toEqual([{ keyword: '$einvoice', label: 'E-invoice', icon: 'file-invoice', tone: 'info', title: 'XRechnung or ZUGFeRD invoice' }]);
+    expect(plugin.hooks.onEmailListItemRender).toBeUndefined();
+    const off = await start({ settings: { tagMessages: false } });
+    expect(off.calls('ui.setKeywordBadges')[0].args[0]).toEqual([]);
   });
 
   it('reads a PDF attachment from the menu too', async () => {

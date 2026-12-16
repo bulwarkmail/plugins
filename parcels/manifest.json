@@ -1,7 +1,7 @@
 {
   "id": "parcels",
   "name": "Package tracking",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "author": "Bulwark",
   "description": "Finds tracking numbers in your mail, shows where each parcel is and tells you when its status changes.",
   "type": "ui-extension",
@@ -13,7 +13,7 @@
     "http:proxy"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.15.0",
+  "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "screenshots": [
@@ -26,24 +26,32 @@
       "label": "17TRACK API address",
       "description": "Base address of the 17TRACK API v2.2. Leave the default unless you use a test server.",
       "default": "https://api.17track.net/track/v2.2",
-      "placeholder": "https://api.17track.net/track/v2.2"
+      "placeholder": "https://api.17track.net/track/v2.2",
+      "group": "17TRACK",
+      "pattern": "https?://.+",
+      "error": "Enter the whole address with https://, like https://api.17track.net/track/v2.2."
     },
     "track17Token": {
       "type": "secret",
       "label": "17TRACK API key",
-      "description": "Security key from the 17TRACK API dashboard (sent as the 17token header). Covers every carrier."
+      "description": "Security key from the 17TRACK API dashboard (sent as the 17token header). Covers every carrier.",
+      "group": "17TRACK"
     },
     "dhlUrl": {
       "type": "string",
       "label": "DHL tracking API address",
       "description": "Address of the DHL Shipment Tracking - Unified API.",
       "default": "https://api-eu.dhl.com/track/shipments",
-      "placeholder": "https://api-eu.dhl.com/track/shipments"
+      "placeholder": "https://api-eu.dhl.com/track/shipments",
+      "group": "DHL",
+      "pattern": "https?://.+",
+      "error": "Enter the whole address with https://, like https://api-eu.dhl.com/track/shipments."
     },
     "dhlKey": {
       "type": "secret",
       "label": "DHL API key",
-      "description": "API key from developer.dhl.com (sent as the DHL-API-Key header). Used for DHL parcels."
+      "description": "API key from developer.dhl.com (sent as the DHL-API-Key header). Used for DHL parcels.",
+      "group": "DHL"
     }
   },
   "credentials": {
@@ -92,8 +100,6 @@
       "card.track": "Track at {carrier}",
       "card.trackOnline": "Track online",
       "card.refresh": "Refresh",
-      "card.refreshing": "Checking…",
-      "card.lookup": "Show status",
       "card.markReceived": "Mark received",
       "card.received": "Received",
       "card.eta": "Expected {date}",
@@ -146,14 +152,14 @@
       "settings.autoLookupHelp": "Sends the tracking number to the tracking service your administrator set up.",
       "settings.trackNewMail": "Follow parcels from new mail",
       "settings.trackNewMailHelp": "Adds tracking numbers from newly arrived shipping mail to your deliveries.",
-      "settings.notify": "Notify me when a parcel's status changes"
+      "settings.notify": "Notify me when a parcel's status changes",
+      "header.refresh_at": "Refresh, last checked {time}",
+      "card.followAgain": "Follow again"
     },
     "de": {
       "card.track": "Bei {carrier} verfolgen",
       "card.trackOnline": "Online verfolgen",
       "card.refresh": "Aktualisieren",
-      "card.refreshing": "Wird abgefragt…",
-      "card.lookup": "Status anzeigen",
       "card.markReceived": "Als erhalten markieren",
       "card.received": "Erhalten",
       "card.eta": "Voraussichtlich {date}",
@@ -206,14 +212,14 @@
       "settings.autoLookupHelp": "Sendet die Sendungsnummer an den Tracking-Dienst, den Ihre Administration eingerichtet hat.",
       "settings.trackNewMail": "Pakete aus neuen E-Mails verfolgen",
       "settings.trackNewMailHelp": "Übernimmt Sendungsnummern aus neu eingetroffenen Versandmails in Ihre Lieferungen.",
-      "settings.notify": "Benachrichtigen, wenn sich der Status eines Pakets ändert"
+      "settings.notify": "Benachrichtigen, wenn sich der Status eines Pakets ändert",
+      "header.refresh_at": "Aktualisieren, zuletzt geprüft {time}",
+      "card.followAgain": "Wieder verfolgen"
     },
     "fr": {
       "card.track": "Suivre chez {carrier}",
       "card.trackOnline": "Suivre en ligne",
       "card.refresh": "Actualiser",
-      "card.refreshing": "Vérification…",
-      "card.lookup": "Afficher le statut",
       "card.markReceived": "Marquer comme reçu",
       "card.received": "Reçu",
       "card.eta": "Prévu {date}",
@@ -266,14 +272,14 @@
       "settings.autoLookupHelp": "Envoie le numéro de suivi au service de suivi configuré par votre administrateur.",
       "settings.trackNewMail": "Suivre les colis des nouveaux messages",
       "settings.trackNewMailHelp": "Ajoute à vos livraisons les numéros de suivi des nouveaux avis d'expédition.",
-      "settings.notify": "M'avertir quand le statut d'un colis change"
+      "settings.notify": "M'avertir quand le statut d'un colis change",
+      "header.refresh_at": "Actualiser, dernière vérification à {time}",
+      "card.followAgain": "Suivre à nouveau"
     },
     "es": {
       "card.track": "Seguir en {carrier}",
       "card.trackOnline": "Seguir en línea",
       "card.refresh": "Actualizar",
-      "card.refreshing": "Consultando…",
-      "card.lookup": "Ver estado",
       "card.markReceived": "Marcar como recibido",
       "card.received": "Recibido",
       "card.eta": "Previsto {date}",
@@ -326,14 +332,14 @@
       "settings.autoLookupHelp": "Envía el número de seguimiento al servicio de seguimiento que configuró tu administrador.",
       "settings.trackNewMail": "Seguir los paquetes de los correos nuevos",
       "settings.trackNewMailHelp": "Añade a tus envíos los números de seguimiento de los avisos de envío nuevos.",
-      "settings.notify": "Avisarme cuando cambie el estado de un paquete"
+      "settings.notify": "Avisarme cuando cambie el estado de un paquete",
+      "header.refresh_at": "Actualizar, última comprobación a las {time}",
+      "card.followAgain": "Seguir de nuevo"
     },
     "it": {
       "card.track": "Traccia su {carrier}",
       "card.trackOnline": "Traccia online",
       "card.refresh": "Aggiorna",
-      "card.refreshing": "Verifica in corso…",
-      "card.lookup": "Mostra stato",
       "card.markReceived": "Segna come ricevuto",
       "card.received": "Ricevuto",
       "card.eta": "Previsto {date}",
@@ -386,14 +392,14 @@
       "settings.autoLookupHelp": "Invia il numero di tracciamento al servizio configurato dall'amministratore.",
       "settings.trackNewMail": "Segui i pacchi delle nuove email",
       "settings.trackNewMailHelp": "Aggiunge alle tue consegne i numeri di tracciamento delle nuove email di spedizione.",
-      "settings.notify": "Avvisami quando cambia lo stato di un pacco"
+      "settings.notify": "Avvisami quando cambia lo stato di un pacco",
+      "header.refresh_at": "Aggiorna, ultimo controllo alle {time}",
+      "card.followAgain": "Segui di nuovo"
     },
     "pt": {
       "card.track": "Rastrear em {carrier}",
       "card.trackOnline": "Rastrear online",
       "card.refresh": "Atualizar",
-      "card.refreshing": "A verificar…",
-      "card.lookup": "Ver estado",
       "card.markReceived": "Marcar como recebida",
       "card.received": "Recebida",
       "card.eta": "Prevista para {date}",
@@ -446,14 +452,14 @@
       "settings.autoLookupHelp": "Envia o número de rastreio para o serviço de rastreio configurado pelo administrador.",
       "settings.trackNewMail": "Seguir encomendas de novas mensagens",
       "settings.trackNewMailHelp": "Adiciona às suas entregas os números de rastreio de novos avisos de envio.",
-      "settings.notify": "Avisar-me quando o estado de uma encomenda mudar"
+      "settings.notify": "Avisar-me quando o estado de uma encomenda mudar",
+      "header.refresh_at": "Atualizar, última verificação às {time}",
+      "card.followAgain": "Acompanhar de novo"
     },
     "nl": {
       "card.track": "Volgen bij {carrier}",
       "card.trackOnline": "Online volgen",
       "card.refresh": "Vernieuwen",
-      "card.refreshing": "Bezig met opvragen…",
-      "card.lookup": "Status tonen",
       "card.markReceived": "Markeren als ontvangen",
       "card.received": "Ontvangen",
       "card.eta": "Verwacht {date}",
@@ -506,14 +512,14 @@
       "settings.autoLookupHelp": "Stuurt het trackingnummer naar de trackingdienst die je beheerder heeft ingesteld.",
       "settings.trackNewMail": "Pakketten uit nieuwe e-mail volgen",
       "settings.trackNewMailHelp": "Voegt trackingnummers uit nieuwe verzendberichten toe aan je bezorgingen.",
-      "settings.notify": "Melden als de status van een pakket verandert"
+      "settings.notify": "Melden als de status van een pakket verandert",
+      "header.refresh_at": "Vernieuwen, laatst gecontroleerd om {time}",
+      "card.followAgain": "Weer volgen"
     },
     "ca": {
       "card.track": "Segueix a {carrier}",
       "card.trackOnline": "Segueix en línia",
       "card.refresh": "Actualitza",
-      "card.refreshing": "S'està consultant…",
-      "card.lookup": "Mostra l'estat",
       "card.markReceived": "Marca com a rebut",
       "card.received": "Rebut",
       "card.eta": "Previst {date}",
@@ -566,14 +572,14 @@
       "settings.autoLookupHelp": "Envia el número de seguiment al servei de seguiment que ha configurat l'administrador.",
       "settings.trackNewMail": "Segueix els paquets dels correus nous",
       "settings.trackNewMailHelp": "Afegeix als lliuraments els números de seguiment dels avisos d'enviament nous.",
-      "settings.notify": "Avisa'm quan canviï l'estat d'un paquet"
+      "settings.notify": "Avisa'm quan canviï l'estat d'un paquet",
+      "header.refresh_at": "Actualitza, última comprovació a les {time}",
+      "card.followAgain": "Torna a seguir"
     },
     "cs": {
       "card.track": "Sledovat u {carrier}",
       "card.trackOnline": "Sledovat online",
       "card.refresh": "Obnovit",
-      "card.refreshing": "Zjišťuji…",
-      "card.lookup": "Zobrazit stav",
       "card.markReceived": "Označit jako doručené",
       "card.received": "Převzato",
       "card.eta": "Očekáváno {date}",
@@ -626,14 +632,14 @@
       "settings.autoLookupHelp": "Odešle číslo zásilky sledovací službě, kterou nastavil správce.",
       "settings.trackNewMail": "Sledovat zásilky z nových e-mailů",
       "settings.trackNewMailHelp": "Přidá čísla zásilek z nově přijatých e-mailů o odeslání do vašich doručení.",
-      "settings.notify": "Upozornit mě, když se změní stav zásilky"
+      "settings.notify": "Upozornit mě, když se změní stav zásilky",
+      "header.refresh_at": "Obnovit, naposledy zkontrolováno v {time}",
+      "card.followAgain": "Znovu sledovat"
     },
     "da": {
       "card.track": "Spor hos {carrier}",
       "card.trackOnline": "Spor online",
       "card.refresh": "Opdatér",
-      "card.refreshing": "Henter…",
-      "card.lookup": "Vis status",
       "card.markReceived": "Markér som modtaget",
       "card.received": "Modtaget",
       "card.eta": "Forventet {date}",
@@ -686,14 +692,14 @@
       "settings.autoLookupHelp": "Sender sporingsnummeret til den sporingstjeneste, din administrator har sat op.",
       "settings.trackNewMail": "Følg pakker fra ny mail",
       "settings.trackNewMailHelp": "Tilføjer sporingsnumre fra nye forsendelsesmails til dine leveringer.",
-      "settings.notify": "Giv besked, når en pakkes status ændrer sig"
+      "settings.notify": "Giv besked, når en pakkes status ændrer sig",
+      "header.refresh_at": "Opdatér, sidst tjekket {time}",
+      "card.followAgain": "Følg igen"
     },
     "nb": {
       "card.track": "Spor hos {carrier}",
       "card.trackOnline": "Spor på nett",
       "card.refresh": "Oppdater",
-      "card.refreshing": "Henter…",
-      "card.lookup": "Vis status",
       "card.markReceived": "Merk som mottatt",
       "card.received": "Mottatt",
       "card.eta": "Forventet {date}",
@@ -746,14 +752,14 @@
       "settings.autoLookupHelp": "Sender sporingsnummeret til sporingstjenesten administratoren har satt opp.",
       "settings.trackNewMail": "Følg pakker fra ny e-post",
       "settings.trackNewMailHelp": "Legger sporingsnumre fra nye forsendelsesvarsler til leveringene dine.",
-      "settings.notify": "Varsle meg når statusen til en pakke endres"
+      "settings.notify": "Varsle meg når statusen til en pakke endres",
+      "header.refresh_at": "Oppdater, sist sjekket {time}",
+      "card.followAgain": "Følg igjen"
     },
     "pl": {
       "card.track": "Śledź w {carrier}",
       "card.trackOnline": "Śledź online",
       "card.refresh": "Odśwież",
-      "card.refreshing": "Sprawdzanie…",
-      "card.lookup": "Pokaż status",
       "card.markReceived": "Oznacz jako odebraną",
       "card.received": "Odebrana",
       "card.eta": "Przewidywana dostawa: {date}",
@@ -806,14 +812,14 @@
       "settings.autoLookupHelp": "Wysyła numer przesyłki do usługi śledzenia skonfigurowanej przez administratora.",
       "settings.trackNewMail": "Śledź przesyłki z nowych wiadomości",
       "settings.trackNewMailHelp": "Dodaje do dostaw numery przesyłek z nowych powiadomień o wysyłce.",
-      "settings.notify": "Powiadamiaj mnie o zmianie statusu przesyłki"
+      "settings.notify": "Powiadamiaj mnie o zmianie statusu przesyłki",
+      "header.refresh_at": "Odśwież, ostatnio sprawdzono o {time}",
+      "card.followAgain": "Śledź ponownie"
     },
     "sk": {
       "card.track": "Sledovať u {carrier}",
       "card.trackOnline": "Sledovať online",
       "card.refresh": "Obnoviť",
-      "card.refreshing": "Zisťujem…",
-      "card.lookup": "Zobraziť stav",
       "card.markReceived": "Označiť ako prevzaté",
       "card.received": "Prevzaté",
       "card.eta": "Očakávané {date}",
@@ -866,14 +872,14 @@
       "settings.autoLookupHelp": "Odošle číslo zásielky sledovacej službe, ktorú nastavil správca.",
       "settings.trackNewMail": "Sledovať zásielky z nových e-mailov",
       "settings.trackNewMailHelp": "Pridá čísla zásielok z nových e-mailov o odoslaní do vašich doručení.",
-      "settings.notify": "Upozorniť ma, keď sa zmení stav zásielky"
+      "settings.notify": "Upozorniť ma, keď sa zmení stav zásielky",
+      "header.refresh_at": "Obnoviť, naposledy skontrolované o {time}",
+      "card.followAgain": "Znova sledovať"
     },
     "hu": {
       "card.track": "Követés itt: {carrier}",
       "card.trackOnline": "Követés online",
       "card.refresh": "Frissítés",
-      "card.refreshing": "Lekérdezés…",
-      "card.lookup": "Állapot megjelenítése",
       "card.markReceived": "Megjelölés átvettként",
       "card.received": "Átvéve",
       "card.eta": "Várható: {date}",
@@ -926,14 +932,14 @@
       "settings.autoLookupHelp": "Elküldi a követési számot a rendszergazda által beállított követési szolgáltatásnak.",
       "settings.trackNewMail": "Csomagok követése az új levelekből",
       "settings.trackNewMailHelp": "Az újonnan érkezett szállítási értesítők követési számait hozzáadja a szállításaihoz.",
-      "settings.notify": "Értesítés, ha egy csomag állapota változik"
+      "settings.notify": "Értesítés, ha egy csomag állapota változik",
+      "header.refresh_at": "Frissítés, utoljára ellenőrizve: {time}",
+      "card.followAgain": "Követés újra"
     },
     "ro": {
       "card.track": "Urmărește la {carrier}",
       "card.trackOnline": "Urmărește online",
       "card.refresh": "Reîmprospătează",
-      "card.refreshing": "Se verifică…",
-      "card.lookup": "Afișează starea",
       "card.markReceived": "Marchează ca primit",
       "card.received": "Primit",
       "card.eta": "Estimat {date}",
@@ -986,14 +992,14 @@
       "settings.autoLookupHelp": "Trimite numărul de urmărire către serviciul de urmărire configurat de administrator.",
       "settings.trackNewMail": "Urmărește coletele din mesajele noi",
       "settings.trackNewMailHelp": "Adaugă la livrările dvs. numerele de urmărire din notificările de expediere noi.",
-      "settings.notify": "Anunță-mă când se schimbă starea unui colet"
+      "settings.notify": "Anunță-mă când se schimbă starea unui colet",
+      "header.refresh_at": "Reîmprospătați, ultima verificare la {time}",
+      "card.followAgain": "Urmăriți din nou"
     },
     "tr": {
       "card.track": "{carrier} üzerinden takip et",
       "card.trackOnline": "Çevrimiçi takip et",
       "card.refresh": "Yenile",
-      "card.refreshing": "Sorgulanıyor…",
-      "card.lookup": "Durumu göster",
       "card.markReceived": "Teslim alındı olarak işaretle",
       "card.received": "Teslim alındı",
       "card.eta": "Tahmini teslimat: {date}",
@@ -1046,14 +1052,14 @@
       "settings.autoLookupHelp": "Takip numarasını yöneticinizin ayarladığı takip hizmetine gönderir.",
       "settings.trackNewMail": "Yeni e-postalardaki kargoları takip et",
       "settings.trackNewMailHelp": "Yeni gelen kargo e-postalarındaki takip numaralarını teslimatlarınıza ekler.",
-      "settings.notify": "Bir kargonun durumu değiştiğinde bana bildir"
+      "settings.notify": "Bir kargonun durumu değiştiğinde bana bildir",
+      "header.refresh_at": "Yenile, son denetim {time}",
+      "card.followAgain": "Yeniden izle"
     },
     "lv": {
       "card.track": "Izsekot pie {carrier}",
       "card.trackOnline": "Izsekot tiešsaistē",
       "card.refresh": "Atsvaidzināt",
-      "card.refreshing": "Pārbauda…",
-      "card.lookup": "Rādīt statusu",
       "card.markReceived": "Atzīmēt kā saņemtu",
       "card.received": "Saņemts",
       "card.eta": "Gaidāms {date}",
@@ -1106,14 +1112,14 @@
       "settings.autoLookupHelp": "Nosūta izsekošanas numuru administratora iestatītajam izsekošanas pakalpojumam.",
       "settings.trackNewMail": "Izsekot sūtījumus no jaunām vēstulēm",
       "settings.trackNewMailHelp": "Pievieno jūsu piegādēm izsekošanas numurus no jauniem nosūtīšanas paziņojumiem.",
-      "settings.notify": "Paziņot, kad mainās sūtījuma statuss"
+      "settings.notify": "Paziņot, kad mainās sūtījuma statuss",
+      "header.refresh_at": "Atsvaidzināt, pēdējoreiz pārbaudīts {time}",
+      "card.followAgain": "Sekot atkal"
     },
     "ru": {
       "card.track": "Отследить на сайте {carrier}",
       "card.trackOnline": "Отследить онлайн",
       "card.refresh": "Обновить",
-      "card.refreshing": "Проверяем…",
-      "card.lookup": "Показать статус",
       "card.markReceived": "Отметить как полученную",
       "card.received": "Получена",
       "card.eta": "Ожидается {date}",
@@ -1166,14 +1172,14 @@
       "settings.autoLookupHelp": "Отправляет трек-номер в службу отслеживания, настроенную администратором.",
       "settings.trackNewMail": "Отслеживать посылки из новых писем",
       "settings.trackNewMailHelp": "Добавляет в доставки трек-номера из новых писем об отправке.",
-      "settings.notify": "Сообщать, когда меняется статус посылки"
+      "settings.notify": "Сообщать, когда меняется статус посылки",
+      "header.refresh_at": "Обновить, последняя проверка в {time}",
+      "card.followAgain": "Снова отслеживать"
     },
     "uk": {
       "card.track": "Відстежити на сайті {carrier}",
       "card.trackOnline": "Відстежити онлайн",
       "card.refresh": "Оновити",
-      "card.refreshing": "Перевіряємо…",
-      "card.lookup": "Показати статус",
       "card.markReceived": "Позначити як отриману",
       "card.received": "Отримано",
       "card.eta": "Очікується {date}",
@@ -1226,14 +1232,14 @@
       "settings.autoLookupHelp": "Надсилає трек-номер до служби відстеження, налаштованої адміністратором.",
       "settings.trackNewMail": "Відстежувати посилки з нових листів",
       "settings.trackNewMailHelp": "Додає до доставок трек-номери з нових листів про відправлення.",
-      "settings.notify": "Повідомляти, коли змінюється статус посилки"
+      "settings.notify": "Повідомляти, коли змінюється статус посилки",
+      "header.refresh_at": "Оновити, остання перевірка о {time}",
+      "card.followAgain": "Знову відстежувати"
     },
     "mn": {
       "card.track": "{carrier} дээр хянах",
       "card.trackOnline": "Онлайнаар хянах",
       "card.refresh": "Сэргээх",
-      "card.refreshing": "Шалгаж байна…",
-      "card.lookup": "Төлөв харах",
       "card.markReceived": "Хүлээн авсан гэж тэмдэглэх",
       "card.received": "Хүлээн авсан",
       "card.eta": "Хүргэгдэх хугацаа: {date}",
@@ -1286,14 +1292,14 @@
       "settings.autoLookupHelp": "Хяналтын дугаарыг админы тохируулсан хянах үйлчилгээ рүү илгээнэ.",
       "settings.trackNewMail": "Шинэ захидлын илгээмжийг хянах",
       "settings.trackNewMailHelp": "Шинээр ирсэн илгээмжийн захидлын хяналтын дугаарыг таны хүргэлтүүдэд нэмнэ.",
-      "settings.notify": "Илгээмжийн төлөв өөрчлөгдөхөд мэдэгдэх"
+      "settings.notify": "Илгээмжийн төлөв өөрчлөгдөхөд мэдэгдэх",
+      "header.refresh_at": "Шинэчлэх, сүүлд {time}-д шалгасан",
+      "card.followAgain": "Дахин хянах"
     },
     "ar": {
       "card.track": "التتبع لدى {carrier}",
       "card.trackOnline": "التتبع عبر الإنترنت",
       "card.refresh": "تحديث",
-      "card.refreshing": "جارٍ التحقق…",
-      "card.lookup": "عرض الحالة",
       "card.markReceived": "وضع علامة مستلَم",
       "card.received": "تم الاستلام",
       "card.eta": "الموعد المتوقع {date}",
@@ -1346,14 +1352,14 @@
       "settings.autoLookupHelp": "يرسل رقم التتبع إلى خدمة التتبع التي أعدّها المسؤول.",
       "settings.trackNewMail": "متابعة الطرود من البريد الجديد",
       "settings.trackNewMailHelp": "يضيف أرقام التتبع من رسائل الشحن الجديدة إلى شحناتك.",
-      "settings.notify": "أعلمني عند تغيّر حالة طرد"
+      "settings.notify": "أعلمني عند تغيّر حالة طرد",
+      "header.refresh_at": "تحديث، آخر فحص {time}",
+      "card.followAgain": "متابعة من جديد"
     },
     "fa": {
       "card.track": "رهگیری در {carrier}",
       "card.trackOnline": "رهگیری آنلاین",
       "card.refresh": "بازنشانی",
-      "card.refreshing": "در حال بررسی…",
-      "card.lookup": "نمایش وضعیت",
       "card.markReceived": "علامت‌گذاری به‌عنوان دریافت‌شده",
       "card.received": "دریافت شد",
       "card.eta": "زمان تقریبی تحویل: {date}",
@@ -1406,14 +1412,14 @@
       "settings.autoLookupHelp": "کد رهگیری را به سرویس رهگیری‌ای که مدیر تنظیم کرده می‌فرستد.",
       "settings.trackNewMail": "پیگیری مرسوله‌ها از نامه‌های جدید",
       "settings.trackNewMailHelp": "کدهای رهگیری نامه‌های ارسال تازه را به تحویل‌های شما اضافه می‌کند.",
-      "settings.notify": "وقتی وضعیت مرسوله تغییر کرد به من خبر بده"
+      "settings.notify": "وقتی وضعیت مرسوله تغییر کرد به من خبر بده",
+      "header.refresh_at": "تازه‌سازی، آخرین بررسی {time}",
+      "card.followAgain": "پیگیری دوباره"
     },
     "he": {
       "card.track": "מעקב ב-{carrier}",
       "card.trackOnline": "מעקב מקוון",
       "card.refresh": "רענן",
-      "card.refreshing": "בודק…",
-      "card.lookup": "הצג סטטוס",
       "card.markReceived": "סמן כהתקבל",
       "card.received": "התקבל",
       "card.eta": "צפוי {date}",
@@ -1466,14 +1472,14 @@
       "settings.autoLookupHelp": "שולח את מספר המעקב לשירות המעקב שהמנהל הגדיר.",
       "settings.trackNewMail": "עקוב אחר חבילות מדואר חדש",
       "settings.trackNewMailHelp": "מוסיף למשלוחים שלך מספרי מעקב מהודעות משלוח חדשות.",
-      "settings.notify": "הודע לי כשסטטוס של חבילה משתנה"
+      "settings.notify": "הודע לי כשסטטוס של חבילה משתנה",
+      "header.refresh_at": "רענון, נבדק לאחרונה ב-{time}",
+      "card.followAgain": "מעקב מחדש"
     },
     "ja": {
       "card.track": "{carrier} で追跡",
       "card.trackOnline": "オンラインで追跡",
       "card.refresh": "更新",
-      "card.refreshing": "確認中…",
-      "card.lookup": "状況を表示",
       "card.markReceived": "受け取り済みにする",
       "card.received": "受け取り済み",
       "card.eta": "お届け予定 {date}",
@@ -1526,14 +1532,14 @@
       "settings.autoLookupHelp": "追跡番号を管理者が設定した追跡サービスに送信します。",
       "settings.trackNewMail": "新着メールの荷物を追跡",
       "settings.trackNewMailHelp": "新しく届いた発送通知の追跡番号を配達一覧に追加します。",
-      "settings.notify": "荷物の状況が変わったら通知"
+      "settings.notify": "荷物の状況が変わったら通知",
+      "header.refresh_at": "更新（最終確認 {time}）",
+      "card.followAgain": "もう一度追跡"
     },
     "ko": {
       "card.track": "{carrier}에서 조회",
       "card.trackOnline": "온라인 조회",
       "card.refresh": "새로고침",
-      "card.refreshing": "조회 중…",
-      "card.lookup": "상태 보기",
       "card.markReceived": "수령 완료로 표시",
       "card.received": "수령 완료",
       "card.eta": "도착 예정 {date}",
@@ -1586,14 +1592,14 @@
       "settings.autoLookupHelp": "운송장 번호를 관리자가 설정한 조회 서비스로 보냅니다.",
       "settings.trackNewMail": "새 메일의 택배 추적",
       "settings.trackNewMailHelp": "새로 받은 발송 안내 메일의 운송장 번호를 배송 목록에 추가합니다.",
-      "settings.notify": "택배 상태가 바뀌면 알림"
+      "settings.notify": "택배 상태가 바뀌면 알림",
+      "header.refresh_at": "새로 고침, 마지막 확인 {time}",
+      "card.followAgain": "다시 추적"
     },
     "zh": {
       "card.track": "在 {carrier} 查询",
       "card.trackOnline": "在线查询",
       "card.refresh": "刷新",
-      "card.refreshing": "正在查询…",
-      "card.lookup": "显示状态",
       "card.markReceived": "标记为已收到",
       "card.received": "已收到",
       "card.eta": "预计 {date} 送达",
@@ -1646,14 +1652,14 @@
       "settings.autoLookupHelp": "将运单号发送到管理员设置的跟踪服务。",
       "settings.trackNewMail": "跟踪新邮件中的包裹",
       "settings.trackNewMailHelp": "将新收到的发货通知中的运单号加入你的快递列表。",
-      "settings.notify": "包裹状态变化时通知我"
+      "settings.notify": "包裹状态变化时通知我",
+      "header.refresh_at": "刷新，上次检查于 {time}",
+      "card.followAgain": "重新跟踪"
     },
     "zh-TW": {
       "card.track": "在 {carrier} 查詢",
       "card.trackOnline": "線上查詢",
       "card.refresh": "重新整理",
-      "card.refreshing": "查詢中…",
-      "card.lookup": "顯示狀態",
       "card.markReceived": "標示為已收到",
       "card.received": "已收到",
       "card.eta": "預計 {date} 送達",
@@ -1706,7 +1712,9 @@
       "settings.autoLookupHelp": "將追蹤編號傳送到管理員設定的追蹤服務。",
       "settings.trackNewMail": "追蹤新郵件中的包裹",
       "settings.trackNewMailHelp": "將新收到的出貨通知中的追蹤編號加入你的配送清單。",
-      "settings.notify": "包裹狀態變更時通知我"
+      "settings.notify": "包裹狀態變更時通知我",
+      "header.refresh_at": "重新整理，上次檢查於 {time}",
+      "card.followAgain": "重新追蹤"
     }
   }
 }

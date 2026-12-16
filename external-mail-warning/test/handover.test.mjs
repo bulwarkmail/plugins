@@ -1,6 +1,6 @@
 // Bulwark 1.19 and later say per switch (api.host.features) which of its own
 // external mail warnings are on; the plugin steps back for each: no send
-// confirm with the recipient warning, no banner or toast with the sender
+// confirm with the recipient warning, no notice or toast with the sender
 // label. On hosts without api.host it works as before.
 // The built bundle runs the way the sandbox runs it, against the fake api.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -47,7 +47,7 @@ function apiFor(hostFeatures) {
     hostFeatures,
     handlers: {
       'user.getIdentities': async () => [{ email: 'alice@example.org' }],
-      'admin.getConfig': async () => '',
+      'config.get': async () => ({ safeDomains: [] }),
       'ui.confirm': async () => false,
     },
   });
@@ -73,11 +73,11 @@ describe('the host flags', () => {
 });
 
 describe("with Bulwark's recipient warning on", () => {
-  it('lets the send through without asking but keeps its banner and toast', async () => {
+  it('lets the send through without asking but keeps its notice and toast', async () => {
     const { api, plugin } = await started({ externalSenderLabel: false, externalRecipientWarning: true });
     expect(await plugin.hooks.onBeforeEmailSend(OUTGOING)).toBeUndefined();
     expect(api.calls('ui.confirm')).toHaveLength(0);
-    expect(plugin.slots['email-banner'].shouldShow(INCOMING)).toBe(true);
+    expect(await plugin.hooks.onReaderNotices([], INCOMING)).toHaveLength(1);
     plugin.hooks.onNewEmailReceived({ from: [{ email: 'dave@org-two.test' }] });
     expect(api.calls('toast.warning')).toHaveLength(1);
   });
@@ -91,9 +91,9 @@ describe("with Bulwark's recipient warning on", () => {
 });
 
 describe("with Bulwark's sender label on", () => {
-  it('shows no banner or toast but still asks before sending outside', async () => {
+  it('shows no notice or toast but still asks before sending outside', async () => {
     const { api, plugin } = await started({ externalSenderLabel: true, externalRecipientWarning: false });
-    expect(plugin.slots['email-banner'].shouldShow(INCOMING)).toBe(false);
+    expect(await plugin.hooks.onReaderNotices([], INCOMING)).toEqual([]);
     plugin.hooks.onNewEmailReceived({ from: [{ email: 'dave@org-two.test' }] });
     expect(api.calls('toast.warning')).toHaveLength(0);
     expect(await plugin.hooks.onBeforeEmailSend(OUTGOING)).toBe(false);
@@ -106,7 +106,7 @@ describe('on a host without api.host', () => {
     const { api, plugin } = await started(undefined);
     expect(await plugin.hooks.onBeforeEmailSend(OUTGOING)).toBe(false);
     expect(api.calls('ui.confirm')).toHaveLength(1);
-    expect(plugin.slots['email-banner'].shouldShow(INCOMING)).toBe(true);
+    expect(await plugin.hooks.onReaderNotices([], INCOMING)).toHaveLength(1);
     plugin.hooks.onNewEmailReceived({ from: [{ email: 'dave@org-two.test' }] });
     expect(api.calls('toast.warning')).toHaveLength(1);
   });

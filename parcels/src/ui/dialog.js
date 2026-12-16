@@ -6,10 +6,10 @@
 
 import * as React from 'react';
 import host from '@plugin-host';
-import { Alert, DialogButtons, Field, Input, Loading, Stack, Text } from '@plugin-host/ui';
+import { DialogButtons, Field, Input, Loading, Stack, Text } from '@plugin-host/ui';
 import { parcelFromInput } from '../lib/detect.js';
 import { getParcel, rememberParcels, saveParcel } from '../lib/parcels.js';
-import { carrierLabel, errorText, eventLine, formatDate, shownStatus, statusLabel, trackLabel } from '../lib/view.js';
+import { carrierLabel, errorText, formatDate, shownStatus, statusLabel, trackLabel } from '../lib/view.js';
 
 const h = React.createElement;
 const t = (key, vars) => host.i18n.t(key, vars);
@@ -67,7 +67,9 @@ function ParcelDialog({ number, onResult }) {
   const locale = host.i18n.getLocale();
   const status = shownStatus(parcel);
   const carrier = carrierLabel(t, parcel);
-  const detail = eventLine(parcel, locale);
+  const scan = parcel.text ? (parcel.location ? `${parcel.text}, ${parcel.location}` : parcel.text) : '';
+  const time = parcel.time ? new Date(parcel.time) : null;
+  const when = time && !Number.isNaN(time.getTime()) ? host.i18n.formatDate(time, { dateStyle: 'medium', timeStyle: 'short', hour12: host.i18n.hour12 }) : '';
   const eta = parcel.eta && status !== 'delivered' ? formatDate(parcel.eta.to || parcel.eta.from, locale) : '';
 
   const markReceived = async () => {
@@ -79,12 +81,14 @@ function ParcelDialog({ number, onResult }) {
   return h(Stack, { gap: 4 },
     h(Stack, { gap: 1 },
       h('div', { 'data-status': status || '' }, h(Text, { weight: 'medium' }, status ? statusLabel(t, status) : statusLabel(t, 'pending'))),
-      detail ? h(Text, { tone: 'muted' }, detail) : null,
+      scan ? h(Text, { tone: 'muted' }, scan) : null,
+      when ? h(Text, { tone: 'muted' }, when) : null,
       // Without a subject the dialog's title is already carrier and number.
       parcel.subject ? h(Text, { tone: 'muted' }, `${carrier} ${parcel.number}`) : null,
       eta ? h(Text, { tone: 'muted' }, t('card.eta', { date: eta })) : null,
       parcel.stopped ? h(Text, { tone: 'muted' }, t('widget.stopped')) : null),
-    parcel.error ? h(Alert, { tone: 'warning', icon: 'alert-triangle' }, errorText(t, parcel.error)) : null,
+    // Read out when it appears; a plain wrapper, no styling.
+    parcel.error ? h('div', { role: 'status' }, h(Text, { tone: 'warning' }, errorText(t, parcel.error))) : null,
     h(DialogButtons, {
       buttons: [
         { id: 'received', label: t('card.markReceived'), variant: 'secondary', icon: 'check' },

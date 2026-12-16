@@ -11,11 +11,11 @@ material ever leaves the device.
 |---|---|
 | **Sign** outgoing mail | `onComposeSend` builds the MIME and signs it with CMS `SignedData`, then submits via `api.jmap.sendRaw`. The *Signature format* setting picks detached (`multipart/signed`, readable without S/MIME; the default) or opaque (`application/pkcs7-mime`). |
 | **Encrypt** outgoing mail | `onComposeSend` builds CMS `EnvelopedData` to every recipient (AES-256-CBC by default, AES-128-CBC optional; the content key wrapped with RSAES-PKCS1-v1_5 for an RSA certificate, ECDH-ES for an EC one) plus the sender, then submits raw. Sign + Encrypt does proper sign-then-encrypt. Which certificate a recipient gets: see *Recipient certificates* below. |
-| **Verify** incoming signatures | `onRenderEmailBody` fetches the raw message (`api.jmap.fetchBlob`), so the signed part is checked byte-for-byte, checks the signature and the certificate's validity dates, and renders the inner body. The banner names the signer as verified (green, "Valid signature by …") only when the certificate chains to a trusted issuer or is a certificate the user trusts, may sign mail, the digest is not SHA-1 or MD5, and the From address is one of the certificate's addresses (see *Trust* below). Any other intact signature reads "Signature matches, signer not verified", with the reason in the details. Only a message signed as a whole counts: its own top-level type is `multipart/signed` (with exactly the signed part and the signature) or `application/pkcs7-mime`, in a header every parser reads the same way (one Content-Type field, each parameter once), with the boundary only on its delimiter lines, and the mail server has to read the parts the plugin verifies: the same tree of parts with the same names and sizes, and no attachment outside the signed part. Anything else reads as a damaged signed message. A signed part inside another message is not verified; the banner says that part of the message is signed. |
-| **Decrypt** incoming mail | `onRenderEmailBody` decrypts with your unlocked key: `EnvelopedData` with AES-CBC (128/192/256), 3DES or DES (and AES-GCM, as this plugin sent it up to 1.5.0), and `AuthEnvelopedData` with AES-GCM (128/256) or ChaCha20-Poly1305. That covers Thunderbird, Outlook and all four modes of Stalwart's encryption at rest. The content key can be wrapped with RSAES-PKCS1-v1_5, RSA-OAEP (SHA-256 in `EnvelopedData`, or any of these with an OS key; SHA-1, SHA-256, SHA-384 or SHA-512 in `AuthEnvelopedData`), or ECDH-ES on P-256, P-384 or P-521 with AES key wrap. Mail in anything else, such as RC2, gets a banner that names the algorithm. |
+| **Verify** incoming signatures | `onRenderEmailBody` fetches the raw message (`api.jmap.fetchBlob`), so the signed part is checked byte-for-byte, checks the signature and the certificate's validity dates, and renders the inner body. The notice names the signer as verified (green, "Valid signature by …") only when the certificate chains to a trusted issuer or is a certificate the user trusts, may sign mail, the digest is not SHA-1 or MD5, and the From address is one of the certificate's addresses (see *Trust* below). Any other intact signature reads "Signature matches, signer not verified", with the reason in the details. Only a message signed as a whole counts: its own top-level type is `multipart/signed` (with exactly the signed part and the signature) or `application/pkcs7-mime`, in a header every parser reads the same way (one Content-Type field, each parameter once), with the boundary only on its delimiter lines, and the mail server has to read the parts the plugin verifies: the same tree of parts with the same names and sizes, and no attachment outside the signed part. Anything else reads as a damaged signed message. A signed part inside another message is not verified; the notice says that part of the message is signed. |
+| **Decrypt** incoming mail | `onRenderEmailBody` decrypts with your unlocked key: `EnvelopedData` with AES-CBC (128/192/256), 3DES or DES (and AES-GCM, as this plugin sent it up to 1.5.0), and `AuthEnvelopedData` with AES-GCM (128/256) or ChaCha20-Poly1305. That covers Thunderbird, Outlook and all four modes of Stalwart's encryption at rest. The content key can be wrapped with RSAES-PKCS1-v1_5, RSA-OAEP (SHA-256 in `EnvelopedData`, or any of these with an OS key; SHA-1, SHA-256, SHA-384 or SHA-512 in `AuthEnvelopedData`), or ECDH-ES on P-256, P-384 or P-521 with AES key wrap. Mail in anything else, such as RC2, gets a notice that names the algorithm. |
 | **Key management** | `settings-section` slot: import PKCS#12 (`.p12`/`.pfx`), unlock/lock, delete, import recipient certificates and trusted issuers, set sign/encrypt defaults. |
 | **Keys in the OS** | In the desktop app, certificates from the Windows store, the macOS keychain and smart cards show up next to imported keys, marked as from the system store. They sign and decrypt without an import, through the optional `keystore` permission. Without it, everything runs on the PKCS#12 import as before. |
-| **Status** | `email-banner` slot shows signature / encryption state as reader info bars; Sign and Encrypt are check items in the composer's Options menu, per message, starting from the defaults in Settings. |
+| **Status** | The signature and encryption state are reader notices Bulwark draws above the message (`onReaderNotices`, updated with `api.ui.setReaderNotices` when the render hook has its verdict), with Show certificate details (a dialog), Unlock now or Try again. Sign and Encrypt are check items in the composer's Options menu, per composer (`api.ui.setActionState`), starting from the defaults in Settings. |
 
 ## Security model
 
@@ -95,13 +95,13 @@ material ever leaves the device.
   never sees the private key, and holds the certificate list in memory only,
   per frame. The shell asks in a native dialog at every signature, and before a
   certificate unwraps anything. Opening a message never brings up a dialog: if
-  nothing is allowed yet, the banner offers a button. The list is only asked for
+  nothing is allowed yet, the notice offers a button. The list is only asked for
   when the settings page opens or the user asks for a key, not at start. An OS
   key comes before an imported one, except that
   a key already unlocked opens mail without a question. If the OS can't do it
   (`keystore:unsupported`, a key that's gone, a missing card, a failure) the
   imported key takes over. A No or a cancelled PIN stops the send, which keeps
-  the draft, and shows in the banner on read with a way to try again. A later try
+  the draft, and shows in the notice on read with a way to try again. A later try
   skips to an imported key if there is one, and says so. A valid certificate
   comes before one outside its dates, and a toast warns when signing with one of
   those, or when the sender's own copy will be unreadable. RSA signs PKCS#1 v1.5,
@@ -117,8 +117,8 @@ material ever leaves the device.
   plaintext into something that loads a URL carrying the rest of the mail away.
   So for decrypted AES-CBC, 3DES or DES mail without a verified signature inside,
   the plugin tells the host to keep external content off, whatever the settings
-  or trusted senders allow, and the banner says so. Webmails before the
-  `blockExternalContent` flag ignore this, and the banner stays silent there.
+  or trusted senders allow, and the notice says so. Webmails before the
+  `blockExternalContent` flag ignore this, and the notice stays silent there.
 - Returned HTML still passes through the host sanitizer.
 
 ## Build
@@ -154,6 +154,7 @@ src/
   trust.js            whose signature counts as verified: trusted issuers, paths, usage, From
   pkcs12.js           PKCS#12 import + key wrap/unlock
   key-storage.js      IndexedDB: key records, recipient certs, session keys, trusted certificates
+                      (both databases are deleted when the plugin is removed, onUninstall)
   util.js             uuid / hex / equality helpers
   node-crypto-shim.js browser shim for the Node "crypto" builtin
 ```
@@ -167,5 +168,5 @@ The `onComposeSend` and `onRenderEmailBody` hook buses and the privileged
 `api.jmap` surface exist in the host (see `lib/plugin-hooks.ts`,
 `lib/plugin-sandbox/host-api.ts`). The send/render **takeover** fires once the
 host emits those buses from the composer and viewer (the migration that retires
-the inline native path). The `settings-section` and `email-banner` slots
-and the Options menu entries are active today.
+the inline native path). The `settings-section` and `plugin-dialog` slots,
+the reader notices and the Options menu entries are active today.

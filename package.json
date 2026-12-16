@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/plugin-deps.mjs",
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
     "build:isolated": "node scripts/build-isolated.mjs",

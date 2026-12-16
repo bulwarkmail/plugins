@@ -5,7 +5,7 @@ Asks before a link opens a domain that isn't on the trusted list. Since
 link check service, with Google Safe Browsing, or with both. The dialog
 always names the domain the link really goes to.
 
-Needs Bulwark 1.20.0 or later. Bulwark Lite has no plugins. The dialogs come
+Needs Bulwark 1.24.0 or later. Bulwark Lite has no plugins. The dialogs come
 in every language Bulwark ships.
 
 ## Admin settings
@@ -15,7 +15,7 @@ Warning).
 
 | Setting | Key | Default | What it does |
 | --- | --- | --- | --- |
-| Trusted domains | `trustedDomains` | empty | Comma- or newline-separated. Subdomains match (example.com also trusts docs.example.com). International domains work in either form (bücher.example or xn--bcher-kva.example). Applies to every user. |
+| Trusted domains (organisation-wide) | `trustedDomains` | empty | A list of domains. Subdomains match (example.com also trusts docs.example.com). International domains work in either form (bücher.example or xn--bcher-kva.example). Applies to every user. |
 | Check links before they open | `lookup` | `off` | `off`, `endpoint` (company service), `safebrowsing` (Google) or `both`. |
 | Link check service URL | `endpointUrl` | empty | Where the company service answers (see below). |
 | Link check service token | `endpointToken` | empty | Optional secret, sent as `Authorization: Bearer <token>`. |
@@ -24,13 +24,17 @@ Warning).
 | When a check flags a link | `onUnsafe` | `warn` | `warn`: a strong warning, the user may still open it. `block`: it can't be opened. |
 | Don't check trusted domains | `skipTrusted` | on | Links to trusted domains open without a check. |
 
-The token and the key are `secret` fields: they stay on the Bulwark server.
-The plugin never sees them; the server's plugin proxy adds them to the
-request. The plugin reads only the other settings.
+The admin page shows the service's address and token only for the checks
+that use them. The token and the key are `secret` fields: they stay on the
+Bulwark server. The plugin never sees them; the server's plugin proxy adds
+them to the request. The plugin reads only the other settings, and picks up
+changes to them without a reload.
 
-Users can add their own trusted domains in the plugin's settings, and after
-Continue on an unknown domain they are asked whether to always trust it on
-that device (turn "Offer Always trust" off to skip that question).
+Users add their own trusted domains in the plugin's settings (**Trusted
+domains**, a list). The warning for an unknown domain has an **Always trust
+<domain>** checkbox; the domains ticked there are kept with the account's
+settings and follow the user to other devices. Turning **Offer to always
+trust a domain** off removes the checkbox and forgets them.
 
 ## What happens on a click
 
@@ -113,7 +117,7 @@ address: the request comes from the Bulwark server, which adds the API key
   "not for sale or revenue generating purposes"). For commercial use, put
   Google Web Risk or another service behind the company endpoint above.
 - Warnings use Google's hedged wording ("may be a phishing site") and link
-  to "Advisory provided by Google". Like every list, it misses some
+  to "Advisory provided by Google" in the warning itself. Like every list, it misses some
   dangerous sites and can be wrong about others.
 - Entries Google marks as canary or as frame-only, and threat types the
   plugin doesn't know, don't warn.
@@ -132,15 +136,16 @@ the endpoint's host among the hosts that stay reachable.
 
 The plugin sees the links Bulwark opens: clicks and middle-clicks in mail,
 the reader view, calendar events, contacts, notifications, the unsubscribe
-link and links other plugins open. It can't see what the browser does on
-its own: "Copy link address" and the browser's context-menu "Open link in
-new tab" bypass it. Mail read in other apps isn't checked.
+link and links other plugins open. From Bulwark 1.24 the browser's own "Open
+link in new tab" and dragging a link go through it too: such links point at
+Bulwark's open-link page, which asks the reader's tab first. "Copy link
+address" copies that page's address, not the link's. Mail read in other apps
+isn't checked.
 
 ## Permissions
 
 - `http:proxy`: the two checks go through Bulwark's plugin proxy.
-- `ui:observe` (implicit): the `onBeforeExternalLink` hook and the dialog
-  slot.
+- `ui:observe` (implicit): the `onBeforeExternalLink` hook.
 
 ## Development
 

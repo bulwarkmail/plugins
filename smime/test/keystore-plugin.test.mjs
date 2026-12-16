@@ -19,6 +19,13 @@ import { extractDetachedSigned } from '../src/mime-parse.js';
 import { smimeVerifyDetached } from '../src/smime-verify.js';
 import { bannerRows } from '../src/ui.js';
 
+// The host's prompt: it runs the plugin's validate before it closes; a message
+// back keeps it open (here: the user gives up and cancels).
+const hostPrompt = (answers) => async (options) => {
+  if (typeof options?.validate === 'function' && (await options.validate(answers))) return null;
+  return answers;
+};
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const manifest = JSON.parse(readFileSync(path.join(here, '../manifest.json'), 'utf8'));
@@ -197,7 +204,7 @@ describe('sending', () => {
   it('leaves everything to the imported key without the flag', async () => {
     const { api, ks, sent, hooks } = plugin({
       features: {},
-      handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) },
+      handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) },
     });
     await saveImported();
     await expect(hooks.onComposeSend(sendRequest())).resolves.toBe(false);
@@ -210,7 +217,7 @@ describe('sending', () => {
   it('uses the imported key when the OS has none for this address', async () => {
     const { ks, sent, hooks, api } = plugin({
       specs: [EC],
-      handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) },
+      handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) },
     });
     await saveImported();
     await expect(hooks.onComposeSend(sendRequest())).resolves.toBe(false);
@@ -221,7 +228,7 @@ describe('sending', () => {
   }, 30_000);
 
   it.each(['keystore:unsupported', 'keystore:failed', 'keystore:not-found', 'keystore:locked'])('falls back to the imported key on %s', async (refusal) => {
-    const { ks, sent, api, hooks } = plugin({ handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { ks, sent, api, hooks } = plugin({ handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     ks.refuse('sign', refusal);
     await expect(hooks.onComposeSend(sendRequest())).resolves.toBe(false);
@@ -247,7 +254,7 @@ describe('sending', () => {
   });
 
   it('does not fall back on a No, then signs with the imported key on the next try', async () => {
-    const { ks, sent, api, hooks } = plugin({ handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { ks, sent, api, hooks } = plugin({ handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     ks.refuse('sign', 'keystore:cancelled');
     await expect(hooks.onComposeSend(sendRequest())).resolves.toEqual(ABORT);
@@ -260,7 +267,7 @@ describe('sending', () => {
   }, 30_000);
 
   it('goes on without OS keys after a No to the list', async () => {
-    const { ks, sent, api, hooks } = plugin({ handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { ks, sent, api, hooks } = plugin({ handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     ks.refuse('list', 'keystore:cancelled');
     await expect(hooks.onComposeSend(sendRequest())).resolves.toBe(false);
@@ -314,7 +321,7 @@ describe('sending', () => {
   });
 
   it('says so when a retry signed with the imported key after a No', async () => {
-    const { ks, api, hooks } = plugin({ handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { ks, api, hooks } = plugin({ handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     ks.refuse('sign', 'keystore:cancelled');
     await hooks.onComposeSend(sendRequest());
@@ -614,7 +621,7 @@ describe('rendering one message again', () => {
   });
 
   it('does not hold on to a locked verdict from an imported key', async () => {
-    const { api, hooks } = plugin({ features: {}, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { api, hooks } = plugin({ features: {}, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     await hooks.onRenderEmailBody(bodyOf(), encryptedMail());
     expect((await bannerFor(api)).action).toBe('unlock');
@@ -679,7 +686,7 @@ describe('decrypted mail without integrity protection', () => {
   });
 
   it('applies to an imported key the same way', async () => {
-    const { api, hooks } = plugin({ features: { blockExternalContent: true }, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { api, hooks } = plugin({ features: { blockExternalContent: true }, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     await hooks.onComposeSend(sendRequest());
     const result = await hooks.onRenderEmailBody(bodyOf(), encryptedMail());
@@ -691,14 +698,121 @@ describe('decrypted mail without integrity protection', () => {
 
 describe('an imported key that is already unlocked', () => {
   it('opens the mail with no list and no question', async () => {
-    const { api, ks, hooks } = plugin({ handlers: { ...withMail('cbc.p7m'), 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const { api, ks, hooks } = plugin({ handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await saveImported();
     // Signing unlocks it, with the flag off so that the OS isn't asked here.
-    const first = plugin({ features: {}, handlers: { 'ui.prompt': async () => ({ pass: STORAGE_PASS }) } });
+    const first = plugin({ features: {}, handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
     await first.hooks.onComposeSend(sendRequest());
     const result = await hooks.onRenderEmailBody(bodyOf(), encryptedMail());
     expect(result.text).toContain(PLAINTEXT);
     expect(ks.calls.list).toHaveLength(0);
     expect(api.calls('ui.prompt')).toHaveLength(0);
   }, 30_000);
+});
+
+describe('the verdict as reader notices', () => {
+  it('pushes the render hook\'s verdict to the open message as a notice, with the account the reader named', async () => {
+    const { api, hooks, activate } = plugin({ features: {}, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
+    await activate(api);
+    await saveImported();
+    // The reader asks first: a guess from the header, spinning while the hook works.
+    const [guess] = await hooks.onReaderNotices([], { email: { id: 'mail-1', accountId: 'team', headers: { 'Content-Type': 'application/pkcs7-mime; smime-type=enveloped-data' } } });
+    expect(guess).toMatchObject({ tone: 'info', busy: true, title: en['banner.encrypted'] });
+    await hooks.onRenderEmailBody(bodyOf(), encryptedMail());
+    const [target, notices] = api.calls('ui.setReaderNotices').at(-1).args;
+    expect(target).toEqual({ id: 'mail-1', accountId: 'team' });
+    expect(notices[0]).toMatchObject({ tone: 'warning', title: en['banner.locked'], actions: [{ id: 'unlock', label: en['banner.unlockNow'], icon: 'lock-open', primary: true }] });
+    expect(notices[0].busy).toBeUndefined();
+    // No eyebrow above the line any more.
+    expect(JSON.stringify(notices)).not.toContain(en['banner.encryption']);
+  });
+
+  it('shows the last verdict at once when the message opens again, without a frame polling for it', async () => {
+    const { api, hooks, activate } = plugin({ features: {}, handlers: withMail('cbc.p7m') });
+    await activate(api);
+    await api.storage.set('verify:mail-9', { isSigned: true, signatureValid: true, signerVerified: true, fromEmail: 'a@x.org', signerCert: { email: 'a@x.org' } });
+    const [notice] = await hooks.onReaderNotices([], { email: { id: 'mail-9' } });
+    expect(notice).toMatchObject({ tone: 'success', title: 'Valid signature by a@x.org', actions: [{ id: 'details', label: en['banner.showDetails'] }] });
+    expect(Object.keys(load(api).slots ?? {})).not.toContain('email-banner');
+  });
+
+  it('shows nothing on mail that isn\'t S/MIME', async () => {
+    const { api, hooks, activate } = plugin({ features: {} });
+    await activate(api);
+    expect(await hooks.onReaderNotices([], { email: { id: 'plain', headers: { 'Content-Type': 'text/plain' } } })).toEqual([]);
+  });
+
+  it('Unlock now asks for the passphrase and renders the message again', async () => {
+    const { api, hooks, activate } = plugin({ features: {}, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
+    await activate(api);
+    await saveImported();
+    await hooks.onAction({ surface: 'reader-notices', actionId: 'unlock', context: { emailId: 'mail-1', noticeId: 'smime-0' } });
+    expect(api.calls('ui.prompt')).toHaveLength(1);
+    expect(api.calls('ui.rerenderEmail')).toHaveLength(1);
+    expect(await api.storage.get('fresh:mail-1')).toBe(true);
+  });
+
+  it('opens the certificate details in a dialog', async () => {
+    const { api, hooks, activate } = plugin({ features: {} });
+    await activate(api);
+    const status = { isSigned: true, signatureValid: true, signerVerified: false, signerCert: { email: 'a@x.org', fingerprint: 'AB' } };
+    await api.storage.set('verify:mail-5', status);
+    await hooks.onAction({ surface: 'reader-notices', actionId: 'details', context: { emailId: 'mail-5' } });
+    expect(api.calls('ui.openDialog')[0].args[0]).toMatchObject({ slot: 'plugin-dialog', title: en['banner.signature'], extraProps: { emailId: 'mail-5', status } });
+  });
+});
+
+describe('the passphrase dialog', () => {
+  it('says a wrong passphrase under the field and keeps the dialog open', async () => {
+    let problem;
+    const { api, sent, hooks, activate } = plugin({ features: {}, handlers: {
+      'ui.prompt': async (options) => { problem = await options.validate({ pass: 'wrong' }); return null; },
+    } });
+    await activate(api);
+    await saveImported();
+    expect(await hooks.onComposeSend(sendRequest())).toEqual(ABORT);
+    expect(problem).toEqual({ pass: en['error.wrongPassphrase'] });
+    expect(sent).toHaveLength(0);
+    // Not a toast on top of the dialog.
+    expect(toasts(api, 'error')).not.toContain(en['error.wrongPassphrase']);
+  });
+});
+
+describe('Sign and Encrypt per composer', () => {
+  it('each composer sends what was ticked in it; another one keeps the defaults', async () => {
+    const { api, sent, hooks, activate } = plugin({ features: {}, handlers: { 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
+    await activate(api);
+    await saveImported();
+    await hooks.onAction({ surface: 'composer-options-menu', actionId: 'sign', context: { composerId: 'c1' } });
+    const state = api.calls('ui.setActionState').find((c) => c.args[1] === 'sign').args;
+    expect(state).toEqual(['composer-options-menu', 'sign', expect.objectContaining({ composerId: 'c1', checked: true })]);
+    // c2 never ticked Sign: the defaults (off) apply, the plugin leaves the send alone.
+    expect(await hooks.onComposeSend({ ...sendRequest(), sign: undefined, encrypt: undefined, composerId: 'c2' })).toBeUndefined();
+    expect(sent).toHaveLength(0);
+    expect(await hooks.onComposeSend({ ...sendRequest(), sign: undefined, encrypt: undefined, composerId: 'c1' })).toBe(false);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('marks the entries as signing and encrypting, so proofreading pauses where they are ticked', async () => {
+    const { api, activate } = plugin({ features: {} });
+    await activate(api);
+    const [, actions] = api.calls('ui.setActions').at(-1).args;
+    expect(actions.map((a) => a.protects)).toEqual(['sign', 'encrypt']);
+  });
+});
+
+describe('uninstall', () => {
+  it('deletes the key store and the trust store', async () => {
+    const deleted = [];
+    const real = globalThis.indexedDB;
+    globalThis.indexedDB = { ...real, open: real.open.bind(real), deleteDatabase: (name) => { deleted.push(name); return {}; } };
+    try {
+      const { api, hooks, activate } = plugin({ features: {} });
+      await activate(api);
+      await hooks.onUninstall({ reason: 'user' });
+      expect(deleted.sort()).toEqual(['smime-plugin-store', 'smime-plugin-trust']);
+    } finally {
+      globalThis.indexedDB = real;
+    }
+  });
 });

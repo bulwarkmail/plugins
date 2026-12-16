@@ -126,7 +126,8 @@ describe('dialogFor', () => {
       expect(dialog.options.message).toContain(HREF);
     }
     const google = dialogFor({ kind: 'google', block: false, threats: ['MALWARE'], mismatch: '' }, ctx, tr);
-    expect(google.options.extraProps.paragraphs[0]).toContain(HOST);
+    expect(google.options.message).toContain(HOST);
+    expect(google.options.message).toContain(HREF);
   });
 
   it('says what the check found', () => {
@@ -138,16 +139,24 @@ describe('dialogFor', () => {
     expect(dialogFor({ kind: 'closed', mismatch: '' }, ctx, tr).type).toBe('alert');
     expect(dialogFor({ kind: 'unsafe', block: true, threats: [], mismatch: '' }, ctx, tr).type).toBe('alert');
     const blocked = dialogFor({ kind: 'google', block: true, threats: ['MALWARE'], mismatch: '' }, ctx, tr);
-    expect(blocked.options.extraProps.buttons.map((b) => b.id)).toEqual(['close']);
+    expect(blocked).toMatchObject({ type: 'alert', options: { confirmLabel: 'Close' } });
   });
 
   it('shows Google\'s verdict hedged, with the advisory link', () => {
     const dialog = dialogFor({ kind: 'google', block: false, threats: ['SOCIAL_ENGINEERING'], mismatch: '' }, ctx, tr);
-    expect(dialog.type).toBe('dialog');
-    expect(dialog.options.slot).toBe('plugin-dialog');
-    expect(dialog.options.extraProps.paragraphs.join(' ')).toMatch(/may be a phishing site/);
-    expect(dialog.options.extraProps.advisory).toEqual({ label: 'Advisory provided by Google', url: 'https://developers.google.com/safe-browsing/v4/advisory' });
-    expect(dialog.options.extraProps.buttons.map((b) => b.id)).toEqual(['cancel', 'open']);
+    // The host's confirm, with Google's advisory as its link: no frame of the plugin's own.
+    expect(dialog.type).toBe('confirm');
+    expect(dialog.options.message).toMatch(/may be a phishing site/);
+    expect(dialog.options.detail).toBe("These warnings aren't always right, and a site without a warning isn't always safe.");
+    expect(dialog.options.link).toEqual({ label: 'Advisory provided by Google', url: 'https://developers.google.com/safe-browsing/v4/advisory' });
+    expect(dialog.options).toMatchObject({ confirmLabel: 'Open anyway', cancelLabel: 'Go back', danger: true });
+  });
+
+  it('offers "Always trust" as the domain warning\'s checkbox, and only there', () => {
+    const warn = dialogFor({ kind: 'warn', line: null, mismatch: '' }, { ...ctx, remember: true }, tr);
+    expect(warn.options.checkbox).toEqual({ label: `Always trust ${HOST}` });
+    expect(dialogFor({ kind: 'warn', line: null, mismatch: '' }, ctx, tr).options.checkbox).toBeUndefined();
+    expect(dialogFor({ kind: 'unsafe', block: false, threats: [], mismatch: '' }, { ...ctx, remember: true }, tr).options.checkbox).toBeUndefined();
   });
 
   it('points out link text that names another domain', () => {

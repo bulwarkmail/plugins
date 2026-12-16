@@ -1,16 +1,16 @@
 {
   "id": "spam-score",
   "name": "Spam Score",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "author": "Bulwark Mail Community",
-  "description": "Adds a Spam Analysis section to a message's \"More details\" panel. Reads the raw spam-filter headers (SpamAssassin / Rspamd score, threshold and level, plus any AI verdict) directly off the message and shows a colour-coded breakdown.",
-  "type": "ui-extension",
+  "description": "Adds the spam verdict to a message's details: clean, suspicious or spam, from the spam filter's headers and the sender checks.",
+  "type": "hook",
   "permissions": [
     "email:read",
     "ui:email-details"
   ],
   "entrypoint": "index.js",
-  "minAppVersion": "1.15.0",
+  "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "screenshots": [
@@ -18,17 +18,309 @@
     "media/screenshots/2-details-dark.webp"
   ],
   "settingsSchema": {
-    "placeUnderSecurity": {
-      "type": "boolean",
-      "label": "Show under “Authentication & Security”",
-      "description": "Render the spam breakdown beneath the existing Authentication & Security category instead of as its own section. Falls back to its own section when a message has no auth results.",
-      "default": false
-    },
     "showWhenClean": {
       "type": "boolean",
-      "label": "Show for clean mail too",
-      "description": "Display the section even when the message scored below the spam threshold. Disable to only surface it for spam / suspicious mail.",
+      "label": "settings.showWhenClean",
       "default": true
+    }
+  },
+  "locales": {
+    "en": {
+      "title": "Spam check",
+      "row.verdict": "Spam verdict",
+      "row.action": "Filter action",
+      "verdict.clean": "Clean",
+      "verdict.suspicious": "Suspicious",
+      "verdict.spam": "Spam",
+      "verdict.score": "{verdict}, score {score} of {required}",
+      "verdict.failed": "{verdict}: {checks} failed",
+      "settings.showWhenClean": "Show it for clean mail too"
+    },
+    "de": {
+      "title": "Spamprüfung",
+      "row.verdict": "Spam-Einschätzung",
+      "row.action": "Filteraktion",
+      "verdict.clean": "Sauber",
+      "verdict.suspicious": "Verdächtig",
+      "verdict.spam": "Spam",
+      "verdict.score": "{verdict}, Wert {score} von {required}",
+      "verdict.failed": "{verdict}: {checks} fehlgeschlagen",
+      "settings.showWhenClean": "Auch bei sauberer Mail anzeigen"
+    },
+    "fr": {
+      "title": "Contrôle antispam",
+      "row.verdict": "Verdict antispam",
+      "row.action": "Action du filtre",
+      "verdict.clean": "Sain",
+      "verdict.suspicious": "Suspect",
+      "verdict.spam": "Indésirable",
+      "verdict.score": "{verdict}, score {score} sur {required}",
+      "verdict.failed": "{verdict} : échec de {checks}",
+      "settings.showWhenClean": "Afficher aussi pour le courrier sain"
+    },
+    "es": {
+      "title": "Revisión de spam",
+      "row.verdict": "Veredicto de spam",
+      "row.action": "Acción del filtro",
+      "verdict.clean": "Limpio",
+      "verdict.suspicious": "Sospechoso",
+      "verdict.spam": "Correo no deseado",
+      "verdict.score": "{verdict}, puntuación {score} de {required}",
+      "verdict.failed": "{verdict}: falló {checks}",
+      "settings.showWhenClean": "Mostrarlo también en el correo limpio"
+    },
+    "it": {
+      "title": "Controllo antispam",
+      "row.verdict": "Giudizio antispam",
+      "row.action": "Azione del filtro",
+      "verdict.clean": "Pulito",
+      "verdict.suspicious": "Sospetto",
+      "verdict.spam": "Posta indesiderata",
+      "verdict.score": "{verdict}, punteggio {score} su {required}",
+      "verdict.failed": "{verdict}: {checks} non superato",
+      "settings.showWhenClean": "Mostralo anche per la posta pulita"
+    },
+    "pt": {
+      "title": "Verificação de spam",
+      "row.verdict": "Veredito de spam",
+      "row.action": "Ação do filtro",
+      "verdict.clean": "Limpa",
+      "verdict.suspicious": "Suspeita",
+      "verdict.spam": "Lixo eletrônico",
+      "verdict.score": "{verdict}, pontuação {score} de {required}",
+      "verdict.failed": "{verdict}: {checks} falhou",
+      "settings.showWhenClean": "Mostrar também para e-mails limpos"
+    },
+    "nl": {
+      "title": "Spamcontrole",
+      "row.verdict": "Spamoordeel",
+      "row.action": "Filteractie",
+      "verdict.clean": "Schoon",
+      "verdict.suspicious": "Verdacht",
+      "verdict.spam": "Ongewenst",
+      "verdict.score": "{verdict}, score {score} van {required}",
+      "verdict.failed": "{verdict}: {checks} mislukt",
+      "settings.showWhenClean": "Ook bij schone mail tonen"
+    },
+    "ca": {
+      "title": "Comprovació de brossa",
+      "row.verdict": "Veredicte de brossa",
+      "row.action": "Acció del filtre",
+      "verdict.clean": "Net",
+      "verdict.suspicious": "Sospitós",
+      "verdict.spam": "Brossa",
+      "verdict.score": "{verdict}, puntuació {score} de {required}",
+      "verdict.failed": "{verdict}: ha fallat {checks}",
+      "settings.showWhenClean": "Mostra-ho també per al correu net"
+    },
+    "cs": {
+      "title": "Kontrola spamu",
+      "row.verdict": "Hodnocení spamu",
+      "row.action": "Akce filtru",
+      "verdict.clean": "Čistá",
+      "verdict.suspicious": "Podezřelá",
+      "verdict.spam": "Nevyžádaná pošta",
+      "verdict.score": "{verdict}, skóre {score} z {required}",
+      "verdict.failed": "{verdict}: {checks} selhalo",
+      "settings.showWhenClean": "Zobrazit i u čisté pošty"
+    },
+    "da": {
+      "title": "Spamtjek",
+      "row.verdict": "Spamvurdering",
+      "row.action": "Filterhandling",
+      "verdict.clean": "Ren",
+      "verdict.suspicious": "Mistænkelig",
+      "verdict.spam": "Uønsket",
+      "verdict.score": "{verdict}, score {score} af {required}",
+      "verdict.failed": "{verdict}: {checks} mislykkedes",
+      "settings.showWhenClean": "Vis den også for ren mail"
+    },
+    "nb": {
+      "title": "Spamsjekk",
+      "row.verdict": "Spamvurdering",
+      "row.action": "Filterhandling",
+      "verdict.clean": "Ren",
+      "verdict.suspicious": "Mistenkelig",
+      "verdict.spam": "Søppelpost",
+      "verdict.score": "{verdict}, poeng {score} av {required}",
+      "verdict.failed": "{verdict}: {checks} mislyktes",
+      "settings.showWhenClean": "Vis den også for ren e-post"
+    },
+    "pl": {
+      "title": "Kontrola spamu",
+      "row.verdict": "Ocena spamu",
+      "row.action": "Akcja filtra",
+      "verdict.clean": "Czysta",
+      "verdict.suspicious": "Podejrzana",
+      "verdict.spam": "Niechciana",
+      "verdict.score": "{verdict}, wynik {score} z {required}",
+      "verdict.failed": "{verdict}: {checks} nie powiodło się",
+      "settings.showWhenClean": "Pokazuj też dla czystej poczty"
+    },
+    "sk": {
+      "title": "Kontrola spamu",
+      "row.verdict": "Hodnotenie spamu",
+      "row.action": "Akcia filtra",
+      "verdict.clean": "Čistá",
+      "verdict.suspicious": "Podozrivá",
+      "verdict.spam": "Nevyžiadaná pošta",
+      "verdict.score": "{verdict}, skóre {score} z {required}",
+      "verdict.failed": "{verdict}: {checks} zlyhalo",
+      "settings.showWhenClean": "Zobraziť aj pri čistej pošte"
+    },
+    "hu": {
+      "title": "Levélszemét-ellenőrzés",
+      "row.verdict": "Levélszemét-ítélet",
+      "row.action": "Szűrőművelet",
+      "verdict.clean": "Tiszta",
+      "verdict.suspicious": "Gyanús",
+      "verdict.spam": "Levélszemét",
+      "verdict.score": "{verdict}, pontszám: {score} / {required}",
+      "verdict.failed": "{verdict}: {checks} sikertelen",
+      "settings.showWhenClean": "Tiszta leveleknél is látszódjon"
+    },
+    "ro": {
+      "title": "Verificare spam",
+      "row.verdict": "Verdict spam",
+      "row.action": "Acțiunea filtrului",
+      "verdict.clean": "Curat",
+      "verdict.suspicious": "Suspect",
+      "verdict.spam": "Nesolicitat",
+      "verdict.score": "{verdict}, scor {score} din {required}",
+      "verdict.failed": "{verdict}: {checks} a eșuat",
+      "settings.showWhenClean": "Afișați-l și pentru e-mailurile curate"
+    },
+    "tr": {
+      "title": "İstenmeyen posta denetimi",
+      "row.verdict": "İstenmeyen posta kararı",
+      "row.action": "Filtre eylemi",
+      "verdict.clean": "Temiz",
+      "verdict.suspicious": "Şüpheli",
+      "verdict.spam": "İstenmeyen",
+      "verdict.score": "{verdict}, puan {score} / {required}",
+      "verdict.failed": "{verdict}: {checks} başarısız",
+      "settings.showWhenClean": "Temiz postada da göster"
+    },
+    "lv": {
+      "title": "Surogātpasta pārbaude",
+      "row.verdict": "Surogātpasta vērtējums",
+      "row.action": "Filtra darbība",
+      "verdict.clean": "Tīrs",
+      "verdict.suspicious": "Aizdomīgs",
+      "verdict.spam": "Surogātpasts",
+      "verdict.score": "{verdict}, punkti {score} no {required}",
+      "verdict.failed": "{verdict}: {checks} neizdevās",
+      "settings.showWhenClean": "Rādīt arī tīram pastam"
+    },
+    "ru": {
+      "title": "Проверка на спам",
+      "row.verdict": "Оценка спама",
+      "row.action": "Действие фильтра",
+      "verdict.clean": "Чистое",
+      "verdict.suspicious": "Подозрительное",
+      "verdict.spam": "Спам",
+      "verdict.score": "{verdict}, балл {score} из {required}",
+      "verdict.failed": "{verdict}: не пройдена проверка {checks}",
+      "settings.showWhenClean": "Показывать и для чистых писем"
+    },
+    "uk": {
+      "title": "Перевірка на спам",
+      "row.verdict": "Оцінка спаму",
+      "row.action": "Дія фільтра",
+      "verdict.clean": "Чистий",
+      "verdict.suspicious": "Підозрілий",
+      "verdict.spam": "Спам",
+      "verdict.score": "{verdict}, бал {score} з {required}",
+      "verdict.failed": "{verdict}: не пройдено перевірку {checks}",
+      "settings.showWhenClean": "Показувати й для чистих листів"
+    },
+    "mn": {
+      "title": "Спамын шалгалт",
+      "row.verdict": "Спамын дүгнэлт",
+      "row.action": "Шүүлтүүрийн үйлдэл",
+      "verdict.clean": "Цэвэр",
+      "verdict.suspicious": "Сэжигтэй",
+      "verdict.spam": "Спам",
+      "verdict.score": "{verdict}, оноо {score} / {required}",
+      "verdict.failed": "{verdict}: {checks} амжилтгүй",
+      "settings.showWhenClean": "Цэвэр шуудан дээр ч харуулах"
+    },
+    "ar": {
+      "title": "فحص البريد المزعج",
+      "row.verdict": "حكم البريد المزعج",
+      "row.action": "إجراء المرشّح",
+      "verdict.clean": "نظيف",
+      "verdict.suspicious": "مريب",
+      "verdict.spam": "مزعج",
+      "verdict.score": "{verdict}، النتيجة {score} من {required}",
+      "verdict.failed": "{verdict}: فشل {checks}",
+      "settings.showWhenClean": "إظهاره للبريد النظيف أيضًا"
+    },
+    "fa": {
+      "title": "بررسی هرزنامه",
+      "row.verdict": "حکم هرزنامه",
+      "row.action": "اقدام فیلتر",
+      "verdict.clean": "سالم",
+      "verdict.suspicious": "مشکوک",
+      "verdict.spam": "هرزنامه",
+      "verdict.score": "{verdict}، امتیاز {score} از {required}",
+      "verdict.failed": "{verdict}: {checks} ناموفق بود",
+      "settings.showWhenClean": "برای ایمیل‌های سالم هم نشان داده شود"
+    },
+    "he": {
+      "title": "בדיקת ספאם",
+      "row.verdict": "הערכת ספאם",
+      "row.action": "פעולת המסנן",
+      "verdict.clean": "נקייה",
+      "verdict.suspicious": "חשודה",
+      "verdict.spam": "דואר זבל",
+      "verdict.score": "{verdict}, ציון {score} מתוך {required}",
+      "verdict.failed": "{verdict}: {checks} נכשל",
+      "settings.showWhenClean": "להציג גם לדואר נקי"
+    },
+    "ja": {
+      "title": "迷惑メールチェック",
+      "row.verdict": "迷惑メール判定",
+      "row.action": "フィルターの処理",
+      "verdict.clean": "問題なし",
+      "verdict.suspicious": "疑わしい",
+      "verdict.spam": "迷惑メール",
+      "verdict.score": "{verdict}（スコア {score} / {required}）",
+      "verdict.failed": "{verdict}: {checks} に失敗",
+      "settings.showWhenClean": "問題のないメールにも表示する"
+    },
+    "ko": {
+      "title": "스팸 검사",
+      "row.verdict": "스팸 판정",
+      "row.action": "필터 동작",
+      "verdict.clean": "정상",
+      "verdict.suspicious": "의심",
+      "verdict.spam": "스팸",
+      "verdict.score": "{verdict}, 점수 {score} / {required}",
+      "verdict.failed": "{verdict}: {checks} 실패",
+      "settings.showWhenClean": "정상 메일에도 표시"
+    },
+    "zh": {
+      "title": "垃圾邮件检查",
+      "row.verdict": "垃圾邮件判定",
+      "row.action": "过滤器操作",
+      "verdict.clean": "正常",
+      "verdict.suspicious": "可疑",
+      "verdict.spam": "垃圾邮件",
+      "verdict.score": "{verdict}，得分 {score}/{required}",
+      "verdict.failed": "{verdict}：{checks} 未通过",
+      "settings.showWhenClean": "正常邮件也显示"
+    },
+    "zh-TW": {
+      "title": "垃圾郵件檢查",
+      "row.verdict": "垃圾郵件判定",
+      "row.action": "篩選器動作",
+      "verdict.clean": "正常",
+      "verdict.suspicious": "可疑",
+      "verdict.spam": "垃圾郵件",
+      "verdict.score": "{verdict}，分數 {score}/{required}",
+      "verdict.failed": "{verdict}：{checks} 未通過",
+      "settings.showWhenClean": "正常郵件也顯示"
     }
   }
 }

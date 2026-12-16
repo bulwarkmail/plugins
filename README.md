@@ -23,8 +23,8 @@ with the tools to build and test them:
 | [category-tabs](category-tabs/) | Gmail-style inbox tabs (Primary, Social, Promotions, Updates) with your own tabs, rules and per-sender overrides | `email:read` `email:write` `ui:message-list-tabs` `ui:settings-section` `filters:read` `filters:write` |
 | [email-stats](email-stats/) | Counts the mail you open and send during a session, in the sidebar | `email:read` `ui:sidebar-widget` |
 | [email-to-task](email-to-task/) | Turns a message into a task in Bulwark, Vikunja, Todoist or a CalDAV list, with a link back and a due date from the text | `email:read` `email:write` `email:render-takeover` `tasks:read` `tasks:write` `http:proxy` `ui:message-list` `ui:toolbar` `ui:observe` `ui:keyboard` `admin:config` |
-| [external-link-warning](external-link-warning/) | Asks before opening links to domains that aren't on a trusted list | `admin:config` |
-| [external-mail-warning](external-mail-warning/) | Retired: Bulwark 1.19 does this itself (Organisation > Security). On older versions, asks before sending outside your safe domains and marks mail from outside with a banner | `email:read` `email:send` `identity:read` `ui:email-banner` `admin:config` |
+| [external-link-warning](external-link-warning/) | Asks before opening links to domains that aren't on a trusted list, and can check links with the company's service or Google Safe Browsing | `http:proxy` |
+| [external-mail-warning](external-mail-warning/) | Retired: Bulwark 1.19 does this itself (Organisation > Security). Asks before sending outside your safe domains and marks mail from outside with a notice | `email:read` `email:send` `identity:read` `ui:email-banner` |
 | [gravatar](gravatar/) | Sender pictures from Gravatar | `email:read` `http:fetch` |
 | [hello-world](hello-world/) | The smallest example: logs app and mail events to the console | `email:read` |
 | [immich](immich/) | Attach photos and videos from Immich in the composer and save the ones you receive to Immich | `http:proxy` `admin:config` `email:read` `email:blob-read` `email:blob-write` `ui:composer-toolbar` `ui:settings-section` |
@@ -37,13 +37,13 @@ with the tools to build and test them:
 | [paperless](paperless/) | Send attachments and messages to Paperless-ngx, find documents there and attach them to new mail | `http:proxy` `admin:config` `email:read` `email:blob-read` `email:blob-write` `compose:open` `ui:composer-toolbar` `ui:message-list` `ui:toolbar` `ui:app-page` `ui:settings-section` `ui:notifications` `ui:download-file` |
 | [papra](papra/) | Attach documents from Papra in the composer and save attachments and whole messages to Papra | `http:proxy` `admin:config` `email:read` `email:blob-read` `email:blob-write` `ui:composer-toolbar` `ui:toolbar` `ui:settings-section` |
 | [plugin-template](plugin-template/) | A starting point for a new plugin | `email:read` `ui:sidebar-widget` |
-| [quick-notes](quick-notes/) | Notes per message, shown again when you open it | `email:read` `ui:email-banner` `ui:email-details` |
+| [quick-notes](quick-notes/) | A note on any message, shown above it, written in the side panel or a dialog on phones | `email:read` `ui:email-banner` `ui:email-details` `ui:toolbar` |
 | [reply-all-guardrail](reply-all-guardrail/) | Asks before a reply-all (or any send) to more recipients than a limit | `email:read` `email:send` `admin:config` |
 | [slot-showcase](slot-showcase/) | For plugin authors: a labelled box in every UI slot and a button on every action surface | every `ui:*` permission, plus `account:read` `email:read` `email:send` `compose:open` `calendar:read` `contacts:read` `tasks:read` `files:read` |
-| [smime](smime/) | S/MIME signing and encryption, verifying and decrypting, with keys kept in the browser (privileged tier) | `crypto:full` `email:blob-read` `email:raw-send` `email:render-takeover` `email:read` `email:send` `smime:read` `ui:composer-toolbar` `ui:email-banner` `ui:settings-section` `app:lifecycle` |
-| [spam-score](spam-score/) | A spam analysis section in the message details, from the spam filter's headers | `email:read` `ui:email-details` |
+| [smime](smime/) | S/MIME signing and encryption, verifying and decrypting, with keys kept in the browser (privileged tier) | `crypto:full` `email:blob-read` `email:raw-send` `email:render-takeover` `email:read` `email:send` `smime:read` `ui:composer-toolbar` `ui:email-banner` `ui:settings-section` `app:lifecycle` `account:read` |
+| [spam-score](spam-score/) | The spam verdict (clean, suspicious, spam) as a row in the message details, from the spam filter's headers and the sender checks | `email:read` `ui:email-details` |
 | [team-inbox](team-inbox/) | Assign messages in team mailboxes to a member and mark them done, with "Assigned to me" and "Open" filters | `email:read` `email:write` `account:read` `directory:read` `ui:message-list` `ui:toolbar` |
-| [translate](translate/) | Translates received mail with MyMemory or LibreTranslate | `email:read` `ui:email-banner` `http:post` |
+| [translate](translate/) | Offers to translate mail in other languages through the translation service the administrator set up, and shows the translation in place of the message | `email:read` `ui:email-banner` `email:render-takeover` `translate` |
 
 What each permission allows is listed in
 [WRITING_PLUGINS.md](WRITING_PLUGINS.md#permissions).
@@ -51,7 +51,11 @@ What each permission allows is listed in
 ## Build
 
 Install the development tools once with `npm ci` (esbuild, JSZip, Vitest,
-React Testing Library, jsdom, Playwright). Plugins are written as ES modules in `<plugin>/src/`
+React Testing Library, jsdom, Playwright). It also installs the dependencies
+of plugins that have their own (smime) into `<plugin>/node_modules` from
+their lockfile; the build stops with the command to run when those are out
+of date, and warns when the installed esbuild isn't the lockfile's, since
+either would give a different ZIP. Plugins are written as ES modules in `<plugin>/src/`
 and bundled into one CommonJS file with React and the host API left
 external. From the repository root:
 
