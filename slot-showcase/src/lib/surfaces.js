@@ -11,6 +11,7 @@ import {
   InfoBar, Input, List, ListRow, Page, PageHeader, Row, RowAction, Section, Select, SettingRow, SidebarEmpty,
   SidebarRow, Stack, Switch, Text, Textarea, Toolbar, ToolbarButton, ToolbarSpacer, SearchInput, Breadcrumbs,
 } from '@plugin-host/ui';
+import { KitGallery } from './kit-gallery.js';
 
 const h = React.createElement;
 const { useState } = React;
@@ -111,6 +112,7 @@ function Rail() {
 function AppPage({ props }) {
   const [query, setQuery] = useState('');
   const [on, setOn] = useState(true);
+  if (props?.pageId === 'kit') return h(KitGallery, { group: String(props.path ?? '').split('/')[0] });
   return h(Page, { flush: true },
     h(Toolbar, null,
       h(Breadcrumbs, { items: [{ id: 'root', label: 'Showcase' }, { id: 'page', label: 'slot: app-page' }], onSelect: () => {} }),

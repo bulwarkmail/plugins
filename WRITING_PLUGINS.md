@@ -1067,28 +1067,49 @@ stylesheet, so lay out with `Stack` and `Row` instead of class names.
 | component | what it is in the app |
 |---|---|
 | `Button` | the app's button: `variant` primary, secondary, ghost or destructive; `size` sm, md or icon; `icon`, `busy` |
-| `LinkButton`, `Link` | an inline text link ("Add condition"); an external link |
+| `LinkButton`, `Link` | an inline text link ("Add condition"); a web link, which opens in a new tab through the app's link checks (only `http` and `https`, anything else shows as text) |
+| `Menu` | a button that opens a list of actions: `items` (`id`, `label`, `icon`, `kind` item, check, radio, separator or header, `checked`, `danger`, `disabled`, `hint`, `shortcut`, `onSelect`), `label`, `onSelect(id)`, `variant` toolbar, row or button, `text`, `align`. The app draws the list outside the frame, so the frame's edge never cuts it off, and as a sheet on a phone. Kit 4 |
+| `Tooltip` | a hint on hover for the element it wraps (`text`), as the app gives one: the browser's tooltip. Kit 4 |
 | `Input`, `Textarea`, `SearchInput` | the app's text fields; the Files toolbar's search box |
 | `Select` | the settings select; `options`, `onChange(value)`, `block` for full width in forms |
+| `Combobox` | a select you can type in, one value or several (`multiple`); says "No results" in the user's language |
+| `DateField`, `TimeField` | a date (`"yyyy-mm-dd"`) typed in the user's date format, with a month grid under the field; a time (`"HH:mm"`) in the user's 12- or 24-hour clock. Their code loads on first use. Kit 4 |
+| `TagInput` | a list of short values in one field (addresses, domains, words): Enter, a comma or pasting a list adds, `validate(entry)` says why one can't be added, `normalize(entry)` tidies it. Kit 4 |
+| `FileButton` | a button that lets the user pick files: `onFiles(files)`, `accept`, `multiple`. Kit 4 |
+| `ColorSwatchPicker` | the tag colours of the app's tag settings, three rows or `rows="base"`; the value is the app's colour key (`"blue"`, `"red-light"`). Kit 4 |
+| `ChatInput` | a message box that grows with the text, Enter sends, Shift+Enter starts a line: `value`, `onChange`, `onSend`, `busy`. Kit 4 |
 | `Checkbox`, `Switch`, `Segmented` | the composer's check items, the settings toggle and choice row |
 | `Field` | label above a control, `hint` and `error` below |
-| `Stack`, `Row`, `Text`, `Heading`, `Divider` | layout and text in the app's sizes and colours; `Row fill` puts fields side by side |
+| `Stack`, `Row`, `Text`, `Heading`, `Divider` | layout and text in the app's sizes and colours; `Row fill` puts fields side by side, lined up at the top; `Text preLine` keeps line breaks |
 | `Page`, `PageHeader` | an app page's width and padding, title, description and actions |
-| `Section`, `SettingRow`, `Card` | a settings group and row; the admin pages' bordered card |
+| `Section`, `SettingRow` | a settings group and row |
+| `SectionHeader` | a group's heading line, like the sidebar's sections: `title`, `detail` (a count), `actions`, and with `foldable` its children fold away. Kit 4 |
 | `Tabs` | the tab bar of the app's dialogs |
 | `Toolbar`, `ToolbarButton`, `ToolbarSpacer`, `Breadcrumbs` | the Files app's toolbar |
-| `List`, `ListRow`, `RowAction`, `FileIcon` | the Files app's list: 40 px rows, its file icons, size and date columns |
-| `Badge`, `Chip` | status pills; the reader's attachment chips |
+| `List`, `ListRow`, `RowAction`, `FileIcon` | the Files app's list: rows that follow the list density (40 px at the default), its file icons, size and date columns; a row's actions show on hover and always on touch screens |
+| `Badge`, `Chip` | a status as small text with a dot in its tone, or the `icon` you pass; the reader's attachment chips, with an optional `leading` node |
 | `InfoBar`, `BarButton` | the reader's info bars (external content, invitations) and their buttons; `compact` for one line |
-| `Alert`, `ProgressBar`, `Spinner`, `Loading`, `EmptyState` | messages, progress, loading and empty states |
-| `SidebarRow`, `SidebarEmpty` | rows and the "nothing here" line of a sidebar section |
+| `Alert`, `ProgressBar`, `Spinner`, `Loading`, `Skeleton` | messages, progress, a spinner for a slow load, placeholder shapes (`lines`, `block`, `circle`) for a short one |
+| `EmptyState`, `ErrorState` | nothing to show; something failed, with why and Try again (`onRetry`). Both take 18rem on a page and only the room they need in a small slot. `ErrorState` is kit 4 |
+| `SidebarRow`, `SidebarEmpty` | rows (with an optional `leading` node) and the "nothing here" line of a sidebar section |
 | `DiffView` | a text with removed and added words marked, for previews |
-| `Panel`, `DetailHeading`, `DetailList`, `DetailRow` | the padding of side panels; the message details' small caps headings and label/value rows |
+| `Markdown` | text written in Markdown, such as an assistant's answer: no HTML, web links open through the app's link checks; `streaming` shows a caret. Its code loads on first use. Kit 4 |
+| `Panel`, `DetailHeading`, `DetailList`, `DetailRow` | the padding of side panels; the message details' small headings and label/value rows |
 | `Table` | a data table: `columns` (`key`, `label`, `align: 'end'` for amounts, `hideNarrow`, `width`), `rows` keyed by column, `summary` rows under the last column for totals (`strong` for the one that matters); Bulwark 1.19.1 and later |
 | `ColorDot` | a dot in a colour the data carries (a calendar's colour); `#rgb` or `#rrggbb` only |
-| `Icon` | an app icon by name (the names `setActions` takes) |
+| `Icon` | an app icon by name (the names `setActions` takes); arrows and chevrons turn round in right-to-left languages |
 | `DialogButtons` | the buttons of a plugin dialog, drawn by the host in the dialog's footer |
 
+Check `KIT_VERSION` (4 or more) before you use a part marked kit 4, if your plugin also runs on older Bulwark versions.
+
+Every control is at least 44 px to hit on a touch screen, and with a mouse when the user turns on Large targets; rows, toolbars and
+text follow the user's list density and text size, and change in a running frame as soon as the user changes them.
+
+Deprecated, still accepted so older plugins keep working:
+
+- `Card`: drawn flat now, as a titled group without a box; its `padded` prop does nothing. Use `Section` or `SectionHeader`.
+- `InfoBar` `eyebrow`: there is no small label above the line any more; it leads the title line in muted text. Put it in `title`.
+- `Badge` as a pill: a badge is small text with a dot now. The props are the same.
 A few rules make a plugin look like it belongs:
 
 - Don't wrap content in a box of your own where the host already gives it

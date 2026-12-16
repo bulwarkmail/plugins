@@ -73,7 +73,10 @@ export async function activate() {
     { date: isoDay(3), text: 'Label only' },
     { date: isoDay(5), dot: true, title: 'Dot only' },
   ]);
-  await api.ui.setPages([{ id: 'showcase', title: 'Showcase', icon: 'layout-grid' }]);
+  await api.ui.setPages([
+    { id: 'showcase', title: 'Showcase', icon: 'layout-grid' },
+    { id: 'kit', title: 'Kit gallery', icon: 'color-swatch' },
+  ]);
   try {
     await api.ui.setSectionTitle('Showcase section');
   } catch (err) {
