@@ -413,7 +413,8 @@ export function SearchInput({ value, onChange, placeholder, label }) {
 
 export function Stack({ children }) { return h('div', { className: cls('stack') }, children); }
 export function Row({ children }) { return h('div', { className: cls('row') }, children); }
-export function Text({ children, tone, preLine }) { return h('p', { 'data-tone': tone, 'data-pre-line': preLine || undefined }, children); }
+// inline: part of a line (a span); tone also 'warning'.
+export function Text({ children, tone, preLine, inline }) { return h(inline ? 'span' : 'p', { 'data-tone': tone, 'data-pre-line': preLine || undefined }, children); }
 export function Heading({ children, level = 3 }) { return h(`h${level}`, null, children); }
 export function Divider() { return h('div', { role: 'separator' }); }
 export function Page({ children }) { return h('div', { className: cls('page') }, children); }
@@ -457,14 +458,17 @@ export function List({ children, label }) {
   return h('div', { role: 'list', 'aria-label': label }, children);
 }
 
-export function ListRow({ title, subtitle, meta, icon, selected = false, checked, onCheck, checkLabel, onClick, onDoubleClick, actions, disabled = false }) {
+export function ListRow({ title, subtitle, meta, icon, fileName, folder = false, selected = false, checked, onCheck, checkLabel, onClick, onDoubleClick, actions, disabled = false }) {
   return h('div', {
     role: 'listitem', 'aria-selected': selected || undefined, 'aria-disabled': disabled || undefined, tabIndex: onClick ? 0 : undefined,
     onClick: disabled ? undefined : onClick, onDoubleClick: disabled ? undefined : onDoubleClick,
   },
   checked !== undefined ? h(Checkbox, { checked, onChange: onCheck, disabled, ariaLabel: checkLabel ?? (typeof title === 'string' ? title : undefined) }) : null,
-  // A string is a file name (the Files app's icon for it); a node is drawn as given.
-  typeof icon === 'string' ? h('span', { 'data-file-icon': icon }) : (icon ?? null),
+  // fileName: the Files app's icon for it; a string icon is an icon name (one with a
+  // dot is still read as a file name, as kit 4 did); a node is drawn as given.
+  fileName !== undefined ? h('span', { 'data-file-icon': fileName })
+    : typeof icon === 'string' ? (folder || icon.includes('.') ? h('span', { 'data-file-icon': icon }) : h('span', { 'data-icon': icon }))
+    : (icon ?? null),
   h('span', null, title), subtitle ? h('span', null, subtitle) : null,
   ...(meta ?? []).map((m, i) => h('span', { key: i }, m)),
   actions ?? null);
