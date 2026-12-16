@@ -72,9 +72,7 @@ test('says when the sender wrote, on their clock and yours, above the message (1
   await expect(page.locator(`[data-plugin-iframe-slot="${ID}:email-banner"]`)).toHaveCount(0);
 });
 
-// Open: on a phone the single-message reader draws no plugin notices for this
-// message on the rig (see the polish pass report, Core gaps).
-test.fixme('says when the sender wrote, above the message (390)', async ({ page }) => {
+test('says when the sender wrote, above the message (390)', async ({ page }) => {
   await openApp(page, { width: 390, plugin: ID });
   await openMessage(page, 'Fraga om leveransen');
   await expect(page.locator(`[data-plugin-notice="${ID}:sender-time"]`).first()).toContainText('their time', { timeout: 60_000 });
