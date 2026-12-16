@@ -1,53 +1,32 @@
-# Libravatar Avatars Plugin
+# Libravatar avatars
 
-Resolves [Libravatar](https://www.libravatar.org/) profile pictures for email
-contacts and feeds them to the host's avatar pipeline via the
-`onAvatarResolve` transform hook. Libravatar is a federated, privacy-friendly
-Gravatar alternative.
+Shows the [Libravatar](https://www.libravatar.org/) picture of people who have one, in the message
+list and the reader. Libravatar is a federated Gravatar alternative. The plugin feeds the webmail's
+avatar pipeline through the `onAvatarResolve` hook and leaves addresses another avatar plugin already
+answered alone.
 
-Modelled on the bundled Gravatar plugin.
-
-## Features
-
-- SHA-256 hashing through the Web Crypto API (no dependencies)
-- Persistent cache with separate hit / miss TTLs
-  - 7 days for known profiles
-  - 1 day for "no Libravatar" so newly created profiles are eventually picked up
-- In-flight request coalescing — concurrent renders for the same address share
-  one HEAD request
-- 3-second abort on the existence check (well under the 5s hook timeout)
-- Defers to higher-priority avatar plugins instead of overriding them
-- Configurable image size and fallback style
+Needs Bulwark Mail 1.24.0 or later.
 
 ## Settings
 
-| Setting        | Description                                                                          |
-| -------------- | ------------------------------------------------------------------------------------ |
-| `size`         | Avatar size in pixels (clamped to 16–512)                                            |
-| `defaultStyle` | What to show when no profile exists. `404` defers to the host's own initials/favicon |
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Image size | 160 px | Size of the picture (16 to 512). Larger pictures look sharper on high-resolution screens. |
+| Without a picture | The app's initials | What shows for an address without a Libravatar: the webmail's own initials, or one of Libravatar's generated images. |
 
-## Notes vs. Gravatar
+A change applies at once, without reloading the page. Libravatar has no content rating.
 
-- Endpoint is `seccdn.libravatar.org` (the public delegation CDN).
-- No content-rating parameter — Libravatar has no rating system.
-- **Federation:** a browser-sandboxed plugin can't perform Libravatar's
-  DNS-SRV delegation lookup, so this targets the central CDN. That CDN still
-  serves avatars for domains that delegate to it; self-hosted Libravatar
-  servers that don't delegate to the CDN aren't reached from a client-side
-  plugin.
+## How it works
 
-## Marketplace media
+- SHA-256 of the address through Web Crypto; the request goes through the webmail (`api.http.fetch`)
+  to `https://seccdn.libravatar.org`, Libravatar's central CDN. A browser can't do the DNS lookup
+  that finds a domain's own Libravatar server, so domains that host their own and don't delegate to
+  the CDN show no picture.
+- With "The app's initials" a HEAD request checks that a picture exists (3 s at most).
+- Results are remembered in plugin storage: 7 days for a picture, 1 day for none. A burst of lookups
+  is written in one go; a change of the settings starts afresh.
 
-`media/icon.svg` and `media/banner.svg` are ingested from this git repo by the
-extension directory; they do not ship in the runtime zip.
+## Build
 
-## Build & Install
-
-```bash
-npm install
-npm run build
-cp manifest.json dist/
-cd dist && zip -r ../libravatar.zip manifest.json index.js
-```
-
-Upload `libravatar.zip` via Admin → Plugins.
+From the repository root: `node scripts/build.mjs libravatar` writes `libravatar/libravatar.zip`;
+`npx vitest run libravatar` runs the tests.
