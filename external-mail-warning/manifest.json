@@ -3,7 +3,7 @@
   "name": "External Mail Warning",
   "version": "1.7.0",
   "author": "Bulwark Mail Community",
-  "description": "plugin.description",
+  "description": "Asks before you send outside your organisation and marks mail from outside it. Bulwark 1.19 and later can do both itself in Organisation > Security; the plugin then steps back for each warning that is on.",
   "type": "hook",
   "permissions": [
     "email:read",
@@ -69,7 +69,6 @@
   },
   "locales": {
     "en": {
-      "plugin.description": "Asks before you send outside your organisation and marks mail from outside it. Bulwark 1.19 and later can do both itself in Organisation > Security; the plugin then steps back for each warning that is on.",
       "notice.external": "Sent from outside your organisation",
       "notice.unverified": "The sender couldn't be verified",
       "notice.unverified_text": "{checks} failed, so the message may not come from the address it shows.",
@@ -91,7 +90,6 @@
       "admin.safeDomainsHelp": "Mail to and from these domains and their subdomains doesn't count as outside the organisation, for every user."
     },
     "de": {
-      "plugin.description": "Fragt nach, bevor Sie außerhalb Ihrer Organisation senden, und markiert Mail von außerhalb. Ab Bulwark 1.19 kann Bulwark beides selbst (Organisation > Sicherheit); das Plugin tritt dann für jede eingeschaltete Warnung zurück.",
       "notice.external": "Von außerhalb Ihrer Organisation gesendet",
       "notice.unverified": "Der Absender konnte nicht bestätigt werden",
       "notice.unverified_text": "{checks} fehlgeschlagen, die Nachricht stammt also womöglich nicht von der angezeigten Adresse.",
@@ -113,7 +111,6 @@
       "admin.safeDomainsHelp": "Mail an und von diesen Domains und ihren Subdomains gilt für alle Nutzer nicht als von außerhalb der Organisation."
     },
     "fr": {
-      "plugin.description": "Demande confirmation avant un envoi hors de votre organisation et signale le courrier venu de l'extérieur. Depuis Bulwark 1.19, Bulwark sait faire les deux (Organisation > Sécurité) ; le plugin s'efface alors pour chaque avertissement activé.",
       "notice.external": "Envoyé depuis l'extérieur de votre organisation",
       "notice.unverified": "L'expéditeur n'a pas pu être vérifié",
       "notice.unverified_text": "Échec de {checks} : le message ne vient peut-être pas de l'adresse affichée.",
@@ -135,7 +132,6 @@
       "admin.safeDomainsHelp": "Pour tous les utilisateurs, le courrier vers et depuis ces domaines et leurs sous-domaines ne compte pas comme extérieur à l'organisation."
     },
     "es": {
-      "plugin.description": "Pregunta antes de enviar fuera de tu organización y marca el correo que llega de fuera. Desde Bulwark 1.19, Bulwark hace ambas cosas (Organización > Seguridad); el plugin se retira entonces por cada aviso que esté activado.",
       "notice.external": "Enviado desde fuera de tu organización",
       "notice.unverified": "No se pudo verificar el remitente",
       "notice.unverified_text": "Falló {checks}, así que puede que el mensaje no venga de la dirección que muestra.",
@@ -157,7 +153,6 @@
       "admin.safeDomainsHelp": "Para todos los usuarios, el correo hacia y desde estos dominios y sus subdominios no cuenta como de fuera de la organización."
     },
     "it": {
-      "plugin.description": "Chiede conferma prima di inviare fuori dalla tua organizzazione e segnala la posta che arriva dall'esterno. Da Bulwark 1.19 Bulwark fa entrambe le cose (Organizzazione > Sicurezza); il plugin si fa da parte per ogni avviso attivo.",
       "notice.external": "Inviato dall'esterno della tua organizzazione",
       "notice.unverified": "Impossibile verificare il mittente",
       "notice.unverified_text": "{checks} non superato: il messaggio potrebbe non provenire dall'indirizzo mostrato.",
@@ -179,7 +174,6 @@
       "admin.safeDomainsHelp": "Per tutti gli utenti, la posta da e verso questi domini e i loro sottodomini non conta come esterna all'organizzazione."
     },
     "pt": {
-      "plugin.description": "Pergunta antes de você enviar para fora da sua organização e marca o e-mail que vem de fora. A partir do Bulwark 1.19, o Bulwark faz as duas coisas (Organização > Segurança); o plugin então se retira para cada aviso que estiver ativado.",
       "notice.external": "Enviado de fora da sua organização",
       "notice.unverified": "Não foi possível verificar o remetente",
       "notice.unverified_text": "{checks} falhou, então a mensagem pode não vir do endereço que mostra.",
@@ -201,7 +195,6 @@
       "admin.safeDomainsHelp": "Para todos os usuários, e-mails de e para estes domínios e seus subdomínios não contam como de fora da organização."
     },
     "nl": {
-      "plugin.description": "Vraagt het voordat je buiten je organisatie verstuurt en markeert mail van buiten. Vanaf Bulwark 1.19 kan Bulwark beide zelf (Organisatie > Beveiliging); de plug-in stapt dan terug voor elke waarschuwing die aan staat.",
       "notice.external": "Verstuurd van buiten je organisatie",
       "notice.unverified": "De afzender kon niet worden bevestigd",
       "notice.unverified_text": "{checks} mislukt, dus het bericht komt misschien niet van het adres dat het toont.",
@@ -223,7 +216,6 @@
       "admin.safeDomainsHelp": "Voor alle gebruikers telt mail van en naar deze domeinen en hun subdomeinen niet als van buiten de organisatie."
     },
     "ca": {
-      "plugin.description": "Pregunta abans d'enviar fora de la vostra organització i marca el correu que arriba de fora. Des de Bulwark 1.19, Bulwark fa totes dues coses (Organització > Seguretat); aleshores el connector es retira per a cada avís que estigui activat.",
       "notice.external": "Enviat des de fora de la vostra organització",
       "notice.unverified": "No s'ha pogut verificar el remitent",
       "notice.unverified_text": "Ha fallat {checks}, de manera que potser el missatge no ve de l'adreça que mostra.",
@@ -245,7 +237,6 @@
       "admin.safeDomainsHelp": "Per a tots els usuaris, el correu cap a i des d'aquests dominis i els seus subdominis no compta com de fora de l'organització."
     },
     "cs": {
-      "plugin.description": "Před odesláním mimo vaši organizaci se zeptá a označí poštu zvenčí. Od verze Bulwark 1.19 umí obojí Bulwark sám (Organizace > Zabezpečení); plugin pak ustoupí u každého zapnutého upozornění.",
       "notice.external": "Odesláno mimo vaši organizaci",
       "notice.unverified": "Odesílatele se nepodařilo ověřit",
       "notice.unverified_text": "Kontrola {checks} selhala, zpráva tedy nemusí pocházet z uvedené adresy.",
@@ -267,7 +258,6 @@
       "admin.safeDomainsHelp": "Pro všechny uživatele se pošta do těchto domén a jejich subdomén a z nich nepočítá jako pošta zvenčí."
     },
     "da": {
-      "plugin.description": "Spørger, før du sender uden for din organisation, og markerer mail udefra. Fra Bulwark 1.19 kan Bulwark begge dele selv (Organisation > Sikkerhed); plugin'et træder så tilbage for hver advarsel, der er slået til.",
       "notice.external": "Sendt uden for din organisation",
       "notice.unverified": "Afsenderen kunne ikke bekræftes",
       "notice.unverified_text": "{checks} mislykkedes, så beskeden kommer måske ikke fra den adresse, den viser.",
@@ -289,7 +279,6 @@
       "admin.safeDomainsHelp": "For alle brugere tæller mail til og fra disse domæner og deres underdomæner ikke som udefra."
     },
     "nb": {
-      "plugin.description": "Spør før du sender utenfor organisasjonen din, og markerer e-post utenfra. Fra Bulwark 1.19 kan Bulwark begge deler selv (Organisasjon > Sikkerhet); programtillegget trer da tilbake for hver advarsel som er på.",
       "notice.external": "Sendt fra utenfor organisasjonen din",
       "notice.unverified": "Avsenderen kunne ikke bekreftes",
       "notice.unverified_text": "{checks} mislyktes, så meldingen kommer kanskje ikke fra adressen den viser.",
@@ -311,7 +300,6 @@
       "admin.safeDomainsHelp": "For alle brukere regnes e-post til og fra disse domenene og underdomenene deres ikke som utenfra."
     },
     "pl": {
-      "plugin.description": "Pyta przed wysłaniem poza Twoją organizację i oznacza pocztę z zewnątrz. Od Bulwark 1.19 Bulwark robi obie te rzeczy sam (Organizacja > Bezpieczeństwo); wtyczka wycofuje się wtedy dla każdego włączonego ostrzeżenia.",
       "notice.external": "Wysłano spoza Twojej organizacji",
       "notice.unverified": "Nie udało się zweryfikować nadawcy",
       "notice.unverified_text": "Kontrola {checks} nie powiodła się, więc wiadomość może nie pochodzić z widocznego adresu.",
@@ -333,7 +321,6 @@
       "admin.safeDomainsHelp": "Dla wszystkich użytkowników poczta do i z tych domen oraz ich subdomen nie jest traktowana jako poczta z zewnątrz."
     },
     "sk": {
-      "plugin.description": "Pred odoslaním mimo vašej organizácie sa spýta a označí poštu zvonka. Od verzie Bulwark 1.19 to Bulwark vie sám (Organizácia > Zabezpečenie); doplnok potom ustúpi pri každom zapnutom upozornení.",
       "notice.external": "Odoslané mimo vašej organizácie",
       "notice.unverified": "Odosielateľa sa nepodarilo overiť",
       "notice.unverified_text": "Kontrola {checks} zlyhala, správa teda nemusí pochádzať z uvedenej adresy.",
@@ -355,7 +342,6 @@
       "admin.safeDomainsHelp": "Pre všetkých používateľov sa pošta do týchto domén a ich subdomén a z nich nepočíta ako pošta zvonka."
     },
     "hu": {
-      "plugin.description": "Rákérdez, mielőtt a szervezeteden kívülre küldenél, és megjelöli a kívülről érkező leveleket. A Bulwark 1.19-től a Bulwark mindkettőt maga is tudja (Szervezet > Biztonság); a bővítmény ilyenkor minden bekapcsolt figyelmeztetésnél visszalép.",
       "notice.external": "A szervezeteden kívülről küldték",
       "notice.unverified": "A feladót nem sikerült ellenőrizni",
       "notice.unverified_text": "A(z) {checks} ellenőrzés sikertelen, így lehet, hogy az üzenet nem a látható címről jött.",
@@ -377,7 +363,6 @@
       "admin.safeDomainsHelp": "Minden felhasználónál az ezekre a tartományokra és altartományaikra küldött, illetve onnan érkező levél nem számít külsőnek."
     },
     "ro": {
-      "plugin.description": "Întreabă înainte să trimiteți în afara organizației și marchează e-mailurile venite din afară. Din Bulwark 1.19, Bulwark face ambele singur (Organizație > Securitate); pluginul se retrage atunci pentru fiecare avertizare activată.",
       "notice.external": "Trimis din afara organizației dvs.",
       "notice.unverified": "Expeditorul nu a putut fi verificat",
       "notice.unverified_text": "{checks} a eșuat, deci mesajul s-ar putea să nu vină de la adresa afișată.",
@@ -399,7 +384,6 @@
       "admin.safeDomainsHelp": "Pentru toți utilizatorii, e-mailurile către și de la aceste domenii și subdomeniile lor nu contează ca venite din afară."
     },
     "tr": {
-      "plugin.description": "Kuruluşunuzun dışına göndermeden önce sorar ve dışarıdan gelen postayı işaretler. Bulwark 1.19 ve sonrası ikisini de kendisi yapabilir (Kuruluş > Güvenlik); eklenti açık olan her uyarı için geri çekilir.",
       "notice.external": "Kuruluşunuzun dışından gönderildi",
       "notice.unverified": "Gönderen doğrulanamadı",
       "notice.unverified_text": "{checks} başarısız oldu, bu yüzden ileti gösterdiği adresten gelmemiş olabilir.",
@@ -421,7 +405,6 @@
       "admin.safeDomainsHelp": "Tüm kullanıcılar için bu alan adlarına ve alt alan adlarına giden ve onlardan gelen posta dışarıdan sayılmaz."
     },
     "lv": {
-      "plugin.description": "Pirms sūtīšanas ārpus jūsu organizācijas pajautā un atzīmē vēstules no ārpuses. Kopš Bulwark 1.19 Bulwark abus prot pats (Organizācija > Drošība); spraudnis tad atkāpjas katram ieslēgtajam brīdinājumam.",
       "notice.external": "Nosūtīts no ārpuses jūsu organizācijai",
       "notice.unverified": "Sūtītāju neizdevās pārbaudīt",
       "notice.unverified_text": "{checks} pārbaude neizdevās, tāpēc ziņojums var nebūt no redzamās adreses.",
@@ -443,7 +426,6 @@
       "admin.safeDomainsHelp": "Visiem lietotājiem pasts uz šiem domēniem un to apakšdomēniem un no tiem netiek uzskatīts par pastu no ārpuses."
     },
     "ru": {
-      "plugin.description": "Спрашивает перед отправкой за пределы вашей организации и отмечает внешнюю почту. Начиная с Bulwark 1.19 Bulwark умеет и то и другое сам (Организация > Безопасность); плагин тогда отступает для каждого включённого предупреждения.",
       "notice.external": "Отправлено извне вашей организации",
       "notice.unverified": "Не удалось проверить отправителя",
       "notice.unverified_text": "Проверка {checks} не пройдена, поэтому письмо может быть не с того адреса, который указан.",
@@ -465,7 +447,6 @@
       "admin.safeDomainsHelp": "Для всех пользователей почта на эти домены и их поддомены и с них не считается внешней."
     },
     "uk": {
-      "plugin.description": "Питає перед надсиланням за межі вашої організації та позначає зовнішню пошту. Починаючи з Bulwark 1.19 Bulwark уміє і те, і те сам (Організація > Безпека); плагін тоді відступає для кожного ввімкненого попередження.",
       "notice.external": "Надіслано ззовні вашої організації",
       "notice.unverified": "Не вдалося перевірити відправника",
       "notice.unverified_text": "Перевірку {checks} не пройдено, тож лист може бути не з тієї адреси, яку показано.",
@@ -487,7 +468,6 @@
       "admin.safeDomainsHelp": "Для всіх користувачів пошта на ці домени та їхні піддомени й з них не вважається зовнішньою."
     },
     "mn": {
-      "plugin.description": "Байгууллагаасаа гадагш илгээхээс өмнө асууж, гаднаас ирсэн шууданг тэмдэглэнэ. Bulwark 1.19-ээс хойш Bulwark хоёуланг нь өөрөө хийдэг (Байгууллага > Аюулгүй байдал); тэгвэл залгаас асаалттай анхааруулга бүрт ухарна.",
       "notice.external": "Таны байгууллагын гаднаас илгээсэн",
       "notice.unverified": "Илгээгчийг баталгаажуулж чадсангүй",
       "notice.unverified_text": "{checks} шалгалт амжилтгүй болсон тул зурвас харагдаж буй хаягаас ирээгүй байж магадгүй.",
@@ -509,7 +489,6 @@
       "admin.safeDomainsHelp": "Бүх хэрэглэгчийн хувьд эдгээр домэйн болон дэд домэйнууд руу болон тэндээс ирэх шууданг гаднах гэж тооцохгүй."
     },
     "ar": {
-      "plugin.description": "يسألك قبل الإرسال إلى خارج مؤسستك ويُعلّم البريد القادم من الخارج. منذ Bulwark 1.19 يستطيع Bulwark القيام بالأمرين بنفسه (المؤسسة > الأمان)؛ عندها يتراجع المكوّن الإضافي عن كل تحذير مفعّل.",
       "notice.external": "أُرسلت من خارج مؤسستك",
       "notice.unverified": "تعذّر التحقق من المرسل",
       "notice.unverified_text": "فشل فحص {checks}، لذا قد لا تكون الرسالة من العنوان الظاهر.",
@@ -531,7 +510,6 @@
       "admin.safeDomainsHelp": "لجميع المستخدمين، البريد من هذه النطاقات ونطاقاتها الفرعية وإليها لا يُعدّ من خارج المؤسسة."
     },
     "fa": {
-      "plugin.description": "پیش از فرستادن به بیرون از سازمانتان می‌پرسد و ایمیل‌های بیرونی را علامت می‌زند. از Bulwark 1.19، خود Bulwark هر دو را انجام می‌دهد (سازمان > امنیت)؛ آن‌وقت افزونه برای هر هشداری که روشن است کنار می‌رود.",
       "notice.external": "از بیرون سازمان شما فرستاده شده",
       "notice.unverified": "فرستنده تأیید نشد",
       "notice.unverified_text": "بررسی {checks} ناموفق بود، پس شاید پیام از نشانی‌ای که نشان می‌دهد نیامده باشد.",
@@ -553,7 +531,6 @@
       "admin.safeDomainsHelp": "برای همهٔ کاربران، ایمیل به این دامنه‌ها و زیردامنه‌هایشان و از آن‌ها بیرونی به حساب نمی‌آید."
     },
     "he": {
-      "plugin.description": "שואל לפני שליחה אל מחוץ לארגון שלך ומסמן דואר שמגיע מבחוץ. החל מ-Bulwark 1.19, Bulwark עושה את שניהם בעצמו (ארגון > אבטחה); אז התוסף נסוג עבור כל אזהרה שמופעלת.",
       "notice.external": "נשלח מחוץ לארגון שלך",
       "notice.unverified": "לא ניתן היה לאמת את השולח",
       "notice.unverified_text": "בדיקת {checks} נכשלה, ולכן ייתכן שההודעה לא הגיעה מהכתובת שהיא מציגה.",
@@ -575,7 +552,6 @@
       "admin.safeDomainsHelp": "לכל המשתמשים, דואר אל הדומיינים האלה ותת-הדומיינים שלהם וממנו לא נחשב כדואר מבחוץ."
     },
     "ja": {
-      "plugin.description": "組織の外へ送信する前に確認し、外部から届いたメールに印を付けます。Bulwark 1.19 以降は Bulwark 自身が両方を行えます（組織 > セキュリティ）。その場合、オンになっている警告ごとにプラグインは手を引きます。",
       "notice.external": "組織の外部から送信されました",
       "notice.unverified": "送信者を確認できませんでした",
       "notice.unverified_text": "{checks} の確認に失敗しました。表示されているアドレスから送られていない可能性があります。",
@@ -597,7 +573,6 @@
       "admin.safeDomainsHelp": "すべてのユーザーについて、これらのドメインとそのサブドメインとのメールは外部として扱いません。"
     },
     "ko": {
-      "plugin.description": "조직 밖으로 보내기 전에 확인하고 외부에서 온 메일을 표시합니다. Bulwark 1.19부터는 Bulwark가 둘 다 직접 할 수 있으며(조직 > 보안), 그러면 켜져 있는 경고마다 플러그인이 물러납니다.",
       "notice.external": "조직 외부에서 보낸 메일",
       "notice.unverified": "보낸 사람을 확인하지 못했습니다",
       "notice.unverified_text": "{checks} 검사에 실패했습니다. 표시된 주소에서 보낸 메일이 아닐 수 있습니다.",
@@ -619,7 +594,6 @@
       "admin.safeDomainsHelp": "모든 사용자에 대해 이 도메인과 하위 도메인과 주고받는 메일은 외부로 보지 않습니다."
     },
     "zh": {
-      "plugin.description": "在发送到组织外部之前询问，并标记来自外部的邮件。从 Bulwark 1.19 起，Bulwark 本身可以完成这两项（组织 > 安全）；届时插件会为每项已开启的警告让位。",
       "notice.external": "来自组织外部",
       "notice.unverified": "无法验证发件人",
       "notice.unverified_text": "{checks} 检查失败，因此这封邮件可能并非来自显示的地址。",
@@ -641,7 +615,6 @@
       "admin.safeDomainsHelp": "对所有用户，与这些域名及其子域名往来的邮件不算作外部邮件。"
     },
     "zh-TW": {
-      "plugin.description": "在寄送到組織外部之前詢問，並標記來自外部的郵件。從 Bulwark 1.19 起，Bulwark 本身可以完成這兩項（組織 > 安全性）；屆時外掛會為每項已開啟的警告讓位。",
       "notice.external": "來自組織外部",
       "notice.unverified": "無法驗證寄件者",
       "notice.unverified_text": "{checks} 檢查失敗，因此這封郵件可能並非來自顯示的地址。",

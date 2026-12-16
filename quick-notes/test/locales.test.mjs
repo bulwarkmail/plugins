@@ -59,7 +59,9 @@ describe('translations', () => {
       if (field.description) expect(en[field.description], field.description).toBeTruthy();
       if (field.unit) expect(en[field.unit], field.unit).toBeTruthy();
     }
-    expect(en[manifest.description]).toBeTruthy();
+    // The admin page shows the description as it is, so it is text, not a key.
+    expect(manifest.description).toMatch(/ /);
+    expect(manifest.description in en).toBe(false);
   });
 
   it('is written as real characters, not \\u escapes', () => {

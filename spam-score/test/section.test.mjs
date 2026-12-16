@@ -91,6 +91,8 @@ describe('strings', () => {
     for (const v of ['clean', 'suspicious', 'spam']) used.push(`verdict.${v}`);
     expect(used.filter((k) => !(k in en))).toEqual([]);
     for (const field of Object.values(manifest.settingsSchema)) expect(en[field.label]).toBeTruthy();
-    expect(en[manifest.description]).toBeTruthy();
+    // The admin page shows the description as it is, so it is text, not a key.
+    expect(manifest.description).toMatch(/ /);
+    expect(manifest.description in en).toBe(false);
   });
 });

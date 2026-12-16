@@ -138,7 +138,9 @@ describe('strings', () => {
       expect(en[field.label], field.label).toBeTruthy();
       if (field.description) expect(en[field.description], field.description).toBeTruthy();
     }
-    expect(en[manifest.description]).toBeTruthy();
+    // The admin page shows the description as it is, so it is text, not a key.
+    expect(manifest.description).toMatch(/ /);
+    expect(manifest.description in en).toBe(false);
   });
 
   it('has the safe domains as lists of domains', () => {

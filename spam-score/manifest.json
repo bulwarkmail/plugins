@@ -3,7 +3,7 @@
   "name": "Spam Score",
   "version": "1.2.0",
   "author": "Bulwark Mail Community",
-  "description": "plugin.description",
+  "description": "Adds the spam verdict to a message's details: clean, suspicious or spam, from the spam filter's headers and the sender checks.",
   "type": "hook",
   "permissions": [
     "email:read",
@@ -26,7 +26,6 @@
   },
   "locales": {
     "en": {
-      "plugin.description": "Adds the spam verdict to a message's details: clean, suspicious or spam, from the spam filter's headers and the sender checks.",
       "title": "Spam check",
       "row.verdict": "Spam verdict",
       "row.action": "Filter action",
@@ -38,7 +37,6 @@
       "settings.showWhenClean": "Show it for clean mail too"
     },
     "de": {
-      "plugin.description": "Ergänzt die Details einer Nachricht um die Spam-Einschätzung: sauber, verdächtig oder Spam, aus den Kopfzeilen des Spamfilters und der Absenderprüfung.",
       "title": "Spamprüfung",
       "row.verdict": "Spam-Einschätzung",
       "row.action": "Filteraktion",
@@ -50,7 +48,6 @@
       "settings.showWhenClean": "Auch bei sauberer Mail anzeigen"
     },
     "fr": {
-      "plugin.description": "Ajoute le verdict antispam aux détails d'un message : sain, suspect ou spam, d'après les en-têtes du filtre antispam et la vérification de l'expéditeur.",
       "title": "Contrôle antispam",
       "row.verdict": "Verdict antispam",
       "row.action": "Action du filtre",
@@ -62,7 +59,6 @@
       "settings.showWhenClean": "Afficher aussi pour le courrier sain"
     },
     "es": {
-      "plugin.description": "Añade el veredicto de spam a los detalles de un mensaje: limpio, sospechoso o spam, según las cabeceras del filtro de spam y la verificación del remitente.",
       "title": "Revisión de spam",
       "row.verdict": "Veredicto de spam",
       "row.action": "Acción del filtro",
@@ -74,7 +70,6 @@
       "settings.showWhenClean": "Mostrarlo también en el correo limpio"
     },
     "it": {
-      "plugin.description": "Aggiunge ai dettagli di un messaggio il giudizio antispam: pulito, sospetto o spam, in base alle intestazioni del filtro antispam e alla verifica del mittente.",
       "title": "Controllo antispam",
       "row.verdict": "Giudizio antispam",
       "row.action": "Azione del filtro",
@@ -86,7 +81,6 @@
       "settings.showWhenClean": "Mostralo anche per la posta pulita"
     },
     "pt": {
-      "plugin.description": "Adiciona o veredito de spam aos detalhes de uma mensagem: limpa, suspeita ou spam, a partir dos cabeçalhos do filtro de spam e da verificação do remetente.",
       "title": "Verificação de spam",
       "row.verdict": "Veredito de spam",
       "row.action": "Ação do filtro",
@@ -98,7 +92,6 @@
       "settings.showWhenClean": "Mostrar também para e-mails limpos"
     },
     "nl": {
-      "plugin.description": "Voegt het spamoordeel toe aan de details van een bericht: schoon, verdacht of spam, op basis van de headers van het spamfilter en de afzendercontrole.",
       "title": "Spamcontrole",
       "row.verdict": "Spamoordeel",
       "row.action": "Filteractie",
@@ -110,7 +103,6 @@
       "settings.showWhenClean": "Ook bij schone mail tonen"
     },
     "ca": {
-      "plugin.description": "Afegeix el veredicte de correu brossa als detalls d'un missatge: net, sospitós o brossa, a partir de les capçaleres del filtre i de la verificació del remitent.",
       "title": "Comprovació de brossa",
       "row.verdict": "Veredicte de brossa",
       "row.action": "Acció del filtre",
@@ -122,7 +114,6 @@
       "settings.showWhenClean": "Mostra-ho també per al correu net"
     },
     "cs": {
-      "plugin.description": "Přidá do podrobností zprávy hodnocení spamu: čistá, podezřelá nebo spam, podle hlaviček spamového filtru a ověření odesílatele.",
       "title": "Kontrola spamu",
       "row.verdict": "Hodnocení spamu",
       "row.action": "Akce filtru",
@@ -134,7 +125,6 @@
       "settings.showWhenClean": "Zobrazit i u čisté pošty"
     },
     "da": {
-      "plugin.description": "Føjer spamvurderingen til en beskeds detaljer: ren, mistænkelig eller spam, ud fra spamfiltrets headere og afsendertjekket.",
       "title": "Spamtjek",
       "row.verdict": "Spamvurdering",
       "row.action": "Filterhandling",
@@ -146,7 +136,6 @@
       "settings.showWhenClean": "Vis den også for ren mail"
     },
     "nb": {
-      "plugin.description": "Legger spamvurderingen til i detaljene for en melding: ren, mistenkelig eller søppelpost, ut fra spamfilterets hoder og avsendersjekken.",
       "title": "Spamsjekk",
       "row.verdict": "Spamvurdering",
       "row.action": "Filterhandling",
@@ -158,7 +147,6 @@
       "settings.showWhenClean": "Vis den også for ren e-post"
     },
     "pl": {
-      "plugin.description": "Dodaje do szczegółów wiadomości ocenę spamu: czysta, podejrzana lub spam, na podstawie nagłówków filtra antyspamowego i weryfikacji nadawcy.",
       "title": "Kontrola spamu",
       "row.verdict": "Ocena spamu",
       "row.action": "Akcja filtra",
@@ -170,7 +158,6 @@
       "settings.showWhenClean": "Pokazuj też dla czystej poczty"
     },
     "sk": {
-      "plugin.description": "Pridá do podrobností správy hodnotenie spamu: čistá, podozrivá alebo spam, podľa hlavičiek spamového filtra a overenia odosielateľa.",
       "title": "Kontrola spamu",
       "row.verdict": "Hodnotenie spamu",
       "row.action": "Akcia filtra",
@@ -182,7 +169,6 @@
       "settings.showWhenClean": "Zobraziť aj pri čistej pošte"
     },
     "hu": {
-      "plugin.description": "Hozzáadja az üzenet részleteihez a levélszemét-ítéletet: tiszta, gyanús vagy levélszemét, a szűrő fejlécei és a feladó ellenőrzése alapján.",
       "title": "Levélszemét-ellenőrzés",
       "row.verdict": "Levélszemét-ítélet",
       "row.action": "Szűrőművelet",
@@ -194,7 +180,6 @@
       "settings.showWhenClean": "Tiszta leveleknél is látszódjon"
     },
     "ro": {
-      "plugin.description": "Adaugă verdictul de spam în detaliile unui mesaj: curat, suspect sau spam, pe baza antetelor filtrului de spam și a verificării expeditorului.",
       "title": "Verificare spam",
       "row.verdict": "Verdict spam",
       "row.action": "Acțiunea filtrului",
@@ -206,7 +191,6 @@
       "settings.showWhenClean": "Afișați-l și pentru e-mailurile curate"
     },
     "tr": {
-      "plugin.description": "Bir iletinin ayrıntılarına istenmeyen posta kararını ekler: temiz, şüpheli veya istenmeyen; filtrenin başlıklarına ve gönderen denetimine göre.",
       "title": "İstenmeyen posta denetimi",
       "row.verdict": "İstenmeyen posta kararı",
       "row.action": "Filtre eylemi",
@@ -218,7 +202,6 @@
       "settings.showWhenClean": "Temiz postada da göster"
     },
     "lv": {
-      "plugin.description": "Pievieno ziņojuma informācijai surogātpasta vērtējumu: tīrs, aizdomīgs vai surogātpasts, pēc surogātpasta filtra galvenēm un sūtītāja pārbaudes.",
       "title": "Surogātpasta pārbaude",
       "row.verdict": "Surogātpasta vērtējums",
       "row.action": "Filtra darbība",
@@ -230,7 +213,6 @@
       "settings.showWhenClean": "Rādīt arī tīram pastam"
     },
     "ru": {
-      "plugin.description": "Добавляет в сведения о письме оценку спама: чистое, подозрительное или спам, по заголовкам спам-фильтра и проверке отправителя.",
       "title": "Проверка на спам",
       "row.verdict": "Оценка спама",
       "row.action": "Действие фильтра",
@@ -242,7 +224,6 @@
       "settings.showWhenClean": "Показывать и для чистых писем"
     },
     "uk": {
-      "plugin.description": "Додає до відомостей про лист оцінку спаму: чистий, підозрілий або спам, за заголовками спам-фільтра та перевіркою відправника.",
       "title": "Перевірка на спам",
       "row.verdict": "Оцінка спаму",
       "row.action": "Дія фільтра",
@@ -254,7 +235,6 @@
       "settings.showWhenClean": "Показувати й для чистих листів"
     },
     "mn": {
-      "plugin.description": "Зурвасын дэлгэрэнгүйд спамын дүгнэлт нэмнэ: цэвэр, сэжигтэй эсвэл спам; спам шүүлтүүрийн толгой хэсэг болон илгээгчийн шалгалтаар.",
       "title": "Спамын шалгалт",
       "row.verdict": "Спамын дүгнэлт",
       "row.action": "Шүүлтүүрийн үйлдэл",
@@ -266,7 +246,6 @@
       "settings.showWhenClean": "Цэвэр шуудан дээр ч харуулах"
     },
     "ar": {
-      "plugin.description": "يضيف حكم البريد المزعج إلى تفاصيل الرسالة: نظيف أو مريب أو مزعج، من ترويسات مرشّح البريد المزعج وفحوص المرسل.",
       "title": "فحص البريد المزعج",
       "row.verdict": "حكم البريد المزعج",
       "row.action": "إجراء المرشّح",
@@ -278,7 +257,6 @@
       "settings.showWhenClean": "إظهاره للبريد النظيف أيضًا"
     },
     "fa": {
-      "plugin.description": "حکم هرزنامه را به جزئیات پیام اضافه می‌کند: سالم، مشکوک یا هرزنامه، بر پایهٔ سرآیندهای فیلتر هرزنامه و بررسی فرستنده.",
       "title": "بررسی هرزنامه",
       "row.verdict": "حکم هرزنامه",
       "row.action": "اقدام فیلتر",
@@ -290,7 +268,6 @@
       "settings.showWhenClean": "برای ایمیل‌های سالم هم نشان داده شود"
     },
     "he": {
-      "plugin.description": "מוסיף לפרטי ההודעה את הערכת הספאם: נקייה, חשודה או ספאם, לפי הכותרות של מסנן הספאם ובדיקות השולח.",
       "title": "בדיקת ספאם",
       "row.verdict": "הערכת ספאם",
       "row.action": "פעולת המסנן",
@@ -302,7 +279,6 @@
       "settings.showWhenClean": "להציג גם לדואר נקי"
     },
     "ja": {
-      "plugin.description": "メッセージの詳細に迷惑メールの判定（問題なし・疑わしい・迷惑メール）を追加します。迷惑メールフィルターのヘッダーと送信者の確認結果から判定します。",
       "title": "迷惑メールチェック",
       "row.verdict": "迷惑メール判定",
       "row.action": "フィルターの処理",
@@ -314,7 +290,6 @@
       "settings.showWhenClean": "問題のないメールにも表示する"
     },
     "ko": {
-      "plugin.description": "메시지 세부 정보에 스팸 판정(정상, 의심, 스팸)을 추가합니다. 스팸 필터의 헤더와 보낸 사람 확인 결과로 판단합니다.",
       "title": "스팸 검사",
       "row.verdict": "스팸 판정",
       "row.action": "필터 동작",
@@ -326,7 +301,6 @@
       "settings.showWhenClean": "정상 메일에도 표시"
     },
     "zh": {
-      "plugin.description": "在邮件详情中加入垃圾邮件判定：正常、可疑或垃圾邮件，依据垃圾邮件过滤器的邮件头和发件人检查。",
       "title": "垃圾邮件检查",
       "row.verdict": "垃圾邮件判定",
       "row.action": "过滤器操作",
@@ -338,7 +312,6 @@
       "settings.showWhenClean": "正常邮件也显示"
     },
     "zh-TW": {
-      "plugin.description": "在郵件詳細資料中加入垃圾郵件判定：正常、可疑或垃圾郵件，依據垃圾郵件篩選器的標頭和寄件者檢查。",
       "title": "垃圾郵件檢查",
       "row.verdict": "垃圾郵件判定",
       "row.action": "篩選器動作",
