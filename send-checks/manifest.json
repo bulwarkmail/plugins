@@ -12,6 +12,10 @@
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
+  "screenshots": [
+    "media/screenshots/1-confirm.webp",
+    "media/screenshots/2-confirm-dark.webp"
+  ],
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "configSchema": {

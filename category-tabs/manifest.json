@@ -15,6 +15,10 @@
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
+  "screenshots": [
+    "media/screenshots/1-tabs.webp",
+    "media/screenshots/2-tabs-dark.webp"
+  ],
   "locales": {
     "en": {
       "plugin.name": "Inbox Category Tabs",
