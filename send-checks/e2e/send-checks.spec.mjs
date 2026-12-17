@@ -47,6 +47,11 @@ async function holdSends(page) {
 async function compose(page, { to, subject, body }) {
   // next dev's error badge sits over the bottom corner on a phone.
   await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+  // On a phone other plugins' first-load toasts can cover the floating
+  // Compose button, and a pointer resting on them keeps them open: keep the
+  // pointer away and wait for them to go.
+  await page.mouse.move(1, 1);
+  await expect(page.locator('[data-toast-container] [data-toast-source]')).toHaveCount(0, { timeout: 60_000 });
   await page.locator('[data-tour="compose-button"], [data-testid="compose-button"], [data-rail-compose]').filter({ visible: true }).first().click();
   const composer = page.locator('[data-testid="email-composer"]').filter({ visible: true }).first();
   await expect(composer).toBeVisible({ timeout: 30_000 });
@@ -63,7 +68,9 @@ async function send(page, composer) {
   await composer.getByRole('button', { name: /^Send$/ }).filter({ visible: true }).first().click();
   // The webmail's own external recipient warning (Organisation > Security),
   // when it is on, asks before the plugins do.
-  const own = page.getByRole('dialog', { name: 'Send to external recipients?' });
+  // So does External Mail Warning, when it is installed too.
+  const own = page.getByRole('dialog', { name: 'Send to external recipients?' })
+    .or(page.getByRole('dialog', { name: 'Send outside your organisation?' }));
   if (await own.waitFor({ timeout: 4000 }).then(() => true, () => false)) await own.getByRole('button', { name: 'Send anyway' }).click();
 }
 
