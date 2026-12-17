@@ -241,8 +241,15 @@ test('on a phone a conversation gets a summary', async ({ page }) => {
   const api = await install(await adminApi(), ID, installPlugin);
   try {
     const svc = await setUp(page, api, { viewport: { width: 390, height: 844 } });
-    // The list shows the conversation as one row, with the first message's text.
-    await openMessage(page, 'Team offsite in November', page.getByText('Budget is 2000 EUR').first());
+    // From the inbox, not a search: search lists single messages, and one
+    // opened on its own shows in the message reader, which has no
+    // conversation summary. The inbox shows the conversation as one row,
+    // which opens the phone's conversation view.
+    const row = page.getByText(/Team offsite in November/).filter({ visible: true }).first();
+    await row.waitFor({ timeout: 60_000 });
+    await row.click({ force: true });
+    // Every message of the conversation is listed there.
+    await expect(page.getByText('Hamburg works for me', { exact: false }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
     const slot = await slotWith(page, /Summarize this conversation \(\d+ messages\)/);
     await slot.getByRole('button', { name: /Summarize this conversation/ }).click();
     await acceptPrivacy(page);
