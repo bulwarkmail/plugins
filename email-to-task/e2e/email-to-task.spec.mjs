@@ -9,13 +9,13 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BASE, REPO, adminApi, installPlugin, preparePage, setPluginConfig, shoot, signIn, uninstallPlugin, waitForPlugin } from '../../e2e/helpers.mjs';
+import { openMessage } from '../../e2e/mail.mjs';
 
 const ID = 'email-to-task';
-/** A seed's secrets file: this checkout's test-env first, then the shared rig's. */
+/** A seed's secrets file, from this checkout's test-env. */
 function secrets(name) {
   const found = [
     path.join(REPO, 'test-env', '.secrets', `${name}.json`),
-    `C:/Users/info/worktrees/plugins-audit/test-env/.secrets/${name}.json`,
   ].find((p) => fs.existsSync(p));
   if (!found) throw new Error(`test-env/.secrets/${name}.json not found; run test-env/up`);
   return JSON.parse(fs.readFileSync(found, 'utf8'));
@@ -142,14 +142,6 @@ async function startApp(page, admin, theme = 'light') {
 /** The dialog's iframe (the plugin-dialog slot) as a frame locator. */
 function dialogFrame(page) {
   return page.frameLocator('iframe[title*="email-to-task"][title*="plugin-dialog"], div[role="dialog"] iframe').first();
-}
-
-async function openMessage(page, subject) {
-  const row = page.getByText(subject, { exact: true }).first();
-  await expect(row).toBeVisible({ timeout: 60_000 });
-  // The left end: the row's hover buttons sit over the right part of the text.
-  await row.click({ position: { x: 4, y: 4 } });
-  await expect(page.getByRole('heading', { name: subject }).first()).toBeVisible({ timeout: 30_000 });
 }
 
 /** A toast. The host also repeats it in a screen-reader live region, so look in the toast list. */
