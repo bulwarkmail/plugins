@@ -94,7 +94,8 @@ test.describe('more actions (package C)', () => {
       expect((await findMail({ to: EVIL })).length).toBe(sentBefore);
       // The batch into the shared folder was refused: the messages are where they were.
       const box = await folders();
-      const migrated = await findMail({ text: 'migration' });
+      // This run's message: earlier runs' copies may have been moved since.
+      const migrated = (await findMail({ subject })).filter((m) => m.subject === subject);
       expect(migrated.length).toBeGreaterThan(0);
       expect(migrated.every((m) => !m.mailboxIds[sharedId] && Object.keys(m.mailboxIds).some((id) => box[id]?.role === 'inbox'))).toBe(true);
     } finally {
