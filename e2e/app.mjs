@@ -23,6 +23,10 @@ export async function openApp(page, { width = 1280, plugin, path = '/mail/folder
   // The sandbox logs each plugin once its activate() has run and its hooks are in.
   const activated = plugin ? page.waitForEvent('console', { predicate: (m) => m.text().includes(`"${plugin}" activated`), timeout: 180_000 }) : null;
   await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+  // A signed-out browser is sent to the login page by the app once it has
+  // loaded, not by the server: wait until it is either there or in the app.
+  await page.waitForFunction(() => location.pathname.includes('/login')
+    || !!document.querySelector('[data-tour="compose-button"], [data-rail-compose], #message-list'), null, { timeout: 120_000 });
   if (new URL(page.url()).pathname.includes('/login')) {
     await signIn(page);
     if (path !== '/') await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
