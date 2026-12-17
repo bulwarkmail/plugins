@@ -19,8 +19,7 @@
 - The reading pane no longer keeps room beside messages while the agenda is shown elsewhere
 
 ### Added
-- A fourth position, "Side panel": the agenda in the panel beside the mail list and reader, opened from its button in the rail. Needs Bulwark 1.20.
-- Contact birthdays appear in the agenda when the birthday calendar is on. This needs the new `contacts:read` permission, so the update asks for it.
+- A fourth position, "Side panel": the agenda in the panel beside the mail list and reader, opened from its button in the rail
 
 ## 1.4.5 (2026-10-31)
 
