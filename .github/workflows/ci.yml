@@ -30,6 +30,8 @@ jobs:
       # with the plugin's own pkijs/asn1js.
       - run: npm ci
       - run: npm test
+      # The committed zips must be what a clean checkout builds.
+      - run: npm run build:check
 
   build:
     name: Check and build plugins
