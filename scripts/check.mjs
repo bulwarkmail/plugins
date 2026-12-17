@@ -102,6 +102,16 @@ function sameDeps(a = {}, b = {}) {
 }
 
 /** Problems with one publishable plugin as { where, message }; empty when it is fine. */
+/**
+ * Whether an esbuild build script would bundle the host: the sandbox hands in
+ * `@plugin-host` and its UI kit like React, so a bundle that tries to include
+ * them fails to build in the directory. `--external:@plugin-host` also covers
+ * `@plugin-host/ui`; `--external:@plugin-host/ui` alone doesn't cover the host.
+ */
+export function bundlesHost(build) {
+  return /\besbuild\b/.test(build) && !/--external:@plugin-host(?![\w/-])/.test(build);
+}
+
 export function checkPlugin(dir) {
   const errors = [];
   const add = (file, message) => errors.push({ where: file ? `${dir}/${file}` : dir, message });
@@ -130,6 +140,9 @@ export function checkPlugin(dir) {
     }
     if (build && /(^|[\s"'=:(])\.\.[\\/]/.test(build)) {
       add('package.json', `the build script reaches outside the plugin folder ("${build}"); the directory only has the folder`);
+    }
+    if (build && bundlesHost(build)) {
+      add('package.json', 'the build script bundles @plugin-host; add --external:@plugin-host --external:@plugin-host/ui');
     }
     const hasDeps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).length > 0;
     const lockPath = path.join(base, 'package-lock.json');
