@@ -25,6 +25,8 @@ test.describe.serial('attach from Nextcloud', () => {
       await signIn(page);
       await waitForPlugin(page, PLUGIN);
       await ensureConnected(page, theme);
+      // A run that stopped half way leaves its share link: start without one.
+      await deleteShares('/Photos/blue.png');
 
       // 1. Attach a copy of Documents/Report 2026.pdf.
       await openComposer(page);
@@ -50,7 +52,8 @@ test.describe.serial('attach from Nextcloud', () => {
       await shoot(page, PLUGIN, 'share-options', theme);
       await dialog.getByRole('button', { name: 'Add links' }).click();
       await expect(dialog).toBeHidden({ timeout: 30_000 });
-      await expect(page.getByText('Links added to the message: 1')).toBeVisible();
+      // The toast list: the host also repeats each toast in a screen-reader live region.
+      await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Links added to the message: 1')).toBeVisible();
 
       const shares = await ncFetch(`/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json&path=${encodeURIComponent('/Photos/blue.png')}`).then((r) => r.json());
       const link = shares.ocs.data.find((s) => s.share_type === 3);
@@ -64,8 +67,8 @@ test.describe.serial('attach from Nextcloud', () => {
 
       // 3. Send it to alice herself; the sent message has the attachment and the link.
       const subject = `Nextcloud e2e ${theme} ${Date.now()}`;
-      await page.getByRole('combobox', { name: 'Recipient email addresses' }).fill('alice@example.org');
-      await page.getByRole('combobox', { name: 'Recipient email addresses' }).press('Enter');
+      await page.getByPlaceholder('Recipient email addresses').fill('alice@example.org');
+      await page.getByPlaceholder('Recipient email addresses').press('Enter');
       await page.getByRole('textbox', { name: 'Subject' }).fill(subject);
       await page.getByRole('button', { name: 'Send', exact: true }).click();
       const mail = await findMail(subject);
