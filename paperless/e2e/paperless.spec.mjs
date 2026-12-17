@@ -122,7 +122,7 @@ async function openAttachmentMenu(page) {
 function sendMail({ from, subject, pdfText, pdfName, savePdf }) {
   const args = [path.join(HERE, 'send_mail.py'), '--from', from, '--subject', subject, '--pdf-text', pdfText, '--pdf-name', pdfName];
   if (savePdf) args.push('--save-pdf', savePdf);
-  execFileSync('python', args, { stdio: 'pipe' });
+  execFileSync(process.env.PYTHON || 'python', args, { stdio: 'pipe' });
 }
 
 /** Documents whose title or text contains `text`. */

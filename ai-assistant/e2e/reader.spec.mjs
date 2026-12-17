@@ -237,7 +237,7 @@ test('on a phone a notice above the message opens the answer in the full-screen 
 });
 
 test('on a phone a conversation gets a summary', async ({ page }) => {
-  if (!process.env.BULWARK_JMAP_URL) execFileSync('python', [path.join(HERE, 'seed_thread.py')], { stdio: 'inherit' });
+  if (!process.env.BULWARK_JMAP_URL) execFileSync(process.env.PYTHON || 'python', [path.join(HERE, 'seed_thread.py')], { stdio: 'inherit' });
   const api = await install(await adminApi(), ID, installPlugin);
   try {
     const svc = await setUp(page, api, { viewport: { width: 390, height: 844 } });
