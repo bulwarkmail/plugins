@@ -27,27 +27,22 @@ export function openComposeDialog(api, composerId) {
 }
 
 /**
- * Copy text: the async clipboard first, then the old copy command on the
- * selected field. Returns false when the browser allowed neither (an
- * isolated plugin frame may not), and leaves the text selected.
+ * Copy text through the host (api.ui.copyText), which shows the app's
+ * "Copied" toast. Returns false when the browser refused; then the text is
+ * selected in the field, for Ctrl+C.
  */
 export async function copyText(text, field) {
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { /* try the next way */ }
+    if ((await getApi()?.ui.copyText(text)) === true) return true;
+  } catch { /* refused; the user copies by hand */ }
   try {
     field?.focus();
     field?.select();
-    if (document.execCommand?.('copy')) return true;
-  } catch { /* blocked; the text stays selected */ }
+  } catch { /* nothing to select */ }
   return false;
 }
 
 const STATUS = {
-  copied: { tone: 'success', key: 'compose.copied' },
   blocked: { tone: 'default', key: 'compose.copyFailed' },
   insertFailed: { tone: 'danger', key: 'compose.insertFailed' },
 };
@@ -78,6 +73,7 @@ export function ComposeDialog({ onResult, composerId }) {
 
   const toggle = (zone) => setOff((list) => (list.includes(zone) ? list.filter((z) => z !== zone) : [...list, zone]));
   const copy = async () => {
+    // The host says "Copied" itself; only a refusal needs words here.
     const ok = await copyText(text, fieldRef.current);
     setStatus(ok ? 'copied' : 'blocked');
   };

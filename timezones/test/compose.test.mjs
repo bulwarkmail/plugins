@@ -135,22 +135,25 @@ describe('composer Options entry and dialog', () => {
     await ui.unmount();
   });
 
-  it('copies the line', async () => {
-    setup();
+  it('copies the line through the host, which says it was copied', async () => {
+    const api = setup({}, { 'ui.copyText': async () => true });
     const writeText = vi.fn(async () => {});
     navigator.clipboard = { writeText };
     const ui = await mount(ComposeDialog, {});
     const text = preview(ui);
     await click(button(ui.container, 'Copy'));
-    expect(writeText).toHaveBeenCalledWith(text);
-    expect(ui.$('[role="status"]').textContent).toBe('Copied. Paste it into your message.');
+    expect(api.calls('ui.copyText').map((c) => c.args)).toEqual([[text]]);
+    // Not the frame's own clipboard, and no second "Copied" next to the host's toast.
+    expect(writeText).not.toHaveBeenCalled();
+    expect(ui.$('[role="status"]')).toBeNull();
     await ui.unmount();
   });
 
-  it('explains when the browser blocks copying and leaves the text selected', async () => {
-    setup();
-    navigator.clipboard = { writeText: vi.fn(async () => { throw new Error('NotAllowedError'); }) };
-    document.execCommand = vi.fn(() => false);
+  it.each([
+    ['refuses', async () => false],
+    ['rejects without a click', async () => { throw new Error('ui.copyText: only right after the user clicks'); }],
+  ])('explains when the host %s and leaves the text selected', async (_name, copyText) => {
+    setup({}, { 'ui.copyText': copyText });
     const ui = await mount(ComposeDialog, {});
     await click(button(ui.container, 'Copy'));
     expect(ui.$('[role="status"]').textContent).toContain('Copying is blocked here');

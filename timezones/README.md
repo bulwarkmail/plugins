@@ -73,8 +73,9 @@ line such as `15:00 Berlin / 09:00 New York` (with weekdays when the
 zones are on different dates). **Insert** puts it where the cursor is in the
 message (replacing selected text), as one undo step. If the message can't
 take it (the composer was closed meanwhile), the dialog stays open and
-offers **Copy** instead. Where the browser doesn't let the plugin frame
-copy, the dialog selects the text and asks you to press Ctrl+C.
+offers **Copy** instead, which copies through the webmail and shows its
+"Copied" note. Where the browser refuses, the dialog selects the text and
+asks you to press Ctrl+C.
 
 ![Composer](screenshots/composer-light.png)
 ![Composer, dark](screenshots/composer-dark.png)
