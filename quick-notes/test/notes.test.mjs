@@ -46,6 +46,15 @@ describe('the editor', () => {
     expect(onResult).toHaveBeenCalledWith(null);
   });
 
+  it('saves every change at once on a phone, where Back can close the view any moment', async () => {
+    const api = apiWith();
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { email: { id: 'm1' }, deviceType: 'mobile' })); });
+    fireEvent.change(screen.getByLabelText('Note for this email'), { target: { value: 'from the phone' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect((await api.storage.get('notes')).m1.text).toBe('from the phone');
+  });
+
   it('shows a note written in another frame', async () => {
     const api = apiWith();
     const Editor = makeNoteEditor(React, api);

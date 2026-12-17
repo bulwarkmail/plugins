@@ -48,11 +48,13 @@ export function makeNoteEditor(React, api) {
   /**
    * The editor. In the side panel it gets `email`; in the dialog
    * `emailId` and `onResult`. The panel saves half a second after typing
-   * stops, the dialog with every change.
+   * stops; the dialog and the phone's full-screen view save every change,
+   * since they can close any moment and take the frame with them.
    */
   return function NoteEditor(props) {
     const emailId = props?.email?.id || props?.emailId || null;
     const inDialog = typeof props?.onResult === 'function';
+    const saveAtOnce = inDialog || props?.deviceType === 'mobile';
     const [text, setText] = useState('');
     const [savedAt, setSavedAt] = useState(null);
     const [loaded, setLoaded] = useState(false);
@@ -106,9 +108,10 @@ export function makeNoteEditor(React, api) {
       setText(next);
       pending.current = next;
       if (timer.current) clearTimeout(timer.current);
-      // A dialog can close any moment (Escape, a tap outside): it saves at once.
-      timer.current = setTimeout(() => { void flush(); }, inDialog ? 0 : SAVE_DELAY_MS);
-    }, [flush, inDialog]);
+      // A dialog or the phone's view can close any moment (Escape, a tap
+      // outside, Back): they save at once.
+      timer.current = setTimeout(() => { void flush(); }, saveAtOnce ? 0 : SAVE_DELAY_MS);
+    }, [flush, saveAtOnce]);
 
     if (!emailId) {
       return h(EmptyState, { compact: true, icon: 'note', title: t('panel.empty') });
