@@ -13,16 +13,18 @@ const NC_CONTAINER = process.env.NEXTCLOUD_CONTAINER || 'bpt-nextcloud';
 // plugin's onDisconnect) before the webmail forgets it.
 
 /**
- * Alice's devices and sessions in Nextcloud (Settings > Security). Nextcloud
- * has no HTTP API that lists them (the Security page gets them as initial
- * state, and its authtokens routes only create, change and delete), so they
- * are read with occ in the test container, as test-env's seed does. The Login
- * Flow v2 app password is one of them.
+ * Alice's app passwords in Nextcloud (Settings > Security). Nextcloud has no
+ * HTTP API that lists them (the Security page gets them as initial state, and
+ * its authtokens routes only create, change and delete), so they are read
+ * with occ in the test container, as test-env's seed does. The Login Flow v2
+ * app password is one of them. Only permanent tokens (type 1) count: signing
+ * in on Nextcloud's own page also leaves a browser session (type 0), which
+ * isn't the webmail's to remove.
  */
 async function nextcloudTokens() {
   const out = execFileSync('docker', ['exec', '-u', 'www-data', NC_CONTAINER, 'php', 'occ', 'user:auth-tokens:list', NC_USER, '--output=json'], { encoding: 'utf8' });
   const list = JSON.parse(out);
-  return (Array.isArray(list) ? list : Object.values(list)).map((t) => t.id);
+  return (Array.isArray(list) ? list : Object.values(list)).filter((t) => t.type === 1).map((t) => t.id);
 }
 
 test.use(savedSession());
