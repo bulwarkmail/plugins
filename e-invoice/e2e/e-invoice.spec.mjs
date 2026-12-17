@@ -4,7 +4,7 @@ import {
   BASE, USER, PASSWORD, adminApi, installPlugin, setPluginConfig, preparePage, signIn, waitForPlugin,
 } from '../../e2e/helpers.mjs';
 import { makePdf } from '../test/helpers.mjs';
-import { notices } from '../../e2e/mail.mjs';
+import { notices, openMessage } from '../../e2e/mail.mjs';
 
 // Against a webmail signed in to a Stalwart server (JMAP_URL, default the
 // VM 106 test server) with BULWARK_USER / BULWARK_PASSWORD. The test puts
@@ -105,17 +105,6 @@ async function emailWithSubject(subject) {
 }
 
 // ─── The webmail ──────────────────────────────────────────────
-
-async function openMessage(page, subject) {
-  const row = page.getByText(subject, { exact: true }).first();
-  try {
-    await expect(row).toBeVisible({ timeout: 30_000 });
-  } catch {
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(row).toBeVisible({ timeout: 60_000 });
-  }
-  await row.click({ position: { x: 4, y: 4 } });
-}
 
 /** The plugin's frame that shows `text`. */
 async function frameWith(page, text) {

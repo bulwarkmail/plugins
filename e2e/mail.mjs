@@ -83,16 +83,31 @@ export async function removeDelivered() {
   await jmap([['Email/set', { accountId: session.accountId, destroy: delivered.splice(0) }, '0']]);
 }
 
-/** Open the message with this subject from the list (it is the newest). */
+/**
+ * Open the message with this subject from the list (it is the newest).
+ * With Category Tabs installed the message can sit under another tab of the
+ * inbox than Primary, and move there after it was first listed: look
+ * through the tabs, load the inbox again when no tab has it, and click until
+ * the message is open.
+ */
 export async function openMessage(page, subject) {
   const row = page.getByText(subject, { exact: true }).first();
-  try {
-    await expect(row).toBeVisible({ timeout: 30_000 });
-  } catch {
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(row).toBeVisible({ timeout: 60_000 });
-  }
-  await row.click({ position: { x: 4, y: 4 } });
+  const tabs = page.getByRole('tablist', { name: 'Inbox categories' }).getByRole('tab');
+  await expect(async () => {
+    if (!(await row.isVisible())) {
+      for (let i = 0; i < await tabs.count() && !(await row.isVisible()); i++) {
+        await tabs.nth(i).click();
+        await row.waitFor({ timeout: 2_000 }).catch(() => {});
+      }
+    }
+    if (!(await row.isVisible())) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await row.waitFor({ timeout: 30_000 });
+    }
+    // The left end: the row's hover buttons sit over the right part of the text.
+    await row.click({ position: { x: 4, y: 4 }, timeout: 5_000 });
+    await expect(page.getByRole('heading', { name: subject }).first()).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 120_000 });
 }
 
 /** The reader notices a plugin gave, as the host draws them. */
