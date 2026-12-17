@@ -21,6 +21,9 @@
 // 1.19 and later have it; `api.setHostFeatures(next)` changes it like the
 // host does. Without the option api.host is missing, as on older hosts.
 
+/** As many actions as the host draws on one surface. */
+export const MAX_ACTIONS_PER_SURFACE = 8;
+
 export function fakeApi({
   id = 'test-plugin',
   version = '1.0.0',
@@ -59,6 +62,11 @@ export function fakeApi({
 
   const call = (method, args) => {
     log.push({ method, args });
+    // The host refuses a surface with more actions than it draws
+    // (MAX_ACTIONS_PER_SURFACE in the webmail's lib/plugin-sandbox/actions.ts).
+    if (method === 'ui.setActions' && Array.isArray(args[1]) && args[1].length > MAX_ACTIONS_PER_SURFACE) {
+      return Promise.reject(new Error(`At most ${MAX_ACTIONS_PER_SURFACE} actions per surface`));
+    }
     const handler = handlers[method];
     if (handler) return handler(...args);
     if (method === 'config.onChange' || method === 'admin.onConfigChange') return onConfig(args[0]);
