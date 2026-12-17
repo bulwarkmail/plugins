@@ -39,8 +39,9 @@ export async function openApp(page, { width = 1280, plugin, path = '/mail/folder
 
 /** On a phone, the drawer with the folders and the plugins' sidebar sections. */
 export async function openDrawer(page) {
+  // Right after a navigation the header may not be drawn yet: wait for its toggle.
   const toggle = page.getByRole('button', { name: 'Toggle menu' }).filter({ visible: true }).first();
-  if (await toggle.count()) await toggle.click();
+  if (await toggle.waitFor({ timeout: 30_000 }).then(() => true, () => false)) await toggle.click();
 }
 
 /** A plugin's sidebar section drawn by the host from rows (api.ui.setSidebarSection). */
