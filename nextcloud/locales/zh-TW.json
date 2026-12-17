@@ -1,4 +1,5 @@
 {
+  "plugin.description": "連結你的 Nextcloud：從中附加檔案，把大型檔案以分享連結寄出，並把附件與郵件儲存到其中。登入在 Nextcloud 本身完成；應用程式密碼保存在網頁郵件伺服器上。",
   "common.cancel": "取消",
   "common.close": "關閉",
   "connect.checking": "正在檢查 Nextcloud 連線…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud 已連線（{host}）。",
   "settings.title": "Nextcloud 帳號",
   "settings.privacy": "應用程式密碼儲存在網頁郵件伺服器上，而不是這個外掛程式中。中斷連線會在這裡刪除它，並在 Nextcloud 中撤銷。",
-  "firstrun.offer": "Nextcloud 已可使用。請在 設定 > 附加元件 > Nextcloud 中連線你的帳號。",
   "error.not_connected": "Nextcloud 尚未連線。",
   "error.auth": "你的 Nextcloud 登入已過期或遭到撤銷。請重新登入。",
   "error.forbidden": "Nextcloud 不允許你的帳號執行這項操作。",

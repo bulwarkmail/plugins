@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Nextcloud خود را وصل کنید: از آن فایل پیوست کنید، فایل‌های بزرگ را به‌صورت پیوند اشتراک بفرستید و پیوست‌ها و پیام‌ها را در آن ذخیره کنید. ورود از خود Nextcloud انجام می‌شود و گذرواژه برنامه روی سرور وب‌میل می‌ماند.",
   "common.cancel": "انصراف",
   "common.close": "بستن",
   "connect.checking": "در حال بررسی اتصال Nextcloud…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud متصل است ({host}).",
   "settings.title": "حساب Nextcloud",
   "settings.privacy": "رمز برنامه روی سرور ایمیل نگه داشته می‌شود، نه در این افزونه. با قطع اتصال، اینجا حذف و در Nextcloud لغو می‌شود.",
-  "firstrun.offer": "Nextcloud در دسترس است. حساب خود را در تنظیمات > افزونه‌ها > Nextcloud متصل کنید.",
   "error.not_connected": "Nextcloud هنوز متصل نیست.",
   "error.auth": "ورود شما به Nextcloud منقضی یا لغو شده است. دوباره وارد شوید.",
   "error.forbidden": "Nextcloud این کار را برای حساب شما مجاز نمی‌داند.",

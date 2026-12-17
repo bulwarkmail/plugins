@@ -15,3 +15,4 @@
 - On a phone the note saves with every change, so Back right after typing keeps it
 - The settings say that notes stay in this browser
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin

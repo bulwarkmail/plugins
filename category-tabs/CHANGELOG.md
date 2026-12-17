@@ -9,6 +9,7 @@
 - Social and Promotions find more mail out of the box: subject phrases such as "tagged you" and senders such as deals@ or newsletter@ count. Mailing-list headers are only tested when sorting as mail arrives, since the search can't see them
 - Tab names follow the app language until you rename a tab
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - Switching from sorting as mail arrives back to sorting when the inbox opens takes the Sieve section out and the category keywords off the mail. Before, the old rules kept marking new mail

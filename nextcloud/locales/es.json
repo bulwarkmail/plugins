@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Conecta tu Nextcloud: adjunta archivos desde él, envía archivos grandes como enlaces compartidos y guarda en él adjuntos y mensajes. Inicias sesión en el propio Nextcloud; la contraseña de aplicación se queda en el servidor del correo web.",
   "common.cancel": "Cancelar",
   "common.close": "Cerrar",
   "connect.checking": "Comprobando la conexión con Nextcloud…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud está conectado ({host}).",
   "settings.title": "Cuenta de Nextcloud",
   "settings.privacy": "La contraseña de aplicación se guarda en el servidor del webmail, no en este complemento. Al desconectar se borra aquí y se revoca en Nextcloud.",
-  "firstrun.offer": "Nextcloud está disponible. Conecta tu cuenta en Configuración > Complementos > Nextcloud.",
   "error.not_connected": "Nextcloud aún no está conectado.",
   "error.auth": "Tu sesión de Nextcloud ha caducado o se ha revocado. Vuelve a iniciar sesión.",
   "error.forbidden": "Nextcloud no permite esto para tu cuenta.",

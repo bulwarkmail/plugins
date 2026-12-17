@@ -16,6 +16,7 @@
 - The keyboard shortcut takes the open message from the app, so the plugin no longer follows every message you open
 - No longer asks for the "change how messages are shown" permission, which it didn't use
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - A message in a team or shared mailbox is read and marked in its own mailbox. Before, the dialog couldn't read it

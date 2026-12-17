@@ -12,6 +12,7 @@
 - The administrator's word list, preferred variants and turned-off rules and categories are lists; what was typed before is kept
 - Named LanguageTool, so the name fits on a phone
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.0.0 (2026-11-02)
 

@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Nextcloud を接続して、ファイルを添付したり、大きなファイルを共有リンクで送ったり、添付ファイルやメッセージを保存したりできます。サインインは Nextcloud 自体で行い、アプリパスワードは Web メールのサーバーに保管されます。",
   "common.cancel": "キャンセル",
   "common.close": "閉じる",
   "connect.checking": "Nextcloud への接続を確認しています…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud に接続しました ({host})。",
   "settings.title": "Nextcloud アカウント",
   "settings.privacy": "アプリパスワードはこのプラグインではなく、Web メールのサーバーに保存されます。接続を解除すると、ここから削除され、Nextcloud でも取り消されます。",
-  "firstrun.offer": "Nextcloud が使えます。設定 > アドオン > Nextcloud でアカウントを接続してください。",
   "error.not_connected": "Nextcloud はまだ接続されていません。",
   "error.auth": "Nextcloud のサインインが期限切れになったか、取り消されました。もう一度サインインしてください。",
   "error.forbidden": "このアカウントでは Nextcloud がこの操作を許可していません。",

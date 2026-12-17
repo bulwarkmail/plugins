@@ -10,6 +10,7 @@
 - Every text comes in all 27 languages Bulwark ships, numbers in your format
 - The "Show under Authentication & Security" setting is gone: the row is always there
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - The AI verdict shows again for mail from current Stalwart releases, which write it to `X-Spam-AI` instead of `X-Spam-LLM`

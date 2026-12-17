@@ -12,3 +12,4 @@
 - The administrator's safe domains take effect without a reload, and the plugin no longer needs the admin settings permission
 - Every text comes in all 27 languages Bulwark ships
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin

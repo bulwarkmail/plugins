@@ -12,6 +12,7 @@
 - Errors say what to do: a key Papra refuses right after connecting, a file over 25 MB, a list that can't load (with Try again)
 - The admin settings are translated and check the server address
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - Save to Papra works for messages in team and shared mailboxes

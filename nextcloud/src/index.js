@@ -17,22 +17,6 @@ import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
 import { FilesPage } from './ui/files-page.js';
 
-const FIRST_RUN_KEY = 'firstRunOffered';
-
-/**
- * Once per account: if Nextcloud isn't connected yet, say where to connect
- * it. People coming from "Nextcloud Attachments" sign in again here; their
- * old app password is not carried over.
- */
-export async function offerFirstRun(api) {
-  if (await api.storage.get(FIRST_RUN_KEY)) return false;
-  const account = await storedAccount(api);
-  await api.storage.set(FIRST_RUN_KEY, true);
-  if (account?.connected) return false;
-  api.toast.info(api.i18n.t('firstrun.offer'));
-  return true;
-}
-
 let bg = null;
 
 /** The buttons and menu entries the host draws for the plugin. */
@@ -81,7 +65,6 @@ export async function activate(api) {
   api.i18n.onLocaleChange(() => { void registerActions(api).catch(() => {}); });
   api.plugin.onSettingsChange?.((settings) => { void registerTalk(api, settings).catch(() => {}); });
   await followConnection(api).catch(() => {});
-  await offerFirstRun(api).catch(() => {});
 }
 
 /**

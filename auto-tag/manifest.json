@@ -39,6 +39,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Auto tag",
+      "plugin.description": "Tags new mail as Newsletter, Invoice or GitHub while the webmail is open.",
       "tag.newsletter": "Newsletter",
       "tag.invoice": "Invoice",
       "tag.github": "GitHub",
@@ -50,6 +52,8 @@
       "settings.tagGithubHelp": "Mail from GitHub’s notification address."
     },
     "de": {
+      "plugin.name": "Automatische Schlagwörter",
+      "plugin.description": "Versieht neue Mails mit Newsletter, Rechnung oder GitHub, solange der Webmailer offen ist.",
       "tag.newsletter": "Newsletter",
       "tag.invoice": "Rechnung",
       "tag.github": "GitHub",
@@ -61,6 +65,8 @@
       "settings.tagGithubHelp": "Mail von der Benachrichtigungsadresse von GitHub."
     },
     "fr": {
+      "plugin.name": "Étiquettes automatiques",
+      "plugin.description": "Étiquette les nouveaux e-mails Newsletter, Facture ou GitHub tant que le webmail est ouvert.",
       "tag.newsletter": "Newsletter",
       "tag.invoice": "Facture",
       "tag.github": "GitHub",
@@ -72,6 +78,8 @@
       "settings.tagGithubHelp": "Les messages de l’adresse de notification de GitHub."
     },
     "es": {
+      "plugin.name": "Etiquetas automáticas",
+      "plugin.description": "Etiqueta el correo nuevo como Boletín, Factura o GitHub mientras el correo web está abierto.",
       "tag.newsletter": "Boletín",
       "tag.invoice": "Factura",
       "tag.github": "GitHub",
@@ -83,6 +91,8 @@
       "settings.tagGithubHelp": "Correo de la dirección de avisos de GitHub."
     },
     "it": {
+      "plugin.name": "Etichette automatiche",
+      "plugin.description": "Etichetta la posta nuova come Newsletter, Fattura o GitHub mentre la webmail è aperta.",
       "tag.newsletter": "Newsletter",
       "tag.invoice": "Fattura",
       "tag.github": "GitHub",
@@ -94,6 +104,8 @@
       "settings.tagGithubHelp": "Posta dall’indirizzo di notifica di GitHub."
     },
     "pt": {
+      "plugin.name": "Etiquetas automáticas",
+      "plugin.description": "Etiqueta o e-mail novo como Newsletter, Fatura ou GitHub enquanto o webmail está aberto.",
       "tag.newsletter": "Newsletter",
       "tag.invoice": "Fatura",
       "tag.github": "GitHub",
@@ -105,6 +117,8 @@
       "settings.tagGithubHelp": "Correio do endereço de notificações do GitHub."
     },
     "nl": {
+      "plugin.name": "Automatische labels",
+      "plugin.description": "Geeft nieuwe mail het label Nieuwsbrief, Factuur of GitHub zolang de webmail open is.",
       "tag.newsletter": "Nieuwsbrief",
       "tag.invoice": "Factuur",
       "tag.github": "GitHub",
@@ -116,6 +130,8 @@
       "settings.tagGithubHelp": "Mail van het meldingsadres van GitHub."
     },
     "ca": {
+      "plugin.name": "Etiquetes automàtiques",
+      "plugin.description": "Etiqueta el correu nou com a Butlletí, Factura o GitHub mentre el correu web està obert.",
       "tag.newsletter": "Butlletí",
       "tag.invoice": "Factura",
       "tag.github": "GitHub",
@@ -127,6 +143,8 @@
       "settings.tagGithubHelp": "Correu de l’adreça d’avisos de GitHub."
     },
     "cs": {
+      "plugin.name": "Automatické štítky",
+      "plugin.description": "Označuje novou poštu štítkem Zpravodaj, Faktura nebo GitHub, dokud je webmail otevřený.",
       "tag.newsletter": "Zpravodaj",
       "tag.invoice": "Faktura",
       "tag.github": "GitHub",
@@ -138,6 +156,8 @@
       "settings.tagGithubHelp": "Pošta z oznamovací adresy GitHubu."
     },
     "da": {
+      "plugin.name": "Automatiske mærker",
+      "plugin.description": "Mærker ny mail som Nyhedsbrev, Faktura eller GitHub, mens webmailen er åben.",
       "tag.newsletter": "Nyhedsbrev",
       "tag.invoice": "Faktura",
       "tag.github": "GitHub",
@@ -149,6 +169,8 @@
       "settings.tagGithubHelp": "Mail fra GitHubs notifikationsadresse."
     },
     "nb": {
+      "plugin.name": "Automatiske etiketter",
+      "plugin.description": "Merker ny e-post som Nyhetsbrev, Faktura eller GitHub mens webmailen er åpen.",
       "tag.newsletter": "Nyhetsbrev",
       "tag.invoice": "Faktura",
       "tag.github": "GitHub",
@@ -160,6 +182,8 @@
       "settings.tagGithubHelp": "E-post fra GitHubs varslingsadresse."
     },
     "pl": {
+      "plugin.name": "Automatyczne etykiety",
+      "plugin.description": "Oznacza nową pocztę jako Newsletter, Faktura lub GitHub, gdy poczta w przeglądarce jest otwarta.",
       "tag.newsletter": "Newsletter",
       "tag.invoice": "Faktura",
       "tag.github": "GitHub",
@@ -171,6 +195,8 @@
       "settings.tagGithubHelp": "Poczta z adresu powiadomień GitHuba."
     },
     "sk": {
+      "plugin.name": "Automatické štítky",
+      "plugin.description": "Označuje novú poštu štítkom Spravodaj, Faktúra alebo GitHub, kým je webmail otvorený.",
       "tag.newsletter": "Spravodaj",
       "tag.invoice": "Faktúra",
       "tag.github": "GitHub",
@@ -182,6 +208,8 @@
       "settings.tagGithubHelp": "Pošta z oznamovacej adresy GitHubu."
     },
     "hu": {
+      "plugin.name": "Automatikus címkék",
+      "plugin.description": "Hírlevél, Számla vagy GitHub címkét tesz az új levelekre, amíg a webmail nyitva van.",
       "tag.newsletter": "Hírlevél",
       "tag.invoice": "Számla",
       "tag.github": "GitHub",
@@ -193,6 +221,8 @@
       "settings.tagGithubHelp": "A GitHub értesítési címéről érkező levelek."
     },
     "ro": {
+      "plugin.name": "Etichete automate",
+      "plugin.description": "Etichetează e-mailurile noi ca Buletin informativ, Factură sau GitHub cât timp webmailul e deschis.",
       "tag.newsletter": "Buletin informativ",
       "tag.invoice": "Factură",
       "tag.github": "GitHub",
@@ -204,6 +234,8 @@
       "settings.tagGithubHelp": "Mesaje de la adresa de notificări GitHub."
     },
     "tr": {
+      "plugin.name": "Otomatik etiket",
+      "plugin.description": "Web postası açıkken yeni postayı Bülten, Fatura veya GitHub olarak etiketler.",
       "tag.newsletter": "Bülten",
       "tag.invoice": "Fatura",
       "tag.github": "GitHub",
@@ -215,6 +247,8 @@
       "settings.tagGithubHelp": "GitHub bildirim adresinden gelen iletiler."
     },
     "lv": {
+      "plugin.name": "Automātiskās birkas",
+      "plugin.description": "Kamēr tīmekļa pasts ir atvērts, jaunām vēstulēm pievieno birku Jaunumu vēstule, Rēķins vai GitHub.",
       "tag.newsletter": "Jaunumu vēstule",
       "tag.invoice": "Rēķins",
       "tag.github": "GitHub",
@@ -226,6 +260,8 @@
       "settings.tagGithubHelp": "Vēstules no GitHub paziņojumu adreses."
     },
     "ru": {
+      "plugin.name": "Автометки",
+      "plugin.description": "Помечает новые письма как «Рассылка», «Счёт» или «GitHub», пока открыта веб-почта.",
       "tag.newsletter": "Рассылка",
       "tag.invoice": "Счёт",
       "tag.github": "GitHub",
@@ -237,6 +273,8 @@
       "settings.tagGithubHelp": "Письма с адреса уведомлений GitHub."
     },
     "uk": {
+      "plugin.name": "Автомітки",
+      "plugin.description": "Позначає нові листи як «Розсилка», «Рахунок» або «GitHub», поки відкрита вебпошта.",
       "tag.newsletter": "Розсилка",
       "tag.invoice": "Рахунок",
       "tag.github": "GitHub",
@@ -248,6 +286,8 @@
       "settings.tagGithubHelp": "Листи з адреси сповіщень GitHub."
     },
     "mn": {
+      "plugin.name": "Автомат шошго",
+      "plugin.description": "Вэб шуудан нээлттэй байхад шинэ захидлыг Мэдээллийн хуудас, Нэхэмжлэх эсвэл GitHub гэж шошголно.",
       "tag.newsletter": "Мэдээллийн хуудас",
       "tag.invoice": "Нэхэмжлэх",
       "tag.github": "GitHub",
@@ -259,6 +299,8 @@
       "settings.tagGithubHelp": "GitHub-ийн мэдэгдлийн хаягаас ирсэн захидал."
     },
     "ar": {
+      "plugin.name": "وسوم تلقائية",
+      "plugin.description": "يضع وسم «نشرة إخبارية» أو «فاتورة» أو «GitHub» على البريد الجديد ما دام بريد الويب مفتوحًا.",
       "tag.newsletter": "نشرة إخبارية",
       "tag.invoice": "فاتورة",
       "tag.github": "GitHub",
@@ -270,6 +312,8 @@
       "settings.tagGithubHelp": "البريد من عنوان إشعارات GitHub."
     },
     "fa": {
+      "plugin.name": "برچسب خودکار",
+      "plugin.description": "تا وقتی وب‌میل باز است، به ایمیل‌های تازه برچسب خبرنامه، صورت‌حساب یا GitHub می‌زند.",
       "tag.newsletter": "خبرنامه",
       "tag.invoice": "صورت‌حساب",
       "tag.github": "GitHub",
@@ -281,6 +325,8 @@
       "settings.tagGithubHelp": "نامه‌هایی از نشانی اعلان‌های GitHub."
     },
     "he": {
+      "plugin.name": "תיוג אוטומטי",
+      "plugin.description": "מתייג דואר חדש כ״ניוזלטר״, ״חשבונית״ או ״GitHub״ כל עוד דואר הרשת פתוח.",
       "tag.newsletter": "ניוזלטר",
       "tag.invoice": "חשבונית",
       "tag.github": "GitHub",
@@ -292,6 +338,8 @@
       "settings.tagGithubHelp": "דואר מכתובת ההתראות של GitHub."
     },
     "ja": {
+      "plugin.name": "自動タグ",
+      "plugin.description": "Webメールを開いている間、新着メールにニュースレター・請求書・GitHub のタグを付けます。",
       "tag.newsletter": "ニュースレター",
       "tag.invoice": "請求書",
       "tag.github": "GitHub",
@@ -303,6 +351,8 @@
       "settings.tagGithubHelp": "GitHub の通知用アドレスからのメール。"
     },
     "ko": {
+      "plugin.name": "자동 태그",
+      "plugin.description": "웹메일이 열려 있는 동안 새 메일에 뉴스레터, 청구서, GitHub 태그를 붙입니다.",
       "tag.newsletter": "뉴스레터",
       "tag.invoice": "청구서",
       "tag.github": "GitHub",
@@ -314,6 +364,8 @@
       "settings.tagGithubHelp": "GitHub 알림 주소에서 온 메일."
     },
     "zh": {
+      "plugin.name": "自动标签",
+      "plugin.description": "网页邮箱打开期间，为新邮件打上“新闻简报”“发票”或“GitHub”标签。",
       "tag.newsletter": "新闻简报",
       "tag.invoice": "发票",
       "tag.github": "GitHub",
@@ -325,6 +377,8 @@
       "settings.tagGithubHelp": "来自 GitHub 通知地址的邮件。"
     },
     "zh-TW": {
+      "plugin.name": "自動標籤",
+      "plugin.description": "網頁郵件開啟期間，為新郵件加上「電子報」「發票」或「GitHub」標籤。",
       "tag.newsletter": "電子報",
       "tag.invoice": "發票",
       "tag.github": "GitHub",

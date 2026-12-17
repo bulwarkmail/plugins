@@ -1,7 +1,8 @@
 # Hello World
 
-The smallest Bulwark Mail plugin. It has no UI of its own: it greets once with a toast after it is
-installed and writes what happens to the browser console through `api.log`.
+The smallest Bulwark Mail plugin. It has no UI of its own: it greets once in the plugin log after it
+is installed and writes what happens there through `api.log`. A plugin shows nothing on screen when
+it starts.
 
 - `activate` counts its starts in plugin storage and greets on the first one.
 - `onAppReady`, `onEmailOpen` and `onNewEmailReceived` log. `onEmailOpen` and `onNewEmailReceived`

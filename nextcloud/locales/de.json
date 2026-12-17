@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Verbinden Sie Ihre Nextcloud: Dateien daraus anhängen, große Dateien als Freigabelinks senden und Anhänge und Nachrichten dort speichern. Sie melden sich direkt bei Nextcloud an; das App-Passwort bleibt auf dem Webmail-Server.",
   "common.cancel": "Abbrechen",
   "common.close": "Schließen",
   "connect.checking": "Nextcloud-Verbindung wird geprüft…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud ist verbunden ({host}).",
   "settings.title": "Nextcloud-Konto",
   "settings.privacy": "Das App-Passwort liegt auf dem Webmail-Server, nicht in diesem Plugin. Beim Trennen wird es hier gelöscht und in Nextcloud widerrufen.",
-  "firstrun.offer": "Nextcloud ist verfügbar. Verbinden Sie Ihr Konto unter Einstellungen > Erweiterungen > Nextcloud.",
   "error.not_connected": "Nextcloud ist noch nicht verbunden.",
   "error.auth": "Ihre Nextcloud-Anmeldung ist abgelaufen oder wurde widerrufen. Melden Sie sich erneut an.",
   "error.forbidden": "Nextcloud erlaubt das für Ihr Konto nicht.",

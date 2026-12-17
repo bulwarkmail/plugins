@@ -3,7 +3,7 @@
   "name": "Reply-all guardrail",
   "version": "1.4.0",
   "author": "Bulwark Mail Community",
-  "description": "Asks for confirmation before reply-all (and optionally before any send) when the recipient count crosses a threshold. Catches accidental fan-outs on large threads.",
+  "description": "Asks before a reply-all, or optionally any message, goes to more recipients than a limit you set.",
   "type": "hook",
   "permissions": [
     "email:read",
@@ -54,6 +54,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Reply-all guardrail",
+      "plugin.description": "Asks before a reply-all, or optionally any message, goes to more recipients than a limit you set.",
       "confirm.replyAllTitle": "Reply to all {count} people?",
       "confirm.sendTitle": "Send to {count} people?",
       "confirm.message": "Check that everyone below should get this message.",
@@ -70,6 +72,8 @@
       "config.forceThresholdHelp": "Users are asked from this number at the latest; a user’s own lower number still applies. 0 turns it off."
     },
     "de": {
+      "plugin.name": "Schutz vor „Allen antworten“",
+      "plugin.description": "Fragt nach, bevor eine Antwort an alle, auf Wunsch jede Nachricht, an mehr Empfänger geht als eine von Ihnen gesetzte Grenze.",
       "confirm.replyAllTitle": "Allen {count} Personen antworten?",
       "confirm.sendTitle": "An {count} Personen senden?",
       "confirm.message": "Prüfen Sie, ob alle unten diese Nachricht bekommen sollen.",
@@ -86,6 +90,8 @@
       "config.forceThresholdHelp": "Nutzer werden spätestens ab dieser Anzahl gefragt; eine eigene niedrigere Anzahl gilt weiter. 0 schaltet es aus."
     },
     "fr": {
+      "plugin.name": "Garde-fou Répondre à tous",
+      "plugin.description": "Demande confirmation avant qu'un « Répondre à tous », ou si vous le souhaitez tout message, parte vers plus de destinataires qu'une limite que vous fixez.",
       "confirm.replyAllTitle": "Répondre aux {count} personnes ?",
       "confirm.sendTitle": "Envoyer à {count} personnes ?",
       "confirm.message": "Vérifiez que toutes les personnes ci-dessous doivent recevoir ce message.",
@@ -102,6 +108,8 @@
       "config.forceThresholdHelp": "Les utilisateurs sont interrogés au plus tard à partir de ce nombre ; un nombre plus bas qu’ils ont choisi reste valable. 0 le désactive."
     },
     "es": {
+      "plugin.name": "Protección de responder a todos",
+      "plugin.description": "Pregunta antes de que un «responder a todos», u opcionalmente cualquier mensaje, vaya a más destinatarios que un límite que tú fijas.",
       "confirm.replyAllTitle": "¿Responder a las {count} personas?",
       "confirm.sendTitle": "¿Enviar a {count} personas?",
       "confirm.message": "Comprueba que todas las personas de abajo deben recibir este mensaje.",
@@ -118,6 +126,8 @@
       "config.forceThresholdHelp": "Se pregunta a los usuarios como muy tarde a partir de este número; un número propio más bajo sigue valiendo. 0 lo desactiva."
     },
     "it": {
+      "plugin.name": "Protezione Rispondi a tutti",
+      "plugin.description": "Chiede conferma prima che un «Rispondi a tutti», o a scelta qualsiasi messaggio, vada a più destinatari di un limite che imposti tu.",
       "confirm.replyAllTitle": "Rispondere a tutte le {count} persone?",
       "confirm.sendTitle": "Inviare a {count} persone?",
       "confirm.message": "Controlla che tutte le persone qui sotto debbano ricevere questo messaggio.",
@@ -134,6 +144,8 @@
       "config.forceThresholdHelp": "Agli utenti viene chiesto al più tardi da questo numero; un loro numero più basso resta valido. 0 lo disattiva."
     },
     "pt": {
+      "plugin.name": "Proteção de responder a todos",
+      "plugin.description": "Pergunta antes de um «responder a todos», ou opcionalmente qualquer mensagem, seguir para mais destinatários do que um limite que define.",
       "confirm.replyAllTitle": "Responder às {count} pessoas?",
       "confirm.sendTitle": "Enviar a {count} pessoas?",
       "confirm.message": "Confirme que todas as pessoas abaixo devem receber esta mensagem.",
@@ -150,6 +162,8 @@
       "config.forceThresholdHelp": "Os utilizadores são questionados o mais tardar a partir deste número; um número próprio mais baixo continua a valer. 0 desativa."
     },
     "nl": {
+      "plugin.name": "Allen beantwoorden-rem",
+      "plugin.description": "Vraagt bevestiging voordat een antwoord aan allen, of desgewenst elk bericht, naar meer ontvangers gaat dan een grens die je instelt.",
       "confirm.replyAllTitle": "Alle {count} mensen antwoorden?",
       "confirm.sendTitle": "Naar {count} mensen verzenden?",
       "confirm.message": "Controleer of iedereen hieronder dit bericht moet krijgen.",
@@ -166,6 +180,8 @@
       "config.forceThresholdHelp": "Gebruikers krijgen de vraag uiterlijk vanaf dit aantal; een eigen lager aantal blijft gelden. 0 zet het uit."
     },
     "ca": {
+      "plugin.name": "Protecció de respondre a tothom",
+      "plugin.description": "Pregunta abans que un «respon a tothom», o opcionalment qualsevol missatge, vagi a més destinataris que un límit que tu defineixes.",
       "confirm.replyAllTitle": "Vols respondre a les {count} persones?",
       "confirm.sendTitle": "Vols enviar a {count} persones?",
       "confirm.message": "Comprova que totes les persones de sota han de rebre aquest missatge.",
@@ -182,6 +198,8 @@
       "config.forceThresholdHelp": "Es pregunta als usuaris com a molt tard a partir d’aquest nombre; un nombre propi més baix continua valent. 0 ho desactiva."
     },
     "cs": {
+      "plugin.name": "Pojistka Odpovědět všem",
+      "plugin.description": "Zeptá se, než odpověď všem, případně jakákoli zpráva, půjde více příjemcům, než je vámi nastavený limit.",
       "confirm.replyAllTitle": "Odpovědět všem {count} lidem?",
       "confirm.sendTitle": "Odeslat {count} lidem?",
       "confirm.message": "Zkontrolujte, že všichni níže mají tuto zprávu dostat.",
@@ -198,6 +216,8 @@
       "config.forceThresholdHelp": "Uživatelé dostanou dotaz nejpozději od tohoto počtu; jejich vlastní nižší počet platí dál. 0 to vypne."
     },
     "da": {
+      "plugin.name": "Sikring mod Svar alle",
+      "plugin.description": "Spørger, før et svar til alle, eller eventuelt enhver besked, går til flere modtagere end en grænse, du vælger.",
       "confirm.replyAllTitle": "Svar alle {count} personer?",
       "confirm.sendTitle": "Send til {count} personer?",
       "confirm.message": "Tjek, at alle nedenfor skal have denne besked.",
@@ -214,6 +234,8 @@
       "config.forceThresholdHelp": "Brugere bliver spurgt senest fra dette antal; deres eget lavere antal gælder stadig. 0 slår det fra."
     },
     "nb": {
+      "plugin.name": "Sperre for Svar alle",
+      "plugin.description": "Spør før et svar til alle, eller om du vil enhver melding, går til flere mottakere enn en grense du setter.",
       "confirm.replyAllTitle": "Svare alle {count} personer?",
       "confirm.sendTitle": "Sende til {count} personer?",
       "confirm.message": "Sjekk at alle nedenfor skal få denne meldingen.",
@@ -230,6 +252,8 @@
       "config.forceThresholdHelp": "Brukere blir spurt senest fra dette antallet; deres eget lavere antall gjelder fortsatt. 0 slår det av."
     },
     "pl": {
+      "plugin.name": "Bezpiecznik Odpowiedz wszystkim",
+      "plugin.description": "Pyta, zanim odpowiedź do wszystkich, albo opcjonalnie dowolna wiadomość, trafi do większej liczby odbiorców niż ustalony przez ciebie limit.",
       "confirm.replyAllTitle": "Odpowiedzieć wszystkim {count} osobom?",
       "confirm.sendTitle": "Wysłać do {count} osób?",
       "confirm.message": "Sprawdź, czy wszyscy poniżej powinni dostać tę wiadomość.",
@@ -246,6 +270,8 @@
       "config.forceThresholdHelp": "Użytkownicy są pytani najpóźniej od tej liczby; ich własna niższa liczba nadal obowiązuje. 0 wyłącza."
     },
     "sk": {
+      "plugin.name": "Poistka Odpovedať všetkým",
+      "plugin.description": "Opýta sa, kým odpoveď všetkým, prípadne akákoľvek správa, pôjde viacerým príjemcom, než je vami nastavený limit.",
       "confirm.replyAllTitle": "Odpovedať všetkým {count} ľuďom?",
       "confirm.sendTitle": "Odoslať {count} ľuďom?",
       "confirm.message": "Skontrolujte, či majú túto správu dostať všetci nižšie.",
@@ -262,6 +288,8 @@
       "config.forceThresholdHelp": "Používatelia dostanú otázku najneskôr od tohto počtu; ich vlastný nižší počet platí ďalej. 0 to vypne."
     },
     "hu": {
+      "plugin.name": "Védelem a Válasz mindenkinek ellen",
+      "plugin.description": "Rákérdez, mielőtt egy Válasz mindenkinek, vagy igény szerint bármely üzenet, több címzetthez menne, mint az általad megadott korlát.",
       "confirm.replyAllTitle": "Válasz mind a(z) {count} személynek?",
       "confirm.sendTitle": "Küldés {count} személynek?",
       "confirm.message": "Ellenőrizze, hogy mindenkinek meg kell-e kapnia ezt az üzenetet lent.",
@@ -278,6 +306,8 @@
       "config.forceThresholdHelp": "A felhasználókat legkésőbb ettől a számtól kérdezi; a saját alacsonyabb számuk érvényes marad. A 0 kikapcsolja."
     },
     "ro": {
+      "plugin.name": "Protecție la Răspunde tuturor",
+      "plugin.description": "Întreabă înainte ca un „Răspunde tuturor”, sau opțional orice mesaj, să meargă la mai mulți destinatari decât o limită stabilită de tine.",
       "confirm.replyAllTitle": "Răspunzi tuturor celor {count} persoane?",
       "confirm.sendTitle": "Trimiți către {count} persoane?",
       "confirm.message": "Verifică dacă toți cei de mai jos trebuie să primească acest mesaj.",
@@ -294,6 +324,8 @@
       "config.forceThresholdHelp": "Utilizatorii sunt întrebați cel târziu de la acest număr; un număr propriu mai mic rămâne valabil. 0 dezactivează."
     },
     "tr": {
+      "plugin.name": "Tümünü yanıtla koruması",
+      "plugin.description": "Tümünü yanıtla, veya isterseniz herhangi bir ileti, belirlediğiniz sınırdan fazla alıcıya gitmeden önce sorar.",
       "confirm.replyAllTitle": "{count} kişinin tümüne yanıt verilsin mi?",
       "confirm.sendTitle": "{count} kişiye gönderilsin mi?",
       "confirm.message": "Aşağıdaki herkesin bu iletiyi alması gerektiğini kontrol edin.",
@@ -310,6 +342,8 @@
       "config.forceThresholdHelp": "Kullanıcılara en geç bu sayıdan itibaren sorulur; kendi daha düşük sayıları geçerli kalır. 0 kapatır."
     },
     "lv": {
+      "plugin.name": "Atbildēt visiem drošinātājs",
+      "plugin.description": "Pajautā, pirms atbilde visiem, vai pēc izvēles jebkura vēstule, aiziet vairāk adresātiem nekā jūsu noteiktais limits.",
       "confirm.replyAllTitle": "Atbildēt visiem {count} cilvēkiem?",
       "confirm.sendTitle": "Sūtīt {count} cilvēkiem?",
       "confirm.message": "Pārbaudiet, vai visiem zemāk jāsaņem šī ziņa.",
@@ -326,6 +360,8 @@
       "config.forceThresholdHelp": "Lietotājiem jautā vēlākais no šī skaita; viņu pašu mazāks skaits joprojām ir spēkā. 0 to izslēdz."
     },
     "ru": {
+      "plugin.name": "Защита от «Ответить всем»",
+      "plugin.description": "Спрашивает, прежде чем ответ всем, а при желании любое письмо, уйдёт большему числу получателей, чем заданный вами предел.",
       "confirm.replyAllTitle": "Ответить всем {count} людям?",
       "confirm.sendTitle": "Отправить {count} людям?",
       "confirm.message": "Проверьте, что все ниже должны получить это письмо.",
@@ -342,6 +378,8 @@
       "config.forceThresholdHelp": "Пользователей спрашивают не позже чем с этого числа; их собственное меньшее число по-прежнему действует. 0 выключает."
     },
     "uk": {
+      "plugin.name": "Запобіжник «Відповісти всім»",
+      "plugin.description": "Запитує, перш ніж відповідь усім, а за бажанням будь-який лист, піде більшій кількості одержувачів, ніж заданий вами ліміт.",
       "confirm.replyAllTitle": "Відповісти всім {count} людям?",
       "confirm.sendTitle": "Надіслати {count} людям?",
       "confirm.message": "Перевірте, що всі нижче мають отримати цей лист.",
@@ -358,6 +396,8 @@
       "config.forceThresholdHelp": "Користувачів питають не пізніше ніж із цього числа; їхнє власне менше число й далі діє. 0 вимикає."
     },
     "mn": {
+      "plugin.name": "Бүгдэд хариулах хамгаалалт",
+      "plugin.description": "Бүгдэд хариулах, эсвэл хүсвэл ямар ч захидал таны тогтоосон хязгаараас олон хүлээн авагч руу явахаас өмнө асууна.",
       "confirm.replyAllTitle": "{count} хүнд бүгдэд нь хариулах уу?",
       "confirm.sendTitle": "{count} хүнд илгээх үү?",
       "confirm.message": "Доорх бүх хүн энэ захидлыг авах ёстой эсэхийг шалгана уу.",
@@ -374,6 +414,8 @@
       "config.forceThresholdHelp": "Хэрэглэгчдээс хамгийн оройдоо энэ тооноос асууна; тэдний өөрийн бага тоо хүчинтэй хэвээр. 0 бол унтраана."
     },
     "ar": {
+      "plugin.name": "حماية الرد على الكل",
+      "plugin.description": "يسأل قبل أن يذهب الرد على الكل، أو أي رسالة إن شئت، إلى عدد مستلمين أكبر من حد تضبطه.",
       "confirm.replyAllTitle": "هل تريد الرد على جميع الأشخاص الـ{count}؟",
       "confirm.sendTitle": "هل تريد الإرسال إلى {count} أشخاص؟",
       "confirm.message": "تحقّق من أن كل من في القائمة أدناه يجب أن يتلقى هذه الرسالة.",
@@ -390,6 +432,8 @@
       "config.forceThresholdHelp": "يُسأل المستخدمون ابتداءً من هذا العدد على الأكثر؛ ويبقى عددهم الأقل ساريًا. القيمة 0 توقفه."
     },
     "fa": {
+      "plugin.name": "محافظ پاسخ به همه",
+      "plugin.description": "پیش از آنکه پاسخ به همه، یا اگر بخواهید هر پیامی، به گیرندگانی بیش از حدی که تعیین کرده‌اید برود، می‌پرسد.",
       "confirm.replyAllTitle": "به همهٔ {count} نفر پاسخ داده شود؟",
       "confirm.sendTitle": "به {count} نفر فرستاده شود؟",
       "confirm.message": "بررسی کنید که همهٔ افراد زیر باید این پیام را دریافت کنند.",
@@ -406,6 +450,8 @@
       "config.forceThresholdHelp": "از کاربران حداکثر از این تعداد پرسیده می‌شود؛ عدد کمتر خودشان همچنان معتبر است. ۰ آن را خاموش می‌کند."
     },
     "he": {
+      "plugin.name": "הגנת השב לכולם",
+      "plugin.description": "שואל לפני שתשובה לכולם, או לפי בחירה כל הודעה, נשלחת ליותר נמענים מהמגבלה שקבעת.",
       "confirm.replyAllTitle": "להשיב לכל {count} האנשים?",
       "confirm.sendTitle": "לשלוח ל-{count} אנשים?",
       "confirm.message": "בדקו שכל מי שמופיע למטה צריך לקבל את ההודעה.",
@@ -422,6 +468,8 @@
       "config.forceThresholdHelp": "המשתמשים נשאלים לכל המאוחר מהמספר הזה; מספר נמוך יותר שלהם עדיין חל. 0 מכבה."
     },
     "ja": {
+      "plugin.name": "全員に返信の確認",
+      "plugin.description": "全員への返信、または必要に応じてすべてのメッセージが、設定した上限より多くの宛先に送られる前に確認します。",
       "confirm.replyAllTitle": "{count} 人全員に返信しますか?",
       "confirm.sendTitle": "{count} 人に送信しますか?",
       "confirm.message": "下の全員がこのメッセージを受け取るべきか確認してください。",
@@ -438,6 +486,8 @@
       "config.forceThresholdHelp": "ユーザーには遅くともこの人数から確認します。ユーザー自身がより少ない人数を設定していればそれが使われます。0 でオフ。"
     },
     "ko": {
+      "plugin.name": "전체 답장 확인",
+      "plugin.description": "전체 답장, 또는 원하면 모든 메시지가 정한 한도보다 많은 받는 사람에게 가기 전에 확인합니다.",
       "confirm.replyAllTitle": "{count}명 모두에게 답장할까요?",
       "confirm.sendTitle": "{count}명에게 보낼까요?",
       "confirm.message": "아래 모든 사람이 이 메시지를 받아야 하는지 확인하세요.",
@@ -454,6 +504,8 @@
       "config.forceThresholdHelp": "사용자는 늦어도 이 인원부터 확인받습니다. 사용자가 더 적게 정했으면 그 값이 쓰입니다. 0이면 끕니다."
     },
     "zh": {
+      "plugin.name": "全部回复防护",
+      "plugin.description": "在“全部回复”或（可选）任何邮件发给超过你设定上限的收件人之前先确认。",
       "confirm.replyAllTitle": "回复全部 {count} 人？",
       "confirm.sendTitle": "发送给 {count} 人？",
       "confirm.message": "请确认下面的每个人都应收到这封邮件。",
@@ -470,6 +522,8 @@
       "config.forceThresholdHelp": "最迟从这个人数起询问用户；用户自己设置的更小人数仍然有效。设为 0 则关闭。"
     },
     "zh-TW": {
+      "plugin.name": "全部回覆防護",
+      "plugin.description": "在「全部回覆」或（可選）任何郵件寄給超過你設定上限的收件者之前先確認。",
       "confirm.replyAllTitle": "回覆全部 {count} 人？",
       "confirm.sendTitle": "傳送給 {count} 人？",
       "confirm.message": "請確認下面的每個人都應收到這封郵件。",

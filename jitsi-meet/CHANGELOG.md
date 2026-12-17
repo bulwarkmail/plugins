@@ -11,6 +11,7 @@
 - Errors say what to do, for example that the administrator has to set up the Jitsi sidecar, instead of showing the HTTP status
 - All texts in 27 languages
 - The plugin no longer asks for permission to change calendar events
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.4.0 (2026-11-16)
 

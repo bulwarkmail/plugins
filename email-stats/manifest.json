@@ -33,6 +33,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Email stats",
+      "plugin.description": "Counts the messages you open, send and receive, in the mail sidebar.",
       "section.title": "Mail activity",
       "row.opened": "Opened",
       "row.sent": "Sent",
@@ -50,6 +52,8 @@
       "settings.trackSentHelp": "Every message you send from this webmail."
     },
     "de": {
+      "plugin.name": "Mail-Statistik",
+      "plugin.description": "Zählt die Nachrichten, die Sie öffnen, senden und empfangen, in der Seitenleiste der Mails.",
       "section.title": "E-Mail-Aktivität",
       "row.opened": "Geöffnet",
       "row.sent": "Gesendet",
@@ -67,6 +71,8 @@
       "settings.trackSentHelp": "Jede Nachricht, die Sie aus diesem Webmail senden."
     },
     "fr": {
+      "plugin.name": "Statistiques des e-mails",
+      "plugin.description": "Compte les messages que vous ouvrez, envoyez et recevez, dans la barre latérale du courrier.",
       "section.title": "Activité de la messagerie",
       "row.opened": "Ouverts",
       "row.sent": "Envoyés",
@@ -84,6 +90,8 @@
       "settings.trackSentHelp": "Chaque message que vous envoyez depuis ce webmail."
     },
     "es": {
+      "plugin.name": "Estadísticas del correo",
+      "plugin.description": "Cuenta los mensajes que abres, envías y recibes, en la barra lateral del correo.",
       "section.title": "Actividad del correo",
       "row.opened": "Abiertos",
       "row.sent": "Enviados",
@@ -101,6 +109,8 @@
       "settings.trackSentHelp": "Cada mensaje que envías desde este webmail."
     },
     "it": {
+      "plugin.name": "Statistiche della posta",
+      "plugin.description": "Conta i messaggi che apri, invii e ricevi, nella barra laterale della posta.",
       "section.title": "Attività della posta",
       "row.opened": "Aperti",
       "row.sent": "Inviati",
@@ -118,6 +128,8 @@
       "settings.trackSentHelp": "Ogni messaggio che invii da questa webmail."
     },
     "pt": {
+      "plugin.name": "Estatísticas do e-mail",
+      "plugin.description": "Conta as mensagens que abre, envia e recebe, na barra lateral do e-mail.",
       "section.title": "Atividade do e-mail",
       "row.opened": "Abertos",
       "row.sent": "Enviados",
@@ -135,6 +147,8 @@
       "settings.trackSentHelp": "Cada mensagem que envia deste webmail."
     },
     "nl": {
+      "plugin.name": "Mailstatistieken",
+      "plugin.description": "Telt de berichten die je opent, verstuurt en ontvangt, in de zijbalk van de mail.",
       "section.title": "E-mailactiviteit",
       "row.opened": "Geopend",
       "row.sent": "Verzonden",
@@ -152,6 +166,8 @@
       "settings.trackSentHelp": "Elk bericht dat je vanuit deze webmail verzendt."
     },
     "ca": {
+      "plugin.name": "Estadístiques del correu",
+      "plugin.description": "Compta els missatges que obres, envies i reps, a la barra lateral del correu.",
       "section.title": "Activitat del correu",
       "row.opened": "Oberts",
       "row.sent": "Enviats",
@@ -169,6 +185,8 @@
       "settings.trackSentHelp": "Cada missatge que envies des d’aquest webmail."
     },
     "cs": {
+      "plugin.name": "Statistiky pošty",
+      "plugin.description": "Počítá zprávy, které otevřete, odešlete a přijmete, v postranním panelu pošty.",
       "section.title": "Aktivita pošty",
       "row.opened": "Otevřené",
       "row.sent": "Odeslané",
@@ -186,6 +204,8 @@
       "settings.trackSentHelp": "Každou zprávu, kterou odešlete z tohoto webmailu."
     },
     "da": {
+      "plugin.name": "Mailstatistik",
+      "plugin.description": "Tæller de beskeder, du åbner, sender og modtager, i mailens sidepanel.",
       "section.title": "Mailaktivitet",
       "row.opened": "Åbnet",
       "row.sent": "Sendt",
@@ -203,6 +223,8 @@
       "settings.trackSentHelp": "Hver besked, du sender fra denne webmail."
     },
     "nb": {
+      "plugin.name": "E-poststatistikk",
+      "plugin.description": "Teller meldingene du åpner, sender og mottar, i sidepanelet for e-post.",
       "section.title": "E-postaktivitet",
       "row.opened": "Åpnet",
       "row.sent": "Sendt",
@@ -220,6 +242,8 @@
       "settings.trackSentHelp": "Hver melding du sender fra denne webmailen."
     },
     "pl": {
+      "plugin.name": "Statystyki poczty",
+      "plugin.description": "Liczy wiadomości, które otwierasz, wysyłasz i odbierasz, na pasku bocznym poczty.",
       "section.title": "Aktywność poczty",
       "row.opened": "Otwarte",
       "row.sent": "Wysłane",
@@ -237,6 +261,8 @@
       "settings.trackSentHelp": "Każda wiadomość, którą wyślesz z tej poczty."
     },
     "sk": {
+      "plugin.name": "Štatistiky pošty",
+      "plugin.description": "Počíta správy, ktoré otvoríte, odošlete a prijmete, v bočnom paneli pošty.",
       "section.title": "Aktivita pošty",
       "row.opened": "Otvorené",
       "row.sent": "Odoslané",
@@ -254,6 +280,8 @@
       "settings.trackSentHelp": "Každú správu, ktorú odošlete z tohto webmailu."
     },
     "hu": {
+      "plugin.name": "Levélstatisztika",
+      "plugin.description": "Megszámolja a megnyitott, elküldött és fogadott üzeneteket a levelezés oldalsávjában.",
       "section.title": "Levelezési tevékenység",
       "row.opened": "Megnyitott",
       "row.sent": "Elküldött",
@@ -271,6 +299,8 @@
       "settings.trackSentHelp": "Minden üzenet, amelyet ebből a webmailből elküld."
     },
     "ro": {
+      "plugin.name": "Statistici e-mail",
+      "plugin.description": "Numără mesajele pe care le deschizi, le trimiți și le primești, în bara laterală a e-mailului.",
       "section.title": "Activitatea e-mailului",
       "row.opened": "Deschise",
       "row.sent": "Trimise",
@@ -288,6 +318,8 @@
       "settings.trackSentHelp": "Fiecare mesaj pe care îl trimiți din acest webmail."
     },
     "tr": {
+      "plugin.name": "Posta istatistikleri",
+      "plugin.description": "Açtığınız, gönderdiğiniz ve aldığınız iletileri posta kenar çubuğunda sayar.",
       "section.title": "Posta etkinliği",
       "row.opened": "Açılan",
       "row.sent": "Gönderilen",
@@ -305,6 +337,8 @@
       "settings.trackSentHelp": "Bu web postasından gönderdiğiniz her ileti."
     },
     "lv": {
+      "plugin.name": "Pasta statistika",
+      "plugin.description": "Skaita vēstules, ko atverat, sūtāt un saņemat, pasta sānjoslā.",
       "section.title": "Pasta aktivitāte",
       "row.opened": "Atvērtas",
       "row.sent": "Nosūtītas",
@@ -322,6 +356,8 @@
       "settings.trackSentHelp": "Katra ziņa, ko nosūtāt no šī tīmekļa pasta."
     },
     "ru": {
+      "plugin.name": "Статистика почты",
+      "plugin.description": "Считает открытые, отправленные и полученные письма на боковой панели почты.",
       "section.title": "Активность почты",
       "row.opened": "Открыто",
       "row.sent": "Отправлено",
@@ -339,6 +375,8 @@
       "settings.trackSentHelp": "Каждое письмо, которое вы отправляете из этой веб-почты."
     },
     "uk": {
+      "plugin.name": "Статистика пошти",
+      "plugin.description": "Рахує відкриті, надіслані й отримані листи на бічній панелі пошти.",
       "section.title": "Активність пошти",
       "row.opened": "Відкрито",
       "row.sent": "Надіслано",
@@ -356,6 +394,8 @@
       "settings.trackSentHelp": "Кожен лист, який ви надсилаєте з цієї вебпошти."
     },
     "mn": {
+      "plugin.name": "Шуудангийн статистик",
+      "plugin.description": "Нээсэн, илгээсэн, хүлээн авсан захидлуудаа шуудангийн хажуугийн самбарт тоолно.",
       "section.title": "Шуудангийн идэвх",
       "row.opened": "Нээсэн",
       "row.sent": "Илгээсэн",
@@ -373,6 +413,8 @@
       "settings.trackSentHelp": "Энэ вэб шуудангаас илгээсэн захидал бүр."
     },
     "ar": {
+      "plugin.name": "إحصاءات البريد",
+      "plugin.description": "يحصي الرسائل التي تفتحها وترسلها وتستقبلها، في الشريط الجانبي للبريد.",
       "section.title": "نشاط البريد",
       "row.opened": "المفتوحة",
       "row.sent": "المرسلة",
@@ -390,6 +432,8 @@
       "settings.trackSentHelp": "كل رسالة ترسلها من بريد الويب هذا."
     },
     "fa": {
+      "plugin.name": "آمار ایمیل",
+      "plugin.description": "پیام‌هایی را که باز می‌کنید، می‌فرستید و دریافت می‌کنید در نوار کناری ایمیل می‌شمارد.",
       "section.title": "فعالیت ایمیل",
       "row.opened": "باز شده",
       "row.sent": "ارسال شده",
@@ -407,6 +451,8 @@
       "settings.trackSentHelp": "هر پیامی که از این وب‌میل می‌فرستید."
     },
     "he": {
+      "plugin.name": "סטטיסטיקת דואר",
+      "plugin.description": "סופר את ההודעות שאתה פותח, שולח ומקבל, בסרגל הצד של הדואר.",
       "section.title": "פעילות הדואר",
       "row.opened": "נפתחו",
       "row.sent": "נשלחו",
@@ -424,6 +470,8 @@
       "settings.trackSentHelp": "כל הודעה שתשלח מדואר הרשת הזה."
     },
     "ja": {
+      "plugin.name": "メール統計",
+      "plugin.description": "開いた・送った・受け取ったメッセージの数を、メールのサイドバーで数えます。",
       "section.title": "メールのアクティビティ",
       "row.opened": "開封",
       "row.sent": "送信",
@@ -441,6 +489,8 @@
       "settings.trackSentHelp": "このウェブメールから送信するすべてのメッセージ。"
     },
     "ko": {
+      "plugin.name": "메일 통계",
+      "plugin.description": "열어 본, 보낸, 받은 메시지 수를 메일 사이드바에서 셉니다.",
       "section.title": "메일 활동",
       "row.opened": "열어 봄",
       "row.sent": "보냄",
@@ -458,6 +508,8 @@
       "settings.trackSentHelp": "이 웹메일에서 보내는 모든 메시지."
     },
     "zh": {
+      "plugin.name": "邮件统计",
+      "plugin.description": "在邮件侧边栏统计你打开、发送和收到的邮件数量。",
       "section.title": "邮件活动",
       "row.opened": "已打开",
       "row.sent": "已发送",
@@ -475,6 +527,8 @@
       "settings.trackSentHelp": "你从此网页邮箱发送的每封邮件。"
     },
     "zh-TW": {
+      "plugin.name": "郵件統計",
+      "plugin.description": "在郵件側邊欄統計你開啟、寄出與收到的郵件數量。",
       "section.title": "郵件活動",
       "row.opened": "已開啟",
       "row.sent": "已傳送",

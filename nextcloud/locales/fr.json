@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Connectez votre Nextcloud : joignez-en des fichiers, envoyez les gros fichiers en liens de partage et enregistrez-y pièces jointes et messages. Vous vous connectez via Nextcloud lui-même ; le mot de passe d'application reste sur le serveur du webmail.",
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "connect.checking": "Vérification de la connexion à Nextcloud…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud est connecté ({host}).",
   "settings.title": "Compte Nextcloud",
   "settings.privacy": "Le mot de passe d'application est conservé sur le serveur de la messagerie, pas dans ce plugin. La déconnexion le supprime ici et le révoque dans Nextcloud.",
-  "firstrun.offer": "Nextcloud est disponible. Connectez votre compte dans Paramètres > Extensions > Nextcloud.",
   "error.not_connected": "Nextcloud n'est pas encore connecté.",
   "error.auth": "Votre connexion à Nextcloud a expiré ou a été révoquée. Reconnectez-vous.",
   "error.forbidden": "Nextcloud n'autorise pas cette action pour votre compte.",

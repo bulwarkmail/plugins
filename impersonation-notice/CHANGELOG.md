@@ -11,6 +11,7 @@
 - The platform address must start with https://, with an example in the field
 - A change on the admin page reaches open banners without a reload
 - The plugin no longer asks for the admin settings permission; it reads the settings anyone may read
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.5.0 (2026-11-08)
 

@@ -15,6 +15,10 @@
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
+  "screenshots": [
+    "media/screenshots/1-picker.webp",
+    "media/screenshots/2-picker-dark.webp"
+  ],
   "icon": "media/icon.svg",
   "banner": "media/banner.svg",
   "configSchema": {
@@ -41,6 +45,7 @@
   },
   "locales": {
     "ar": {
+      "plugin.description": "أرفق صورًا ومقاطع فيديو من Immich بالرسالة التي تكتبها، واحفظ الصور ومقاطع الفيديو التي تصلك في Immich.",
       "common.retry": "إعادة المحاولة",
       "common.cancel": "إلغاء",
       "common.loading": "جارٍ التحميل…",
@@ -96,6 +101,7 @@
       "config.server_url_private": "يجب إدراج الخادم ذي العنوان الخاص (عنوان IP محلي أو اسم ‎.lan أو اسم Docker) في PLUGIN_PROXY_PRIVATE_ORIGINS الخاص بالبريد."
     },
     "ca": {
+      "plugin.description": "Adjunta fotos i vídeos d'Immich al missatge que escrius, i desa a Immich les fotos i els vídeos que reps.",
       "common.retry": "Reintenta",
       "common.cancel": "Cancel·la",
       "common.loading": "Carregant…",
@@ -151,6 +157,7 @@
       "config.server_url_private": "Un servidor amb adreça privada (una IP de la xarxa local, un nom .lan o de Docker) ha de figurar a PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "cs": {
+      "plugin.description": "Přiložte fotky a videa z Immiche ke zprávě, kterou píšete, a ukládejte přijaté fotky a videa do Immiche.",
       "common.retry": "Opakovat",
       "common.cancel": "Zrušit",
       "common.loading": "Načítání…",
@@ -206,6 +213,7 @@
       "config.server_url_private": "Server na soukromé adrese (IP v LAN, název .lan nebo Docker) musí být uveden v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
     },
     "da": {
+      "plugin.description": "Vedhæft fotos og videoer fra Immich til den besked, du skriver, og gem fotos og videoer, du modtager, i Immich.",
       "common.retry": "Prøv igen",
       "common.cancel": "Annuller",
       "common.loading": "Indlæser…",
@@ -261,6 +269,7 @@
       "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-værtsnavn) skal stå i webmailens PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "de": {
+      "plugin.description": "Hängen Sie Fotos und Videos aus Immich an die Nachricht an, die Sie schreiben, und speichern Sie empfangene Fotos und Videos in Immich.",
       "common.retry": "Erneut versuchen",
       "common.cancel": "Abbrechen",
       "common.loading": "Wird geladen…",
@@ -316,6 +325,7 @@
       "config.server_url_private": "Ein Server unter einer privaten Adresse (LAN-IP, .lan- oder Docker-Hostname) muss in PLUGIN_PROXY_PRIVATE_ORIGINS des Webmails stehen."
     },
     "en": {
+      "plugin.description": "Attach photos and videos from Immich to the message you are writing, and save photos and videos you receive to Immich.",
       "common.retry": "Try again",
       "common.cancel": "Cancel",
       "common.loading": "Loading…",
@@ -371,6 +381,7 @@
       "config.server_url_private": "A server on a private address (a LAN IP, a .lan or Docker host name) must be listed in the webmail's PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "es": {
+      "plugin.description": "Adjunta fotos y vídeos de Immich al mensaje que escribes, y guarda en Immich las fotos y vídeos que recibes.",
       "common.retry": "Reintentar",
       "common.cancel": "Cancelar",
       "common.loading": "Cargando…",
@@ -426,6 +437,7 @@
       "config.server_url_private": "Un servidor con dirección privada (una IP de la red local, un nombre .lan o de Docker) debe figurar en PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "fa": {
+      "plugin.description": "عکس‌ها و ویدیوهای Immich را به پیامی که می‌نویسید پیوست کنید، و عکس‌ها و ویدیوهای دریافتی را در Immich ذخیره کنید.",
       "common.retry": "تلاش مجدد",
       "common.cancel": "انصراف",
       "common.loading": "در حال بارگذاری…",
@@ -481,6 +493,7 @@
       "config.server_url_private": "سروری با نشانی خصوصی (IP شبکهٔ محلی، نام ‎.lan یا Docker) باید در PLUGIN_PROXY_PRIVATE_ORIGINS وب‌میل فهرست شود."
     },
     "fr": {
+      "plugin.description": "Joignez des photos et vidéos d'Immich au message que vous écrivez, et enregistrez dans Immich les photos et vidéos que vous recevez.",
       "common.retry": "Réessayer",
       "common.cancel": "Annuler",
       "common.loading": "Chargement…",
@@ -536,6 +549,7 @@
       "config.server_url_private": "Un serveur à une adresse privée (IP du réseau local, nom .lan ou Docker) doit figurer dans PLUGIN_PROXY_PRIVATE_ORIGINS du webmail."
     },
     "he": {
+      "plugin.description": "צרף תמונות וסרטונים מ-Immich להודעה שאתה כותב, ושמור ב-Immich תמונות וסרטונים שאתה מקבל.",
       "common.retry": "נסה שוב",
       "common.cancel": "ביטול",
       "common.loading": "טוען…",
@@ -591,6 +605,7 @@
       "config.server_url_private": "שרת בכתובת פרטית (IP ברשת המקומית, שם ‎.lan או שם Docker) חייב להופיע ב-PLUGIN_PROXY_PRIVATE_ORIGINS של ה-webmail."
     },
     "hu": {
+      "plugin.description": "Csatolj fotókat és videókat az Immichből a megírt üzenethez, és mentsd az Immichbe a kapott fotókat és videókat.",
       "common.retry": "Újra",
       "common.cancel": "Mégse",
       "common.loading": "Betöltés…",
@@ -646,6 +661,7 @@
       "config.server_url_private": "Privát címen futó szervert (LAN-IP, .lan vagy Docker-gépnév) fel kell venni a webmail PLUGIN_PROXY_PRIVATE_ORIGINS beállításába."
     },
     "it": {
+      "plugin.description": "Allega foto e video da Immich al messaggio che stai scrivendo e salva in Immich le foto e i video che ricevi.",
       "common.retry": "Riprova",
       "common.cancel": "Annulla",
       "common.loading": "Caricamento…",
@@ -701,6 +717,7 @@
       "config.server_url_private": "Un server con indirizzo privato (un IP della rete locale, un nome .lan o Docker) deve essere elencato in PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "ja": {
+      "plugin.description": "作成中のメッセージに Immich の写真や動画を添付し、受け取った写真や動画を Immich に保存します。",
       "common.retry": "リトライ",
       "common.cancel": "キャンセル",
       "common.loading": "読み込み中…",
@@ -756,6 +773,7 @@
       "config.server_url_private": "プライベートアドレス（LAN の IP、.lan や Docker のホスト名）のサーバーは、Web メールの PLUGIN_PROXY_PRIVATE_ORIGINS に登録する必要があります。"
     },
     "ko": {
+      "plugin.description": "작성 중인 메시지에 Immich의 사진과 동영상을 첨부하고, 받은 사진과 동영상을 Immich에 저장합니다.",
       "common.retry": "재시도",
       "common.cancel": "취소",
       "common.loading": "불러오는 중…",
@@ -811,6 +829,7 @@
       "config.server_url_private": "사설 주소(LAN IP, .lan 또는 Docker 호스트 이름)의 서버는 웹메일의 PLUGIN_PROXY_PRIVATE_ORIGINS에 등록해야 합니다."
     },
     "lv": {
+      "plugin.description": "Pievienojiet rakstāmajai vēstulei fotoattēlus un video no Immich un saglabājiet saņemtos fotoattēlus un video Immich.",
       "common.retry": "Mēģināt vēlreiz",
       "common.cancel": "Atcelt",
       "common.loading": "Ielāde…",
@@ -866,6 +885,7 @@
       "config.server_url_private": "Serverim privātā adresē (LAN IP, .lan vai Docker resursdatora nosaukums) jābūt norādītam tīmekļa pasta PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "mn": {
+      "plugin.description": "Бичиж буй захидалдаа Immich-ээс зураг, видео хавсаргаж, ирсэн зураг, видеогоо Immich-д хадгална.",
       "common.retry": "Дахин оролдох",
       "common.cancel": "Болих",
       "common.loading": "Ачаалж байна…",
@@ -921,6 +941,7 @@
       "config.server_url_private": "Хувийн хаяг дээрх сервер (LAN IP, .lan эсвэл Docker хостын нэр) вэбмэйлийн PLUGIN_PROXY_PRIVATE_ORIGINS-д бүртгэлтэй байх ёстой."
     },
     "nb": {
+      "plugin.description": "Legg ved bilder og videoer fra Immich i meldingen du skriver, og lagre bilder og videoer du mottar i Immich.",
       "common.retry": "Prøv på nytt",
       "common.cancel": "Avbryt",
       "common.loading": "Laster inn…",
@@ -976,6 +997,7 @@
       "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-vertsnavn) må stå i webpostens PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "nl": {
+      "plugin.description": "Voeg foto's en video's uit Immich toe aan het bericht dat je schrijft, en bewaar ontvangen foto's en video's in Immich.",
       "common.retry": "Opnieuw proberen",
       "common.cancel": "Annuleren",
       "common.loading": "Laden…",
@@ -1031,6 +1053,7 @@
       "config.server_url_private": "Een server op een privéadres (een LAN-IP, een .lan- of Docker-hostnaam) moet in PLUGIN_PROXY_PRIVATE_ORIGINS van de webmail staan."
     },
     "pl": {
+      "plugin.description": "Dołączaj zdjęcia i filmy z Immicha do pisanej wiadomości i zapisuj otrzymane zdjęcia i filmy w Immichu.",
       "common.retry": "Ponów",
       "common.cancel": "Anuluj",
       "common.loading": "Ładowanie…",
@@ -1086,6 +1109,7 @@
       "config.server_url_private": "Serwer pod adresem prywatnym (IP w sieci LAN, nazwa .lan lub Docker) musi być wpisany w PLUGIN_PROXY_PRIVATE_ORIGINS poczty."
     },
     "pt": {
+      "plugin.description": "Anexe fotos e vídeos do Immich à mensagem que está a escrever, e guarde no Immich as fotos e vídeos que recebe.",
       "common.retry": "Tentar novamente",
       "common.cancel": "Cancelar",
       "common.loading": "Carregando…",
@@ -1141,6 +1165,7 @@
       "config.server_url_private": "Um servidor com endereço privado (um IP da rede local, um nome .lan ou do Docker) precisa constar em PLUGIN_PROXY_PRIVATE_ORIGINS do webmail."
     },
     "ro": {
+      "plugin.description": "Atașează fotografii și videoclipuri din Immich la mesajul pe care îl scrii și salvează în Immich fotografiile și videoclipurile primite.",
       "common.retry": "Reîncearcă",
       "common.cancel": "Anulează",
       "common.loading": "Se încarcă…",
@@ -1196,6 +1221,7 @@
       "config.server_url_private": "Un server cu adresă privată (IP din LAN, nume .lan sau Docker) trebuie trecut în PLUGIN_PROXY_PRIVATE_ORIGINS al webmailului."
     },
     "ru": {
+      "plugin.description": "Прикрепляйте фото и видео из Immich к письму, которое пишете, и сохраняйте полученные фото и видео в Immich.",
       "common.retry": "Повторить",
       "common.cancel": "Отмена",
       "common.loading": "Загрузка…",
@@ -1251,6 +1277,7 @@
       "config.server_url_private": "Сервер с частным адресом (IP локальной сети, имя .lan или Docker) должен быть указан в PLUGIN_PROXY_PRIVATE_ORIGINS веб-почты."
     },
     "sk": {
+      "plugin.description": "Prikladajte fotky a videá z Immichu k správe, ktorú píšete, a ukladajte prijaté fotky a videá do Immichu.",
       "common.retry": "Opakovať",
       "common.cancel": "Zrušiť",
       "common.loading": "Načítavanie…",
@@ -1306,6 +1333,7 @@
       "config.server_url_private": "Server na súkromnej adrese (IP v LAN, názov .lan alebo Docker) musí byť uvedený v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
     },
     "tr": {
+      "plugin.description": "Yazdığınız iletiye Immich'ten fotoğraf ve video ekleyin, aldığınız fotoğraf ve videoları Immich'e kaydedin.",
       "common.retry": "Yeniden dene",
       "common.cancel": "İptal",
       "common.loading": "Yükleniyor…",
@@ -1361,6 +1389,7 @@
       "config.server_url_private": "Özel bir adresteki sunucu (yerel ağ IP’si, .lan veya Docker ana makine adı) web postasının PLUGIN_PROXY_PRIVATE_ORIGINS listesinde olmalıdır."
     },
     "uk": {
+      "plugin.description": "Додавайте фото й відео з Immich до листа, який пишете, і зберігайте отримані фото й відео в Immich.",
       "common.retry": "Повторити",
       "common.cancel": "Скасувати",
       "common.loading": "Завантаження…",
@@ -1416,6 +1445,7 @@
       "config.server_url_private": "Сервер із приватною адресою (IP локальної мережі, ім’я .lan або Docker) має бути вказаний у PLUGIN_PROXY_PRIVATE_ORIGINS вебпошти."
     },
     "zh": {
+      "plugin.description": "把 Immich 中的照片和视频附加到正在撰写的邮件，并把收到的照片和视频保存到 Immich。",
       "common.retry": "重试",
       "common.cancel": "取消",
       "common.loading": "正在加载…",
@@ -1471,6 +1501,7 @@
       "config.server_url_private": "私有地址上的服务器（局域网 IP、.lan 或 Docker 主机名）必须列在网页邮箱的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。"
     },
     "zh-TW": {
+      "plugin.description": "把 Immich 中的相片與影片附加到正在撰寫的郵件，並把收到的相片與影片儲存到 Immich。",
       "common.retry": "重試",
       "common.cancel": "取消",
       "common.loading": "正在載入…",

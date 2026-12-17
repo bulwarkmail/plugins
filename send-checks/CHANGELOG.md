@@ -9,6 +9,7 @@
 - Send anyway is no longer drawn as a dangerous button, and Go back no longer shows a "Message not sent" note
 - Admin settings are grouped per check, with labels and help in every language; keywords and file types are lists, and "Only outside the organisation" shows only while its check is on. Settings saved as text before are kept
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.0.0 (2026-11-01)
 

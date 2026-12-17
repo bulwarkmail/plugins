@@ -23,6 +23,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "My Plugin",
+      "plugin.description": "A custom plugin for Bulwark Mail",
       "section.title": "My Plugin",
       "section.empty": "Nothing here yet",
       "action.add": "Add item",
@@ -38,6 +40,8 @@
       "settings.sectionTitleHelp": "The header of the section in the mail sidebar."
     },
     "de": {
+      "plugin.name": "Mein Plugin",
+      "plugin.description": "Ein eigenes Plugin für Bulwark Mail",
       "section.title": "Mein Plugin",
       "section.empty": "Noch nichts hier",
       "action.add": "Eintrag hinzufügen",

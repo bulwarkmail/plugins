@@ -19,6 +19,7 @@
 - Moving spam to Junk goes through the webmail's batch move, so it lands in the app's undo history
 - Reads the administrator's settings without the admin permission; the permission is now used only to open the plugin's admin page from Change key
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 2.5.0 (2026-12-08)
 

@@ -97,6 +97,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Package tracking",
+      "plugin.description": "Finds tracking numbers in your mail, shows where each parcel is and tells you when its status changes.",
       "card.track": "Track at {carrier}",
       "card.trackOnline": "Track online",
       "card.refresh": "Refresh",
@@ -157,6 +159,8 @@
       "card.followAgain": "Follow again"
     },
     "de": {
+      "plugin.name": "Sendungsverfolgung",
+      "plugin.description": "Findet Sendungsnummern in Ihren Mails, zeigt, wo jedes Paket ist, und sagt Bescheid, wenn sich sein Status ändert.",
       "card.track": "Bei {carrier} verfolgen",
       "card.trackOnline": "Online verfolgen",
       "card.refresh": "Aktualisieren",
@@ -217,6 +221,8 @@
       "card.followAgain": "Wieder verfolgen"
     },
     "fr": {
+      "plugin.name": "Suivi de colis",
+      "plugin.description": "Repère les numéros de suivi dans vos e-mails, montre où se trouve chaque colis et vous prévient quand son statut change.",
       "card.track": "Suivre chez {carrier}",
       "card.trackOnline": "Suivre en ligne",
       "card.refresh": "Actualiser",
@@ -277,6 +283,8 @@
       "card.followAgain": "Suivre à nouveau"
     },
     "es": {
+      "plugin.name": "Seguimiento de paquetes",
+      "plugin.description": "Encuentra números de seguimiento en tu correo, muestra dónde está cada paquete y te avisa cuando cambia su estado.",
       "card.track": "Seguir en {carrier}",
       "card.trackOnline": "Seguir en línea",
       "card.refresh": "Actualizar",
@@ -337,6 +345,8 @@
       "card.followAgain": "Seguir de nuevo"
     },
     "it": {
+      "plugin.name": "Tracciamento pacchi",
+      "plugin.description": "Trova i numeri di tracciamento nella posta, mostra dove si trova ogni pacco e ti avvisa quando cambia stato.",
       "card.track": "Traccia su {carrier}",
       "card.trackOnline": "Traccia online",
       "card.refresh": "Aggiorna",
@@ -397,6 +407,8 @@
       "card.followAgain": "Segui di nuovo"
     },
     "pt": {
+      "plugin.name": "Seguimento de encomendas",
+      "plugin.description": "Encontra números de seguimento no seu e-mail, mostra onde está cada encomenda e avisa quando o estado muda.",
       "card.track": "Rastrear em {carrier}",
       "card.trackOnline": "Rastrear online",
       "card.refresh": "Atualizar",
@@ -457,6 +469,8 @@
       "card.followAgain": "Acompanhar de novo"
     },
     "nl": {
+      "plugin.name": "Pakketten volgen",
+      "plugin.description": "Vindt trackingnummers in je mail, toont waar elk pakket is en laat het weten als de status verandert.",
       "card.track": "Volgen bij {carrier}",
       "card.trackOnline": "Online volgen",
       "card.refresh": "Vernieuwen",
@@ -517,6 +531,8 @@
       "card.followAgain": "Weer volgen"
     },
     "ca": {
+      "plugin.name": "Seguiment de paquets",
+      "plugin.description": "Troba números de seguiment al correu, mostra on és cada paquet i t'avisa quan canvia el seu estat.",
       "card.track": "Segueix a {carrier}",
       "card.trackOnline": "Segueix en línia",
       "card.refresh": "Actualitza",
@@ -577,6 +593,8 @@
       "card.followAgain": "Torna a seguir"
     },
     "cs": {
+      "plugin.name": "Sledování zásilek",
+      "plugin.description": "Najde v poště čísla zásilek, ukáže, kde každá zásilka je, a dá vědět, když se změní její stav.",
       "card.track": "Sledovat u {carrier}",
       "card.trackOnline": "Sledovat online",
       "card.refresh": "Obnovit",
@@ -637,6 +655,8 @@
       "card.followAgain": "Znovu sledovat"
     },
     "da": {
+      "plugin.name": "Pakkesporing",
+      "plugin.description": "Finder sporingsnumre i din mail, viser hvor hver pakke er, og fortæller dig, når dens status ændres.",
       "card.track": "Spor hos {carrier}",
       "card.trackOnline": "Spor online",
       "card.refresh": "Opdatér",
@@ -697,6 +717,8 @@
       "card.followAgain": "Følg igen"
     },
     "nb": {
+      "plugin.name": "Pakkesporing",
+      "plugin.description": "Finner sporingsnumre i e-posten din, viser hvor hver pakke er og sier fra når statusen endres.",
       "card.track": "Spor hos {carrier}",
       "card.trackOnline": "Spor på nett",
       "card.refresh": "Oppdater",
@@ -757,6 +779,8 @@
       "card.followAgain": "Følg igjen"
     },
     "pl": {
+      "plugin.name": "Śledzenie przesyłek",
+      "plugin.description": "Znajduje numery przesyłek w poczcie, pokazuje, gdzie jest każda paczka, i daje znać, gdy zmieni się jej status.",
       "card.track": "Śledź w {carrier}",
       "card.trackOnline": "Śledź online",
       "card.refresh": "Odśwież",
@@ -817,6 +841,8 @@
       "card.followAgain": "Śledź ponownie"
     },
     "sk": {
+      "plugin.name": "Sledovanie zásielok",
+      "plugin.description": "Nájde v pošte čísla zásielok, ukáže, kde je každá zásielka, a dá vedieť, keď sa zmení jej stav.",
       "card.track": "Sledovať u {carrier}",
       "card.trackOnline": "Sledovať online",
       "card.refresh": "Obnoviť",
@@ -877,6 +903,8 @@
       "card.followAgain": "Znova sledovať"
     },
     "hu": {
+      "plugin.name": "Csomagkövetés",
+      "plugin.description": "Megkeresi a leveleidben a csomagszámokat, megmutatja, hol tart minden csomag, és szól, ha változik az állapota.",
       "card.track": "Követés itt: {carrier}",
       "card.trackOnline": "Követés online",
       "card.refresh": "Frissítés",
@@ -937,6 +965,8 @@
       "card.followAgain": "Követés újra"
     },
     "ro": {
+      "plugin.name": "Urmărire colete",
+      "plugin.description": "Găsește numerele de urmărire din e-mail, arată unde e fiecare colet și te anunță când i se schimbă starea.",
       "card.track": "Urmărește la {carrier}",
       "card.trackOnline": "Urmărește online",
       "card.refresh": "Reîmprospătează",
@@ -997,6 +1027,8 @@
       "card.followAgain": "Urmăriți din nou"
     },
     "tr": {
+      "plugin.name": "Kargo takibi",
+      "plugin.description": "Postanızdaki takip numaralarını bulur, her paketin nerede olduğunu gösterir ve durumu değişince haber verir.",
       "card.track": "{carrier} üzerinden takip et",
       "card.trackOnline": "Çevrimiçi takip et",
       "card.refresh": "Yenile",
@@ -1057,6 +1089,8 @@
       "card.followAgain": "Yeniden izle"
     },
     "lv": {
+      "plugin.name": "Sūtījumu izsekošana",
+      "plugin.description": "Atrod pastā izsekošanas numurus, rāda, kur ir katrs sūtījums, un paziņo, kad mainās tā statuss.",
       "card.track": "Izsekot pie {carrier}",
       "card.trackOnline": "Izsekot tiešsaistē",
       "card.refresh": "Atsvaidzināt",
@@ -1117,6 +1151,8 @@
       "card.followAgain": "Sekot atkal"
     },
     "ru": {
+      "plugin.name": "Отслеживание посылок",
+      "plugin.description": "Находит трек-номера в письмах, показывает, где каждая посылка, и сообщает, когда меняется её статус.",
       "card.track": "Отследить на сайте {carrier}",
       "card.trackOnline": "Отследить онлайн",
       "card.refresh": "Обновить",
@@ -1177,6 +1213,8 @@
       "card.followAgain": "Снова отслеживать"
     },
     "uk": {
+      "plugin.name": "Відстеження посилок",
+      "plugin.description": "Знаходить трек-номери в листах, показує, де кожна посилка, і повідомляє, коли змінюється її статус.",
       "card.track": "Відстежити на сайті {carrier}",
       "card.trackOnline": "Відстежити онлайн",
       "card.refresh": "Оновити",
@@ -1237,6 +1275,8 @@
       "card.followAgain": "Знову відстежувати"
     },
     "mn": {
+      "plugin.name": "Илгээмж хянах",
+      "plugin.description": "Шуудангаасаа хянах дугаарыг олж, илгээмж бүр хаана байгааг харуулж, төлөв өөрчлөгдөхөд мэдэгдэнэ.",
       "card.track": "{carrier} дээр хянах",
       "card.trackOnline": "Онлайнаар хянах",
       "card.refresh": "Сэргээх",
@@ -1297,6 +1337,8 @@
       "card.followAgain": "Дахин хянах"
     },
     "ar": {
+      "plugin.name": "تتبع الطرود",
+      "plugin.description": "يجد أرقام التتبع في بريدك، ويعرض مكان كل طرد ويخبرك عندما تتغير حالته.",
       "card.track": "التتبع لدى {carrier}",
       "card.trackOnline": "التتبع عبر الإنترنت",
       "card.refresh": "تحديث",
@@ -1357,6 +1399,8 @@
       "card.followAgain": "متابعة من جديد"
     },
     "fa": {
+      "plugin.name": "رهگیری بسته",
+      "plugin.description": "کدهای رهگیری را در ایمیل‌هایتان پیدا می‌کند، نشان می‌دهد هر بسته کجاست و وقتی وضعیتش تغییر کند خبر می‌دهد.",
       "card.track": "رهگیری در {carrier}",
       "card.trackOnline": "رهگیری آنلاین",
       "card.refresh": "بازنشانی",
@@ -1417,6 +1461,8 @@
       "card.followAgain": "پیگیری دوباره"
     },
     "he": {
+      "plugin.name": "מעקב משלוחים",
+      "plugin.description": "מוצא מספרי מעקב בדואר שלך, מראה היכן כל חבילה ומודיע לך כשהסטטוס שלה משתנה.",
       "card.track": "מעקב ב-{carrier}",
       "card.trackOnline": "מעקב מקוון",
       "card.refresh": "רענן",
@@ -1477,6 +1523,8 @@
       "card.followAgain": "מעקב מחדש"
     },
     "ja": {
+      "plugin.name": "荷物追跡",
+      "plugin.description": "メールから追跡番号を見つけ、各荷物の現在地を表示し、状況が変わったときに知らせます。",
       "card.track": "{carrier} で追跡",
       "card.trackOnline": "オンラインで追跡",
       "card.refresh": "更新",
@@ -1537,6 +1585,8 @@
       "card.followAgain": "もう一度追跡"
     },
     "ko": {
+      "plugin.name": "택배 조회",
+      "plugin.description": "메일에서 운송장 번호를 찾아 각 택배의 위치를 보여 주고, 상태가 바뀌면 알려 줍니다.",
       "card.track": "{carrier}에서 조회",
       "card.trackOnline": "온라인 조회",
       "card.refresh": "새로고침",
@@ -1597,6 +1647,8 @@
       "card.followAgain": "다시 추적"
     },
     "zh": {
+      "plugin.name": "包裹跟踪",
+      "plugin.description": "在邮件中找出运单号，显示每个包裹的位置，并在状态变化时通知你。",
       "card.track": "在 {carrier} 查询",
       "card.trackOnline": "在线查询",
       "card.refresh": "刷新",
@@ -1657,6 +1709,8 @@
       "card.followAgain": "重新跟踪"
     },
     "zh-TW": {
+      "plugin.name": "包裹追蹤",
+      "plugin.description": "在郵件中找出追蹤編號，顯示每個包裹的位置，並在狀態變更時通知你。",
       "card.track": "在 {carrier} 查詢",
       "card.trackOnline": "線上查詢",
       "card.refresh": "重新整理",

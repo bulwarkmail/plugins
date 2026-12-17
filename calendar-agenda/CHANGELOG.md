@@ -13,6 +13,7 @@
 - Day headings are written in sentence case; the top banner names the next events without a label or chips; place names and units in the settings are translated, and "Side panel" has its own German name
 - Errors say what to do instead of showing the error text, with Try again
 - The plugin no longer asks to read your contacts
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - The reading pane no longer keeps room beside messages while the agenda is shown elsewhere

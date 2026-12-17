@@ -1,4 +1,5 @@
 {
+  "plugin.description": "اربط حساب Nextcloud: أرفق ملفات منه، وأرسل الملفات الكبيرة كروابط مشاركة، واحفظ فيه المرفقات والرسائل. تسجّل الدخول عبر Nextcloud نفسه، وتبقى كلمة مرور التطبيق على خادم بريد الويب.",
   "common.cancel": "إلغاء",
   "common.close": "إغلاق",
   "connect.checking": "جارٍ التحقق من اتصالك بـ Nextcloud…",
@@ -19,7 +20,6 @@
   "connect.done": "تم ربط Nextcloud ({host}).",
   "settings.title": "حساب Nextcloud",
   "settings.privacy": "تُحفظ كلمة مرور التطبيق على خادم البريد، وليس في هذه الإضافة. عند الفصل تُحذف من هنا وتُلغى في Nextcloud.",
-  "firstrun.offer": "Nextcloud متاح. اربط حسابك من الإعدادات > الإضافات > Nextcloud.",
   "error.not_connected": "لم يتم ربط Nextcloud بعد.",
   "error.auth": "انتهت صلاحية تسجيل دخولك إلى Nextcloud أو أُلغيت. سجّل الدخول مرة أخرى.",
   "error.forbidden": "لا يسمح Nextcloud بهذا لحسابك.",

@@ -35,6 +35,13 @@
       "scope": "user",
       "inject": {
         "type": "basic"
+      },
+      "revoke": {
+        "method": "DELETE",
+        "path": "/ocs/v2.php/core/apppassword",
+        "headers": {
+          "OCS-APIRequest": "true"
+        }
       }
     }
   },
@@ -110,6 +117,7 @@
   },
   "locales": {
     "ar": {
+      "plugin.description": "اربط حساب Nextcloud: أرفق ملفات منه، وأرسل الملفات الكبيرة كروابط مشاركة، واحفظ فيه المرفقات والرسائل. تسجّل الدخول عبر Nextcloud نفسه، وتبقى كلمة مرور التطبيق على خادم بريد الويب.",
       "common.cancel": "إلغاء",
       "common.close": "إغلاق",
       "connect.checking": "جارٍ التحقق من اتصالك بـ Nextcloud…",
@@ -130,7 +138,6 @@
       "connect.done": "تم ربط Nextcloud ({host}).",
       "settings.title": "حساب Nextcloud",
       "settings.privacy": "تُحفظ كلمة مرور التطبيق على خادم البريد، وليس في هذه الإضافة. عند الفصل تُحذف من هنا وتُلغى في Nextcloud.",
-      "firstrun.offer": "Nextcloud متاح. اربط حسابك من الإعدادات > الإضافات > Nextcloud.",
       "error.not_connected": "لم يتم ربط Nextcloud بعد.",
       "error.auth": "انتهت صلاحية تسجيل دخولك إلى Nextcloud أو أُلغيت. سجّل الدخول مرة أخرى.",
       "error.forbidden": "لا يسمح Nextcloud بهذا لحسابك.",
@@ -263,6 +270,7 @@
       "config.server_url_private": "يجب إدراج الخادم ذي العنوان الخاص (عنوان IP محلي أو اسم ‎.lan أو اسم Docker) في PLUGIN_PROXY_PRIVATE_ORIGINS الخاص بالبريد."
     },
     "ca": {
+      "plugin.description": "Connecta el teu Nextcloud: adjunta'n fitxers, envia fitxers grans com a enllaços compartits i desa-hi adjunts i missatges. Inicies la sessió a través del mateix Nextcloud; la contrasenya d'aplicació es queda al servidor del correu web.",
       "common.cancel": "Cancel·la",
       "common.close": "Tanca",
       "connect.checking": "S'està comprovant la connexió amb Nextcloud…",
@@ -283,7 +291,6 @@
       "connect.done": "Nextcloud està connectat ({host}).",
       "settings.title": "Compte de Nextcloud",
       "settings.privacy": "La contrasenya d'aplicació es guarda al servidor del webmail, no en aquest connector. En desconnectar, s'esborra d'aquí i es revoca a Nextcloud.",
-      "firstrun.offer": "Nextcloud està disponible. Connecteu el vostre compte a Configuració > Complements > Nextcloud.",
       "error.not_connected": "Nextcloud encara no està connectat.",
       "error.auth": "La sessió de Nextcloud ha caducat o s'ha revocat. Torneu a iniciar la sessió.",
       "error.forbidden": "Nextcloud no permet això per al vostre compte.",
@@ -416,6 +423,7 @@
       "config.server_url_private": "Un servidor amb adreça privada (una IP de la xarxa local, un nom .lan o de Docker) ha de figurar a PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "cs": {
+      "plugin.description": "Připojte svůj Nextcloud: přikládejte z něj soubory, posílejte velké soubory jako odkazy ke sdílení a ukládejte do něj přílohy a zprávy. Přihlašujete se přímo přes Nextcloud; heslo aplikace zůstává na serveru webmailu.",
       "common.cancel": "Zrušit",
       "common.close": "Zavřít",
       "connect.checking": "Kontroluje se připojení k Nextcloudu…",
@@ -436,7 +444,6 @@
       "connect.done": "Nextcloud je připojen ({host}).",
       "settings.title": "Účet Nextcloud",
       "settings.privacy": "Heslo aplikace je uložené na serveru webmailu, ne v tomto pluginu. Odpojením se tady smaže a v Nextcloudu zneplatní.",
-      "firstrun.offer": "Nextcloud je k dispozici. Připojte svůj účet v Nastavení > Doplňky > Nextcloud.",
       "error.not_connected": "Nextcloud zatím není připojen.",
       "error.auth": "Vaše přihlášení k Nextcloudu vypršelo nebo bylo zrušeno. Přihlaste se znovu.",
       "error.forbidden": "Nextcloud tohle vašemu účtu nedovoluje.",
@@ -569,6 +576,7 @@
       "config.server_url_private": "Server na soukromé adrese (IP v LAN, název .lan nebo Docker) musí být uveden v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
     },
     "da": {
+      "plugin.description": "Forbind din Nextcloud: vedhæft filer derfra, send store filer som delingslinks, og gem vedhæftninger og beskeder i den. Du logger ind gennem Nextcloud selv; app-adgangskoden bliver på webmailserveren.",
       "common.cancel": "Annuller",
       "common.close": "Luk",
       "connect.checking": "Tjekker din Nextcloud-forbindelse…",
@@ -589,7 +597,6 @@
       "connect.done": "Nextcloud er forbundet ({host}).",
       "settings.title": "Nextcloud-konto",
       "settings.privacy": "App-adgangskoden gemmes på webmailserveren, ikke i dette plugin. Når du afbryder forbindelsen, slettes den her og tilbagekaldes i Nextcloud.",
-      "firstrun.offer": "Nextcloud er tilgængelig. Forbind din konto under Indstillinger > Tilføjelser > Nextcloud.",
       "error.not_connected": "Nextcloud er ikke forbundet endnu.",
       "error.auth": "Dit Nextcloud-login er udløbet eller tilbagekaldt. Log ind igen.",
       "error.forbidden": "Nextcloud tillader ikke dette for din konto.",
@@ -722,6 +729,7 @@
       "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-værtsnavn) skal stå i webmailens PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "de": {
+      "plugin.description": "Verbinden Sie Ihre Nextcloud: Dateien daraus anhängen, große Dateien als Freigabelinks senden und Anhänge und Nachrichten dort speichern. Sie melden sich direkt bei Nextcloud an; das App-Passwort bleibt auf dem Webmail-Server.",
       "common.cancel": "Abbrechen",
       "common.close": "Schließen",
       "connect.checking": "Nextcloud-Verbindung wird geprüft…",
@@ -742,7 +750,6 @@
       "connect.done": "Nextcloud ist verbunden ({host}).",
       "settings.title": "Nextcloud-Konto",
       "settings.privacy": "Das App-Passwort liegt auf dem Webmail-Server, nicht in diesem Plugin. Beim Trennen wird es hier gelöscht und in Nextcloud widerrufen.",
-      "firstrun.offer": "Nextcloud ist verfügbar. Verbinden Sie Ihr Konto unter Einstellungen > Erweiterungen > Nextcloud.",
       "error.not_connected": "Nextcloud ist noch nicht verbunden.",
       "error.auth": "Ihre Nextcloud-Anmeldung ist abgelaufen oder wurde widerrufen. Melden Sie sich erneut an.",
       "error.forbidden": "Nextcloud erlaubt das für Ihr Konto nicht.",
@@ -875,6 +882,7 @@
       "config.server_url_private": "Ein Server unter einer privaten Adresse (LAN-IP, .lan- oder Docker-Hostname) muss in PLUGIN_PROXY_PRIVATE_ORIGINS des Webmails stehen."
     },
     "en": {
+      "plugin.description": "Connect your Nextcloud: attach files from it, send large files as share links, and save attachments and messages to it. You sign in through Nextcloud itself; the app password stays on the webmail server.",
       "common.cancel": "Cancel",
       "common.close": "Close",
       "connect.checking": "Checking your Nextcloud connection…",
@@ -895,7 +903,6 @@
       "connect.done": "Nextcloud is connected ({host}).",
       "settings.title": "Nextcloud account",
       "settings.privacy": "The app password is kept on the webmail server, not in this plugin. Disconnecting deletes it here and revokes it in Nextcloud.",
-      "firstrun.offer": "Nextcloud is available. Connect your account in Settings > Add-ons > Nextcloud.",
       "error.not_connected": "Nextcloud is not connected yet.",
       "error.auth": "Your Nextcloud sign-in has expired or was revoked. Sign in again.",
       "error.forbidden": "Nextcloud doesn't allow this for your account.",
@@ -1028,6 +1035,7 @@
       "config.server_url_private": "A server on a private address (a LAN IP, a .lan or Docker host name) must be listed in the webmail's PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "es": {
+      "plugin.description": "Conecta tu Nextcloud: adjunta archivos desde él, envía archivos grandes como enlaces compartidos y guarda en él adjuntos y mensajes. Inicias sesión en el propio Nextcloud; la contraseña de aplicación se queda en el servidor del correo web.",
       "common.cancel": "Cancelar",
       "common.close": "Cerrar",
       "connect.checking": "Comprobando la conexión con Nextcloud…",
@@ -1048,7 +1056,6 @@
       "connect.done": "Nextcloud está conectado ({host}).",
       "settings.title": "Cuenta de Nextcloud",
       "settings.privacy": "La contraseña de aplicación se guarda en el servidor del webmail, no en este complemento. Al desconectar se borra aquí y se revoca en Nextcloud.",
-      "firstrun.offer": "Nextcloud está disponible. Conecta tu cuenta en Configuración > Complementos > Nextcloud.",
       "error.not_connected": "Nextcloud aún no está conectado.",
       "error.auth": "Tu sesión de Nextcloud ha caducado o se ha revocado. Vuelve a iniciar sesión.",
       "error.forbidden": "Nextcloud no permite esto para tu cuenta.",
@@ -1181,6 +1188,7 @@
       "config.server_url_private": "Un servidor con dirección privada (una IP de la red local, un nombre .lan o de Docker) debe figurar en PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "fa": {
+      "plugin.description": "Nextcloud خود را وصل کنید: از آن فایل پیوست کنید، فایل‌های بزرگ را به‌صورت پیوند اشتراک بفرستید و پیوست‌ها و پیام‌ها را در آن ذخیره کنید. ورود از خود Nextcloud انجام می‌شود و گذرواژه برنامه روی سرور وب‌میل می‌ماند.",
       "common.cancel": "انصراف",
       "common.close": "بستن",
       "connect.checking": "در حال بررسی اتصال Nextcloud…",
@@ -1201,7 +1209,6 @@
       "connect.done": "Nextcloud متصل است ({host}).",
       "settings.title": "حساب Nextcloud",
       "settings.privacy": "رمز برنامه روی سرور ایمیل نگه داشته می‌شود، نه در این افزونه. با قطع اتصال، اینجا حذف و در Nextcloud لغو می‌شود.",
-      "firstrun.offer": "Nextcloud در دسترس است. حساب خود را در تنظیمات > افزونه‌ها > Nextcloud متصل کنید.",
       "error.not_connected": "Nextcloud هنوز متصل نیست.",
       "error.auth": "ورود شما به Nextcloud منقضی یا لغو شده است. دوباره وارد شوید.",
       "error.forbidden": "Nextcloud این کار را برای حساب شما مجاز نمی‌داند.",
@@ -1334,6 +1341,7 @@
       "config.server_url_private": "سروری با نشانی خصوصی (IP شبکهٔ محلی، نام ‎.lan یا Docker) باید در PLUGIN_PROXY_PRIVATE_ORIGINS وب‌میل فهرست شود."
     },
     "fr": {
+      "plugin.description": "Connectez votre Nextcloud : joignez-en des fichiers, envoyez les gros fichiers en liens de partage et enregistrez-y pièces jointes et messages. Vous vous connectez via Nextcloud lui-même ; le mot de passe d'application reste sur le serveur du webmail.",
       "common.cancel": "Annuler",
       "common.close": "Fermer",
       "connect.checking": "Vérification de la connexion à Nextcloud…",
@@ -1354,7 +1362,6 @@
       "connect.done": "Nextcloud est connecté ({host}).",
       "settings.title": "Compte Nextcloud",
       "settings.privacy": "Le mot de passe d'application est conservé sur le serveur de la messagerie, pas dans ce plugin. La déconnexion le supprime ici et le révoque dans Nextcloud.",
-      "firstrun.offer": "Nextcloud est disponible. Connectez votre compte dans Paramètres > Extensions > Nextcloud.",
       "error.not_connected": "Nextcloud n'est pas encore connecté.",
       "error.auth": "Votre connexion à Nextcloud a expiré ou a été révoquée. Reconnectez-vous.",
       "error.forbidden": "Nextcloud n'autorise pas cette action pour votre compte.",
@@ -1487,6 +1494,7 @@
       "config.server_url_private": "Un serveur à une adresse privée (IP du réseau local, nom .lan ou Docker) doit figurer dans PLUGIN_PROXY_PRIVATE_ORIGINS du webmail."
     },
     "he": {
+      "plugin.description": "חבר את ה-Nextcloud שלך: צרף ממנו קבצים, שלח קבצים גדולים כקישורי שיתוף ושמור בו קבצים מצורפים והודעות. הכניסה נעשית דרך Nextcloud עצמו; סיסמת היישום נשארת בשרת דואר הרשת.",
       "common.cancel": "ביטול",
       "common.close": "סגירה",
       "connect.checking": "בודקים את החיבור ל-Nextcloud…",
@@ -1507,7 +1515,6 @@
       "connect.done": "Nextcloud מחובר ({host}).",
       "settings.title": "חשבון Nextcloud",
       "settings.privacy": "סיסמת האפליקציה נשמרת בשרת הדואר, לא בתוסף הזה. ניתוק מוחק אותה כאן ומבטל אותה ב-Nextcloud.",
-      "firstrun.offer": "Nextcloud זמין. חברו את החשבון שלכם בהגדרות > תוספים > Nextcloud.",
       "error.not_connected": "Nextcloud עדיין לא מחובר.",
       "error.auth": "הכניסה ל-Nextcloud פגה או בוטלה. היכנסו שוב.",
       "error.forbidden": "Nextcloud לא מאפשר את זה בחשבון שלכם.",
@@ -1640,6 +1647,7 @@
       "config.server_url_private": "שרת בכתובת פרטית (IP ברשת המקומית, שם ‎.lan או שם Docker) חייב להופיע ב-PLUGIN_PROXY_PRIVATE_ORIGINS של ה-webmail."
     },
     "hu": {
+      "plugin.description": "Kapcsold össze a Nextcloudodat: csatolj belőle fájlokat, küldd a nagy fájlokat megosztási hivatkozásként, és mentsd bele a mellékleteket és üzeneteket. Magán a Nextcloudon jelentkezel be; az alkalmazásjelszó a webmail kiszolgálóján marad.",
       "common.cancel": "Mégse",
       "common.close": "Bezárás",
       "connect.checking": "A Nextcloud-kapcsolat ellenőrzése…",
@@ -1660,7 +1668,6 @@
       "connect.done": "A Nextcloud csatlakoztatva ({host}).",
       "settings.title": "Nextcloud-fiók",
       "settings.privacy": "Az alkalmazásjelszót a webmail szervere tárolja, nem ez a bővítmény. Leválasztáskor innen törlődik, a Nextcloudban pedig visszavonásra kerül.",
-      "firstrun.offer": "A Nextcloud elérhető. Csatlakoztasd a fiókodat itt: Beállítások > Bővítmények > Nextcloud.",
       "error.not_connected": "A Nextcloud még nincs csatlakoztatva.",
       "error.auth": "A Nextcloud-bejelentkezésed lejárt vagy visszavonták. Jelentkezz be újra.",
       "error.forbidden": "A Nextcloud ezt nem engedi a fiókodnak.",
@@ -1793,6 +1800,7 @@
       "config.server_url_private": "Privát címen futó szervert (LAN-IP, .lan vagy Docker-gépnév) fel kell venni a webmail PLUGIN_PROXY_PRIVATE_ORIGINS beállításába."
     },
     "it": {
+      "plugin.description": "Collega il tuo Nextcloud: allega file da lì, invia i file grandi come link di condivisione e salvaci allegati e messaggi. Accedi tramite Nextcloud stesso; la password per le app resta sul server della webmail.",
       "common.cancel": "Annulla",
       "common.close": "Chiudi",
       "connect.checking": "Controllo della connessione a Nextcloud…",
@@ -1813,7 +1821,6 @@
       "connect.done": "Nextcloud è connesso ({host}).",
       "settings.title": "Account Nextcloud",
       "settings.privacy": "La password per le app è conservata sul server della webmail, non in questo plugin. Disconnettendo viene eliminata qui e revocata in Nextcloud.",
-      "firstrun.offer": "Nextcloud è disponibile. Connetti il tuo account in Impostazioni > Componenti aggiuntivi > Nextcloud.",
       "error.not_connected": "Nextcloud non è ancora connesso.",
       "error.auth": "L'accesso a Nextcloud è scaduto o è stato revocato. Accedi di nuovo.",
       "error.forbidden": "Nextcloud non lo consente per il tuo account.",
@@ -1946,6 +1953,7 @@
       "config.server_url_private": "Un server con indirizzo privato (un IP della rete locale, un nome .lan o Docker) deve essere elencato in PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "ja": {
+      "plugin.description": "Nextcloud を接続して、ファイルを添付したり、大きなファイルを共有リンクで送ったり、添付ファイルやメッセージを保存したりできます。サインインは Nextcloud 自体で行い、アプリパスワードは Web メールのサーバーに保管されます。",
       "common.cancel": "キャンセル",
       "common.close": "閉じる",
       "connect.checking": "Nextcloud への接続を確認しています…",
@@ -1966,7 +1974,6 @@
       "connect.done": "Nextcloud に接続しました ({host})。",
       "settings.title": "Nextcloud アカウント",
       "settings.privacy": "アプリパスワードはこのプラグインではなく、Web メールのサーバーに保存されます。接続を解除すると、ここから削除され、Nextcloud でも取り消されます。",
-      "firstrun.offer": "Nextcloud が使えます。設定 > アドオン > Nextcloud でアカウントを接続してください。",
       "error.not_connected": "Nextcloud はまだ接続されていません。",
       "error.auth": "Nextcloud のサインインが期限切れになったか、取り消されました。もう一度サインインしてください。",
       "error.forbidden": "このアカウントでは Nextcloud がこの操作を許可していません。",
@@ -2099,6 +2106,7 @@
       "config.server_url_private": "プライベートアドレス（LAN の IP、.lan や Docker のホスト名）のサーバーは、Web メールの PLUGIN_PROXY_PRIVATE_ORIGINS に登録する必要があります。"
     },
     "ko": {
+      "plugin.description": "Nextcloud를 연결해 파일을 첨부하고, 큰 파일은 공유 링크로 보내고, 첨부 파일과 메시지를 저장합니다. 로그인은 Nextcloud에서 직접 하며, 앱 비밀번호는 웹메일 서버에 남습니다.",
       "common.cancel": "취소",
       "common.close": "닫기",
       "connect.checking": "Nextcloud 연결을 확인하는 중…",
@@ -2119,7 +2127,6 @@
       "connect.done": "Nextcloud가 연결되었습니다({host}).",
       "settings.title": "Nextcloud 계정",
       "settings.privacy": "앱 비밀번호는 이 플러그인이 아니라 웹메일 서버에 보관됩니다. 연결을 해제하면 여기서 삭제되고 Nextcloud에서도 취소됩니다.",
-      "firstrun.offer": "Nextcloud를 사용할 수 있습니다. 설정 > 추가 기능 > Nextcloud에서 계정을 연결하세요.",
       "error.not_connected": "Nextcloud가 아직 연결되지 않았습니다.",
       "error.auth": "Nextcloud 로그인이 만료되었거나 취소되었습니다. 다시 로그인하세요.",
       "error.forbidden": "Nextcloud에서 이 계정에 대해 이 작업을 허용하지 않습니다.",
@@ -2252,6 +2259,7 @@
       "config.server_url_private": "사설 주소(LAN IP, .lan 또는 Docker 호스트 이름)의 서버는 웹메일의 PLUGIN_PROXY_PRIVATE_ORIGINS에 등록해야 합니다."
     },
     "lv": {
+      "plugin.description": "Pievienojiet savu Nextcloud: pievienojiet no tā failus, sūtiet lielus failus kā koplietošanas saites un saglabājiet tajā pielikumus un vēstules. Jūs piesakāties caur pašu Nextcloud; lietotnes parole paliek tīmekļa pasta serverī.",
       "common.cancel": "Atcelt",
       "common.close": "Aizvērt",
       "connect.checking": "Pārbauda Nextcloud savienojumu…",
@@ -2272,7 +2280,6 @@
       "connect.done": "Nextcloud ir savienots ({host}).",
       "settings.title": "Nextcloud konts",
       "settings.privacy": "Lietotnes parole tiek glabāta tīmekļa pasta serverī, nevis šajā spraudnī. Atvienojot to izdzēš šeit un atsauc Nextcloud.",
-      "firstrun.offer": "Nextcloud ir pieejams. Savienojiet savu kontu sadaļā Iestatījumi > Papildinājumi > Nextcloud.",
       "error.not_connected": "Nextcloud vēl nav savienots.",
       "error.auth": "Jūsu Nextcloud pierakstīšanās ir beigusies vai atsaukta. Pierakstieties vēlreiz.",
       "error.forbidden": "Nextcloud to neatļauj jūsu kontam.",
@@ -2405,6 +2412,7 @@
       "config.server_url_private": "Serverim privātā adresē (LAN IP, .lan vai Docker resursdatora nosaukums) jābūt norādītam tīmekļa pasta PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "mn": {
+      "plugin.description": "Nextcloud-оо холбож, тэндээс файл хавсаргах, том файлыг хуваалцах холбоосоор илгээх, хавсралт, захидлаа тэнд хадгалах боломжтой. Та Nextcloud-оор шууд нэвтэрнэ; апп-ын нууц үг вэб шуудангийн сервер дээр үлдэнэ.",
       "common.cancel": "Цуцлах",
       "common.close": "Хаах",
       "connect.checking": "Nextcloud-ийн холболтыг шалгаж байна…",
@@ -2425,7 +2433,6 @@
       "connect.done": "Nextcloud холбогдсон ({host}).",
       "settings.title": "Nextcloud бүртгэл",
       "settings.privacy": "Аппын нууц үг энэ залгаасанд биш, вэб мэйлийн серверт хадгалагддаг. Салгахад энд устгагдаж, Nextcloud дээр хүчингүй болно.",
-      "firstrun.offer": "Nextcloud ашиглах боломжтой. Тохиргоо > Нэмэлтүүд > Nextcloud хэсэгт бүртгэлээ холбоно уу.",
       "error.not_connected": "Nextcloud хараахан холбогдоогүй байна.",
       "error.auth": "Таны Nextcloud-ийн нэвтрэлтийн хугацаа дууссан эсвэл цуцлагдсан байна. Дахин нэвтэрнэ үү.",
       "error.forbidden": "Nextcloud таны бүртгэлд үүнийг зөвшөөрөхгүй байна.",
@@ -2558,6 +2565,7 @@
       "config.server_url_private": "Хувийн хаяг дээрх сервер (LAN IP, .lan эсвэл Docker хостын нэр) вэбмэйлийн PLUGIN_PROXY_PRIVATE_ORIGINS-д бүртгэлтэй байх ёстой."
     },
     "nb": {
+      "plugin.description": "Koble til Nextcloud: legg ved filer derfra, send store filer som delingslenker, og lagre vedlegg og meldinger der. Du logger inn gjennom Nextcloud selv; app-passordet blir på webmailserveren.",
       "common.cancel": "Avbryt",
       "common.close": "Lukk",
       "connect.checking": "Sjekker Nextcloud-tilkoblingen…",
@@ -2578,7 +2586,6 @@
       "connect.done": "Nextcloud er koblet til ({host}).",
       "settings.title": "Nextcloud-konto",
       "settings.privacy": "App-passordet lagres på webmail-serveren, ikke i dette tillegget. Når du kobler fra, slettes det her og tilbakekalles i Nextcloud.",
-      "firstrun.offer": "Nextcloud er tilgjengelig. Koble til kontoen din under Innstillinger > Tillegg > Nextcloud.",
       "error.not_connected": "Nextcloud er ikke koblet til ennå.",
       "error.auth": "Nextcloud-påloggingen din har utløpt eller blitt tilbakekalt. Logg på igjen.",
       "error.forbidden": "Nextcloud tillater ikke dette for kontoen din.",
@@ -2711,6 +2718,7 @@
       "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-vertsnavn) må stå i webpostens PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "nl": {
+      "plugin.description": "Koppel je Nextcloud: voeg er bestanden uit toe, stuur grote bestanden als deellink en bewaar er bijlagen en berichten in. Je meldt je aan via Nextcloud zelf; het app-wachtwoord blijft op de webmailserver.",
       "common.cancel": "Annuleren",
       "common.close": "Sluiten",
       "connect.checking": "Je Nextcloud-verbinding wordt gecontroleerd…",
@@ -2731,7 +2739,6 @@
       "connect.done": "Nextcloud is gekoppeld ({host}).",
       "settings.title": "Nextcloud-account",
       "settings.privacy": "Het app-wachtwoord staat op de webmailserver, niet in deze plug-in. Ontkoppelen verwijdert het hier en trekt het in Nextcloud in.",
-      "firstrun.offer": "Nextcloud is beschikbaar. Koppel je account via Instellingen > Add-ons > Nextcloud.",
       "error.not_connected": "Nextcloud is nog niet gekoppeld.",
       "error.auth": "Je Nextcloud-aanmelding is verlopen of ingetrokken. Meld je opnieuw aan.",
       "error.forbidden": "Nextcloud staat dit niet toe voor je account.",
@@ -2864,6 +2871,7 @@
       "config.server_url_private": "Een server op een privéadres (een LAN-IP, een .lan- of Docker-hostnaam) moet in PLUGIN_PROXY_PRIVATE_ORIGINS van de webmail staan."
     },
     "pl": {
+      "plugin.description": "Połącz swój Nextcloud: dołączaj z niego pliki, wysyłaj duże pliki jako linki udostępniania i zapisuj w nim załączniki i wiadomości. Logujesz się przez sam Nextcloud; hasło aplikacji zostaje na serwerze poczty.",
       "common.cancel": "Anuluj",
       "common.close": "Zamknij",
       "connect.checking": "Sprawdzanie połączenia z Nextcloud…",
@@ -2884,7 +2892,6 @@
       "connect.done": "Nextcloud jest połączony ({host}).",
       "settings.title": "Konto Nextcloud",
       "settings.privacy": "Hasło aplikacji jest przechowywane na serwerze poczty, nie w tej wtyczce. Rozłączenie usuwa je tutaj i unieważnia w Nextcloud.",
-      "firstrun.offer": "Nextcloud jest dostępny. Połącz swoje konto w Ustawienia > Dodatki > Nextcloud.",
       "error.not_connected": "Nextcloud nie jest jeszcze połączony.",
       "error.auth": "Twoje logowanie do Nextcloud wygasło lub zostało cofnięte. Zaloguj się ponownie.",
       "error.forbidden": "Nextcloud nie pozwala na to na Twoim koncie.",
@@ -3017,6 +3024,7 @@
       "config.server_url_private": "Serwer pod adresem prywatnym (IP w sieci LAN, nazwa .lan lub Docker) musi być wpisany w PLUGIN_PROXY_PRIVATE_ORIGINS poczty."
     },
     "pt": {
+      "plugin.description": "Ligue o seu Nextcloud: anexe ficheiros dele, envie ficheiros grandes como ligações de partilha e guarde nele anexos e mensagens. Inicia sessão no próprio Nextcloud; a palavra-passe de aplicação fica no servidor do webmail.",
       "common.cancel": "Cancelar",
       "common.close": "Fechar",
       "connect.checking": "Verificando a conexão com o Nextcloud…",
@@ -3037,7 +3045,6 @@
       "connect.done": "O Nextcloud está conectado ({host}).",
       "settings.title": "Conta do Nextcloud",
       "settings.privacy": "A senha de aplicativo fica no servidor do webmail, não neste plugin. Ao desconectar, ela é apagada aqui e revogada no Nextcloud.",
-      "firstrun.offer": "O Nextcloud está disponível. Conecte sua conta em Configurações > Complementos > Nextcloud.",
       "error.not_connected": "O Nextcloud ainda não está conectado.",
       "error.auth": "Seu login no Nextcloud expirou ou foi revogado. Entre de novo.",
       "error.forbidden": "O Nextcloud não permite isso para sua conta.",
@@ -3170,6 +3177,7 @@
       "config.server_url_private": "Um servidor com endereço privado (um IP da rede local, um nome .lan ou do Docker) precisa constar em PLUGIN_PROXY_PRIVATE_ORIGINS do webmail."
     },
     "ro": {
+      "plugin.description": "Conectează-ți Nextcloud: atașează fișiere din el, trimite fișierele mari ca linkuri de partajare și salvează în el atașamente și mesaje. Te autentifici prin Nextcloud însuși; parola de aplicație rămâne pe serverul webmailului.",
       "common.cancel": "Anulează",
       "common.close": "Închideți",
       "connect.checking": "Se verifică conexiunea la Nextcloud…",
@@ -3190,7 +3198,6 @@
       "connect.done": "Nextcloud este conectat ({host}).",
       "settings.title": "Cont Nextcloud",
       "settings.privacy": "Parola pentru aplicație este păstrată pe serverul webmail, nu în acest plugin. La deconectare este ștearsă de aici și revocată în Nextcloud.",
-      "firstrun.offer": "Nextcloud este disponibil. Conectați-vă contul din Setări > Suplimente > Nextcloud.",
       "error.not_connected": "Nextcloud nu este încă conectat.",
       "error.auth": "Autentificarea în Nextcloud a expirat sau a fost revocată. Autentificați-vă din nou.",
       "error.forbidden": "Nextcloud nu permite acest lucru pentru contul dvs.",
@@ -3323,6 +3330,7 @@
       "config.server_url_private": "Un server cu adresă privată (IP din LAN, nume .lan sau Docker) trebuie trecut în PLUGIN_PROXY_PRIVATE_ORIGINS al webmailului."
     },
     "ru": {
+      "plugin.description": "Подключите Nextcloud: прикрепляйте из него файлы, отправляйте большие файлы ссылками и сохраняйте в него вложения и письма. Вход выполняется в самом Nextcloud; пароль приложения хранится на сервере веб-почты.",
       "common.cancel": "Отмена",
       "common.close": "Закрыть",
       "connect.checking": "Проверяем подключение к Nextcloud…",
@@ -3343,7 +3351,6 @@
       "connect.done": "Nextcloud подключён ({host}).",
       "settings.title": "Аккаунт Nextcloud",
       "settings.privacy": "Пароль приложения хранится на сервере веб-почты, а не в этом плагине. При отключении он удаляется здесь и отзывается в Nextcloud.",
-      "firstrun.offer": "Nextcloud доступен. Подключите аккаунт в разделе Настройки > Дополнения > Nextcloud.",
       "error.not_connected": "Nextcloud ещё не подключён.",
       "error.auth": "Срок вашего входа в Nextcloud истёк или доступ был отозван. Войдите снова.",
       "error.forbidden": "Nextcloud не разрешает это для вашего аккаунта.",
@@ -3476,6 +3483,7 @@
       "config.server_url_private": "Сервер с частным адресом (IP локальной сети, имя .lan или Docker) должен быть указан в PLUGIN_PROXY_PRIVATE_ORIGINS веб-почты."
     },
     "sk": {
+      "plugin.description": "Pripojte svoj Nextcloud: prikladajte z neho súbory, posielajte veľké súbory ako odkazy na zdieľanie a ukladajte doň prílohy a správy. Prihlasujete sa priamo cez Nextcloud; heslo aplikácie zostáva na serveri webmailu.",
       "common.cancel": "Zrušiť",
       "common.close": "Zavrieť",
       "connect.checking": "Kontroluje sa pripojenie k Nextcloudu…",
@@ -3496,7 +3504,6 @@
       "connect.done": "Nextcloud je pripojený ({host}).",
       "settings.title": "Účet Nextcloud",
       "settings.privacy": "Heslo aplikácie je uložené na serveri webmailu, nie v tomto doplnku. Odpojením sa tu vymaže a v Nextcloude zneplatní.",
-      "firstrun.offer": "Nextcloud je k dispozícii. Pripojte svoj účet v Nastavenia > Doplnky > Nextcloud.",
       "error.not_connected": "Nextcloud ešte nie je pripojený.",
       "error.auth": "Vaše prihlásenie do Nextcloudu vypršalo alebo bolo zrušené. Prihláste sa znova.",
       "error.forbidden": "Nextcloud toto vášmu účtu nepovoľuje.",
@@ -3629,6 +3636,7 @@
       "config.server_url_private": "Server na súkromnej adrese (IP v LAN, názov .lan alebo Docker) musí byť uvedený v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
     },
     "tr": {
+      "plugin.description": "Nextcloud'unuzu bağlayın: ondan dosya ekleyin, büyük dosyaları paylaşım bağlantısı olarak gönderin, ekleri ve iletileri ona kaydedin. Girişi Nextcloud'un kendisinde yaparsınız; uygulama parolası web postası sunucusunda kalır.",
       "common.cancel": "İptal",
       "common.close": "Kapat",
       "connect.checking": "Nextcloud bağlantınız kontrol ediliyor…",
@@ -3649,7 +3657,6 @@
       "connect.done": "Nextcloud bağlı ({host}).",
       "settings.title": "Nextcloud hesabı",
       "settings.privacy": "Uygulama parolası bu eklentide değil, web posta sunucusunda tutulur. Bağlantıyı kesmek parolayı burada siler ve Nextcloud'da iptal eder.",
-      "firstrun.offer": "Nextcloud kullanılabilir. Hesabınızı Ayarlar > Eklentiler > Nextcloud bölümünden bağlayın.",
       "error.not_connected": "Nextcloud henüz bağlı değil.",
       "error.auth": "Nextcloud oturumunuzun süresi doldu veya iptal edildi. Yeniden giriş yapın.",
       "error.forbidden": "Nextcloud hesabınız için buna izin vermiyor.",
@@ -3782,6 +3789,7 @@
       "config.server_url_private": "Özel bir adresteki sunucu (yerel ağ IP’si, .lan veya Docker ana makine adı) web postasının PLUGIN_PROXY_PRIVATE_ORIGINS listesinde olmalıdır."
     },
     "uk": {
+      "plugin.description": "Під’єднайте Nextcloud: додавайте з нього файли, надсилайте великі файли посиланнями й зберігайте в ньому вкладення та листи. Вхід виконується в самому Nextcloud; пароль застосунку зберігається на сервері вебпошти.",
       "common.cancel": "Скасувати",
       "common.close": "Закрити",
       "connect.checking": "Перевіряємо підключення до Nextcloud…",
@@ -3802,7 +3810,6 @@
       "connect.done": "Nextcloud підключено ({host}).",
       "settings.title": "Обліковий запис Nextcloud",
       "settings.privacy": "Пароль програми зберігається на сервері вебпошти, а не в цьому плагіні. Під час відключення його буде видалено тут і відкликано в Nextcloud.",
-      "firstrun.offer": "Nextcloud доступний. Підключіть обліковий запис у розділі Налаштування > Додатки > Nextcloud.",
       "error.not_connected": "Nextcloud ще не підключено.",
       "error.auth": "Термін вашого входу в Nextcloud минув або доступ відкликано. Увійдіть знову.",
       "error.forbidden": "Nextcloud не дозволяє цього для вашого облікового запису.",
@@ -3935,6 +3942,7 @@
       "config.server_url_private": "Сервер із приватною адресою (IP локальної мережі, ім’я .lan або Docker) має бути вказаний у PLUGIN_PROXY_PRIVATE_ORIGINS вебпошти."
     },
     "zh-TW": {
+      "plugin.description": "連結你的 Nextcloud：從中附加檔案，把大型檔案以分享連結寄出，並把附件與郵件儲存到其中。登入在 Nextcloud 本身完成；應用程式密碼保存在網頁郵件伺服器上。",
       "common.cancel": "取消",
       "common.close": "關閉",
       "connect.checking": "正在檢查 Nextcloud 連線…",
@@ -3955,7 +3963,6 @@
       "connect.done": "Nextcloud 已連線（{host}）。",
       "settings.title": "Nextcloud 帳號",
       "settings.privacy": "應用程式密碼儲存在網頁郵件伺服器上，而不是這個外掛程式中。中斷連線會在這裡刪除它，並在 Nextcloud 中撤銷。",
-      "firstrun.offer": "Nextcloud 已可使用。請在 設定 > 附加元件 > Nextcloud 中連線你的帳號。",
       "error.not_connected": "Nextcloud 尚未連線。",
       "error.auth": "你的 Nextcloud 登入已過期或遭到撤銷。請重新登入。",
       "error.forbidden": "Nextcloud 不允許你的帳號執行這項操作。",
@@ -4088,6 +4095,7 @@
       "config.server_url_private": "私有位址上的伺服器（區域網路 IP、.lan 或 Docker 主機名稱）必須列在網頁郵件的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。"
     },
     "zh": {
+      "plugin.description": "连接你的 Nextcloud：从中附加文件，把大文件作为共享链接发送，并把附件和邮件保存到其中。登录在 Nextcloud 本身完成；应用密码保存在网页邮箱服务器上。",
       "common.cancel": "取消",
       "common.close": "关闭",
       "connect.checking": "正在检查 Nextcloud 连接…",
@@ -4108,7 +4116,6 @@
       "connect.done": "Nextcloud 已连接（{host}）。",
       "settings.title": "Nextcloud 账户",
       "settings.privacy": "应用密码保存在网页邮箱服务器上，而不是此插件中。断开连接会在这里删除它，并在 Nextcloud 中撤销。",
-      "firstrun.offer": "Nextcloud 已可用。请在 设置 > 附加组件 > Nextcloud 中连接你的账户。",
       "error.not_connected": "Nextcloud 尚未连接。",
       "error.auth": "你的 Nextcloud 登录已过期或被撤销。请重新登录。",
       "error.forbidden": "Nextcloud 不允许你的账户执行此操作。",

@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Nextcloud'unuzu bağlayın: ondan dosya ekleyin, büyük dosyaları paylaşım bağlantısı olarak gönderin, ekleri ve iletileri ona kaydedin. Girişi Nextcloud'un kendisinde yaparsınız; uygulama parolası web postası sunucusunda kalır.",
   "common.cancel": "İptal",
   "common.close": "Kapat",
   "connect.checking": "Nextcloud bağlantınız kontrol ediliyor…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud bağlı ({host}).",
   "settings.title": "Nextcloud hesabı",
   "settings.privacy": "Uygulama parolası bu eklentide değil, web posta sunucusunda tutulur. Bağlantıyı kesmek parolayı burada siler ve Nextcloud'da iptal eder.",
-  "firstrun.offer": "Nextcloud kullanılabilir. Hesabınızı Ayarlar > Eklentiler > Nextcloud bölümünden bağlayın.",
   "error.not_connected": "Nextcloud henüz bağlı değil.",
   "error.auth": "Nextcloud oturumunuzun süresi doldu veya iptal edildi. Yeniden giriş yapın.",
   "error.forbidden": "Nextcloud hesabınız için buna izin vermiyor.",

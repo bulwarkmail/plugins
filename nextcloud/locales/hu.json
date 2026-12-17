@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Kapcsold össze a Nextcloudodat: csatolj belőle fájlokat, küldd a nagy fájlokat megosztási hivatkozásként, és mentsd bele a mellékleteket és üzeneteket. Magán a Nextcloudon jelentkezel be; az alkalmazásjelszó a webmail kiszolgálóján marad.",
   "common.cancel": "Mégse",
   "common.close": "Bezárás",
   "connect.checking": "A Nextcloud-kapcsolat ellenőrzése…",
@@ -19,7 +20,6 @@
   "connect.done": "A Nextcloud csatlakoztatva ({host}).",
   "settings.title": "Nextcloud-fiók",
   "settings.privacy": "Az alkalmazásjelszót a webmail szervere tárolja, nem ez a bővítmény. Leválasztáskor innen törlődik, a Nextcloudban pedig visszavonásra kerül.",
-  "firstrun.offer": "A Nextcloud elérhető. Csatlakoztasd a fiókodat itt: Beállítások > Bővítmények > Nextcloud.",
   "error.not_connected": "A Nextcloud még nincs csatlakoztatva.",
   "error.auth": "A Nextcloud-bejelentkezésed lejárt vagy visszavonták. Jelentkezz be újra.",
   "error.forbidden": "A Nextcloud ezt nem engedi a fiókodnak.",

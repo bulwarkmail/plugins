@@ -11,6 +11,7 @@
 - Texts and settings in 27 languages, with units
 - A change of the organisation number reaches open webmails without a reload
 - The plugin no longer asks for the admin settings permission; it now asks to read your identities
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - A reply-all right after the webmail starts is asked about too; the plugin no longer waits for the organisation setting before it listens

@@ -70,6 +70,7 @@
   },
   "locales": {
     "en": {
+      "plugin.description": "Signs and encrypts the mail you send with S/MIME, and checks the signed and encrypted mail you receive. Your private keys stay encrypted in this browser.",
       "compose.sign": "Sign (S/MIME)",
       "compose.encrypt": "Encrypt (S/MIME)",
       "compose.noKey": "Import your S/MIME key under Settings → Add-ons → S/MIME first.",
@@ -275,6 +276,7 @@
       "settings.lockOnLogoutHelp": "Wipe all unlocked private keys from memory when you sign out or switch accounts. Leave on unless you have a specific reason not to."
     },
     "de": {
+      "plugin.description": "Signiert und verschlüsselt Ihre ausgehenden Mails mit S/MIME und prüft empfangene signierte und verschlüsselte Mails. Ihre privaten Schlüssel bleiben verschlüsselt in diesem Browser.",
       "compose.sign": "Signieren (S/MIME)",
       "compose.encrypt": "Verschlüsseln (S/MIME)",
       "compose.noKey": "Importieren Sie zuerst Ihren S/MIME-Schlüssel unter Einstellungen → Erweiterungen → S/MIME.",
@@ -480,6 +482,7 @@
       "settings.lockOnLogoutHelp": "Alle entsperrten privaten Schlüssel aus dem Speicher löschen, wenn Sie sich abmelden oder das Konto wechseln. Lassen Sie das an, sofern Sie keinen besonderen Grund haben."
     },
     "fr": {
+      "plugin.description": "Signe et chiffre avec S/MIME le courrier que vous envoyez, et vérifie le courrier signé et chiffré que vous recevez. Vos clés privées restent chiffrées dans ce navigateur.",
       "compose.sign": "Signer (S/MIME)",
       "compose.encrypt": "Chiffrer (S/MIME)",
       "compose.noKey": "Importez d'abord votre clé S/MIME dans Paramètres → Extensions → S/MIME.",
@@ -685,6 +688,7 @@
       "settings.lockOnLogoutHelp": "Efface de la mémoire toutes les clés privées déverrouillées lorsque vous vous déconnectez ou changez de compte. Laissez activé sauf raison particulière."
     },
     "es": {
+      "plugin.description": "Firma y cifra con S/MIME el correo que envías, y comprueba el correo firmado y cifrado que recibes. Tus claves privadas se quedan cifradas en este navegador.",
       "compose.sign": "Firmar (S/MIME)",
       "compose.encrypt": "Cifrar (S/MIME)",
       "compose.noKey": "Primero importa tu clave S/MIME en Configuración → Complementos → S/MIME.",
@@ -890,6 +894,7 @@
       "settings.lockOnLogoutHelp": "Borra de la memoria todas las claves privadas desbloqueadas al cerrar sesión o cambiar de cuenta. Déjalo activado salvo que tengas un motivo concreto."
     },
     "it": {
+      "plugin.description": "Firma e cifra con S/MIME la posta che invii e verifica la posta firmata e cifrata che ricevi. Le tue chiavi private restano cifrate in questo browser.",
       "compose.sign": "Firma (S/MIME)",
       "compose.encrypt": "Cifra (S/MIME)",
       "compose.noKey": "Importa prima la tua chiave S/MIME in Impostazioni → Componenti aggiuntivi → S/MIME.",
@@ -1095,6 +1100,7 @@
       "settings.lockOnLogoutHelp": "Cancella dalla memoria tutte le chiavi private sbloccate quando esci o cambi account. Lascia attivo, a meno che tu non abbia un motivo preciso."
     },
     "pt": {
+      "plugin.description": "Assina e cifra com S/MIME o e-mail que envia, e verifica o e-mail assinado e cifrado que recebe. As suas chaves privadas ficam cifradas neste navegador.",
       "compose.sign": "Assinar (S/MIME)",
       "compose.encrypt": "Criptografar (S/MIME)",
       "compose.noKey": "Primeiro importe sua chave S/MIME em Configurações → Extras → S/MIME.",
@@ -1300,6 +1306,7 @@
       "settings.lockOnLogoutHelp": "Apaga da memória todas as chaves privadas desbloqueadas quando você sai ou troca de conta. Deixe ativado, a menos que tenha um motivo específico."
     },
     "nl": {
+      "plugin.description": "Ondertekent en versleutelt de mail die je verstuurt met S/MIME, en controleert ondertekende en versleutelde mail die je ontvangt. Je privésleutels blijven versleuteld in deze browser.",
       "compose.sign": "Ondertekenen (S/MIME)",
       "compose.encrypt": "Versleutelen (S/MIME)",
       "compose.noKey": "Importeer eerst je S/MIME-sleutel via Instellingen → Add-ons → S/MIME.",
@@ -1505,6 +1512,7 @@
       "settings.lockOnLogoutHelp": "Alle ontgrendelde privésleutels uit het geheugen wissen als je je afmeldt of van account wisselt. Laat dit aan staan, tenzij je een goede reden hebt."
     },
     "ca": {
+      "plugin.description": "Signa i xifra amb S/MIME el correu que envies, i comprova el correu signat i xifrat que reps. Les claus privades es queden xifrades en aquest navegador.",
       "compose.sign": "Signa (S/MIME)",
       "compose.encrypt": "Xifra (S/MIME)",
       "compose.noKey": "Primer importeu la vostra clau S/MIME a Configuració → Complements → S/MIME.",
@@ -1710,6 +1718,7 @@
       "settings.lockOnLogoutHelp": "Esborra de la memòria totes les claus privades desbloquejades quan tanqueu la sessió o canvieu de compte. Deixeu-ho activat tret que tingueu un motiu concret."
     },
     "cs": {
+      "plugin.description": "Podepisuje a šifruje odesílanou poštu pomocí S/MIME a ověřuje přijatou podepsanou a šifrovanou poštu. Soukromé klíče zůstávají zašifrované v tomto prohlížeči.",
       "compose.sign": "Podepsat (S/MIME)",
       "compose.encrypt": "Šifrovat (S/MIME)",
       "compose.noKey": "Nejprve importujte svůj klíč S/MIME v Nastavení → Doplňky → S/MIME.",
@@ -1915,6 +1924,7 @@
       "settings.lockOnLogoutHelp": "Při odhlášení nebo přepnutí účtu vymaže z paměti všechny odemčené soukromé klíče. Nechte zapnuté, pokud nemáte konkrétní důvod to vypnout."
     },
     "da": {
+      "plugin.description": "Signerer og krypterer den mail, du sender, med S/MIME og tjekker den signerede og krypterede mail, du modtager. Dine private nøgler forbliver krypteret i denne browser.",
       "compose.sign": "Signér (S/MIME)",
       "compose.encrypt": "Kryptér (S/MIME)",
       "compose.noKey": "Importér først din S/MIME-nøgle under Indstillinger → Tilføjelser → S/MIME.",
@@ -2120,6 +2130,7 @@
       "settings.lockOnLogoutHelp": "Slet alle oplåste private nøgler fra hukommelsen, når du logger ud eller skifter konto. Lad det være slået til, medmindre du har en særlig grund."
     },
     "nb": {
+      "plugin.description": "Signerer og krypterer e-posten du sender med S/MIME, og kontrollerer signert og kryptert e-post du mottar. De private nøklene dine forblir kryptert i denne nettleseren.",
       "compose.sign": "Signer (S/MIME)",
       "compose.encrypt": "Krypter (S/MIME)",
       "compose.noKey": "Importer først S/MIME-nøkkelen din under Innstillinger → Tillegg → S/MIME.",
@@ -2325,6 +2336,7 @@
       "settings.lockOnLogoutHelp": "Fjern alle opplåste private nøkler fra minnet når du logger av eller bytter konto. La dette være på med mindre du har en spesiell grunn."
     },
     "pl": {
+      "plugin.description": "Podpisuje i szyfruje wysyłaną pocztę za pomocą S/MIME oraz sprawdza odebraną pocztę podpisaną i zaszyfrowaną. Klucze prywatne pozostają zaszyfrowane w tej przeglądarce.",
       "compose.sign": "Podpisz (S/MIME)",
       "compose.encrypt": "Szyfruj (S/MIME)",
       "compose.noKey": "Najpierw zaimportuj swój klucz S/MIME w Ustawienia → Dodatki → S/MIME.",
@@ -2530,6 +2542,7 @@
       "settings.lockOnLogoutHelp": "Usuwa z pamięci wszystkie odblokowane klucze prywatne, gdy się wylogujesz lub przełączysz konto. Pozostaw włączone, chyba że masz konkretny powód, by to wyłączyć."
     },
     "sk": {
+      "plugin.description": "Podpisuje a šifruje odosielanú poštu pomocou S/MIME a overuje prijatú podpísanú a šifrovanú poštu. Súkromné kľúče zostávajú zašifrované v tomto prehliadači.",
       "compose.sign": "Podpísať (S/MIME)",
       "compose.encrypt": "Šifrovať (S/MIME)",
       "compose.noKey": "Najprv importujte svoj kľúč S/MIME v Nastavenia → Doplnky → S/MIME.",
@@ -2735,6 +2748,7 @@
       "settings.lockOnLogoutHelp": "Pri odhlásení alebo prepnutí účtu vymaže z pamäte všetky odomknuté súkromné kľúče. Nechajte zapnuté, ak nemáte konkrétny dôvod to vypnúť."
     },
     "hu": {
+      "plugin.description": "S/MIME-mal aláírja és titkosítja az elküldött leveleidet, és ellenőrzi a kapott aláírt és titkosított leveleket. A privát kulcsaid titkosítva maradnak ebben a böngészőben.",
       "compose.sign": "Aláírás (S/MIME)",
       "compose.encrypt": "Titkosítás (S/MIME)",
       "compose.noKey": "Először importáld az S/MIME kulcsodat itt: Beállítások → Bővítmények → S/MIME.",
@@ -2940,6 +2954,7 @@
       "settings.lockOnLogoutHelp": "Kijelentkezéskor vagy fiókváltáskor minden feloldott privát kulcsot töröl a memóriából. Hagyd bekapcsolva, hacsak nincs rá konkrét okod."
     },
     "ro": {
+      "plugin.description": "Semnează și criptează cu S/MIME e-mailurile pe care le trimiți și verifică e-mailurile semnate și criptate pe care le primești. Cheile tale private rămân criptate în acest browser.",
       "compose.sign": "Semnează (S/MIME)",
       "compose.encrypt": "Criptează (S/MIME)",
       "compose.noKey": "Importați mai întâi cheia S/MIME din Setări → Suplimente → S/MIME.",
@@ -3145,6 +3160,7 @@
       "settings.lockOnLogoutHelp": "Șterge din memorie toate cheile private deblocate când vă deconectați sau schimbați contul. Lăsați activat, dacă nu aveți un motiv anume."
     },
     "tr": {
+      "plugin.description": "Gönderdiğiniz postayı S/MIME ile imzalar ve şifreler, aldığınız imzalı ve şifreli postayı denetler. Özel anahtarlarınız bu tarayıcıda şifreli kalır.",
       "compose.sign": "İmzala (S/MIME)",
       "compose.encrypt": "Şifrele (S/MIME)",
       "compose.noKey": "Önce S/MIME anahtarınızı Ayarlar → Eklentiler → S/MIME altında içe aktarın.",
@@ -3350,6 +3366,7 @@
       "settings.lockOnLogoutHelp": "Oturumu kapattığınızda veya hesap değiştirdiğinizde kilidi açık tüm özel anahtarları bellekten sil. Özel bir nedeniniz yoksa açık bırakın."
     },
     "lv": {
+      "plugin.description": "Paraksta un šifrē jūsu sūtīto pastu ar S/MIME un pārbauda saņemto parakstīto un šifrēto pastu. Jūsu privātās atslēgas paliek šifrētas šajā pārlūkā.",
       "compose.sign": "Parakstīt (S/MIME)",
       "compose.encrypt": "Šifrēt (S/MIME)",
       "compose.noKey": "Vispirms importējiet savu S/MIME atslēgu sadaļā Iestatījumi → Papildinājumi → S/MIME.",
@@ -3555,6 +3572,7 @@
       "settings.lockOnLogoutHelp": "Izrakstoties vai pārslēdzot kontu, izdzēst no atmiņas visas atbloķētās privātās atslēgas. Atstājiet ieslēgtu, ja vien jums nav konkrēta iemesla to izslēgt."
     },
     "ru": {
+      "plugin.description": "Подписывает и шифрует исходящую почту с помощью S/MIME и проверяет полученные подписанные и зашифрованные письма. Ваши закрытые ключи хранятся зашифрованными в этом браузере.",
       "compose.sign": "Подписать (S/MIME)",
       "compose.encrypt": "Зашифровать (S/MIME)",
       "compose.noKey": "Сначала импортируйте ключ S/MIME в разделе Настройки → Дополнения → S/MIME.",
@@ -3760,6 +3778,7 @@
       "settings.lockOnLogoutHelp": "Удалять все разблокированные закрытые ключи из памяти при выходе или смене аккаунта. Не отключайте без особой причины."
     },
     "uk": {
+      "plugin.description": "Підписує й шифрує вихідну пошту за допомогою S/MIME і перевіряє отримані підписані й зашифровані листи. Ваші закриті ключі зберігаються зашифрованими в цьому браузері.",
       "compose.sign": "Підписати (S/MIME)",
       "compose.encrypt": "Зашифрувати (S/MIME)",
       "compose.noKey": "Спершу імпортуйте ключ S/MIME у розділі Налаштування → Додатки → S/MIME.",
@@ -3965,6 +3984,7 @@
       "settings.lockOnLogoutHelp": "Видаляти всі розблоковані закриті ключі з пам'яті, коли ви виходите або перемикаєте обліковий запис. Не вимикайте без особливої причини."
     },
     "mn": {
+      "plugin.description": "Илгээх захидлаа S/MIME-ээр гарын үсэг зурж, шифрлэн, ирсэн гарын үсэгтэй болон шифрлэгдсэн захидлыг шалгана. Хувийн түлхүүрүүд энэ хөтөчид шифрлэгдсэн хэвээр үлдэнэ.",
       "compose.sign": "Гарын үсэг зурах (S/MIME)",
       "compose.encrypt": "Шифрлэх (S/MIME)",
       "compose.noKey": "Эхлээд Тохиргоо → Нэмэлтүүд → S/MIME хэсэгт S/MIME түлхүүрээ импортлоно уу.",
@@ -4170,6 +4190,7 @@
       "settings.lockOnLogoutHelp": "Гарах эсвэл бүртгэл солих үед түгжээ тайлсан бүх хувийн түлхүүрийг санах ойгоос арилгана. Тусгай шалтгаангүй бол асаалттай үлдээнэ үү."
     },
     "ar": {
+      "plugin.description": "يوقّع البريد الذي ترسله ويشفّره بـ S/MIME، ويتحقق من البريد الموقّع والمشفّر الذي تستقبله. تبقى مفاتيحك الخاصة مشفّرة في هذا المتصفح.",
       "compose.sign": "توقيع (S/MIME)",
       "compose.encrypt": "تشفير (S/MIME)",
       "compose.noKey": "استورد مفتاح S/MIME أولًا من الإعدادات → الإضافات → S/MIME.",
@@ -4375,6 +4396,7 @@
       "settings.lockOnLogoutHelp": "مسح كل المفاتيح الخاصة المفتوحة من الذاكرة عند تسجيل الخروج أو تبديل الحساب. اترك هذا الخيار مفعّلًا ما لم يكن لديك سبب محدد."
     },
     "fa": {
+      "plugin.description": "ایمیل‌هایی را که می‌فرستید با S/MIME امضا و رمزگذاری می‌کند و ایمیل‌های امضاشده و رمزگذاری‌شده دریافتی را بررسی می‌کند. کلیدهای خصوصی شما رمزگذاری‌شده در همین مرورگر می‌مانند.",
       "compose.sign": "امضا (S/MIME)",
       "compose.encrypt": "رمزنگاری (S/MIME)",
       "compose.noKey": "ابتدا کلید S/MIME خود را در تنظیمات → افزونه‌ها → S/MIME وارد کنید.",
@@ -4580,6 +4602,7 @@
       "settings.lockOnLogoutHelp": "هنگام خروج یا تعویض حساب، همه کلیدهای خصوصی بازشده از حافظه پاک شوند. مگر دلیل مشخصی دارید، این گزینه را روشن نگه دارید."
     },
     "he": {
+      "plugin.description": "חותם ומצפין ב-S/MIME את הדואר שאתה שולח, ובודק דואר חתום ומוצפן שאתה מקבל. המפתחות הפרטיים שלך נשארים מוצפנים בדפדפן הזה.",
       "compose.sign": "חתימה (S/MIME)",
       "compose.encrypt": "הצפנה (S/MIME)",
       "compose.noKey": "ייבא קודם את מפתח ה-S/MIME שלך בהגדרות → תוספים → S/MIME.",
@@ -4785,6 +4808,7 @@
       "settings.lockOnLogoutHelp": "מחק מהזיכרון את כל המפתחות הפרטיים שהנעילה שלהם בוטלה כשאתה יוצא או מחליף חשבון. השאר מופעל אלא אם יש לך סיבה מסוימת."
     },
     "ja": {
+      "plugin.description": "送信するメールに S/MIME で署名・暗号化し、受信した署名付き・暗号化メールを検証します。秘密鍵は暗号化されたままこのブラウザーに保存されます。",
       "compose.sign": "署名 (S/MIME)",
       "compose.encrypt": "暗号化 (S/MIME)",
       "compose.noKey": "先に 設定 → アドオン → S/MIME で S/MIME の鍵をインポートしてください。",
@@ -4990,6 +5014,7 @@
       "settings.lockOnLogoutHelp": "サインアウトやアカウント切り替えの際に、ロック解除済みの秘密鍵をすべてメモリから消去します。特別な理由がない限りオンのままにしてください。"
     },
     "ko": {
+      "plugin.description": "보내는 메일을 S/MIME으로 서명하고 암호화하며, 받은 서명 메일과 암호화 메일을 확인합니다. 개인 키는 암호화된 채 이 브라우저에 남습니다.",
       "compose.sign": "서명 (S/MIME)",
       "compose.encrypt": "암호화 (S/MIME)",
       "compose.noKey": "먼저 설정 → 추가 기능 → S/MIME에서 S/MIME 키를 가져오세요.",
@@ -5195,6 +5220,7 @@
       "settings.lockOnLogoutHelp": "로그아웃하거나 계정을 전환할 때 잠금 해제된 개인 키를 모두 메모리에서 지웁니다. 특별한 이유가 없다면 켜 두세요."
     },
     "zh": {
+      "plugin.description": "用 S/MIME 为你发送的邮件签名和加密，并验证收到的签名邮件和加密邮件。你的私钥以加密形式保存在此浏览器中。",
       "compose.sign": "签名 (S/MIME)",
       "compose.encrypt": "加密 (S/MIME)",
       "compose.noKey": "请先在 设置 → 附加组件 → S/MIME 中导入您的 S/MIME 密钥。",
@@ -5400,6 +5426,7 @@
       "settings.lockOnLogoutHelp": "退出登录或切换账户时，从内存中清除所有已解锁的私钥。除非有特殊原因，否则请保持开启。"
     },
     "zh-TW": {
+      "plugin.description": "用 S/MIME 為你寄出的郵件簽署與加密，並驗證收到的已簽署與加密郵件。你的私密金鑰以加密形式保存在此瀏覽器中。",
       "compose.sign": "簽章 (S/MIME)",
       "compose.encrypt": "加密 (S/MIME)",
       "compose.noKey": "請先在 設定 → 附加元件 → S/MIME 中匯入您的 S/MIME 金鑰。",

@@ -70,11 +70,15 @@ const click = (plugin, href, text) => plugin.hooks.onBeforeExternalLink({ href, 
 const WEBMAIL_LOCALES = ['ar', 'ca', 'cs', 'da', 'de', 'en', 'es', 'et', 'fa', 'fr', 'he', 'hu', 'it', 'ja', 'ko', 'lv', 'mn', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'th', 'tr', 'uk', 'vi', 'zh', 'zh-TW'];
 
 describe('the manifest', () => {
+  // plugin.name and plugin.description are read by the host (its name and description in Settings), not by the code.
+  const own = (table) => Object.fromEntries(Object.entries(table).filter(([key]) => !key.startsWith('plugin.')));
+
   it('speaks every language Bulwark ships, with every text and its placeholders', () => {
     expect(Object.keys(manifest.locales).sort()).toEqual([...WEBMAIL_LOCALES].sort());
     const vars = (s) => (s.match(/\{\w+\}/g) ?? []).sort();
     for (const locale of WEBMAIL_LOCALES) {
-      const table = manifest.locales[locale];
+      expect(manifest.locales[locale]['plugin.description'], locale).toBeTruthy();
+      const table = own(manifest.locales[locale]);
       expect(Object.keys(table).sort(), locale).toEqual(Object.keys(EN).sort());
       for (const [key, text] of Object.entries(EN)) {
         expect(typeof table[key] === 'string' && table[key].trim().length > 0, `${locale} ${key}`).toBe(true);
@@ -86,8 +90,8 @@ describe('the manifest', () => {
   });
 
   it('ships the English texts the code falls back to, and German for every key', () => {
-    expect(manifest.locales.en).toEqual(EN);
-    expect(Object.keys(manifest.locales.de).sort()).toEqual(Object.keys(EN).sort());
+    expect(own(manifest.locales.en)).toEqual(EN);
+    expect(Object.keys(own(manifest.locales.de)).sort()).toEqual(Object.keys(EN).sort());
     for (const [key, text] of Object.entries(EN)) {
       const vars = (s) => (s.match(/\{\w+\}/g) ?? []).sort();
       expect(vars(manifest.locales.de[key]), key).toEqual(vars(text));

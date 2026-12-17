@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Connect your Nextcloud: attach files from it, send large files as share links, and save attachments and messages to it. You sign in through Nextcloud itself; the app password stays on the webmail server.",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "connect.checking": "Checking your Nextcloud connection…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud is connected ({host}).",
   "settings.title": "Nextcloud account",
   "settings.privacy": "The app password is kept on the webmail server, not in this plugin. Disconnecting deletes it here and revokes it in Nextcloud.",
-  "firstrun.offer": "Nextcloud is available. Connect your account in Settings > Add-ons > Nextcloud.",
   "error.not_connected": "Nextcloud is not connected yet.",
   "error.auth": "Your Nextcloud sign-in has expired or was revoked. Sign in again.",
   "error.forbidden": "Nextcloud doesn't allow this for your account.",

@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Forbind din Nextcloud: vedhæft filer derfra, send store filer som delingslinks, og gem vedhæftninger og beskeder i den. Du logger ind gennem Nextcloud selv; app-adgangskoden bliver på webmailserveren.",
   "common.cancel": "Annuller",
   "common.close": "Luk",
   "connect.checking": "Tjekker din Nextcloud-forbindelse…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud er forbundet ({host}).",
   "settings.title": "Nextcloud-konto",
   "settings.privacy": "App-adgangskoden gemmes på webmailserveren, ikke i dette plugin. Når du afbryder forbindelsen, slettes den her og tilbagekaldes i Nextcloud.",
-  "firstrun.offer": "Nextcloud er tilgængelig. Forbind din konto under Indstillinger > Tilføjelser > Nextcloud.",
   "error.not_connected": "Nextcloud er ikke forbundet endnu.",
   "error.auth": "Dit Nextcloud-login er udløbet eller tilbagekaldt. Log ind igen.",
   "error.forbidden": "Nextcloud tillader ikke dette for din konto.",

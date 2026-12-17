@@ -12,6 +12,7 @@
 - Mail from any no-reply sender is no longer taken for a newsletter
 - Invoices are recognised before newsletters, so a receipt with an unsubscribe link is tagged Invoice
 - Settings in 27 languages
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - Newsletters are found by their unsubscribe link again: the header is now read for each new message

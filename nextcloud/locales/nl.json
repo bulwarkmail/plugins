@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Koppel je Nextcloud: voeg er bestanden uit toe, stuur grote bestanden als deellink en bewaar er bijlagen en berichten in. Je meldt je aan via Nextcloud zelf; het app-wachtwoord blijft op de webmailserver.",
   "common.cancel": "Annuleren",
   "common.close": "Sluiten",
   "connect.checking": "Je Nextcloud-verbinding wordt gecontroleerd…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud is gekoppeld ({host}).",
   "settings.title": "Nextcloud-account",
   "settings.privacy": "Het app-wachtwoord staat op de webmailserver, niet in deze plug-in. Ontkoppelen verwijdert het hier en trekt het in Nextcloud in.",
-  "firstrun.offer": "Nextcloud is beschikbaar. Koppel je account via Instellingen > Add-ons > Nextcloud.",
   "error.not_connected": "Nextcloud is nog niet gekoppeld.",
   "error.auth": "Je Nextcloud-aanmelding is verlopen of ingetrokken. Meld je opnieuw aan.",
   "error.forbidden": "Nextcloud staat dit niet toe voor je account.",

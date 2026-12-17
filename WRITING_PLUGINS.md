@@ -342,6 +342,20 @@ Any user's plugin can read the non-secret values with `api.config.get()`.
 At most 64 languages with at most 2000 strings each. Language tags look like
 `en`, `de` or `fr-CA`.
 
+The webmail shows your plugin's name and description in the user's language
+when a table has them under `plugin.name` and `plugin.description`: in
+Settings > Add-ons, the More panel, toasts and notices ("From the plugin ..."),
+dialogs and side panels. Without them, and in webmail versions before 1.24 and
+the extension directory, it shows `name` and `description` as written. Leave
+`plugin.name` out when the name is a product name that stays the same.
+
+```json
+"locales": {
+  "en": { "plugin.name": "Package tracking", "plugin.description": "Finds tracking numbers in your mail." },
+  "de": { "plugin.name": "Sendungsverfolgung", "plugin.description": "Findet Sendungsnummern in Ihren Mails." }
+}
+```
+
 ### httpOrigins, frameOrigins and apiPostPaths
 
 `httpOrigins` and `frameOrigins` take origins like `https://api.example.com`,
@@ -3141,6 +3155,28 @@ through the proxy with `capture: { secret: 'appPassword', username: 'loginName' 
 when the answer contains those JSON fields, the proxy stores them as the
 credential and returns the rest of the answer with `captured: true`. The
 plugin never sees the password. See `nextcloud/src/lib/connection.js`.
+
+**Revoking on removal.** A user credential whose secret is a key or app
+password the service made for the plugin can say how to revoke it:
+
+```json
+"credentials": {
+  "nextcloud": {
+    "label": "Nextcloud", "scope": "user", "inject": { "type": "basic" },
+    "revoke": { "method": "DELETE", "path": "/ocs/v2.php/core/apppassword", "headers": { "OCS-APIRequest": "true" } }
+  }
+}
+```
+
+When an administrator removes the plugin, the webmail server sends that
+request for every account users connected, with that account's own secret
+(added as `inject` says) to that account's own server, before it deletes the
+account. `method` is `DELETE` or `POST`, `path` a path on the credential's
+server without a query, `headers` at most 4 plain ones (not `Authorization`,
+`Cookie` or the other credential headers). Best effort: 5 seconds a request,
+20 seconds for all; what doesn't answer stays valid on its server. Webmail
+1.24 and later; older versions ignore the field. A user's own removal still
+runs your `onUninstall`, which revokes it with the plugin's own request.
 
 ## Testing
 

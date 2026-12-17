@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Koble til Nextcloud: legg ved filer derfra, send store filer som delingslenker, og lagre vedlegg og meldinger der. Du logger inn gjennom Nextcloud selv; app-passordet blir på webmailserveren.",
   "common.cancel": "Avbryt",
   "common.close": "Lukk",
   "connect.checking": "Sjekker Nextcloud-tilkoblingen…",
@@ -19,7 +20,6 @@
   "connect.done": "Nextcloud er koblet til ({host}).",
   "settings.title": "Nextcloud-konto",
   "settings.privacy": "App-passordet lagres på webmail-serveren, ikke i dette tillegget. Når du kobler fra, slettes det her og tilbakekalles i Nextcloud.",
-  "firstrun.offer": "Nextcloud er tilgjengelig. Koble til kontoen din under Innstillinger > Tillegg > Nextcloud.",
   "error.not_connected": "Nextcloud er ikke koblet til ennå.",
   "error.auth": "Nextcloud-påloggingen din har utløpt eller blitt tilbakekalt. Logg på igjen.",
   "error.forbidden": "Nextcloud tillater ikke dette for kontoen din.",

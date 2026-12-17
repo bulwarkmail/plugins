@@ -13,6 +13,7 @@
 - Picked photos carry a tick, videos a play mark; the selection counter is gone
 - The admin settings are translated and check the server address
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.0.0 (2026-11-24)
 

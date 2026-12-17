@@ -13,6 +13,7 @@
 - Team mailboxes that the server confirms after sign-in are picked up when that happens, without polling
 - Errors show only the plugin's own translated text
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.0.1 (2026-10-31)
 
