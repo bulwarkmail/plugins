@@ -43,6 +43,7 @@
   },
   "locales": {
     "ar": {
+      "plugin.description": "أرفق مستندات من Papra بالرسالة التي تكتبها، واحفظ المرفقات والرسائل كاملة في مؤسسة على Papra.",
       "common.retry": "إعادة المحاولة",
       "common.cancel": "إلغاء",
       "common.loading": "جارٍ التحميل…",
@@ -102,6 +103,7 @@
       "save.duplicate": "{name} موجود في Papra من قبل."
     },
     "ca": {
+      "plugin.description": "Adjunta documents de Papra al missatge que escrius, i desa adjunts i missatges sencers en una organització de Papra.",
       "common.retry": "Reintenta",
       "common.cancel": "Cancel·la",
       "common.loading": "Carregant…",
@@ -161,6 +163,7 @@
       "save.duplicate": "{name} ja és a Papra."
     },
     "cs": {
+      "plugin.description": "Přikládejte dokumenty z Papry ke zprávě, kterou píšete, a ukládejte přílohy i celé zprávy do organizace v Papře.",
       "common.retry": "Opakovat",
       "common.cancel": "Zrušit",
       "common.loading": "Načítání…",
@@ -220,6 +223,7 @@
       "save.duplicate": "{name} už v Papra je."
     },
     "da": {
+      "plugin.description": "Vedhæft dokumenter fra Papra til den besked, du skriver, og gem vedhæftninger og hele beskeder i en Papra-organisation.",
       "common.retry": "Prøv igen",
       "common.cancel": "Annuller",
       "common.loading": "Indlæser…",
@@ -279,6 +283,7 @@
       "save.duplicate": "{name} findes allerede i Papra."
     },
     "de": {
+      "plugin.description": "Hängen Sie Dokumente aus Papra an die Nachricht an, die Sie schreiben, und speichern Sie Anhänge und ganze Nachrichten in einer Papra-Organisation.",
       "common.retry": "Erneut versuchen",
       "common.cancel": "Abbrechen",
       "common.loading": "Wird geladen…",
@@ -338,6 +343,7 @@
       "save.duplicate": "{name} ist schon in Papra."
     },
     "en": {
+      "plugin.description": "Attach documents from Papra to the message you are writing, and save attachments and whole messages to a Papra organization.",
       "common.retry": "Try again",
       "common.cancel": "Cancel",
       "common.loading": "Loading…",
@@ -397,6 +403,7 @@
       "save.duplicate": "{name} is in Papra already."
     },
     "es": {
+      "plugin.description": "Adjunta documentos de Papra al mensaje que escribes, y guarda adjuntos y mensajes completos en una organización de Papra.",
       "common.retry": "Reintentar",
       "common.cancel": "Cancelar",
       "common.loading": "Cargando…",
@@ -456,6 +463,7 @@
       "save.duplicate": "{name} ya está en Papra."
     },
     "fa": {
+      "plugin.description": "اسناد Papra را به پیامی که می‌نویسید پیوست کنید، و پیوست‌ها و کل پیام‌ها را در یک سازمان Papra ذخیره کنید.",
       "common.retry": "تلاش مجدد",
       "common.cancel": "انصراف",
       "common.loading": "در حال بارگذاری…",
@@ -515,6 +523,7 @@
       "save.duplicate": "{name} از قبل در Papra هست."
     },
     "fr": {
+      "plugin.description": "Joignez des documents de Papra au message que vous écrivez, et enregistrez pièces jointes et messages entiers dans une organisation Papra.",
       "common.retry": "Réessayer",
       "common.cancel": "Annuler",
       "common.loading": "Chargement…",
@@ -574,6 +583,7 @@
       "save.duplicate": "{name} est déjà dans Papra."
     },
     "he": {
+      "plugin.description": "צרף מסמכים מ-Papra להודעה שאתה כותב, ושמור קבצים מצורפים והודעות שלמות בארגון ב-Papra.",
       "common.retry": "נסה שוב",
       "common.cancel": "ביטול",
       "common.loading": "טוען…",
@@ -633,6 +643,7 @@
       "save.duplicate": "{name} כבר נמצא ב-Papra."
     },
     "hu": {
+      "plugin.description": "Csatolj dokumentumokat a Paprából a megírt üzenethez, és mentsd a mellékleteket és teljes üzeneteket egy Papra-szervezetbe.",
       "common.retry": "Újra",
       "common.cancel": "Mégse",
       "common.loading": "Betöltés…",
@@ -692,6 +703,7 @@
       "save.duplicate": "A(z) {name} már megvan a(z) Papra rendszerben."
     },
     "it": {
+      "plugin.description": "Allega documenti da Papra al messaggio che stai scrivendo e salva allegati e messaggi interi in un'organizzazione Papra.",
       "common.retry": "Riprova",
       "common.cancel": "Annulla",
       "common.loading": "Caricamento…",
@@ -751,6 +763,7 @@
       "save.duplicate": "{name} è già in Papra."
     },
     "ja": {
+      "plugin.description": "作成中のメッセージに Papra の文書を添付し、添付ファイルやメッセージ全体を Papra の組織に保存します。",
       "common.retry": "リトライ",
       "common.cancel": "キャンセル",
       "common.loading": "読み込み中…",
@@ -810,6 +823,7 @@
       "save.duplicate": "{name} はすでに Papra にあります。"
     },
     "ko": {
+      "plugin.description": "작성 중인 메시지에 Papra 문서를 첨부하고, 첨부 파일과 메시지 전체를 Papra 조직에 저장합니다.",
       "common.retry": "재시도",
       "common.cancel": "취소",
       "common.loading": "불러오는 중…",
@@ -869,6 +883,7 @@
       "save.duplicate": "{name}은(는) 이미 Papra에 있습니다."
     },
     "lv": {
+      "plugin.description": "Pievienojiet rakstāmajai vēstulei dokumentus no Papra un saglabājiet pielikumus un veselas vēstules Papra organizācijā.",
       "common.retry": "Mēģināt vēlreiz",
       "common.cancel": "Atcelt",
       "common.loading": "Ielāde…",
@@ -928,6 +943,7 @@
       "save.duplicate": "{name} jau ir Papra."
     },
     "mn": {
+      "plugin.description": "Бичиж буй захидалдаа Papra-аас баримт хавсаргаж, хавсралт болон бүтэн захидлыг Papra байгууллагад хадгална.",
       "common.retry": "Дахин оролдох",
       "common.cancel": "Болих",
       "common.loading": "Ачаалж байна…",
@@ -987,6 +1003,7 @@
       "save.duplicate": "{name} Papra-д аль хэдийн байна."
     },
     "nb": {
+      "plugin.description": "Legg ved dokumenter fra Papra i meldingen du skriver, og lagre vedlegg og hele meldinger i en Papra-organisasjon.",
       "common.retry": "Prøv på nytt",
       "common.cancel": "Avbryt",
       "common.loading": "Laster inn…",
@@ -1046,6 +1063,7 @@
       "save.duplicate": "{name} finnes allerede i Papra."
     },
     "nl": {
+      "plugin.description": "Voeg documenten uit Papra toe aan het bericht dat je schrijft, en bewaar bijlagen en hele berichten in een Papra-organisatie.",
       "common.retry": "Opnieuw proberen",
       "common.cancel": "Annuleren",
       "common.loading": "Laden…",
@@ -1105,6 +1123,7 @@
       "save.duplicate": "{name} staat al in Papra."
     },
     "pl": {
+      "plugin.description": "Dołączaj dokumenty z Papry do pisanej wiadomości i zapisuj załączniki oraz całe wiadomości w organizacji w Paprze.",
       "common.retry": "Ponów",
       "common.cancel": "Anuluj",
       "common.loading": "Ładowanie…",
@@ -1164,6 +1183,7 @@
       "save.duplicate": "{name} już jest w Papra."
     },
     "pt": {
+      "plugin.description": "Anexe documentos do Papra à mensagem que está a escrever, e guarde anexos e mensagens inteiras numa organização Papra.",
       "common.retry": "Tentar novamente",
       "common.cancel": "Cancelar",
       "common.loading": "Carregando…",
@@ -1223,6 +1243,7 @@
       "save.duplicate": "{name} já está no Papra."
     },
     "ro": {
+      "plugin.description": "Atașează documente din Papra la mesajul pe care îl scrii și salvează atașamente și mesaje întregi într-o organizație Papra.",
       "common.retry": "Reîncearcă",
       "common.cancel": "Anulează",
       "common.loading": "Se încarcă…",
@@ -1282,6 +1303,7 @@
       "save.duplicate": "{name} este deja în Papra."
     },
     "ru": {
+      "plugin.description": "Прикрепляйте документы из Papra к письму, которое пишете, и сохраняйте вложения и целые письма в организацию Papra.",
       "common.retry": "Повторить",
       "common.cancel": "Отмена",
       "common.loading": "Загрузка…",
@@ -1341,6 +1363,7 @@
       "save.duplicate": "{name} уже есть в Papra."
     },
     "sk": {
+      "plugin.description": "Prikladajte dokumenty z Papry k správe, ktorú píšete, a ukladajte prílohy aj celé správy do organizácie v Papre.",
       "common.retry": "Opakovať",
       "common.cancel": "Zrušiť",
       "common.loading": "Načítavanie…",
@@ -1400,6 +1423,7 @@
       "save.duplicate": "{name} už v Papra je."
     },
     "tr": {
+      "plugin.description": "Yazdığınız iletiye Papra'dan belge ekleyin, ekleri ve iletilerin tamamını bir Papra kuruluşuna kaydedin.",
       "common.retry": "Yeniden dene",
       "common.cancel": "İptal",
       "common.loading": "Yükleniyor…",
@@ -1459,6 +1483,7 @@
       "save.duplicate": "{name} zaten Papra içinde."
     },
     "uk": {
+      "plugin.description": "Додавайте документи з Papra до листа, який пишете, і зберігайте вкладення й цілі листи в організацію Papra.",
       "common.retry": "Повторити",
       "common.cancel": "Скасувати",
       "common.loading": "Завантаження…",
@@ -1518,6 +1543,7 @@
       "save.duplicate": "{name} вже є в Papra."
     },
     "zh": {
+      "plugin.description": "把 Papra 中的文档附加到正在撰写的邮件，并把附件和整封邮件保存到 Papra 组织。",
       "common.retry": "重试",
       "common.cancel": "取消",
       "common.loading": "正在加载…",
@@ -1577,6 +1603,7 @@
       "save.duplicate": "{name} 已在 Papra 中。"
     },
     "zh-TW": {
+      "plugin.description": "把 Papra 中的文件附加到正在撰寫的郵件，並把附件與整封郵件儲存到 Papra 組織。",
       "common.retry": "重試",
       "common.cancel": "取消",
       "common.loading": "正在載入…",

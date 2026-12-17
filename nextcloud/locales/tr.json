@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Nextcloud'unuzu bağlayın: ondan dosya ekleyin, büyük dosyaları paylaşım bağlantısı olarak gönderin, ekleri ve iletileri ona kaydedin. Girişi Nextcloud'un kendisinde yaparsınız; uygulama parolası web postası sunucusunda kalır.",
   "common.cancel": "İptal",
   "common.close": "Kapat",
   "connect.checking": "Nextcloud bağlantınız kontrol ediliyor…",

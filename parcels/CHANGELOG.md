@@ -13,3 +13,4 @@
 - A received parcel's notice offers Follow again
 - The admin settings are grouped by service and check the addresses
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin

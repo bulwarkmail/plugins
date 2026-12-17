@@ -3,7 +3,7 @@
   "name": "External Mail Warning",
   "version": "1.7.0",
   "author": "Bulwark Mail Community",
-  "description": "Asks before you send outside your organisation and marks mail from outside it. Bulwark 1.19 and later can do both itself in Organisation > Security; the plugin then steps back for each warning that is on.",
+  "description": "Asks before you send outside your organisation and marks mail from outside it, with safe domains for everyone and for each user. The webmail's own warnings in Organisation > Security replace it: the plugin steps back for each one that is on.",
   "type": "hook",
   "permissions": [
     "email:read",
@@ -69,6 +69,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "External Mail Warning",
+      "plugin.description": "Asks before you send outside your organisation and marks mail from outside it, with safe domains for everyone and for each user. The webmail's own warnings in Organisation > Security replace it: the plugin steps back for each one that is on.",
       "notice.external": "Sent from outside your organisation",
       "notice.unverified": "The sender couldn't be verified",
       "notice.unverified_text": "{checks} failed, so the message may not come from the address it shows.",
@@ -90,6 +92,8 @@
       "admin.safeDomainsHelp": "Mail to and from these domains and their subdomains doesn't count as outside the organisation, for every user."
     },
     "de": {
+      "plugin.name": "Warnung bei externen Mails",
+      "plugin.description": "Fragt nach, bevor Sie außerhalb Ihrer Organisation senden, und kennzeichnet Mails von außerhalb, mit sicheren Domains für alle und für jeden Benutzer. Die eigenen Warnungen des Webmailers unter Organisation > Sicherheit lösen es ab: Das Plugin tritt bei jeder Warnung zurück, die dort an ist.",
       "notice.external": "Von außerhalb Ihrer Organisation gesendet",
       "notice.unverified": "Der Absender konnte nicht bestätigt werden",
       "notice.unverified_text": "{checks} fehlgeschlagen, die Nachricht stammt also womöglich nicht von der angezeigten Adresse.",
@@ -111,6 +115,8 @@
       "admin.safeDomainsHelp": "Mail an und von diesen Domains und ihren Subdomains gilt für alle Nutzer nicht als von außerhalb der Organisation."
     },
     "fr": {
+      "plugin.name": "Alerte courrier externe",
+      "plugin.description": "Demande confirmation avant un envoi hors de votre organisation et signale le courrier venant de l'extérieur, avec des domaines sûrs pour tous et pour chaque utilisateur. Les alertes du webmail dans Organisation > Sécurité le remplacent : le plugin s'efface pour chacune qui est activée.",
       "notice.external": "Envoyé depuis l'extérieur de votre organisation",
       "notice.unverified": "L'expéditeur n'a pas pu être vérifié",
       "notice.unverified_text": "Échec de {checks} : le message ne vient peut-être pas de l'adresse affichée.",
@@ -132,6 +138,8 @@
       "admin.safeDomainsHelp": "Pour tous les utilisateurs, le courrier vers et depuis ces domaines et leurs sous-domaines ne compte pas comme extérieur à l'organisation."
     },
     "es": {
+      "plugin.name": "Aviso de correo externo",
+      "plugin.description": "Pregunta antes de enviar fuera de tu organización y marca el correo que llega de fuera, con dominios seguros para todos y para cada usuario. Los avisos propios del correo web en Organización > Seguridad lo sustituyen: el complemento se retira en cada aviso que esté activado.",
       "notice.external": "Enviado desde fuera de tu organización",
       "notice.unverified": "No se pudo verificar el remitente",
       "notice.unverified_text": "Falló {checks}, así que puede que el mensaje no venga de la dirección que muestra.",
@@ -153,6 +161,8 @@
       "admin.safeDomainsHelp": "Para todos los usuarios, el correo hacia y desde estos dominios y sus subdominios no cuenta como de fuera de la organización."
     },
     "it": {
+      "plugin.name": "Avviso posta esterna",
+      "plugin.description": "Chiede conferma prima di inviare fuori dall'organizzazione e segnala la posta che arriva da fuori, con domini sicuri per tutti e per ogni utente. Gli avvisi della webmail in Organizzazione > Sicurezza lo sostituiscono: il plugin si fa da parte per ogni avviso attivo.",
       "notice.external": "Inviato dall'esterno della tua organizzazione",
       "notice.unverified": "Impossibile verificare il mittente",
       "notice.unverified_text": "{checks} non superato: il messaggio potrebbe non provenire dall'indirizzo mostrato.",
@@ -174,6 +184,8 @@
       "admin.safeDomainsHelp": "Per tutti gli utenti, la posta da e verso questi domini e i loro sottodomini non conta come esterna all'organizzazione."
     },
     "pt": {
+      "plugin.name": "Aviso de correio externo",
+      "plugin.description": "Pergunta antes de enviar para fora da organização e assinala o correio que vem de fora, com domínios seguros para todos e para cada utilizador. Os avisos do próprio webmail em Organização > Segurança substituem-no: o plugin recua em cada aviso que estiver ativo.",
       "notice.external": "Enviado de fora da sua organização",
       "notice.unverified": "Não foi possível verificar o remetente",
       "notice.unverified_text": "{checks} falhou, então a mensagem pode não vir do endereço que mostra.",
@@ -195,6 +207,8 @@
       "admin.safeDomainsHelp": "Para todos os usuários, e-mails de e para estes domínios e seus subdomínios não contam como de fora da organização."
     },
     "nl": {
+      "plugin.name": "Waarschuwing externe mail",
+      "plugin.description": "Vraagt bevestiging voordat je buiten je organisatie verstuurt en markeert mail van buiten, met veilige domeinen voor iedereen en per gebruiker. De eigen waarschuwingen van de webmail onder Organisatie > Beveiliging vervangen hem: de plug-in doet een stap terug voor elke waarschuwing die aan staat.",
       "notice.external": "Verstuurd van buiten je organisatie",
       "notice.unverified": "De afzender kon niet worden bevestigd",
       "notice.unverified_text": "{checks} mislukt, dus het bericht komt misschien niet van het adres dat het toont.",
@@ -216,6 +230,8 @@
       "admin.safeDomainsHelp": "Voor alle gebruikers telt mail van en naar deze domeinen en hun subdomeinen niet als van buiten de organisatie."
     },
     "ca": {
+      "plugin.name": "Avís de correu extern",
+      "plugin.description": "Pregunta abans d'enviar fora de l'organització i marca el correu que ve de fora, amb dominis segurs per a tothom i per a cada usuari. Els avisos propis del correu web a Organització > Seguretat el substitueixen: el connector es retira per a cada avís que estigui activat.",
       "notice.external": "Enviat des de fora de la vostra organització",
       "notice.unverified": "No s'ha pogut verificar el remitent",
       "notice.unverified_text": "Ha fallat {checks}, de manera que potser el missatge no ve de l'adreça que mostra.",
@@ -237,6 +253,8 @@
       "admin.safeDomainsHelp": "Per a tots els usuaris, el correu cap a i des d'aquests dominis i els seus subdominis no compta com de fora de l'organització."
     },
     "cs": {
+      "plugin.name": "Varování před externí poštou",
+      "plugin.description": "Zeptá se před odesláním mimo organizaci a označí poštu zvenku, s bezpečnými doménami pro všechny i pro každého uživatele. Nahrazují ho vlastní varování webmailu v Organizace > Zabezpečení: plugin ustoupí u každého, které je zapnuté.",
       "notice.external": "Odesláno mimo vaši organizaci",
       "notice.unverified": "Odesílatele se nepodařilo ověřit",
       "notice.unverified_text": "Kontrola {checks} selhala, zpráva tedy nemusí pocházet z uvedené adresy.",
@@ -258,6 +276,8 @@
       "admin.safeDomainsHelp": "Pro všechny uživatele se pošta do těchto domén a jejich subdomén a z nich nepočítá jako pošta zvenčí."
     },
     "da": {
+      "plugin.name": "Advarsel om ekstern mail",
+      "plugin.description": "Spørger, før du sender uden for organisationen, og markerer mail udefra, med sikre domæner for alle og for hver bruger. Webmailens egne advarsler under Organisation > Sikkerhed afløser det: pluginet træder tilbage for hver advarsel, der er slået til.",
       "notice.external": "Sendt uden for din organisation",
       "notice.unverified": "Afsenderen kunne ikke bekræftes",
       "notice.unverified_text": "{checks} mislykkedes, så beskeden kommer måske ikke fra den adresse, den viser.",
@@ -279,6 +299,8 @@
       "admin.safeDomainsHelp": "For alle brugere tæller mail til og fra disse domæner og deres underdomæner ikke som udefra."
     },
     "nb": {
+      "plugin.name": "Advarsel om ekstern e-post",
+      "plugin.description": "Spør før du sender utenfor organisasjonen og merker e-post utenfra, med trygge domener for alle og for hver bruker. Webmailens egne advarsler under Organisasjon > Sikkerhet erstatter det: utvidelsen trer tilbake for hver advarsel som er på.",
       "notice.external": "Sendt fra utenfor organisasjonen din",
       "notice.unverified": "Avsenderen kunne ikke bekreftes",
       "notice.unverified_text": "{checks} mislyktes, så meldingen kommer kanskje ikke fra adressen den viser.",
@@ -300,6 +322,8 @@
       "admin.safeDomainsHelp": "For alle brukere regnes e-post til og fra disse domenene og underdomenene deres ikke som utenfra."
     },
     "pl": {
+      "plugin.name": "Ostrzeżenie o poczcie zewnętrznej",
+      "plugin.description": "Pyta przed wysłaniem poza organizację i oznacza pocztę z zewnątrz, z bezpiecznymi domenami dla wszystkich i dla każdego użytkownika. Zastępują go własne ostrzeżenia poczty w Organizacja > Bezpieczeństwo: wtyczka wycofuje się przy każdym włączonym ostrzeżeniu.",
       "notice.external": "Wysłano spoza Twojej organizacji",
       "notice.unverified": "Nie udało się zweryfikować nadawcy",
       "notice.unverified_text": "Kontrola {checks} nie powiodła się, więc wiadomość może nie pochodzić z widocznego adresu.",
@@ -321,6 +345,8 @@
       "admin.safeDomainsHelp": "Dla wszystkich użytkowników poczta do i z tych domen oraz ich subdomen nie jest traktowana jako poczta z zewnątrz."
     },
     "sk": {
+      "plugin.name": "Varovanie pred externou poštou",
+      "plugin.description": "Opýta sa pred odoslaním mimo organizácie a označí poštu zvonka, s bezpečnými doménami pre všetkých aj pre každého používateľa. Nahrádzajú ho vlastné varovania webmailu v Organizácia > Zabezpečenie: doplnok ustúpi pri každom zapnutom.",
       "notice.external": "Odoslané mimo vašej organizácie",
       "notice.unverified": "Odosielateľa sa nepodarilo overiť",
       "notice.unverified_text": "Kontrola {checks} zlyhala, správa teda nemusí pochádzať z uvedenej adresy.",
@@ -342,6 +368,8 @@
       "admin.safeDomainsHelp": "Pre všetkých používateľov sa pošta do týchto domén a ich subdomén a z nich nepočíta ako pošta zvonka."
     },
     "hu": {
+      "plugin.name": "Figyelmeztetés külső levelekre",
+      "plugin.description": "Rákérdez, mielőtt a szervezeten kívülre küldesz, és megjelöli a kívülről jött leveleket, mindenkire és felhasználónként érvényes biztonságos domainekkel. A webmail saját figyelmeztetései a Szervezet > Biztonság alatt váltják fel: a bővítmény minden bekapcsolt figyelmeztetésnél visszalép.",
       "notice.external": "A szervezeteden kívülről küldték",
       "notice.unverified": "A feladót nem sikerült ellenőrizni",
       "notice.unverified_text": "A(z) {checks} ellenőrzés sikertelen, így lehet, hogy az üzenet nem a látható címről jött.",
@@ -363,6 +391,8 @@
       "admin.safeDomainsHelp": "Minden felhasználónál az ezekre a tartományokra és altartományaikra küldött, illetve onnan érkező levél nem számít külsőnek."
     },
     "ro": {
+      "plugin.name": "Avertizare e-mail extern",
+      "plugin.description": "Întreabă înainte să trimiți în afara organizației și marchează e-mailurile venite din afară, cu domenii sigure pentru toți și pentru fiecare utilizator. Avertizările webmailului din Organizație > Securitate îl înlocuiesc: pluginul se retrage pentru fiecare avertizare activă.",
       "notice.external": "Trimis din afara organizației dvs.",
       "notice.unverified": "Expeditorul nu a putut fi verificat",
       "notice.unverified_text": "{checks} a eșuat, deci mesajul s-ar putea să nu vină de la adresa afișată.",
@@ -384,6 +414,8 @@
       "admin.safeDomainsHelp": "Pentru toți utilizatorii, e-mailurile către și de la aceste domenii și subdomeniile lor nu contează ca venite din afară."
     },
     "tr": {
+      "plugin.name": "Dış posta uyarısı",
+      "plugin.description": "Kuruluşunuzun dışına göndermeden önce sorar ve dışarıdan gelen postayı işaretler; herkes için ve kullanıcı başına güvenli alan adlarıyla. Web postasının Kuruluş > Güvenlik altındaki kendi uyarıları bunun yerini alır: eklenti açık olan her uyarı için geri çekilir.",
       "notice.external": "Kuruluşunuzun dışından gönderildi",
       "notice.unverified": "Gönderen doğrulanamadı",
       "notice.unverified_text": "{checks} başarısız oldu, bu yüzden ileti gösterdiği adresten gelmemiş olabilir.",
@@ -405,6 +437,8 @@
       "admin.safeDomainsHelp": "Tüm kullanıcılar için bu alan adlarına ve alt alan adlarına giden ve onlardan gelen posta dışarıdan sayılmaz."
     },
     "lv": {
+      "plugin.name": "Ārējā pasta brīdinājums",
+      "plugin.description": "Pajautā, pirms sūtāt ārpus organizācijas, un atzīmē pastu no ārpuses, ar drošiem domēniem visiem un katram lietotājam. To aizstāj tīmekļa pasta brīdinājumi sadaļā Organizācija > Drošība: spraudnis atkāpjas katram ieslēgtajam brīdinājumam.",
       "notice.external": "Nosūtīts no ārpuses jūsu organizācijai",
       "notice.unverified": "Sūtītāju neizdevās pārbaudīt",
       "notice.unverified_text": "{checks} pārbaude neizdevās, tāpēc ziņojums var nebūt no redzamās adreses.",
@@ -426,6 +460,8 @@
       "admin.safeDomainsHelp": "Visiem lietotājiem pasts uz šiem domēniem un to apakšdomēniem un no tiem netiek uzskatīts par pastu no ārpuses."
     },
     "ru": {
+      "plugin.name": "Предупреждение о внешней почте",
+      "plugin.description": "Спрашивает перед отправкой за пределы организации и отмечает письма извне, с безопасными доменами для всех и для каждого пользователя. Его заменяют собственные предупреждения веб-почты в разделе «Организация > Безопасность»: плагин отходит в сторону для каждого включённого.",
       "notice.external": "Отправлено извне вашей организации",
       "notice.unverified": "Не удалось проверить отправителя",
       "notice.unverified_text": "Проверка {checks} не пройдена, поэтому письмо может быть не с того адреса, который указан.",
@@ -447,6 +483,8 @@
       "admin.safeDomainsHelp": "Для всех пользователей почта на эти домены и их поддомены и с них не считается внешней."
     },
     "uk": {
+      "plugin.name": "Попередження про зовнішню пошту",
+      "plugin.description": "Запитує перед надсиланням за межі організації та позначає листи ззовні, з безпечними доменами для всіх і для кожного користувача. Його замінюють власні попередження вебпошти в «Організація > Безпека»: плагін відступає для кожного ввімкненого.",
       "notice.external": "Надіслано ззовні вашої організації",
       "notice.unverified": "Не вдалося перевірити відправника",
       "notice.unverified_text": "Перевірку {checks} не пройдено, тож лист може бути не з тієї адреси, яку показано.",
@@ -468,6 +506,8 @@
       "admin.safeDomainsHelp": "Для всіх користувачів пошта на ці домени та їхні піддомени й з них не вважається зовнішньою."
     },
     "mn": {
+      "plugin.name": "Гадаад захидлын анхааруулга",
+      "plugin.description": "Байгууллагаас гадуур илгээхийн өмнө асууж, гаднаас ирсэн захидлыг тэмдэглэнэ. Аюулгүй домэйныг бүгдэд болон хэрэглэгч тус бүрд тохируулна. Байгууллага > Аюулгүй байдал хэсгийн вэб шуудангийн өөрийн анхааруулга үүнийг орлоно: асаалттай анхааруулга бүрт нэмэлт ухарна.",
       "notice.external": "Таны байгууллагын гаднаас илгээсэн",
       "notice.unverified": "Илгээгчийг баталгаажуулж чадсангүй",
       "notice.unverified_text": "{checks} шалгалт амжилтгүй болсон тул зурвас харагдаж буй хаягаас ирээгүй байж магадгүй.",
@@ -489,6 +529,8 @@
       "admin.safeDomainsHelp": "Бүх хэрэглэгчийн хувьд эдгээр домэйн болон дэд домэйнууд руу болон тэндээс ирэх шууданг гаднах гэж тооцохгүй."
     },
     "ar": {
+      "plugin.name": "تحذير البريد الخارجي",
+      "plugin.description": "يسأل قبل أن ترسل إلى خارج مؤسستك ويميّز البريد القادم من خارجها، مع نطاقات آمنة للجميع ولكل مستخدم. تحل محله تحذيرات بريد الويب نفسه في المؤسسة > الأمان: يتراجع الملحق عن كل تحذير مفعّل منها.",
       "notice.external": "أُرسلت من خارج مؤسستك",
       "notice.unverified": "تعذّر التحقق من المرسل",
       "notice.unverified_text": "فشل فحص {checks}، لذا قد لا تكون الرسالة من العنوان الظاهر.",
@@ -510,6 +552,8 @@
       "admin.safeDomainsHelp": "لجميع المستخدمين، البريد من هذه النطاقات ونطاقاتها الفرعية وإليها لا يُعدّ من خارج المؤسسة."
     },
     "fa": {
+      "plugin.name": "هشدار ایمیل بیرونی",
+      "plugin.description": "پیش از ارسال به بیرون از سازمان می‌پرسد و ایمیل‌های بیرونی را علامت می‌زند، با دامنه‌های امن برای همه و برای هر کاربر. هشدارهای خود وب‌میل در سازمان > امنیت جای آن را می‌گیرند: افزونه برای هر هشداری که روشن باشد کنار می‌رود.",
       "notice.external": "از بیرون سازمان شما فرستاده شده",
       "notice.unverified": "فرستنده تأیید نشد",
       "notice.unverified_text": "بررسی {checks} ناموفق بود، پس شاید پیام از نشانی‌ای که نشان می‌دهد نیامده باشد.",
@@ -531,6 +575,8 @@
       "admin.safeDomainsHelp": "برای همهٔ کاربران، ایمیل به این دامنه‌ها و زیردامنه‌هایشان و از آن‌ها بیرونی به حساب نمی‌آید."
     },
     "he": {
+      "plugin.name": "אזהרת דואר חיצוני",
+      "plugin.description": "שואל לפני שליחה אל מחוץ לארגון ומסמן דואר שמגיע מבחוץ, עם דומיינים בטוחים לכולם ולכל משתמש. האזהרות של דואר הרשת עצמו בארגון > אבטחה מחליפות אותו: התוסף מפנה את מקומו לכל אזהרה שמופעלת.",
       "notice.external": "נשלח מחוץ לארגון שלך",
       "notice.unverified": "לא ניתן היה לאמת את השולח",
       "notice.unverified_text": "בדיקת {checks} נכשלה, ולכן ייתכן שההודעה לא הגיעה מהכתובת שהיא מציגה.",
@@ -552,6 +598,8 @@
       "admin.safeDomainsHelp": "לכל המשתמשים, דואר אל הדומיינים האלה ותת-הדומיינים שלהם וממנו לא נחשב כדואר מבחוץ."
     },
     "ja": {
+      "plugin.name": "外部メールの警告",
+      "plugin.description": "組織の外へ送る前に確認し、組織外からのメールに印を付けます。安全なドメインは全員用とユーザーごとに設定できます。組織 > セキュリティにある Web メール自体の警告に置き換わり、有効になっている警告ごとにプラグインは手を引きます。",
       "notice.external": "組織の外部から送信されました",
       "notice.unverified": "送信者を確認できませんでした",
       "notice.unverified_text": "{checks} の確認に失敗しました。表示されているアドレスから送られていない可能性があります。",
@@ -573,6 +621,8 @@
       "admin.safeDomainsHelp": "すべてのユーザーについて、これらのドメインとそのサブドメインとのメールは外部として扱いません。"
     },
     "ko": {
+      "plugin.name": "외부 메일 경고",
+      "plugin.description": "조직 밖으로 보내기 전에 확인하고, 조직 밖에서 온 메일을 표시합니다. 안전한 도메인은 모두에게와 사용자별로 정할 수 있습니다. 조직 > 보안에 있는 웹메일 자체 경고가 이를 대신하며, 켜져 있는 경고마다 플러그인은 물러납니다.",
       "notice.external": "조직 외부에서 보낸 메일",
       "notice.unverified": "보낸 사람을 확인하지 못했습니다",
       "notice.unverified_text": "{checks} 검사에 실패했습니다. 표시된 주소에서 보낸 메일이 아닐 수 있습니다.",
@@ -594,6 +644,8 @@
       "admin.safeDomainsHelp": "모든 사용자에 대해 이 도메인과 하위 도메인과 주고받는 메일은 외부로 보지 않습니다."
     },
     "zh": {
+      "plugin.name": "外部邮件警告",
+      "plugin.description": "在发往组织外部之前确认，并标记来自外部的邮件；安全域名可为所有人和每位用户分别设置。网页邮箱在“组织 > 安全”中的自带警告会取代它：每开启一项，插件就退出对应的那项。",
       "notice.external": "来自组织外部",
       "notice.unverified": "无法验证发件人",
       "notice.unverified_text": "{checks} 检查失败，因此这封邮件可能并非来自显示的地址。",
@@ -615,6 +667,8 @@
       "admin.safeDomainsHelp": "对所有用户，与这些域名及其子域名往来的邮件不算作外部邮件。"
     },
     "zh-TW": {
+      "plugin.name": "外部郵件警告",
+      "plugin.description": "寄往組織外部前先確認，並標示來自外部的郵件；安全網域可為所有人及每位使用者分別設定。網頁郵件在「組織 > 安全性」中的內建警告會取代它：每開啟一項，外掛就退出對應的那項。",
       "notice.external": "來自組織外部",
       "notice.unverified": "無法驗證寄件者",
       "notice.unverified_text": "{checks} 檢查失敗，因此這封郵件可能並非來自顯示的地址。",

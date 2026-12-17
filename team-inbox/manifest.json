@@ -24,6 +24,8 @@
   ],
   "locales": {
     "en": {
+      "plugin.name": "Team inbox",
+      "plugin.description": "Assign messages in team mailboxes to a member and mark them done, with \"Assigned to me\" and \"Open\" filters. Everyone in the team sees the same state.",
       "action.assign_me": "Assign to me",
       "action.assign_to": "Assign to…",
       "action.unassign": "Unassign",
@@ -65,6 +67,8 @@
       "error.no_directory": "Bulwark can't look up {address} because your server doesn't allow directory lookups. Once they have assigned a message to themselves, they are listed here."
     },
     "de": {
+      "plugin.name": "Team-Posteingang",
+      "plugin.description": "Weisen Sie Nachrichten in Team-Postfächern einem Mitglied zu und markieren Sie sie als erledigt, mit den Filtern „Mir zugewiesen“ und „Offen“. Alle im Team sehen denselben Stand.",
       "action.assign_me": "Mir zuweisen",
       "action.assign_to": "Zuweisen an…",
       "action.unassign": "Zuweisung aufheben",

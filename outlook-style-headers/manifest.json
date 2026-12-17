@@ -3,7 +3,7 @@
   "name": "Outlook-style quote headers",
   "version": "1.3.0",
   "author": "Bulwark Mail Community",
-  "description": "Replaces the default reply/forward quote header with an Outlook-style From / Sent / To / Cc / Subject block. The original message follows directly, with no blockquote indent.",
+  "description": "Replaces the quote header of replies and forwards with an Outlook-style block of From, Sent, To, Cc and Subject. The original message follows it without an indent.",
   "type": "hook",
   "permissions": [
     "email:send"
@@ -51,6 +51,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Outlook-style quote headers",
+      "plugin.description": "Replaces the quote header of replies and forwards with an Outlook-style block of From, Sent, To, Cc and Subject. The original message follows it without an indent.",
       "header.from": "From",
       "header.sent": "Sent",
       "header.to": "To",
@@ -67,6 +69,8 @@
       "settings.thinRuleHelp": "A thin line between your text and the quoted message."
     },
     "de": {
+      "plugin.name": "Zitatkopf wie in Outlook",
+      "plugin.description": "Ersetzt den Zitatkopf von Antworten und Weiterleitungen durch einen Block wie in Outlook mit Von, Gesendet, An, Cc und Betreff. Die ursprüngliche Nachricht folgt ohne Einzug.",
       "header.from": "Von",
       "header.sent": "Gesendet",
       "header.to": "An",
@@ -83,6 +87,8 @@
       "settings.thinRuleHelp": "Eine dünne Linie zwischen Ihrem Text und der zitierten Nachricht."
     },
     "fr": {
+      "plugin.name": "En-têtes de citation façon Outlook",
+      "plugin.description": "Remplace l'en-tête de citation des réponses et transferts par un bloc façon Outlook avec De, Envoyé, À, Cc et Objet. Le message d'origine suit sans retrait.",
       "header.from": "De",
       "header.sent": "Envoyé",
       "header.to": "À",
@@ -99,6 +105,8 @@
       "settings.thinRuleHelp": "Une fine ligne entre votre texte et le message cité."
     },
     "es": {
+      "plugin.name": "Encabezados de cita al estilo de Outlook",
+      "plugin.description": "Sustituye el encabezado de cita de respuestas y reenvíos por un bloque al estilo de Outlook con De, Enviado, Para, CC y Asunto. El mensaje original va debajo sin sangría.",
       "header.from": "De",
       "header.sent": "Enviado",
       "header.to": "Para",
@@ -115,6 +123,8 @@
       "settings.thinRuleHelp": "Una línea fina entre tu texto y el mensaje citado."
     },
     "it": {
+      "plugin.name": "Intestazioni di citazione stile Outlook",
+      "plugin.description": "Sostituisce l'intestazione di citazione di risposte e inoltri con un blocco stile Outlook con Da, Inviato, A, Cc e Oggetto. Il messaggio originale segue senza rientro.",
       "header.from": "Da",
       "header.sent": "Inviato",
       "header.to": "A",
@@ -131,6 +141,8 @@
       "settings.thinRuleHelp": "Una linea sottile tra il tuo testo e il messaggio citato."
     },
     "pt": {
+      "plugin.name": "Cabeçalhos de citação ao estilo Outlook",
+      "plugin.description": "Substitui o cabeçalho de citação das respostas e reencaminhamentos por um bloco ao estilo Outlook com De, Enviado, Para, Cc e Assunto. A mensagem original segue-se sem avanço.",
       "header.from": "De",
       "header.sent": "Enviada",
       "header.to": "Para",
@@ -147,6 +159,8 @@
       "settings.thinRuleHelp": "Uma linha fina entre o seu texto e a mensagem citada."
     },
     "nl": {
+      "plugin.name": "Citaatkoppen zoals in Outlook",
+      "plugin.description": "Vervangt de citaatkop van antwoorden en doorgestuurde berichten door een blok zoals in Outlook met Van, Verzonden, Aan, Cc en Onderwerp. Het oorspronkelijke bericht volgt zonder inspringing.",
       "header.from": "Van",
       "header.sent": "Verzonden",
       "header.to": "Aan",
@@ -163,6 +177,8 @@
       "settings.thinRuleHelp": "Een dunne lijn tussen je tekst en het geciteerde bericht."
     },
     "ca": {
+      "plugin.name": "Capçaleres de cita a l'estil d'Outlook",
+      "plugin.description": "Substitueix la capçalera de cita de les respostes i reenviaments per un bloc a l'estil d'Outlook amb De, Enviat, Per a, A/c i Assumpte. El missatge original el segueix sense sagnat.",
       "header.from": "De",
       "header.sent": "Enviat",
       "header.to": "Per a",
@@ -179,6 +195,8 @@
       "settings.thinRuleHelp": "Una línia fina entre el teu text i el missatge citat."
     },
     "cs": {
+      "plugin.name": "Hlavičky citace jako v Outlooku",
+      "plugin.description": "Nahradí hlavičku citace v odpovědích a přeposlaných zprávách blokem jako v Outlooku: Od, Odesláno, Komu, Kopie a Předmět. Původní zpráva následuje bez odsazení.",
       "header.from": "Od",
       "header.sent": "Odesláno",
       "header.to": "Komu",
@@ -195,6 +213,8 @@
       "settings.thinRuleHelp": "Tenká čára mezi vaším textem a citovanou zprávou."
     },
     "da": {
+      "plugin.name": "Citatoverskrifter som i Outlook",
+      "plugin.description": "Erstatter citatoverskriften i svar og videresendelser med en blok som i Outlook med Fra, Sendt, Til, Cc og Emne. Den oprindelige besked følger uden indrykning.",
       "header.from": "Fra",
       "header.sent": "Sendt",
       "header.to": "Til",
@@ -211,6 +231,8 @@
       "settings.thinRuleHelp": "En tynd linje mellem din tekst og den citerede besked."
     },
     "nb": {
+      "plugin.name": "Sitathoder som i Outlook",
+      "plugin.description": "Erstatter sitathodet i svar og videresendinger med en blokk som i Outlook med Fra, Sendt, Til, Kopi og Emne. Den opprinnelige meldingen følger uten innrykk.",
       "header.from": "Fra",
       "header.sent": "Sendt",
       "header.to": "Til",
@@ -227,6 +249,8 @@
       "settings.thinRuleHelp": "En tynn linje mellom teksten din og den siterte meldingen."
     },
     "pl": {
+      "plugin.name": "Nagłówki cytatu jak w Outlooku",
+      "plugin.description": "Zastępuje nagłówek cytatu w odpowiedziach i przekazaniach blokiem jak w Outlooku: Od, Wysłano, Do, DW i Temat. Oryginalna wiadomość jest pod nim bez wcięcia.",
       "header.from": "Od",
       "header.sent": "Wysłano",
       "header.to": "Do",
@@ -243,6 +267,8 @@
       "settings.thinRuleHelp": "Cienka linia między twoim tekstem a cytowaną wiadomością."
     },
     "sk": {
+      "plugin.name": "Hlavičky citácie ako v Outlooku",
+      "plugin.description": "Nahradí hlavičku citácie v odpovediach a preposlaných správach blokom ako v Outlooku: Od, Odoslané, Komu, Kópia a Predmet. Pôvodná správa nasleduje bez odsadenia.",
       "header.from": "Od",
       "header.sent": "Odoslané",
       "header.to": "Komu",
@@ -259,6 +285,8 @@
       "settings.thinRuleHelp": "Tenká čiara medzi vaším textom a citovanou správou."
     },
     "hu": {
+      "plugin.name": "Outlook-stílusú idézetfejléc",
+      "plugin.description": "A válaszok és továbbítások idézetfejlécét Outlook-stílusú blokkra cseréli: Feladó, Elküldve, Címzett, Másolat és Tárgy. Az eredeti üzenet behúzás nélkül következik.",
       "header.from": "Feladó",
       "header.sent": "Elküldve",
       "header.to": "Címzett",
@@ -275,6 +303,8 @@
       "settings.thinRuleHelp": "Vékony vonal az Ön szövege és az idézett üzenet között."
     },
     "ro": {
+      "plugin.name": "Antete de citat în stil Outlook",
+      "plugin.description": "Înlocuiește antetul de citat al răspunsurilor și redirecționărilor cu un bloc în stil Outlook cu De la, Trimis, Către, Cc și Subiect. Mesajul original urmează fără indentare.",
       "header.from": "De la",
       "header.sent": "Trimis",
       "header.to": "Către",
@@ -291,6 +321,8 @@
       "settings.thinRuleHelp": "O linie subțire între textul tău și mesajul citat."
     },
     "tr": {
+      "plugin.name": "Outlook tarzı alıntı başlıkları",
+      "plugin.description": "Yanıt ve iletmelerdeki alıntı başlığını Kimden, Gönderildi, Kime, Bilgi ve Konu içeren Outlook tarzı bir blokla değiştirir. Özgün ileti girintisiz olarak ardından gelir.",
       "header.from": "Kimden",
       "header.sent": "Gönderildi",
       "header.to": "Kime",
@@ -307,6 +339,8 @@
       "settings.thinRuleHelp": "Metniniz ile alıntılanan ileti arasında ince bir çizgi."
     },
     "lv": {
+      "plugin.name": "Outlook stila citāta galvenes",
+      "plugin.description": "Aizstāj atbilžu un pārsūtījumu citāta galveni ar Outlook stila bloku: No, Nosūtīts, Kam, Kopija un Temats. Sākotnējā vēstule seko bez atkāpes.",
       "header.from": "No",
       "header.sent": "Nosūtīts",
       "header.to": "Kam",
@@ -323,6 +357,8 @@
       "settings.thinRuleHelp": "Plāna līnija starp jūsu tekstu un citēto ziņu."
     },
     "ru": {
+      "plugin.name": "Заголовки цитаты как в Outlook",
+      "plugin.description": "Заменяет заголовок цитаты в ответах и пересылках блоком как в Outlook: От, Отправлено, Кому, Копия и Тема. Исходное письмо идёт следом без отступа.",
       "header.from": "От",
       "header.sent": "Отправлено",
       "header.to": "Кому",
@@ -339,6 +375,8 @@
       "settings.thinRuleHelp": "Тонкая линия между вашим текстом и цитируемым письмом."
     },
     "uk": {
+      "plugin.name": "Заголовки цитати як в Outlook",
+      "plugin.description": "Замінює заголовок цитати у відповідях і пересиланнях блоком як в Outlook: Від, Надіслано, Кому, Копія і Тема. Оригінальний лист іде далі без відступу.",
       "header.from": "Від",
       "header.sent": "Надіслано",
       "header.to": "Кому",
@@ -355,6 +393,8 @@
       "settings.thinRuleHelp": "Тонка лінія між вашим текстом і цитованим листом."
     },
     "mn": {
+      "plugin.name": "Outlook маягийн ишлэлийн толгой",
+      "plugin.description": "Хариу болон дамжуулсан захидлын ишлэлийн толгойг Хэнээс, Илгээсэн, Хэнд, Хуулбар, Гарчиг бүхий Outlook маягийн блокоор солино. Эх захидал догол мөргүйгээр дараа нь орно.",
       "header.from": "Илгээгч",
       "header.sent": "Илгээсэн",
       "header.to": "Хүлээн авагч",
@@ -371,6 +411,8 @@
       "settings.thinRuleHelp": "Таны бичвэр ба иш татсан захидлын хоорондох нимгэн зураас."
     },
     "ar": {
+      "plugin.name": "رؤوس اقتباس بنمط Outlook",
+      "plugin.description": "يستبدل رأس الاقتباس في الردود وإعادة التوجيه بكتلة بنمط Outlook فيها من وأُرسلت وإلى ونسخة والموضوع. تليها الرسالة الأصلية دون إزاحة.",
       "header.from": "من",
       "header.sent": "تاريخ الإرسال",
       "header.to": "إلى",
@@ -387,6 +429,8 @@
       "settings.thinRuleHelp": "خط رفيع بين نصك والرسالة المقتبسة."
     },
     "fa": {
+      "plugin.name": "سرصفحه نقل‌قول به سبک Outlook",
+      "plugin.description": "سرصفحه نقل‌قول پاسخ‌ها و بازارسال‌ها را با بلوکی به سبک Outlook شامل از، ارسال‌شده، به، رونوشت و موضوع جایگزین می‌کند. پیام اصلی بدون تورفتگی پس از آن می‌آید.",
       "header.from": "از",
       "header.sent": "ارسال‌شده",
       "header.to": "به",
@@ -403,6 +447,8 @@
       "settings.thinRuleHelp": "خطی نازک میان متن شما و پیام نقل‌شده."
     },
     "he": {
+      "plugin.name": "כותרות ציטוט בסגנון Outlook",
+      "plugin.description": "מחליף את כותרת הציטוט בתשובות ובהעברות בגוש בסגנון Outlook עם מאת, נשלח, אל, עותק ונושא. ההודעה המקורית באה אחריו בלי הזחה.",
       "header.from": "מאת",
       "header.sent": "נשלח",
       "header.to": "אל",
@@ -419,6 +465,8 @@
       "settings.thinRuleHelp": "קו דק בין הטקסט שלך להודעה המצוטטת."
     },
     "ja": {
+      "plugin.name": "Outlook 形式の引用ヘッダー",
+      "plugin.description": "返信と転送の引用ヘッダーを、差出人・送信日時・宛先・CC・件名を並べた Outlook 形式のブロックに置き換えます。元のメッセージはインデントなしで続きます。",
       "header.from": "差出人",
       "header.sent": "送信日時",
       "header.to": "宛先",
@@ -435,6 +483,8 @@
       "settings.thinRuleHelp": "自分の文章と引用したメッセージの間に細い線を入れます。"
     },
     "ko": {
+      "plugin.name": "Outlook 스타일 인용 머리글",
+      "plugin.description": "답장과 전달의 인용 머리글을 보낸 사람, 보낸 날짜, 받는 사람, 참조, 제목이 담긴 Outlook 스타일 블록으로 바꿉니다. 원래 메시지는 들여쓰기 없이 이어집니다.",
       "header.from": "보낸 사람",
       "header.sent": "보낸 날짜",
       "header.to": "받는 사람",
@@ -451,6 +501,8 @@
       "settings.thinRuleHelp": "내 글과 인용한 메시지 사이에 가는 선을 넣습니다."
     },
     "zh": {
+      "plugin.name": "Outlook 风格引用标头",
+      "plugin.description": "把回复和转发中的引用标头换成 Outlook 风格的区块，包含发件人、发送时间、收件人、抄送和主题。原邮件紧随其后，不缩进。",
       "header.from": "发件人",
       "header.sent": "发送时间",
       "header.to": "收件人",
@@ -467,6 +519,8 @@
       "settings.thinRuleHelp": "在你的正文和引用的邮件之间加一条细线。"
     },
     "zh-TW": {
+      "plugin.name": "Outlook 風格引用標頭",
+      "plugin.description": "把回覆與轉寄中的引用標頭換成 Outlook 風格的區塊，包含寄件者、寄件時間、收件者、副本與主旨。原始郵件緊接其後，不縮排。",
       "header.from": "寄件者",
       "header.sent": "傳送時間",
       "header.to": "收件者",

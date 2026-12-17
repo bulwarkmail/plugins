@@ -12,9 +12,13 @@
   "minAppVersion": "1.24.0",
   "locales": {
     "en": {
+      "plugin.name": "Hello World",
+      "plugin.description": "The smallest example plugin: greets once and logs what happens",
       "welcome": "Hello World is installed. It writes what happens to the browser console."
     },
     "de": {
+      "plugin.name": "Hallo Welt",
+      "plugin.description": "Das kleinste Beispiel-Plugin: grüßt einmal und protokolliert, was passiert",
       "welcome": "Hello World ist installiert. Es schreibt, was passiert, in die Browserkonsole."
     }
   }

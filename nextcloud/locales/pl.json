@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Połącz swój Nextcloud: dołączaj z niego pliki, wysyłaj duże pliki jako linki udostępniania i zapisuj w nim załączniki i wiadomości. Logujesz się przez sam Nextcloud; hasło aplikacji zostaje na serwerze poczty.",
   "common.cancel": "Anuluj",
   "common.close": "Zamknij",
   "connect.checking": "Sprawdzanie połączenia z Nextcloud…",

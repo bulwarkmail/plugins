@@ -92,6 +92,8 @@
   ],
   "locales": {
     "en": {
+      "plugin.name": "Gravatar avatars",
+      "plugin.description": "Shows the Gravatar picture of people who have one, in the message list and the reader.",
       "settings.size": "Image size",
       "settings.sizeHelp": "Larger pictures look sharper on high-resolution screens.",
       "settings.rating": "Highest rating shown",
@@ -111,6 +113,8 @@
       "style.robohash": "Robot"
     },
     "de": {
+      "plugin.name": "Gravatar-Bilder",
+      "plugin.description": "Zeigt das Gravatar-Bild von Personen, die eins haben, in der Nachrichtenliste und in der Leseansicht.",
       "settings.size": "Bildgröße",
       "settings.sizeHelp": "Größere Bilder sehen auf hochauflösenden Bildschirmen schärfer aus.",
       "settings.rating": "Höchste gezeigte Einstufung",
@@ -130,6 +134,8 @@
       "style.robohash": "Roboter"
     },
     "fr": {
+      "plugin.name": "Avatars Gravatar",
+      "plugin.description": "Affiche l'image Gravatar des personnes qui en ont une, dans la liste des messages et le lecteur.",
       "settings.size": "Taille de l’image",
       "settings.sizeHelp": "Les images plus grandes sont plus nettes sur les écrans haute résolution.",
       "settings.rating": "Classification maximale",
@@ -149,6 +155,8 @@
       "style.robohash": "Robot"
     },
     "es": {
+      "plugin.name": "Avatares de Gravatar",
+      "plugin.description": "Muestra la imagen de Gravatar de quien la tenga, en la lista de mensajes y en el lector.",
       "settings.size": "Tamaño de la imagen",
       "settings.sizeHelp": "Las imágenes más grandes se ven más nítidas en pantallas de alta resolución.",
       "settings.rating": "Clasificación máxima",
@@ -168,6 +176,8 @@
       "style.robohash": "Robot"
     },
     "it": {
+      "plugin.name": "Avatar Gravatar",
+      "plugin.description": "Mostra l'immagine Gravatar di chi ne ha una, nell'elenco dei messaggi e nel lettore.",
       "settings.size": "Dimensione dell’immagine",
       "settings.sizeHelp": "Le immagini più grandi sono più nitide sugli schermi ad alta risoluzione.",
       "settings.rating": "Classificazione massima",
@@ -187,6 +197,8 @@
       "style.robohash": "Robot"
     },
     "pt": {
+      "plugin.name": "Avatares Gravatar",
+      "plugin.description": "Mostra a imagem Gravatar de quem tem uma, na lista de mensagens e no leitor.",
       "settings.size": "Tamanho da imagem",
       "settings.sizeHelp": "Imagens maiores ficam mais nítidas em ecrãs de alta resolução.",
       "settings.rating": "Classificação máxima",
@@ -206,6 +218,8 @@
       "style.robohash": "Robô"
     },
     "nl": {
+      "plugin.name": "Gravatar-afbeeldingen",
+      "plugin.description": "Toont de Gravatar-afbeelding van wie er een heeft, in de berichtenlijst en de leesweergave.",
       "settings.size": "Afbeeldingsgrootte",
       "settings.sizeHelp": "Grotere afbeeldingen zijn scherper op schermen met hoge resolutie.",
       "settings.rating": "Hoogste classificatie",
@@ -225,6 +239,8 @@
       "style.robohash": "Robot"
     },
     "ca": {
+      "plugin.name": "Avatars de Gravatar",
+      "plugin.description": "Mostra la imatge de Gravatar de qui en té, a la llista de missatges i al lector.",
       "settings.size": "Mida de la imatge",
       "settings.sizeHelp": "Les imatges més grans es veuen més nítides a les pantalles d’alta resolució.",
       "settings.rating": "Classificació màxima",
@@ -244,6 +260,8 @@
       "style.robohash": "Robot"
     },
     "cs": {
+      "plugin.name": "Avatary z Gravataru",
+      "plugin.description": "Zobrazuje obrázek z Gravataru u lidí, kteří ho mají, v seznamu zpráv i při čtení.",
       "settings.size": "Velikost obrázku",
       "settings.sizeHelp": "Větší obrázky jsou na displejích s vysokým rozlišením ostřejší.",
       "settings.rating": "Nejvyšší hodnocení",
@@ -263,6 +281,8 @@
       "style.robohash": "Robot"
     },
     "da": {
+      "plugin.name": "Gravatar-billeder",
+      "plugin.description": "Viser Gravatar-billedet for personer, der har et, i beskedlisten og læseruden.",
       "settings.size": "Billedstørrelse",
       "settings.sizeHelp": "Større billeder ser skarpere ud på skærme med høj opløsning.",
       "settings.rating": "Højeste vurdering",
@@ -282,6 +302,8 @@
       "style.robohash": "Robot"
     },
     "nb": {
+      "plugin.name": "Gravatar-bilder",
+      "plugin.description": "Viser Gravatar-bildet til personer som har et, i meldingslisten og leseruten.",
       "settings.size": "Bildestørrelse",
       "settings.sizeHelp": "Større bilder ser skarpere ut på skjermer med høy oppløsning.",
       "settings.rating": "Høyeste vurdering",
@@ -301,6 +323,8 @@
       "style.robohash": "Robot"
     },
     "pl": {
+      "plugin.name": "Awatary Gravatar",
+      "plugin.description": "Pokazuje obrazek z Gravatara osób, które go mają, na liście wiadomości i w czytniku.",
       "settings.size": "Rozmiar obrazu",
       "settings.sizeHelp": "Większe obrazy wyglądają ostrzej na ekranach o wysokiej rozdzielczości.",
       "settings.rating": "Najwyższa kategoria",
@@ -320,6 +344,8 @@
       "style.robohash": "Robot"
     },
     "sk": {
+      "plugin.name": "Avatary z Gravataru",
+      "plugin.description": "Zobrazuje obrázok z Gravataru pri ľuďoch, ktorí ho majú, v zozname správ aj pri čítaní.",
       "settings.size": "Veľkosť obrázka",
       "settings.sizeHelp": "Väčšie obrázky sú na displejoch s vysokým rozlíšením ostrejšie.",
       "settings.rating": "Najvyššie hodnotenie",
@@ -339,6 +365,8 @@
       "style.robohash": "Robot"
     },
     "hu": {
+      "plugin.name": "Gravatar-képek",
+      "plugin.description": "Megmutatja a Gravatar-képet azoknál, akiknek van, az üzenetlistában és az olvasónézetben.",
       "settings.size": "Képméret",
       "settings.sizeHelp": "A nagyobb képek élesebbek a nagy felbontású kijelzőkön.",
       "settings.rating": "Legmagasabb besorolás",
@@ -358,6 +386,8 @@
       "style.robohash": "Robot"
     },
     "ro": {
+      "plugin.name": "Avataruri Gravatar",
+      "plugin.description": "Arată imaginea Gravatar a celor care au una, în lista de mesaje și în cititor.",
       "settings.size": "Dimensiunea imaginii",
       "settings.sizeHelp": "Imaginile mai mari arată mai clar pe ecranele cu rezoluție mare.",
       "settings.rating": "Clasificarea maximă",
@@ -377,6 +407,8 @@
       "style.robohash": "Robot"
     },
     "tr": {
+      "plugin.name": "Gravatar resimleri",
+      "plugin.description": "Gravatar resmi olan kişilerin resmini ileti listesinde ve okuyucuda gösterir.",
       "settings.size": "Resim boyutu",
       "settings.sizeHelp": "Daha büyük resimler yüksek çözünürlüklü ekranlarda daha net görünür.",
       "settings.rating": "Gösterilen en yüksek derece",
@@ -396,6 +428,8 @@
       "style.robohash": "Robot"
     },
     "lv": {
+      "plugin.name": "Gravatar attēli",
+      "plugin.description": "Rāda Gravatar attēlu cilvēkiem, kam tāds ir, vēstuļu sarakstā un lasīšanas skatā.",
       "settings.size": "Attēla izmērs",
       "settings.sizeHelp": "Lielāki attēli augstas izšķirtspējas ekrānos izskatās asāki.",
       "settings.rating": "Augstākais vērtējums",
@@ -415,6 +449,8 @@
       "style.robohash": "Robots"
     },
     "ru": {
+      "plugin.name": "Аватары Gravatar",
+      "plugin.description": "Показывает картинку Gravatar тех, у кого она есть, в списке писем и при чтении.",
       "settings.size": "Размер изображения",
       "settings.sizeHelp": "Большие изображения выглядят чётче на экранах с высоким разрешением.",
       "settings.rating": "Наивысший рейтинг",
@@ -434,6 +470,8 @@
       "style.robohash": "Робот"
     },
     "uk": {
+      "plugin.name": "Аватари Gravatar",
+      "plugin.description": "Показує зображення Gravatar тих, хто його має, у списку листів і під час читання.",
       "settings.size": "Розмір зображення",
       "settings.sizeHelp": "Більші зображення виглядають чіткіше на екранах із високою роздільністю.",
       "settings.rating": "Найвищий рейтинг",
@@ -453,6 +491,8 @@
       "style.robohash": "Робот"
     },
     "mn": {
+      "plugin.name": "Gravatar зураг",
+      "plugin.description": "Gravatar зурагтай хүмүүсийн зургийг захидлын жагсаалт болон уншигчид харуулна.",
       "settings.size": "Зургийн хэмжээ",
       "settings.sizeHelp": "Том зураг өндөр нягтралтай дэлгэцэнд илүү тод харагдана.",
       "settings.rating": "Хамгийн өндөр зэрэглэл",
@@ -472,6 +512,8 @@
       "style.robohash": "Робот"
     },
     "ar": {
+      "plugin.name": "صور Gravatar",
+      "plugin.description": "يعرض صورة Gravatar للأشخاص الذين لديهم واحدة، في قائمة الرسائل وفي عارض الرسالة.",
       "settings.size": "حجم الصورة",
       "settings.sizeHelp": "تبدو الصور الأكبر أوضح على الشاشات عالية الدقة.",
       "settings.rating": "أعلى تصنيف معروض",
@@ -491,6 +533,8 @@
       "style.robohash": "روبوت"
     },
     "fa": {
+      "plugin.name": "تصویرهای Gravatar",
+      "plugin.description": "تصویر Gravatar افرادی را که دارند، در فهرست پیام‌ها و نمای خواندن نشان می‌دهد.",
       "settings.size": "اندازهٔ تصویر",
       "settings.sizeHelp": "تصویرهای بزرگ‌تر روی صفحه‌های با وضوح بالا واضح‌ترند.",
       "settings.rating": "بالاترین رده",
@@ -510,6 +554,8 @@
       "style.robohash": "ربات"
     },
     "he": {
+      "plugin.name": "תמונות Gravatar",
+      "plugin.description": "מציג את תמונת ה-Gravatar של מי שיש לו, ברשימת ההודעות ובתצוגת הקריאה.",
       "settings.size": "גודל התמונה",
       "settings.sizeHelp": "תמונות גדולות יותר נראות חדות יותר במסכים ברזולוציה גבוהה.",
       "settings.rating": "הדירוג הגבוה המוצג",
@@ -529,6 +575,8 @@
       "style.robohash": "רובוט"
     },
     "ja": {
+      "plugin.name": "Gravatar アバター",
+      "plugin.description": "Gravatar の画像を持つ人の画像を、メッセージ一覧と閲覧画面に表示します。",
       "settings.size": "画像サイズ",
       "settings.sizeHelp": "大きい画像は高解像度の画面でより鮮明に見えます。",
       "settings.rating": "表示する最高レーティング",
@@ -548,6 +596,8 @@
       "style.robohash": "ロボット"
     },
     "ko": {
+      "plugin.name": "Gravatar 아바타",
+      "plugin.description": "Gravatar 사진이 있는 사람의 사진을 메시지 목록과 읽기 화면에 보여 줍니다.",
       "settings.size": "이미지 크기",
       "settings.sizeHelp": "큰 이미지는 고해상도 화면에서 더 선명합니다.",
       "settings.rating": "표시할 최고 등급",
@@ -567,6 +617,8 @@
       "style.robohash": "로봇"
     },
     "zh": {
+      "plugin.name": "Gravatar 头像",
+      "plugin.description": "在邮件列表和阅读视图中显示有 Gravatar 头像的人的头像。",
       "settings.size": "图片尺寸",
       "settings.sizeHelp": "较大的图片在高分辨率屏幕上更清晰。",
       "settings.rating": "显示的最高分级",
@@ -586,6 +638,8 @@
       "style.robohash": "机器人"
     },
     "zh-TW": {
+      "plugin.name": "Gravatar 大頭貼",
+      "plugin.description": "在郵件清單與閱讀畫面中顯示有 Gravatar 大頭貼的人的圖片。",
       "settings.size": "圖片尺寸",
       "settings.sizeHelp": "較大的圖片在高解析度螢幕上更清晰。",
       "settings.rating": "顯示的最高分級",

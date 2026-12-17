@@ -198,6 +198,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Send Checks",
+      "plugin.description": "Checks a message before it is sent: IBANs, payment card numbers, keywords and your own patterns in the subject, text and text attachments, and attachment types and sizes. Each rule warns or blocks, optionally only when the message goes outside the organisation.",
       "warn.title": "Check before sending",
       "warn.confirm": "Send anyway",
       "warn.cancel": "Go back",
@@ -256,6 +258,8 @@
       "cfg.attachmentAction.desc": "Block refuses a file as soon as it is attached, unless the rule counts only outside the organisation, and again at Send."
     },
     "de": {
+      "plugin.name": "Prüfungen vor dem Senden",
+      "plugin.description": "Prüft eine Nachricht vor dem Senden: IBANs, Kartennummern, Stichwörter und eigene Muster in Betreff, Text und Textanhängen sowie Art und Größe von Anhängen. Jede Regel warnt oder blockiert, auf Wunsch nur, wenn die Nachricht die Organisation verlässt.",
       "warn.title": "Vor dem Senden prüfen",
       "warn.confirm": "Trotzdem senden",
       "warn.cancel": "Zurück",
@@ -314,6 +318,8 @@
       "cfg.attachmentAction.desc": "Blockieren lehnt eine Datei schon beim Anhängen ab, außer die Regel zählt nur außerhalb der Organisation, und noch einmal beim Senden."
     },
     "ar": {
+      "plugin.name": "فحوص الإرسال",
+      "plugin.description": "يفحص الرسالة قبل إرسالها: أرقام IBAN وأرقام بطاقات الدفع والكلمات المفتاحية وأنماطك الخاصة في الموضوع والنص والمرفقات النصية، وأنواع المرفقات وأحجامها. كل قاعدة تنبّه أو تمنع، ويمكن أن يكون ذلك فقط عندما تخرج الرسالة من المؤسسة.",
       "warn.title": "تحقق قبل الإرسال",
       "warn.confirm": "أرسل على أي حال",
       "warn.cancel": "رجوع",
@@ -372,6 +378,8 @@
       "cfg.attachmentAction.desc": "المنع يرفض الملف فور إرفاقه، إلا إذا كانت القاعدة تُحتسب خارج المؤسسة فقط، ومرة أخرى عند الإرسال."
     },
     "ca": {
+      "plugin.name": "Comprovacions d'enviament",
+      "plugin.description": "Comprova un missatge abans d'enviar-lo: IBAN, números de targeta, paraules clau i patrons propis a l'assumpte, al text i als adjunts de text, i tipus i mides d'adjunts. Cada regla avisa o bloqueja, opcionalment només quan el missatge surt de l'organització.",
       "warn.title": "Comproveu-ho abans d’enviar",
       "warn.confirm": "Envia igualment",
       "warn.cancel": "Torna",
@@ -430,6 +438,8 @@
       "cfg.attachmentAction.desc": "Bloquejar rebutja un fitxer en adjuntar-lo, tret que la regla compti només fora de l’organització, i de nou en enviar."
     },
     "cs": {
+      "plugin.name": "Kontroly před odesláním",
+      "plugin.description": "Zkontroluje zprávu před odesláním: IBAN, čísla platebních karet, klíčová slova a vlastní vzory v předmětu, textu a textových přílohách a také typy a velikosti příloh. Každé pravidlo varuje nebo zablokuje, volitelně jen když zpráva jde mimo organizaci.",
       "warn.title": "Zkontrolujte před odesláním",
       "warn.confirm": "Přesto odeslat",
       "warn.cancel": "Zpět",
@@ -488,6 +498,8 @@
       "cfg.attachmentAction.desc": "Zablokovat odmítne soubor hned při přiložení, pokud pravidlo neplatí jen mimo organizaci, a znovu při odeslání."
     },
     "da": {
+      "plugin.name": "Afsendelsestjek",
+      "plugin.description": "Tjekker en besked, før den sendes: IBAN, betalingskortnumre, nøgleord og dine egne mønstre i emne, tekst og tekstvedhæftninger samt vedhæftningers typer og størrelser. Hver regel advarer eller blokerer, eventuelt kun når beskeden går uden for organisationen.",
       "warn.title": "Tjek før afsendelse",
       "warn.confirm": "Send alligevel",
       "warn.cancel": "Tilbage",
@@ -546,6 +558,8 @@
       "cfg.attachmentAction.desc": "Bloker afviser en fil, så snart den vedhæftes, medmindre reglen kun tæller uden for organisationen, og igen ved Send."
     },
     "es": {
+      "plugin.name": "Comprobaciones de envío",
+      "plugin.description": "Comprueba un mensaje antes de enviarlo: IBAN, números de tarjeta, palabras clave y patrones propios en el asunto, el texto y los adjuntos de texto, y tipos y tamaños de adjuntos. Cada regla avisa o bloquea, opcionalmente solo cuando el mensaje sale de la organización.",
       "warn.title": "Revisa antes de enviar",
       "warn.confirm": "Enviar de todos modos",
       "warn.cancel": "Volver",
@@ -604,6 +618,8 @@
       "cfg.attachmentAction.desc": "Bloquear rechaza un archivo nada más adjuntarlo, salvo que la regla cuente solo fuera de la organización, y otra vez al enviar."
     },
     "et": {
+      "plugin.name": "Saatmiskontrollid",
+      "plugin.description": "Kontrollib kirja enne saatmist: IBAN-id, maksekaardinumbrid, märksõnad ja omad mustrid teemas, tekstis ja tekstimanustes ning manuste tüübid ja suurused. Iga reegel hoiatab või blokeerib, soovi korral ainult siis, kui kiri läheb organisatsioonist välja.",
       "warn.title": "Kontrollige enne saatmist",
       "warn.confirm": "Saada siiski",
       "warn.cancel": "Tagasi",
@@ -662,6 +678,8 @@
       "cfg.attachmentAction.desc": "Blokeeri lükkab faili tagasi kohe lisamisel, kui reegel ei loe ainult väljaspool organisatsiooni, ja uuesti saatmisel."
     },
     "fa": {
+      "plugin.name": "بررسی‌های ارسال",
+      "plugin.description": "پیام را پیش از ارسال بررسی می‌کند: شماره‌های IBAN، شماره کارت‌های پرداخت، کلیدواژه‌ها و الگوهای خودتان در موضوع، متن و پیوست‌های متنی، و نوع و اندازه پیوست‌ها. هر قانون هشدار می‌دهد یا جلوی ارسال را می‌گیرد، در صورت تمایل فقط وقتی پیام به بیرون سازمان می‌رود.",
       "warn.title": "پیش از ارسال بررسی کنید",
       "warn.confirm": "با این حال ارسال شود",
       "warn.cancel": "بازگشت",
@@ -720,6 +738,8 @@
       "cfg.attachmentAction.desc": "مسدود فایل را همان لحظهٔ پیوست رد می‌کند، مگر اینکه قاعده فقط بیرون از سازمان حساب شود، و دوباره هنگام ارسال."
     },
     "fr": {
+      "plugin.name": "Contrôles avant envoi",
+      "plugin.description": "Contrôle un message avant son envoi : IBAN, numéros de carte, mots-clés et vos propres motifs dans l'objet, le texte et les pièces jointes texte, ainsi que le type et la taille des pièces jointes. Chaque règle avertit ou bloque, éventuellement seulement quand le message sort de l'organisation.",
       "warn.title": "Vérifiez avant d’envoyer",
       "warn.confirm": "Envoyer quand même",
       "warn.cancel": "Retour",
@@ -778,6 +798,8 @@
       "cfg.attachmentAction.desc": "Bloquer refuse un fichier dès qu’il est joint, sauf si la règle ne compte qu’hors de l’organisation, et de nouveau à l’envoi."
     },
     "he": {
+      "plugin.name": "בדיקות שליחה",
+      "plugin.description": "בודק הודעה לפני שליחתה: מספרי IBAN, מספרי כרטיסי תשלום, מילות מפתח ותבניות משלך בנושא, בטקסט ובקבצים מצורפים טקסטואליים, וסוגים וגדלים של קבצים מצורפים. כל כלל מזהיר או חוסם, לפי בחירה רק כשההודעה יוצאת מהארגון.",
       "warn.title": "יש לבדוק לפני השליחה",
       "warn.confirm": "לשלוח בכל זאת",
       "warn.cancel": "חזרה",
@@ -836,6 +858,8 @@
       "cfg.attachmentAction.desc": "לחסום דוחה קובץ ברגע שמצרפים אותו, אלא אם הכלל נחשב רק מחוץ לארגון, ושוב בשליחה."
     },
     "hu": {
+      "plugin.name": "Küldés előtti ellenőrzések",
+      "plugin.description": "Küldés előtt ellenőrzi az üzenetet: IBAN-ok, bankkártyaszámok, kulcsszavak és saját minták a tárgyban, a szövegben és a szöveges mellékletekben, valamint a mellékletek típusa és mérete. Minden szabály figyelmeztet vagy letilt, igény szerint csak akkor, ha az üzenet a szervezeten kívülre megy.",
       "warn.title": "Ellenőrizze küldés előtt",
       "warn.confirm": "Küldés mégis",
       "warn.cancel": "Vissza",
@@ -894,6 +918,8 @@
       "cfg.attachmentAction.desc": "A Tiltsa le már csatoláskor elutasítja a fájlt, hacsak a szabály nem csak a szervezeten kívül számít, és küldéskor újra."
     },
     "it": {
+      "plugin.name": "Controlli prima dell'invio",
+      "plugin.description": "Controlla un messaggio prima dell'invio: IBAN, numeri di carta, parole chiave e schemi tuoi nell'oggetto, nel testo e negli allegati di testo, oltre a tipo e dimensione degli allegati. Ogni regola avvisa o blocca, a scelta solo quando il messaggio esce dall'organizzazione.",
       "warn.title": "Controlla prima di inviare",
       "warn.confirm": "Invia comunque",
       "warn.cancel": "Indietro",
@@ -952,6 +978,8 @@
       "cfg.attachmentAction.desc": "Blocca rifiuta un file appena viene allegato, a meno che la regola conti solo fuori dall’organizzazione, e di nuovo all’invio."
     },
     "ja": {
+      "plugin.name": "送信前チェック",
+      "plugin.description": "送信前にメッセージを確認します。件名・本文・テキスト添付にある IBAN、カード番号、キーワード、独自のパターンと、添付ファイルの種類とサイズを調べます。ルールごとに警告かブロックを選べ、組織外へ送るときだけに限ることもできます。",
       "warn.title": "送信前に確認してください",
       "warn.confirm": "このまま送信",
       "warn.cancel": "戻る",
@@ -1010,6 +1038,8 @@
       "cfg.attachmentAction.desc": "ブロックは、ルールが組織外のみに適用される場合を除き、添付した時点でファイルを拒否し、送信時にもう一度確認します。"
     },
     "ko": {
+      "plugin.name": "보내기 전 검사",
+      "plugin.description": "보내기 전에 메시지를 검사합니다. 제목, 본문, 텍스트 첨부 파일의 IBAN, 카드 번호, 키워드, 직접 정한 패턴과 첨부 파일의 형식과 크기를 봅니다. 규칙마다 경고하거나 막을 수 있고, 조직 밖으로 나갈 때만 적용할 수도 있습니다.",
       "warn.title": "보내기 전에 확인하세요",
       "warn.confirm": "그래도 보내기",
       "warn.cancel": "돌아가기",
@@ -1068,6 +1098,8 @@
       "cfg.attachmentAction.desc": "차단은 규칙이 조직 밖에서만 적용되는 경우가 아니면 첨부하는 즉시 파일을 거부하고, 보낼 때 다시 확인합니다."
     },
     "lv": {
+      "plugin.name": "Pārbaudes pirms sūtīšanas",
+      "plugin.description": "Pārbauda vēstuli pirms sūtīšanas: IBAN, maksājumu karšu numurus, atslēgvārdus un jūsu paraugus tematā, tekstā un teksta pielikumos, kā arī pielikumu veidus un izmērus. Katrs noteikums brīdina vai bloķē, pēc izvēles tikai tad, ja vēstule iziet ārpus organizācijas.",
       "warn.title": "Pārbaudiet pirms sūtīšanas",
       "warn.confirm": "Tomēr sūtīt",
       "warn.cancel": "Atpakaļ",
@@ -1126,6 +1158,8 @@
       "cfg.attachmentAction.desc": "Bloķēt noraida failu jau pievienojot, ja vien noteikums neskaitās tikai ārpus organizācijas, un vēlreiz, sūtot."
     },
     "mn": {
+      "plugin.name": "Илгээхийн өмнөх шалгалт",
+      "plugin.description": "Захидлыг илгээхээс өмнө шалгана: гарчиг, текст, текст хавсралт дахь IBAN, төлбөрийн картын дугаар, түлхүүр үг, өөрийн загвар, мөн хавсралтын төрөл, хэмжээ. Дүрэм бүр анхааруулах эсвэл хориглох бөгөөд хүсвэл зөвхөн байгууллагаас гадуур явах үед үйлчилнэ.",
       "warn.title": "Илгээхээс өмнө шалгана уу",
       "warn.confirm": "Ямар ч байсан илгээх",
       "warn.cancel": "Буцах",
@@ -1184,6 +1218,8 @@
       "cfg.attachmentAction.desc": "Хаах нь дүрэм зөвхөн байгууллагаас гадна тооцогддогоос бусад тохиолдолд файлыг хавсаргах үед татгалзаж, илгээх үед дахин шалгана."
     },
     "nb": {
+      "plugin.name": "Kontroller før sending",
+      "plugin.description": "Kontrollerer en melding før den sendes: IBAN, betalingskortnumre, nøkkelord og egne mønstre i emne, tekst og tekstvedlegg, og vedleggstyper og -størrelser. Hver regel advarer eller blokkerer, eventuelt bare når meldingen går utenfor organisasjonen.",
       "warn.title": "Sjekk før sending",
       "warn.confirm": "Send likevel",
       "warn.cancel": "Tilbake",
@@ -1242,6 +1278,8 @@
       "cfg.attachmentAction.desc": "Blokker avviser en fil med en gang den legges ved, med mindre regelen bare teller utenfor organisasjonen, og igjen ved Send."
     },
     "nl": {
+      "plugin.name": "Controles voor verzenden",
+      "plugin.description": "Controleert een bericht voor het verzenden: IBAN's, betaalkaartnummers, trefwoorden en eigen patronen in onderwerp, tekst en tekstbijlagen, en soort en grootte van bijlagen. Elke regel waarschuwt of blokkeert, desgewenst alleen als het bericht de organisatie verlaat.",
       "warn.title": "Controleer voor het verzenden",
       "warn.confirm": "Toch versturen",
       "warn.cancel": "Terug",
@@ -1300,6 +1338,8 @@
       "cfg.attachmentAction.desc": "Blokkeren weigert een bestand zodra het wordt bijgevoegd, tenzij de regel alleen buiten de organisatie telt, en opnieuw bij Verzenden."
     },
     "pl": {
+      "plugin.name": "Kontrole przed wysłaniem",
+      "plugin.description": "Sprawdza wiadomość przed wysłaniem: numery IBAN, numery kart płatniczych, słowa kluczowe i własne wzorce w temacie, treści i załącznikach tekstowych, a także typy i rozmiary załączników. Każda reguła ostrzega lub blokuje, opcjonalnie tylko gdy wiadomość wychodzi poza organizację.",
       "warn.title": "Sprawdź przed wysłaniem",
       "warn.confirm": "Wyślij mimo to",
       "warn.cancel": "Wróć",
@@ -1358,6 +1398,8 @@
       "cfg.attachmentAction.desc": "Blokuj odrzuca plik od razu przy załączaniu, chyba że reguła liczy się tylko poza organizacją, i ponownie przy wysyłaniu."
     },
     "pt": {
+      "plugin.name": "Verificações de envio",
+      "plugin.description": "Verifica uma mensagem antes de a enviar: IBAN, números de cartão, palavras-chave e padrões seus no assunto, no texto e nos anexos de texto, e tipos e tamanhos de anexos. Cada regra avisa ou bloqueia, opcionalmente só quando a mensagem sai da organização.",
       "warn.title": "Verifique antes de enviar",
       "warn.confirm": "Enviar mesmo assim",
       "warn.cancel": "Voltar",
@@ -1416,6 +1458,8 @@
       "cfg.attachmentAction.desc": "Bloquear recusa um ficheiro logo que é anexado, a menos que a regra conte só fora da organização, e de novo ao enviar."
     },
     "ro": {
+      "plugin.name": "Verificări la trimitere",
+      "plugin.description": "Verifică un mesaj înainte de trimitere: IBAN-uri, numere de card, cuvinte cheie și modele proprii în subiect, text și atașamente text, precum și tipul și mărimea atașamentelor. Fiecare regulă avertizează sau blochează, opțional doar când mesajul iese din organizație.",
       "warn.title": "Verifică înainte de trimitere",
       "warn.confirm": "Trimite oricum",
       "warn.cancel": "Înapoi",
@@ -1474,6 +1518,8 @@
       "cfg.attachmentAction.desc": "Blochează refuză un fișier imediat ce e atașat, dacă regula nu contează doar în afara organizației, și din nou la trimitere."
     },
     "ru": {
+      "plugin.name": "Проверки перед отправкой",
+      "plugin.description": "Проверяет письмо перед отправкой: IBAN, номера платёжных карт, ключевые слова и ваши шаблоны в теме, тексте и текстовых вложениях, а также типы и размеры вложений. Каждое правило предупреждает или блокирует, при желании только когда письмо уходит за пределы организации.",
       "warn.title": "Проверьте перед отправкой",
       "warn.confirm": "Всё равно отправить",
       "warn.cancel": "Назад",
@@ -1532,6 +1578,8 @@
       "cfg.attachmentAction.desc": "«Блокировать» отклоняет файл сразу при прикреплении, если правило не действует только вне организации, и ещё раз при отправке."
     },
     "sk": {
+      "plugin.name": "Kontroly pred odoslaním",
+      "plugin.description": "Skontroluje správu pred odoslaním: IBAN, čísla platobných kariet, kľúčové slová a vlastné vzory v predmete, texte a textových prílohách, ako aj typy a veľkosti príloh. Každé pravidlo varuje alebo zablokuje, voliteľne len keď správa ide mimo organizácie.",
       "warn.title": "Skontrolujte pred odoslaním",
       "warn.confirm": "Napriek tomu odoslať",
       "warn.cancel": "Späť",
@@ -1590,6 +1638,8 @@
       "cfg.attachmentAction.desc": "Zablokovať odmietne súbor hneď pri priložení, ak pravidlo neplatí len mimo organizácie, a znova pri odoslaní."
     },
     "th": {
+      "plugin.name": "ตรวจก่อนส่ง",
+      "plugin.description": "ตรวจข้อความก่อนส่ง ได้แก่ IBAN หมายเลขบัตรชำระเงิน คำสำคัญ และรูปแบบของคุณเองในหัวเรื่อง เนื้อหา และไฟล์แนบข้อความ รวมถึงชนิดและขนาดไฟล์แนบ แต่ละกฎจะเตือนหรือบล็อก และเลือกให้ทำงานเฉพาะเมื่อส่งออกนอกองค์กรได้",
       "warn.title": "ตรวจสอบก่อนส่ง",
       "warn.confirm": "ส่งต่อไป",
       "warn.cancel": "ย้อนกลับ",
@@ -1648,6 +1698,8 @@
       "cfg.attachmentAction.desc": "บล็อกจะปฏิเสธไฟล์ทันทีที่แนบ เว้นแต่กฎนับเฉพาะนอกองค์กร และตรวจอีกครั้งเมื่อส่ง"
     },
     "tr": {
+      "plugin.name": "Gönderim denetimleri",
+      "plugin.description": "Bir iletiyi gönderilmeden önce denetler: konu, metin ve metin eklerindeki IBAN'lar, ödeme kartı numaraları, anahtar sözcükler ve kendi kalıplarınız, ayrıca eklerin türü ve boyutu. Her kural uyarır veya engeller; isterseniz yalnızca ileti kuruluş dışına giderken.",
       "warn.title": "Göndermeden önce kontrol edin",
       "warn.confirm": "Yine de gönder",
       "warn.cancel": "Geri dön",
@@ -1706,6 +1758,8 @@
       "cfg.attachmentAction.desc": "Engelle, kural yalnızca kuruluş dışında sayılmıyorsa dosyayı eklendiği anda reddeder ve gönderirken yeniden denetler."
     },
     "uk": {
+      "plugin.name": "Перевірки перед надсиланням",
+      "plugin.description": "Перевіряє лист перед надсиланням: IBAN, номери платіжних карток, ключові слова й власні шаблони в темі, тексті та текстових вкладеннях, а також типи й розміри вкладень. Кожне правило попереджає або блокує, за бажанням лише коли лист іде за межі організації.",
       "warn.title": "Перевірте перед надсиланням",
       "warn.confirm": "Усе одно надіслати",
       "warn.cancel": "Назад",
@@ -1764,6 +1818,8 @@
       "cfg.attachmentAction.desc": "«Блокувати» відхиляє файл одразу під час вкладення, якщо правило не діє лише поза організацією, і ще раз під час надсилання."
     },
     "vi": {
+      "plugin.name": "Kiểm tra trước khi gửi",
+      "plugin.description": "Kiểm tra thư trước khi gửi: số IBAN, số thẻ thanh toán, từ khóa và mẫu riêng của bạn trong tiêu đề, nội dung và tệp đính kèm dạng văn bản, cùng loại và kích thước tệp đính kèm. Mỗi quy tắc cảnh báo hoặc chặn, tùy chọn chỉ khi thư gửi ra ngoài tổ chức.",
       "warn.title": "Kiểm tra trước khi gửi",
       "warn.confirm": "Vẫn gửi",
       "warn.cancel": "Quay lại",
@@ -1822,6 +1878,8 @@
       "cfg.attachmentAction.desc": "Chặn sẽ từ chối tệp ngay khi đính kèm, trừ khi quy tắc chỉ tính ngoài tổ chức, và kiểm tra lại khi gửi."
     },
     "zh": {
+      "plugin.name": "发送检查",
+      "plugin.description": "在发送前检查邮件：主题、正文和文本附件中的 IBAN、银行卡号、关键词和自定义模式，以及附件的类型和大小。每条规则可警告或阻止，也可设为仅在邮件发往组织外部时生效。",
       "warn.title": "发送前请检查",
       "warn.confirm": "仍然发送",
       "warn.cancel": "返回",
@@ -1880,6 +1938,8 @@
       "cfg.attachmentAction.desc": "除非规则只在组织外部计入，“阻止”会在附加文件时立即拒绝，并在发送时再次检查。"
     },
     "zh-TW": {
+      "plugin.name": "寄送檢查",
+      "plugin.description": "在寄出前檢查郵件：主旨、內文與文字附件中的 IBAN、付款卡號、關鍵字和自訂模式，以及附件的類型與大小。每條規則可警告或阻擋，也可設為僅在郵件寄往組織外部時生效。",
       "warn.title": "傳送前請檢查",
       "warn.confirm": "仍要傳送",
       "warn.cancel": "返回",

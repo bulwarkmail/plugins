@@ -88,6 +88,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Email to task",
+      "plugin.description": "Turn a message into a task in Bulwark's own tasks, Vikunja, Todoist, Donetick or a CalDAV task list, with a link back to the message and a due date taken from the text.",
       "action.create": "Create task",
       "action.create_bulk": "Create tasks",
       "shortcut.label": "Create a task from the open message",
@@ -176,6 +178,8 @@
       "error.unknown": "Something went wrong. Try again."
     },
     "ar": {
+      "plugin.name": "من بريد إلى مهمة",
+      "plugin.description": "حوّل رسالة إلى مهمة في مهام Bulwark أو Vikunja أو Todoist أو Donetick أو قائمة مهام CalDAV، مع رابط إلى الرسالة وتاريخ استحقاق مأخوذ من النص.",
       "action.create": "إنشاء مهمة",
       "action.create_bulk": "إنشاء مهام",
       "shortcut.label": "إنشاء مهمة من الرسالة المفتوحة",
@@ -264,6 +268,8 @@
       "error.unknown": "حدث خطأ ما. حاول مرة أخرى."
     },
     "ca": {
+      "plugin.name": "Del correu a tasca",
+      "plugin.description": "Converteix un missatge en una tasca a les tasques de Bulwark, Vikunja, Todoist, Donetick o una llista de tasques CalDAV, amb un enllaç al missatge i una data límit presa del text.",
       "action.create": "Crea una tasca",
       "action.create_bulk": "Crea tasques",
       "shortcut.label": "Crea una tasca a partir del missatge obert",
@@ -352,6 +358,8 @@
       "error.unknown": "Alguna cosa ha anat malament. Torneu-ho a provar."
     },
     "cs": {
+      "plugin.name": "Z e-mailu úkol",
+      "plugin.description": "Udělejte ze zprávy úkol v úkolech Bulwarku, ve Vikunji, Todoistu, Donetick nebo v seznamu úkolů CalDAV, s odkazem zpět na zprávu a termínem převzatým z textu.",
       "action.create": "Vytvořit úkol",
       "action.create_bulk": "Vytvořit úkoly",
       "shortcut.label": "Vytvořit úkol z otevřené zprávy",
@@ -440,6 +448,8 @@
       "error.unknown": "Něco se pokazilo. Zkuste to znovu."
     },
     "da": {
+      "plugin.name": "Fra mail til opgave",
+      "plugin.description": "Gør en besked til en opgave i Bulwarks egne opgaver, Vikunja, Todoist, Donetick eller en CalDAV-opgaveliste, med et link tilbage til beskeden og en forfaldsdato hentet fra teksten.",
       "action.create": "Opret opgave",
       "action.create_bulk": "Opret opgaver",
       "shortcut.label": "Opret en opgave fra den åbne besked",
@@ -528,6 +538,8 @@
       "error.unknown": "Noget gik galt. Prøv igen."
     },
     "de": {
+      "plugin.name": "Mail zu Aufgabe",
+      "plugin.description": "Macht aus einer Nachricht eine Aufgabe in den Aufgaben von Bulwark, in Vikunja, Todoist, Donetick oder einer CalDAV-Aufgabenliste, mit einem Link zur Nachricht und einem Fälligkeitsdatum aus dem Text.",
       "action.create": "Aufgabe erstellen",
       "action.create_bulk": "Aufgaben erstellen",
       "shortcut.label": "Aufgabe aus der geöffneten Nachricht erstellen",
@@ -616,6 +628,8 @@
       "error.unknown": "Etwas ist schiefgelaufen. Versuchen Sie es erneut."
     },
     "es": {
+      "plugin.name": "Del correo a tarea",
+      "plugin.description": "Convierte un mensaje en una tarea en las tareas de Bulwark, Vikunja, Todoist, Donetick o una lista de tareas CalDAV, con un enlace al mensaje y una fecha límite tomada del texto.",
       "action.create": "Crear tarea",
       "action.create_bulk": "Crear tareas",
       "shortcut.label": "Crear una tarea a partir del mensaje abierto",
@@ -704,6 +718,8 @@
       "error.unknown": "Algo salió mal. Inténtalo de nuevo."
     },
     "fa": {
+      "plugin.name": "ایمیل به کار",
+      "plugin.description": "یک پیام را به کاری در کارهای Bulwark، Vikunja، Todoist، Donetick یا فهرست کارهای CalDAV تبدیل کنید، با پیوندی به پیام و موعدی که از متن برداشته می‌شود.",
       "action.create": "ایجاد وظیفه",
       "action.create_bulk": "ایجاد وظایف",
       "shortcut.label": "ایجاد وظیفه از پیام باز",
@@ -792,6 +808,8 @@
       "error.unknown": "مشکلی پیش آمد. دوباره تلاش کنید."
     },
     "fr": {
+      "plugin.name": "De l'e-mail à la tâche",
+      "plugin.description": "Transforme un message en tâche dans les tâches de Bulwark, Vikunja, Todoist, Donetick ou une liste de tâches CalDAV, avec un lien vers le message et une échéance tirée du texte.",
       "action.create": "Créer une tâche",
       "action.create_bulk": "Créer des tâches",
       "shortcut.label": "Créer une tâche à partir du message ouvert",
@@ -880,6 +898,8 @@
       "error.unknown": "Une erreur s'est produite. Réessayez."
     },
     "he": {
+      "plugin.name": "מדואר למשימה",
+      "plugin.description": "הופך הודעה למשימה במשימות של Bulwark, ב-Vikunja, ב-Todoist, ב-Donetick או ברשימת משימות CalDAV, עם קישור חזרה להודעה ותאריך יעד שנלקח מהטקסט.",
       "action.create": "צור משימה",
       "action.create_bulk": "צור משימות",
       "shortcut.label": "צור משימה מההודעה הפתוחה",
@@ -968,6 +988,8 @@
       "error.unknown": "משהו השתבש. נסה שוב."
     },
     "hu": {
+      "plugin.name": "Levélből feladat",
+      "plugin.description": "Feladatot készít egy üzenetből a Bulwark saját feladataiban, a Vikunjában, a Todoistban, a Donetickben vagy egy CalDAV-feladatlistában, az üzenetre mutató hivatkozással és a szövegből vett határidővel.",
       "action.create": "Feladat létrehozása",
       "action.create_bulk": "Feladatok létrehozása",
       "shortcut.label": "Feladat létrehozása a megnyitott e-mailből",
@@ -1056,6 +1078,8 @@
       "error.unknown": "Valami hiba történt. Próbáld újra."
     },
     "it": {
+      "plugin.name": "Da email ad attività",
+      "plugin.description": "Trasforma un messaggio in un'attività nelle attività di Bulwark, in Vikunja, Todoist, Donetick o in un elenco attività CalDAV, con un link al messaggio e una scadenza presa dal testo.",
       "action.create": "Crea attività",
       "action.create_bulk": "Crea attività",
       "shortcut.label": "Crea un'attività dal messaggio aperto",
@@ -1144,6 +1168,8 @@
       "error.unknown": "Qualcosa è andato storto. Riprova."
     },
     "ja": {
+      "plugin.name": "メールをタスクに",
+      "plugin.description": "メッセージを Bulwark のタスク、Vikunja、Todoist、Donetick、または CalDAV のタスクリストのタスクにします。メッセージへのリンクと、本文から読み取った期限が付きます。",
       "action.create": "タスクを作成",
       "action.create_bulk": "タスクを作成",
       "shortcut.label": "開いているメッセージからタスクを作成",
@@ -1232,6 +1258,8 @@
       "error.unknown": "問題が発生しました。もう一度お試しください。"
     },
     "ko": {
+      "plugin.name": "메일을 할 일로",
+      "plugin.description": "메시지를 Bulwark의 할 일, Vikunja, Todoist, Donetick 또는 CalDAV 할 일 목록의 할 일로 만듭니다. 메시지로 돌아가는 링크와 본문에서 찾은 마감일이 함께 들어갑니다.",
       "action.create": "할 일 만들기",
       "action.create_bulk": "할 일 만들기",
       "shortcut.label": "열린 메일로 할 일 만들기",
@@ -1320,6 +1348,8 @@
       "error.unknown": "문제가 발생했어요. 다시 시도하세요."
     },
     "lv": {
+      "plugin.name": "No vēstules uzdevums",
+      "plugin.description": "Pārvērš vēstuli par uzdevumu Bulwark uzdevumos, Vikunja, Todoist, Donetick vai CalDAV uzdevumu sarakstā, ar saiti uz vēstuli un termiņu no teksta.",
       "action.create": "Izveidot uzdevumu",
       "action.create_bulk": "Izveidot uzdevumus",
       "shortcut.label": "Izveidot uzdevumu no atvērtās vēstules",
@@ -1408,6 +1438,8 @@
       "error.unknown": "Kaut kas nogāja greizi. Mēģiniet vēlreiz."
     },
     "mn": {
+      "plugin.name": "Захидлаас ажил",
+      "plugin.description": "Захидлыг Bulwark-ын ажлууд, Vikunja, Todoist, Donetick эсвэл CalDAV ажлын жагсаалтад ажил болгоно. Захидал руу буцах холбоос, текстээс авсан хугацаатай.",
       "action.create": "Даалгавар үүсгэх",
       "action.create_bulk": "Даалгаврууд үүсгэх",
       "shortcut.label": "Нээлттэй захидлаас даалгавар үүсгэх",
@@ -1496,6 +1528,8 @@
       "error.unknown": "Ямар нэг алдаа гарлаа. Дахин оролдоно уу."
     },
     "nb": {
+      "plugin.name": "Fra e-post til oppgave",
+      "plugin.description": "Gjør en melding om til en oppgave i Bulwarks egne oppgaver, Vikunja, Todoist, Donetick eller en CalDAV-oppgaveliste, med en lenke tilbake til meldingen og en frist hentet fra teksten.",
       "action.create": "Opprett oppgave",
       "action.create_bulk": "Opprett oppgaver",
       "shortcut.label": "Opprett en oppgave fra den åpne meldingen",
@@ -1584,6 +1618,8 @@
       "error.unknown": "Noe gikk galt. Prøv igjen."
     },
     "nl": {
+      "plugin.name": "Van mail naar taak",
+      "plugin.description": "Maak van een bericht een taak in de taken van Bulwark, Vikunja, Todoist, Donetick of een CalDAV-takenlijst, met een link terug naar het bericht en een vervaldatum uit de tekst.",
       "action.create": "Taak maken",
       "action.create_bulk": "Taken maken",
       "shortcut.label": "Een taak maken van het geopende bericht",
@@ -1672,6 +1708,8 @@
       "error.unknown": "Er is iets misgegaan. Probeer het opnieuw."
     },
     "pl": {
+      "plugin.name": "Z wiadomości zadanie",
+      "plugin.description": "Zamienia wiadomość w zadanie w zadaniach Bulwarka, Vikunji, Todoist, Donetick lub na liście zadań CalDAV, z linkiem do wiadomości i terminem wziętym z tekstu.",
       "action.create": "Utwórz zadanie",
       "action.create_bulk": "Utwórz zadania",
       "shortcut.label": "Utwórz zadanie z otwartej wiadomości",
@@ -1760,6 +1798,8 @@
       "error.unknown": "Coś poszło nie tak. Spróbuj ponownie."
     },
     "pt": {
+      "plugin.name": "Do e-mail à tarefa",
+      "plugin.description": "Transforme uma mensagem numa tarefa nas tarefas do Bulwark, Vikunja, Todoist, Donetick ou numa lista de tarefas CalDAV, com uma ligação para a mensagem e um prazo tirado do texto.",
       "action.create": "Criar tarefa",
       "action.create_bulk": "Criar tarefas",
       "shortcut.label": "Criar uma tarefa a partir da mensagem aberta",
@@ -1848,6 +1888,8 @@
       "error.unknown": "Algo deu errado. Tente novamente."
     },
     "ro": {
+      "plugin.name": "Din e-mail în sarcină",
+      "plugin.description": "Transformă un mesaj într-o sarcină în sarcinile Bulwark, Vikunja, Todoist, Donetick sau o listă de sarcini CalDAV, cu un link înapoi la mesaj și un termen luat din text.",
       "action.create": "Creează sarcină",
       "action.create_bulk": "Creează sarcini",
       "shortcut.label": "Creează o sarcină din mesajul deschis",
@@ -1936,6 +1978,8 @@
       "error.unknown": "Ceva nu a funcționat. Încercați din nou."
     },
     "ru": {
+      "plugin.name": "Письмо в задачу",
+      "plugin.description": "Превращает письмо в задачу в задачах Bulwark, Vikunja, Todoist, Donetick или в списке задач CalDAV, со ссылкой на письмо и сроком, взятым из текста.",
       "action.create": "Создать задачу",
       "action.create_bulk": "Создать задачи",
       "shortcut.label": "Создать задачу из открытого письма",
@@ -2024,6 +2068,8 @@
       "error.unknown": "Что-то пошло не так. Попробуйте снова."
     },
     "sk": {
+      "plugin.name": "Zo správy úloha",
+      "plugin.description": "Urobí zo správy úlohu v úlohách Bulwarku, vo Vikunji, Todoiste, Donetick alebo v zozname úloh CalDAV, s odkazom späť na správu a termínom prevzatým z textu.",
       "action.create": "Vytvoriť úlohu",
       "action.create_bulk": "Vytvoriť úlohy",
       "shortcut.label": "Vytvoriť úlohu z otvoreného e-mailu",
@@ -2112,6 +2158,8 @@
       "error.unknown": "Niečo sa pokazilo. Skúste to znova."
     },
     "tr": {
+      "plugin.name": "Postadan göreve",
+      "plugin.description": "Bir iletiyi Bulwark'ın görevlerinde, Vikunja, Todoist, Donetick veya bir CalDAV görev listesinde göreve dönüştürür; iletiye geri bağlantı ve metinden alınan bitiş tarihiyle.",
       "action.create": "Görev oluştur",
       "action.create_bulk": "Görevler oluştur",
       "shortcut.label": "Açık iletiden görev oluştur",
@@ -2200,6 +2248,8 @@
       "error.unknown": "Bir sorun oluştu. Tekrar deneyin."
     },
     "uk": {
+      "plugin.name": "Лист у завдання",
+      "plugin.description": "Перетворює лист на завдання в завданнях Bulwark, Vikunja, Todoist, Donetick або в списку завдань CalDAV, з посиланням на лист і терміном, узятим із тексту.",
       "action.create": "Створити завдання",
       "action.create_bulk": "Створити завдання для кожного листа",
       "shortcut.label": "Створити завдання з відкритого листа",
@@ -2288,6 +2338,8 @@
       "error.unknown": "Щось пішло не так. Спробуйте знову."
     },
     "zh": {
+      "plugin.name": "邮件转任务",
+      "plugin.description": "把邮件转成 Bulwark 任务、Vikunja、Todoist、Donetick 或 CalDAV 任务列表中的任务，附带返回邮件的链接和从正文中读取的截止日期。",
       "action.create": "创建任务",
       "action.create_bulk": "创建任务",
       "shortcut.label": "从打开的邮件创建任务",
@@ -2376,6 +2428,8 @@
       "error.unknown": "出了点问题。请再试一次。"
     },
     "zh-TW": {
+      "plugin.name": "郵件轉工作",
+      "plugin.description": "把郵件轉成 Bulwark 工作、Vikunja、Todoist、Donetick 或 CalDAV 工作清單中的工作，附上回到郵件的連結與從內文讀取的截止日期。",
       "action.create": "建立任務",
       "action.create_bulk": "建立任務",
       "shortcut.label": "從開啟的郵件建立任務",

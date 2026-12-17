@@ -10,3 +10,4 @@
 - The dialog's field has a placeholder
 - The "Enable Plugin" setting is gone: the host's switch turns a plugin on and off
 - The `email:read` permission and the `onEmailOpen` example are gone
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin

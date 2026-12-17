@@ -3,7 +3,7 @@
   "name": "Spam Score",
   "version": "1.2.0",
   "author": "Bulwark Mail Community",
-  "description": "Adds the spam verdict to a message's details: clean, suspicious or spam, from the spam filter's headers and the sender checks.",
+  "description": "Adds the spam filter's score and the sender checks (SPF, DKIM, DMARC) to a message's details, as your mail server reports them.",
   "type": "hook",
   "permissions": [
     "email:read",
@@ -26,6 +26,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Spam Score",
+      "plugin.description": "Adds the spam filter's score and the sender checks (SPF, DKIM, DMARC) to a message's details, as your mail server reports them.",
       "title": "Spam check",
       "row.verdict": "Spam verdict",
       "row.action": "Filter action",
@@ -37,6 +39,8 @@
       "settings.showWhenClean": "Show it for clean mail too"
     },
     "de": {
+      "plugin.name": "Spam-Bewertung",
+      "plugin.description": "Ergänzt die Details einer Nachricht um die Bewertung des Spamfilters und die Absenderprüfungen (SPF, DKIM, DMARC), wie Ihr Mailserver sie meldet.",
       "title": "Spamprüfung",
       "row.verdict": "Spam-Einschätzung",
       "row.action": "Filteraktion",
@@ -48,6 +52,8 @@
       "settings.showWhenClean": "Auch bei sauberer Mail anzeigen"
     },
     "fr": {
+      "plugin.name": "Score de spam",
+      "plugin.description": "Ajoute aux détails d'un message le score du filtre antispam et les vérifications de l'expéditeur (SPF, DKIM, DMARC), tels que votre serveur de messagerie les indique.",
       "title": "Contrôle antispam",
       "row.verdict": "Verdict antispam",
       "row.action": "Action du filtre",
@@ -59,6 +65,8 @@
       "settings.showWhenClean": "Afficher aussi pour le courrier sain"
     },
     "es": {
+      "plugin.name": "Puntuación de spam",
+      "plugin.description": "Añade a los detalles del mensaje la puntuación del filtro de spam y las comprobaciones del remitente (SPF, DKIM, DMARC), tal como las informa tu servidor de correo.",
       "title": "Revisión de spam",
       "row.verdict": "Veredicto de spam",
       "row.action": "Acción del filtro",
@@ -70,6 +78,8 @@
       "settings.showWhenClean": "Mostrarlo también en el correo limpio"
     },
     "it": {
+      "plugin.name": "Punteggio spam",
+      "plugin.description": "Aggiunge ai dettagli del messaggio il punteggio del filtro antispam e i controlli sul mittente (SPF, DKIM, DMARC), come li riporta il tuo server di posta.",
       "title": "Controllo antispam",
       "row.verdict": "Giudizio antispam",
       "row.action": "Azione del filtro",
@@ -81,6 +91,8 @@
       "settings.showWhenClean": "Mostralo anche per la posta pulita"
     },
     "pt": {
+      "plugin.name": "Pontuação de spam",
+      "plugin.description": "Acrescenta aos detalhes da mensagem a pontuação do filtro de spam e as verificações do remetente (SPF, DKIM, DMARC), tal como o seu servidor de e-mail as indica.",
       "title": "Verificação de spam",
       "row.verdict": "Veredito de spam",
       "row.action": "Ação do filtro",
@@ -92,6 +104,8 @@
       "settings.showWhenClean": "Mostrar também para e-mails limpos"
     },
     "nl": {
+      "plugin.name": "Spamscore",
+      "plugin.description": "Voegt de score van het spamfilter en de afzendercontroles (SPF, DKIM, DMARC) toe aan de details van een bericht, zoals je mailserver ze meldt.",
       "title": "Spamcontrole",
       "row.verdict": "Spamoordeel",
       "row.action": "Filteractie",
@@ -103,6 +117,8 @@
       "settings.showWhenClean": "Ook bij schone mail tonen"
     },
     "ca": {
+      "plugin.name": "Puntuació de correu brossa",
+      "plugin.description": "Afegeix als detalls del missatge la puntuació del filtre de correu brossa i les comprovacions del remitent (SPF, DKIM, DMARC), tal com les informa el servidor de correu.",
       "title": "Comprovació de brossa",
       "row.verdict": "Veredicte de brossa",
       "row.action": "Acció del filtre",
@@ -114,6 +130,8 @@
       "settings.showWhenClean": "Mostra-ho també per al correu net"
     },
     "cs": {
+      "plugin.name": "Spamové skóre",
+      "plugin.description": "Přidá do podrobností zprávy skóre spamového filtru a kontroly odesílatele (SPF, DKIM, DMARC) tak, jak je hlásí váš poštovní server.",
       "title": "Kontrola spamu",
       "row.verdict": "Hodnocení spamu",
       "row.action": "Akce filtru",
@@ -125,6 +143,8 @@
       "settings.showWhenClean": "Zobrazit i u čisté pošty"
     },
     "da": {
+      "plugin.name": "Spamscore",
+      "plugin.description": "Tilføjer spamfilterets score og afsendertjek (SPF, DKIM, DMARC) til beskedens detaljer, som din mailserver rapporterer dem.",
       "title": "Spamtjek",
       "row.verdict": "Spamvurdering",
       "row.action": "Filterhandling",
@@ -136,6 +156,8 @@
       "settings.showWhenClean": "Vis den også for ren mail"
     },
     "nb": {
+      "plugin.name": "Søppelpostpoeng",
+      "plugin.description": "Legger søppelpostfilterets poengsum og avsenderkontrollene (SPF, DKIM, DMARC) til meldingens detaljer, slik e-postserveren rapporterer dem.",
       "title": "Spamsjekk",
       "row.verdict": "Spamvurdering",
       "row.action": "Filterhandling",
@@ -147,6 +169,8 @@
       "settings.showWhenClean": "Vis den også for ren e-post"
     },
     "pl": {
+      "plugin.name": "Ocena spamu",
+      "plugin.description": "Dodaje do szczegółów wiadomości wynik filtra antyspamowego i sprawdzenia nadawcy (SPF, DKIM, DMARC) tak, jak zgłasza je serwer poczty.",
       "title": "Kontrola spamu",
       "row.verdict": "Ocena spamu",
       "row.action": "Akcja filtra",
@@ -158,6 +182,8 @@
       "settings.showWhenClean": "Pokazuj też dla czystej poczty"
     },
     "sk": {
+      "plugin.name": "Spamové skóre",
+      "plugin.description": "Pridá do podrobností správy skóre spamového filtra a kontroly odosielateľa (SPF, DKIM, DMARC) tak, ako ich hlási váš poštový server.",
       "title": "Kontrola spamu",
       "row.verdict": "Hodnotenie spamu",
       "row.action": "Akcia filtra",
@@ -169,6 +195,8 @@
       "settings.showWhenClean": "Zobraziť aj pri čistej pošte"
     },
     "hu": {
+      "plugin.name": "Spampontszám",
+      "plugin.description": "Az üzenet részleteihez hozzáadja a spamszűrő pontszámát és a feladó ellenőrzéseit (SPF, DKIM, DMARC), ahogy a levelezőkiszolgáló jelenti őket.",
       "title": "Levélszemét-ellenőrzés",
       "row.verdict": "Levélszemét-ítélet",
       "row.action": "Szűrőművelet",
@@ -180,6 +208,8 @@
       "settings.showWhenClean": "Tiszta leveleknél is látszódjon"
     },
     "ro": {
+      "plugin.name": "Scor spam",
+      "plugin.description": "Adaugă în detaliile mesajului scorul filtrului de spam și verificările expeditorului (SPF, DKIM, DMARC), așa cum le raportează serverul de e-mail.",
       "title": "Verificare spam",
       "row.verdict": "Verdict spam",
       "row.action": "Acțiunea filtrului",
@@ -191,6 +221,8 @@
       "settings.showWhenClean": "Afișați-l și pentru e-mailurile curate"
     },
     "tr": {
+      "plugin.name": "İstenmeyen posta puanı",
+      "plugin.description": "Posta sunucunuzun bildirdiği şekilde, istenmeyen posta filtresinin puanını ve gönderen denetimlerini (SPF, DKIM, DMARC) ileti ayrıntılarına ekler.",
       "title": "İstenmeyen posta denetimi",
       "row.verdict": "İstenmeyen posta kararı",
       "row.action": "Filtre eylemi",
@@ -202,6 +234,8 @@
       "settings.showWhenClean": "Temiz postada da göster"
     },
     "lv": {
+      "plugin.name": "Surogātpasta vērtējums",
+      "plugin.description": "Pievieno vēstules informācijai surogātpasta filtra vērtējumu un sūtītāja pārbaudes (SPF, DKIM, DMARC), kā tās ziņo jūsu pasta serveris.",
       "title": "Surogātpasta pārbaude",
       "row.verdict": "Surogātpasta vērtējums",
       "row.action": "Filtra darbība",
@@ -213,6 +247,8 @@
       "settings.showWhenClean": "Rādīt arī tīram pastam"
     },
     "ru": {
+      "plugin.name": "Оценка спама",
+      "plugin.description": "Добавляет в подробности письма оценку спам-фильтра и проверки отправителя (SPF, DKIM, DMARC) в том виде, в каком их сообщает почтовый сервер.",
       "title": "Проверка на спам",
       "row.verdict": "Оценка спама",
       "row.action": "Действие фильтра",
@@ -224,6 +260,8 @@
       "settings.showWhenClean": "Показывать и для чистых писем"
     },
     "uk": {
+      "plugin.name": "Оцінка спаму",
+      "plugin.description": "Додає до подробиць листа оцінку спам-фільтра й перевірки відправника (SPF, DKIM, DMARC) так, як їх повідомляє поштовий сервер.",
       "title": "Перевірка на спам",
       "row.verdict": "Оцінка спаму",
       "row.action": "Дія фільтра",
@@ -235,6 +273,8 @@
       "settings.showWhenClean": "Показувати й для чистих листів"
     },
     "mn": {
+      "plugin.name": "Спамын оноо",
+      "plugin.description": "Шуудангийн серверийн мэдээлснээр спам шүүлтүүрийн оноо болон илгээгчийн шалгалтыг (SPF, DKIM, DMARC) захидлын дэлгэрэнгүйд нэмнэ.",
       "title": "Спамын шалгалт",
       "row.verdict": "Спамын дүгнэлт",
       "row.action": "Шүүлтүүрийн үйлдэл",
@@ -246,6 +286,8 @@
       "settings.showWhenClean": "Цэвэр шуудан дээр ч харуулах"
     },
     "ar": {
+      "plugin.name": "درجة البريد المزعج",
+      "plugin.description": "يضيف درجة مرشح البريد المزعج وفحوص المرسل (SPF وDKIM وDMARC) إلى تفاصيل الرسالة، كما يبلّغ عنها خادم بريدك.",
       "title": "فحص البريد المزعج",
       "row.verdict": "حكم البريد المزعج",
       "row.action": "إجراء المرشّح",
@@ -257,6 +299,8 @@
       "settings.showWhenClean": "إظهاره للبريد النظيف أيضًا"
     },
     "fa": {
+      "plugin.name": "امتیاز هرزنامه",
+      "plugin.description": "امتیاز فیلتر هرزنامه و بررسی‌های فرستنده (SPF، DKIM، DMARC) را همان‌طور که سرور ایمیل شما گزارش می‌کند به جزئیات پیام اضافه می‌کند.",
       "title": "بررسی هرزنامه",
       "row.verdict": "حکم هرزنامه",
       "row.action": "اقدام فیلتر",
@@ -268,6 +312,8 @@
       "settings.showWhenClean": "برای ایمیل‌های سالم هم نشان داده شود"
     },
     "he": {
+      "plugin.name": "ציון ספאם",
+      "plugin.description": "מוסיף לפרטי ההודעה את ציון מסנן הספאם ואת בדיקות השולח (SPF,‏ DKIM,‏ DMARC), כפי ששרת הדואר שלך מדווח עליהם.",
       "title": "בדיקת ספאם",
       "row.verdict": "הערכת ספאם",
       "row.action": "פעולת המסנן",
@@ -279,6 +325,8 @@
       "settings.showWhenClean": "להציג גם לדואר נקי"
     },
     "ja": {
+      "plugin.name": "スパムスコア",
+      "plugin.description": "メールサーバーが報告するスパムフィルターのスコアと送信者チェック（SPF、DKIM、DMARC）を、メッセージの詳細に追加します。",
       "title": "迷惑メールチェック",
       "row.verdict": "迷惑メール判定",
       "row.action": "フィルターの処理",
@@ -290,6 +338,8 @@
       "settings.showWhenClean": "問題のないメールにも表示する"
     },
     "ko": {
+      "plugin.name": "스팸 점수",
+      "plugin.description": "메일 서버가 보고한 스팸 필터 점수와 발신자 검사(SPF, DKIM, DMARC)를 메시지 세부 정보에 추가합니다.",
       "title": "스팸 검사",
       "row.verdict": "스팸 판정",
       "row.action": "필터 동작",
@@ -301,6 +351,8 @@
       "settings.showWhenClean": "정상 메일에도 표시"
     },
     "zh": {
+      "plugin.name": "垃圾邮件评分",
+      "plugin.description": "把邮件服务器报告的垃圾邮件过滤器评分和发件人检查（SPF、DKIM、DMARC）加入邮件详情。",
       "title": "垃圾邮件检查",
       "row.verdict": "垃圾邮件判定",
       "row.action": "过滤器操作",
@@ -312,6 +364,8 @@
       "settings.showWhenClean": "正常邮件也显示"
     },
     "zh-TW": {
+      "plugin.name": "垃圾郵件分數",
+      "plugin.description": "把郵件伺服器回報的垃圾郵件篩選器分數與寄件者檢查（SPF、DKIM、DMARC）加入郵件詳細資料。",
       "title": "垃圾郵件檢查",
       "row.verdict": "垃圾郵件判定",
       "row.action": "篩選器動作",

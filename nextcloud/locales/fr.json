@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Connectez votre Nextcloud : joignez-en des fichiers, envoyez les gros fichiers en liens de partage et enregistrez-y pièces jointes et messages. Vous vous connectez via Nextcloud lui-même ; le mot de passe d'application reste sur le serveur du webmail.",
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "connect.checking": "Vérification de la connexion à Nextcloud…",

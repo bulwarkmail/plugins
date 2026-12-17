@@ -69,6 +69,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "E-Invoices",
+      "plugin.description": "Shows XRechnung and ZUGFeRD / Factur-X invoices as a readable invoice, checks that their sums add up, prints them, and forwards them to your accounting address in one click. Reads the invoice from the XML attachment or from the XML inside the PDF.",
       "settings.address": "Accounting address",
       "settings.address_hint": "Where \"Forward to accounting\" sends invoices, for example the receipt inbox of your bookkeeping software. Your administrator may have set one for everyone.",
       "settings.forward_what": "What to forward",
@@ -292,6 +294,8 @@
       "unit.XRO": "rolls"
     },
     "de": {
+      "plugin.name": "E-Rechnungen",
+      "plugin.description": "Zeigt XRechnung- und ZUGFeRD-/Factur-X-Rechnungen als lesbare Rechnung, prüft, ob die Summen stimmen, druckt sie und leitet sie mit einem Klick an Ihre Buchhaltungsadresse weiter. Liest die Rechnung aus dem XML-Anhang oder aus dem XML im PDF.",
       "settings.address": "Adresse der Buchhaltung",
       "settings.address_hint": "Wohin „An Buchhaltung weiterleiten“ Rechnungen schickt, zum Beispiel an den Belegeingang Ihrer Buchhaltungssoftware. Ihr Administrator hat vielleicht schon eine für alle eingetragen.",
       "settings.forward_what": "Was weitergeleitet wird",

@@ -342,6 +342,20 @@ Any user's plugin can read the non-secret values with `api.config.get()`.
 At most 64 languages with at most 2000 strings each. Language tags look like
 `en`, `de` or `fr-CA`.
 
+The webmail shows your plugin's name and description in the user's language
+when a table has them under `plugin.name` and `plugin.description`: in
+Settings > Add-ons, the More panel, toasts and notices ("From the plugin ..."),
+dialogs and side panels. Without them, and in webmail versions before 1.24 and
+the extension directory, it shows `name` and `description` as written. Leave
+`plugin.name` out when the name is a product name that stays the same.
+
+```json
+"locales": {
+  "en": { "plugin.name": "Package tracking", "plugin.description": "Finds tracking numbers in your mail." },
+  "de": { "plugin.name": "Sendungsverfolgung", "plugin.description": "Findet Sendungsnummern in Ihren Mails." }
+}
+```
+
 ### httpOrigins, frameOrigins and apiPostPaths
 
 `httpOrigins` and `frameOrigins` take origins like `https://api.example.com`,

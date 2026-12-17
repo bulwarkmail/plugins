@@ -77,6 +77,7 @@
   },
   "locales": {
     "ar": {
+      "plugin.description": "أرسل المرفقات والرسائل إلى Paperless-ngx، وابحث عن مستنداتك هناك وأرفقها برسائل جديدة.",
       "action.send": "إرسال إلى Paperless",
       "page.title": "Paperless",
       "dialog.title": "إرسال إلى Paperless",
@@ -202,6 +203,7 @@
       "browse.document_menu": "إجراءات {title}"
     },
     "ca": {
+      "plugin.description": "Envia adjunts i missatges a Paperless-ngx, troba-hi els teus documents i adjunta'ls a correus nous.",
       "action.send": "Envia a Paperless",
       "page.title": "Paperless",
       "dialog.title": "Envia a Paperless",
@@ -327,6 +329,7 @@
       "browse.document_menu": "Accions de {title}"
     },
     "cs": {
+      "plugin.description": "Posílejte přílohy a zprávy do Paperless-ngx, najděte tam své dokumenty a přikládejte je k nové poště.",
       "action.send": "Odeslat do Paperless",
       "page.title": "Paperless",
       "dialog.title": "Odeslat do Paperless",
@@ -452,6 +455,7 @@
       "browse.document_menu": "Akce pro {title}"
     },
     "da": {
+      "plugin.description": "Send vedhæftninger og beskeder til Paperless-ngx, find dine dokumenter der, og vedhæft dem til ny mail.",
       "action.send": "Send til Paperless",
       "page.title": "Paperless",
       "dialog.title": "Send til Paperless",
@@ -577,6 +581,7 @@
       "browse.document_menu": "Handlinger for {title}"
     },
     "de": {
+      "plugin.description": "Senden Sie Anhänge und Nachrichten an Paperless-ngx, finden Sie dort Ihre Dokumente und hängen Sie sie an neue Mails an.",
       "action.send": "An Paperless senden",
       "page.title": "Paperless",
       "dialog.title": "An Paperless senden",
@@ -702,6 +707,7 @@
       "browse.document_menu": "Aktionen für {title}"
     },
     "en": {
+      "plugin.description": "Send attachments and messages to Paperless-ngx, find your documents there and attach them to new mail.",
       "action.send": "Send to Paperless",
       "page.title": "Paperless",
       "dialog.title": "Send to Paperless",
@@ -827,6 +833,7 @@
       "browse.document_menu": "Actions for {title}"
     },
     "es": {
+      "plugin.description": "Envía adjuntos y mensajes a Paperless-ngx, encuentra allí tus documentos y adjúntalos a correos nuevos.",
       "action.send": "Enviar a Paperless",
       "page.title": "Paperless",
       "dialog.title": "Enviar a Paperless",
@@ -952,6 +959,7 @@
       "browse.document_menu": "Acciones de {title}"
     },
     "fa": {
+      "plugin.description": "پیوست‌ها و پیام‌ها را به Paperless-ngx بفرستید، اسنادتان را آنجا پیدا کنید و به ایمیل‌های تازه پیوست کنید.",
       "action.send": "ارسال به Paperless",
       "page.title": "Paperless",
       "dialog.title": "ارسال به Paperless",
@@ -1077,6 +1085,7 @@
       "browse.document_menu": "کارها برای {title}"
     },
     "fr": {
+      "plugin.description": "Envoyez pièces jointes et messages à Paperless-ngx, retrouvez-y vos documents et joignez-les à de nouveaux e-mails.",
       "action.send": "Envoyer à Paperless",
       "page.title": "Paperless",
       "dialog.title": "Envoyer à Paperless",
@@ -1202,6 +1211,7 @@
       "browse.document_menu": "Actions pour {title}"
     },
     "he": {
+      "plugin.description": "שלח קבצים מצורפים והודעות ל-Paperless-ngx, מצא שם את המסמכים שלך וצרף אותם לדואר חדש.",
       "action.send": "שליחה ל-Paperless",
       "page.title": "Paperless",
       "dialog.title": "שליחה ל-Paperless",
@@ -1327,6 +1337,7 @@
       "browse.document_menu": "פעולות עבור {title}"
     },
     "hu": {
+      "plugin.description": "Küldj mellékleteket és üzeneteket a Paperless-ngx-be, keresd meg ott a dokumentumaidat, és csatold őket új levelekhez.",
       "action.send": "Küldés a Paperlessbe",
       "page.title": "Paperless",
       "dialog.title": "Küldés a Paperlessbe",
@@ -1452,6 +1463,7 @@
       "browse.document_menu": "Műveletek: {title}"
     },
     "it": {
+      "plugin.description": "Invia allegati e messaggi a Paperless-ngx, trova lì i tuoi documenti e allegali a nuovi messaggi.",
       "action.send": "Invia a Paperless",
       "page.title": "Paperless",
       "dialog.title": "Invia a Paperless",
@@ -1577,6 +1589,7 @@
       "browse.document_menu": "Azioni per {title}"
     },
     "ja": {
+      "plugin.description": "添付ファイルやメッセージを Paperless-ngx に送り、そこで文書を探して新しいメールに添付できます。",
       "action.send": "Paperless に送る",
       "page.title": "Paperless",
       "dialog.title": "Paperless に送る",
@@ -1702,6 +1715,7 @@
       "browse.document_menu": "{title} の操作"
     },
     "ko": {
+      "plugin.description": "첨부 파일과 메시지를 Paperless-ngx로 보내고, 그곳의 문서를 찾아 새 메일에 첨부합니다.",
       "action.send": "Paperless로 보내기",
       "page.title": "Paperless",
       "dialog.title": "Paperless로 보내기",
@@ -1827,6 +1841,7 @@
       "browse.document_menu": "{title} 작업"
     },
     "lv": {
+      "plugin.description": "Sūtiet pielikumus un vēstules uz Paperless-ngx, atrodiet tur savus dokumentus un pievienojiet tos jaunām vēstulēm.",
       "action.send": "Sūtīt uz Paperless",
       "page.title": "Paperless",
       "dialog.title": "Sūtīt uz Paperless",
@@ -1952,6 +1967,7 @@
       "browse.document_menu": "Darbības: {title}"
     },
     "mn": {
+      "plugin.description": "Хавсралт, захидлаа Paperless-ngx руу илгээж, тэндээс баримтаа олоод шинэ захидалд хавсаргана.",
       "action.send": "Paperless руу илгээх",
       "page.title": "Paperless",
       "dialog.title": "Paperless руу илгээх",
@@ -2077,6 +2093,7 @@
       "browse.document_menu": "{title}-ийн үйлдлүүд"
     },
     "nb": {
+      "plugin.description": "Send vedlegg og meldinger til Paperless-ngx, finn dokumentene dine der og legg dem ved ny e-post.",
       "action.send": "Send til Paperless",
       "page.title": "Paperless",
       "dialog.title": "Send til Paperless",
@@ -2202,6 +2219,7 @@
       "browse.document_menu": "Handlinger for {title}"
     },
     "nl": {
+      "plugin.description": "Stuur bijlagen en berichten naar Paperless-ngx, zoek daar je documenten en voeg ze toe aan nieuwe mail.",
       "action.send": "Naar Paperless sturen",
       "page.title": "Paperless",
       "dialog.title": "Naar Paperless sturen",
@@ -2327,6 +2345,7 @@
       "browse.document_menu": "Acties voor {title}"
     },
     "pl": {
+      "plugin.description": "Wysyłaj załączniki i wiadomości do Paperless-ngx, znajduj tam swoje dokumenty i dołączaj je do nowej poczty.",
       "action.send": "Wyślij do Paperless",
       "page.title": "Paperless",
       "dialog.title": "Wyślij do Paperless",
@@ -2452,6 +2471,7 @@
       "browse.document_menu": "Działania dla {title}"
     },
     "pt": {
+      "plugin.description": "Envie anexos e mensagens para o Paperless-ngx, encontre lá os seus documentos e anexe-os a novos e-mails.",
       "action.send": "Enviar para o Paperless",
       "page.title": "Paperless",
       "dialog.title": "Enviar para o Paperless",
@@ -2577,6 +2597,7 @@
       "browse.document_menu": "Ações de {title}"
     },
     "ro": {
+      "plugin.description": "Trimite atașamente și mesaje în Paperless-ngx, găsește-ți acolo documentele și atașează-le la e-mailuri noi.",
       "action.send": "Trimiteți în Paperless",
       "page.title": "Paperless",
       "dialog.title": "Trimiteți în Paperless",
@@ -2702,6 +2723,7 @@
       "browse.document_menu": "Acțiuni pentru {title}"
     },
     "ru": {
+      "plugin.description": "Отправляйте вложения и письма в Paperless-ngx, находите там документы и прикрепляйте их к новым письмам.",
       "action.send": "Отправить в Paperless",
       "page.title": "Paperless",
       "dialog.title": "Отправить в Paperless",
@@ -2827,6 +2849,7 @@
       "browse.document_menu": "Действия для {title}"
     },
     "sk": {
+      "plugin.description": "Posielajte prílohy a správy do Paperless-ngx, nájdite tam svoje dokumenty a prikladajte ich k novej pošte.",
       "action.send": "Odoslať do Paperless",
       "page.title": "Paperless",
       "dialog.title": "Odoslať do Paperless",
@@ -2952,6 +2975,7 @@
       "browse.document_menu": "Akcie pre {title}"
     },
     "tr": {
+      "plugin.description": "Ekleri ve iletileri Paperless-ngx'e gönderin, belgelerinizi orada bulun ve yeni postaya ekleyin.",
       "action.send": "Paperless'a gönder",
       "page.title": "Paperless",
       "dialog.title": "Paperless'a gönder",
@@ -3077,6 +3101,7 @@
       "browse.document_menu": "{title} için işlemler"
     },
     "uk": {
+      "plugin.description": "Надсилайте вкладення й листи до Paperless-ngx, знаходьте там документи й додавайте їх до нових листів.",
       "action.send": "Надіслати в Paperless",
       "page.title": "Paperless",
       "dialog.title": "Надіслати в Paperless",
@@ -3202,6 +3227,7 @@
       "browse.document_menu": "Дії для {title}"
     },
     "zh": {
+      "plugin.description": "把附件和邮件发送到 Paperless-ngx，在那里查找文档并附加到新邮件。",
       "action.send": "发送到 Paperless",
       "page.title": "Paperless",
       "dialog.title": "发送到 Paperless",
@@ -3327,6 +3353,7 @@
       "browse.document_menu": "{title} 的操作"
     },
     "zh-TW": {
+      "plugin.description": "把附件與郵件傳送到 Paperless-ngx，在那裡尋找文件並附加到新郵件。",
       "action.send": "傳送到 Paperless",
       "page.title": "Paperless",
       "dialog.title": "傳送到 Paperless",

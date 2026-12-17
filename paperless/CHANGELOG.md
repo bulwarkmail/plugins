@@ -16,6 +16,7 @@
 - The date filters use the app's date fields
 - Settings and admin settings are translated, and the admin settings check the server address
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - A failed import says why in your language (duplicate, file type Paperless can't read, Tika and Gotenberg needed) instead of Paperless' English message

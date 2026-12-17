@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Connect your Nextcloud: attach files from it, send large files as share links, and save attachments and messages to it. You sign in through Nextcloud itself; the app password stays on the webmail server.",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "connect.checking": "Checking your Nextcloud connection…",

@@ -3,7 +3,7 @@
   "name": "Impersonation notice",
   "version": "1.6.0",
   "author": "Bulwark Mail Community",
-  "description": "Shows a persistent top-of-app banner when the active session is a Stalwart master-user impersonation, with a configurable 'Return to platform' button. Detection is automatic; admins configure the platform return URL and the banner text.",
+  "description": "Shows a banner at the top of the app while the session is a Stalwart master-user sign-in to someone else's account, with a button back to the platform. Admins set the button's address and the banner's text.",
   "type": "hook",
   "permissions": [
     "account:read",
@@ -48,6 +48,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Impersonation notice",
+      "plugin.description": "Shows a banner at the top of the app while the session is a Stalwart master-user sign-in to someone else's account, with a button back to the platform. Admins set the button's address and the banner's text.",
       "banner.viewing": "You are viewing {mailbox}",
       "banner.viewingAs": "You are viewing {mailbox} {role}",
       "banner.short": "Viewing {mailbox}",
@@ -64,6 +66,8 @@
       "config.actorRolePlaceholder": "as Platform Admin"
     },
     "de": {
+      "plugin.name": "Hinweis bei Fremdanmeldung",
+      "plugin.description": "Zeigt oben in der App ein Banner, solange die Sitzung eine Anmeldung mit dem Stalwart-Master-Benutzer im Konto einer anderen Person ist, mit einer Schaltfläche zurück zur Plattform. Admins legen die Adresse der Schaltfläche und den Text fest.",
       "banner.viewing": "Sie sehen {mailbox}",
       "banner.viewingAs": "Sie sehen {mailbox} {role}",
       "banner.short": "{mailbox} geöffnet",
@@ -80,6 +84,8 @@
       "config.actorRolePlaceholder": "als Plattform-Admin"
     },
     "fr": {
+      "plugin.name": "Avis d'usurpation",
+      "plugin.description": "Affiche une bannière en haut de l'application tant que la session est une connexion avec l'utilisateur maître de Stalwart au compte d'une autre personne, avec un bouton de retour vers la plateforme. Les administrateurs fixent l'adresse du bouton et le texte de la bannière.",
       "banner.viewing": "Vous consultez {mailbox}",
       "banner.viewingAs": "Vous consultez {mailbox} {role}",
       "banner.short": "{mailbox} ouvert",
@@ -96,6 +102,8 @@
       "config.actorRolePlaceholder": "en tant qu’admin de la plateforme"
     },
     "es": {
+      "plugin.name": "Aviso de suplantación",
+      "plugin.description": "Muestra un banner arriba en la aplicación mientras la sesión sea un inicio con el usuario maestro de Stalwart en la cuenta de otra persona, con un botón para volver a la plataforma. Los administradores fijan la dirección del botón y el texto del banner.",
       "banner.viewing": "Estás viendo {mailbox}",
       "banner.viewingAs": "Estás viendo {mailbox} {role}",
       "banner.short": "Viendo {mailbox}",
@@ -112,6 +120,8 @@
       "config.actorRolePlaceholder": "como admin de la plataforma"
     },
     "it": {
+      "plugin.name": "Avviso di impersonificazione",
+      "plugin.description": "Mostra un banner in cima all'app finché la sessione è un accesso con l'utente master di Stalwart all'account di un'altra persona, con un pulsante per tornare alla piattaforma. Gli amministratori impostano l'indirizzo del pulsante e il testo del banner.",
       "banner.viewing": "Stai visualizzando {mailbox}",
       "banner.viewingAs": "Stai visualizzando {mailbox} {role}",
       "banner.short": "Visualizzi {mailbox}",
@@ -128,6 +138,8 @@
       "config.actorRolePlaceholder": "come admin della piattaforma"
     },
     "pt": {
+      "plugin.name": "Aviso de personificação",
+      "plugin.description": "Mostra uma faixa no topo da aplicação enquanto a sessão for um início de sessão com o utilizador mestre do Stalwart na conta de outra pessoa, com um botão para voltar à plataforma. Os administradores definem o endereço do botão e o texto da faixa.",
       "banner.viewing": "Está a ver {mailbox}",
       "banner.viewingAs": "Está a ver {mailbox} {role}",
       "banner.short": "A ver {mailbox}",
@@ -144,6 +156,8 @@
       "config.actorRolePlaceholder": "como admin da plataforma"
     },
     "nl": {
+      "plugin.name": "Melding bij overname",
+      "plugin.description": "Toont een banner bovenaan de app zolang de sessie een aanmelding met de Stalwart-hoofdgebruiker op het account van iemand anders is, met een knop terug naar het platform. Beheerders stellen het adres van de knop en de tekst van de banner in.",
       "banner.viewing": "Je bekijkt {mailbox}",
       "banner.viewingAs": "Je bekijkt {mailbox} {role}",
       "banner.short": "{mailbox} geopend",
@@ -160,6 +174,8 @@
       "config.actorRolePlaceholder": "als platformbeheerder"
     },
     "ca": {
+      "plugin.name": "Avís de suplantació",
+      "plugin.description": "Mostra un bàner a dalt de l'aplicació mentre la sessió és un inici de sessió amb l'usuari mestre de Stalwart al compte d'una altra persona, amb un botó per tornar a la plataforma. Els administradors defineixen l'adreça del botó i el text del bàner.",
       "banner.viewing": "Estàs veient {mailbox}",
       "banner.viewingAs": "Estàs veient {mailbox} {role}",
       "banner.short": "Veient {mailbox}",
@@ -176,6 +192,8 @@
       "config.actorRolePlaceholder": "com a admin de la plataforma"
     },
     "cs": {
+      "plugin.name": "Upozornění na zastoupení",
+      "plugin.description": "Zobrazí pruh nahoře v aplikaci, dokud je relace přihlášením hlavního uživatele Stalwartu do cizího účtu, s tlačítkem zpět na platformu. Správci nastaví adresu tlačítka a text pruhu.",
       "banner.viewing": "Prohlížíte {mailbox}",
       "banner.viewingAs": "Prohlížíte {mailbox} {role}",
       "banner.short": "Otevřeno {mailbox}",
@@ -192,6 +210,8 @@
       "config.actorRolePlaceholder": "jako správce platformy"
     },
     "da": {
+      "plugin.name": "Besked om efterligning",
+      "plugin.description": "Viser et banner øverst i appen, mens sessionen er et login med Stalwarts masterbruger på en andens konto, med en knap tilbage til platformen. Administratorer angiver knappens adresse og bannerets tekst.",
       "banner.viewing": "Du ser {mailbox}",
       "banner.viewingAs": "Du ser {mailbox} {role}",
       "banner.short": "Ser {mailbox}",
@@ -208,6 +228,8 @@
       "config.actorRolePlaceholder": "som platformadministrator"
     },
     "nb": {
+      "plugin.name": "Varsel om innlogging som andre",
+      "plugin.description": "Viser et banner øverst i appen så lenge økten er en innlogging med Stalwarts hovedbruker på en annens konto, med en knapp tilbake til plattformen. Administratorer angir knappens adresse og bannerteksten.",
       "banner.viewing": "Du ser på {mailbox}",
       "banner.viewingAs": "Du ser på {mailbox} {role}",
       "banner.short": "Ser på {mailbox}",
@@ -224,6 +246,8 @@
       "config.actorRolePlaceholder": "som plattformadministrator"
     },
     "pl": {
+      "plugin.name": "Powiadomienie o podszywaniu",
+      "plugin.description": "Pokazuje baner u góry aplikacji, dopóki sesja jest logowaniem głównym użytkownikiem Stalwart na cudze konto, z przyciskiem powrotu do platformy. Administratorzy ustawiają adres przycisku i tekst banera.",
       "banner.viewing": "Przeglądasz {mailbox}",
       "banner.viewingAs": "Przeglądasz {mailbox} {role}",
       "banner.short": "Otwarto {mailbox}",
@@ -240,6 +264,8 @@
       "config.actorRolePlaceholder": "jako admin platformy"
     },
     "sk": {
+      "plugin.name": "Upozornenie na zastupovanie",
+      "plugin.description": "Zobrazí pruh hore v aplikácii, kým je relácia prihlásením hlavného používateľa Stalwartu do cudzieho účtu, s tlačidlom späť na platformu. Správcovia nastavia adresu tlačidla a text pruhu.",
       "banner.viewing": "Prezeráte {mailbox}",
       "banner.viewingAs": "Prezeráte {mailbox} {role}",
       "banner.short": "Otvorené {mailbox}",
@@ -256,6 +282,8 @@
       "config.actorRolePlaceholder": "ako správca platformy"
     },
     "hu": {
+      "plugin.name": "Megszemélyesítési értesítés",
+      "plugin.description": "Sávot mutat az alkalmazás tetején, amíg a munkamenet a Stalwart főfelhasználójával történt belépés valaki más fiókjába, egy gombbal vissza a platformra. A gomb címét és a sáv szövegét a rendszergazdák adják meg.",
       "banner.viewing": "Ezt nézi: {mailbox}",
       "banner.viewingAs": "Ezt nézi: {mailbox} {role}",
       "banner.short": "Megnyitva: {mailbox}",
@@ -272,6 +300,8 @@
       "config.actorRolePlaceholder": "platformadminként"
     },
     "ro": {
+      "plugin.name": "Notificare de impersonare",
+      "plugin.description": "Arată un banner în partea de sus a aplicației cât timp sesiunea este o autentificare cu utilizatorul master Stalwart în contul altcuiva, cu un buton înapoi la platformă. Administratorii setează adresa butonului și textul bannerului.",
       "banner.viewing": "Vizualizezi {mailbox}",
       "banner.viewingAs": "Vizualizezi {mailbox} {role}",
       "banner.short": "Vizualizezi {mailbox}",
@@ -288,6 +318,8 @@
       "config.actorRolePlaceholder": "ca admin al platformei"
     },
     "tr": {
+      "plugin.name": "Kimliğe bürünme bildirimi",
+      "plugin.description": "Oturum, Stalwart ana kullanıcısıyla başka birinin hesabına giriş olduğu sürece uygulamanın üstünde bir şerit ve platforma dönüş düğmesi gösterir. Düğmenin adresini ve şeridin metnini yöneticiler belirler.",
       "banner.viewing": "{mailbox} kutusunu görüntülüyorsunuz",
       "banner.viewingAs": "{mailbox} kutusunu {role} görüntülüyorsunuz",
       "banner.short": "{mailbox} açık",
@@ -304,6 +336,8 @@
       "config.actorRolePlaceholder": "platform yöneticisi olarak"
     },
     "lv": {
+      "plugin.name": "Uzdošanās paziņojums",
+      "plugin.description": "Kamēr sesija ir pieteikšanās ar Stalwart galveno lietotāju cita cilvēka kontā, lietotnes augšā rāda joslu ar pogu atpakaļ uz platformu. Administratori iestata pogas adresi un joslas tekstu.",
       "banner.viewing": "Jūs skatāt {mailbox}",
       "banner.viewingAs": "Jūs skatāt {mailbox} {role}",
       "banner.short": "Atvērts {mailbox}",
@@ -320,6 +354,8 @@
       "config.actorRolePlaceholder": "kā platformas administrators"
     },
     "ru": {
+      "plugin.name": "Уведомление о входе от чужого имени",
+      "plugin.description": "Показывает баннер вверху приложения, пока сеанс — это вход мастер-пользователем Stalwart в чужую учётную запись, с кнопкой возврата на платформу. Администраторы задают адрес кнопки и текст баннера.",
       "banner.viewing": "Вы просматриваете {mailbox}",
       "banner.viewingAs": "Вы просматриваете {mailbox} {role}",
       "banner.short": "Открыт {mailbox}",
@@ -336,6 +372,8 @@
       "config.actorRolePlaceholder": "как администратор платформы"
     },
     "uk": {
+      "plugin.name": "Сповіщення про вхід від чужого імені",
+      "plugin.description": "Показує банер угорі застосунку, поки сеанс — це вхід майстер-користувачем Stalwart до чужого облікового запису, з кнопкою повернення на платформу. Адміністратори задають адресу кнопки й текст банера.",
       "banner.viewing": "Ви переглядаєте {mailbox}",
       "banner.viewingAs": "Ви переглядаєте {mailbox} {role}",
       "banner.short": "Відкрито {mailbox}",
@@ -352,6 +390,8 @@
       "config.actorRolePlaceholder": "як адміністратор платформи"
     },
     "mn": {
+      "plugin.name": "Өөр хүний нэрээр нэвтэрсэн тухай мэдэгдэл",
+      "plugin.description": "Сесс нь Stalwart-ын мастер хэрэглэгчээр өөр хүний бүртгэлд нэвтэрсэн байх хугацаанд апп-ын дээд хэсэгт туг болон платформ руу буцах товч харуулна. Товчны хаяг, тугны текстийг админ тохируулна.",
       "banner.viewing": "Та {mailbox}-г үзэж байна",
       "banner.viewingAs": "Та {mailbox}-г {role} үзэж байна",
       "banner.short": "{mailbox} нээлттэй",
@@ -368,6 +408,8 @@
       "config.actorRolePlaceholder": "платформын админаар"
     },
     "ar": {
+      "plugin.name": "تنبيه انتحال الهوية",
+      "plugin.description": "يعرض شريطًا أعلى التطبيق ما دامت الجلسة دخولًا بمستخدم Stalwart الرئيسي إلى حساب شخص آخر، مع زر للعودة إلى المنصة. يحدد المسؤولون عنوان الزر ونص الشريط.",
       "banner.viewing": "أنت تعرض {mailbox}",
       "banner.viewingAs": "أنت تعرض {mailbox} {role}",
       "banner.short": "تعرض {mailbox}",
@@ -384,6 +426,8 @@
       "config.actorRolePlaceholder": "بصفتك مسؤول المنصة"
     },
     "fa": {
+      "plugin.name": "اعلان ورود به‌جای کاربر",
+      "plugin.description": "تا وقتی نشست ورود با کاربر اصلی Stalwart به حساب شخص دیگری است، نواری بالای برنامه با دکمه‌ای برای بازگشت به پلتفرم نشان می‌دهد. مدیران نشانی دکمه و متن نوار را تعیین می‌کنند.",
       "banner.viewing": "در حال دیدن {mailbox} هستید",
       "banner.viewingAs": "در حال دیدن {mailbox} {role} هستید",
       "banner.short": "دیدن {mailbox}",
@@ -400,6 +444,8 @@
       "config.actorRolePlaceholder": "به‌عنوان مدیر پلتفرم"
     },
     "he": {
+      "plugin.name": "הודעת התחזות",
+      "plugin.description": "מציג פס בראש היישום כל עוד ההפעלה היא כניסה עם משתמש-העל של Stalwart לחשבון של מישהו אחר, עם כפתור חזרה לפלטפורמה. מנהלים קובעים את כתובת הכפתור ואת טקסט הפס.",
       "banner.viewing": "את/ה צופה ב-{mailbox}",
       "banner.viewingAs": "את/ה צופה ב-{mailbox} {role}",
       "banner.short": "צפייה ב-{mailbox}",
@@ -416,6 +462,8 @@
       "config.actorRolePlaceholder": "כמנהל/ת הפלטפורמה"
     },
     "ja": {
+      "plugin.name": "なりすまし通知",
+      "plugin.description": "セッションが Stalwart のマスターユーザーによる他人のアカウントへのサインインである間、アプリ上部にバナーとプラットフォームへ戻るボタンを表示します。ボタンのアドレスとバナーの文言は管理者が設定します。",
       "banner.viewing": "{mailbox} を表示しています",
       "banner.viewingAs": "{mailbox} を{role}表示しています",
       "banner.short": "{mailbox} を表示中",
@@ -432,6 +480,8 @@
       "config.actorRolePlaceholder": "プラットフォーム管理者として"
     },
     "ko": {
+      "plugin.name": "대리 로그인 알림",
+      "plugin.description": "세션이 Stalwart 마스터 사용자로 다른 사람 계정에 로그인한 상태인 동안 앱 위쪽에 배너와 플랫폼으로 돌아가는 버튼을 표시합니다. 버튼 주소와 배너 문구는 관리자가 정합니다.",
       "banner.viewing": "{mailbox} 보는 중",
       "banner.viewingAs": "{role} {mailbox} 보는 중",
       "banner.short": "{mailbox} 보는 중",
@@ -448,6 +498,8 @@
       "config.actorRolePlaceholder": "플랫폼 관리자로"
     },
     "zh": {
+      "plugin.name": "代登录提示",
+      "plugin.description": "当会话是用 Stalwart 主用户登录他人账户时，在应用顶部显示横幅和返回平台的按钮。按钮地址和横幅文字由管理员设置。",
       "banner.viewing": "你正在查看 {mailbox}",
       "banner.viewingAs": "你正在{role}查看 {mailbox}",
       "banner.short": "正在查看 {mailbox}",
@@ -464,6 +516,8 @@
       "config.actorRolePlaceholder": "以平台管理员身份"
     },
     "zh-TW": {
+      "plugin.name": "代登入提示",
+      "plugin.description": "當工作階段是用 Stalwart 主使用者登入他人帳號時，在應用程式頂端顯示橫幅與返回平台的按鈕。按鈕網址與橫幅文字由管理員設定。",
       "banner.viewing": "你正在檢視 {mailbox}",
       "banner.viewingAs": "你正在{role}檢視 {mailbox}",
       "banner.short": "正在檢視 {mailbox}",

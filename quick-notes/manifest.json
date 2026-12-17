@@ -38,6 +38,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Quick Notes",
+      "plugin.description": "A note on any message, shown above it and kept in this browser.",
       "note": "Note",
       "action.edit": "Edit note",
       "dialog.done": "Done",
@@ -52,6 +54,8 @@
       "panel.placeholder": "Jot a note for this email…"
     },
     "de": {
+      "plugin.name": "Schnellnotizen",
+      "plugin.description": "Eine Notiz zu jeder Nachricht, über ihr angezeigt und in diesem Browser gespeichert.",
       "note": "Notiz",
       "action.edit": "Notiz bearbeiten",
       "dialog.done": "Fertig",
@@ -66,6 +70,8 @@
       "panel.placeholder": "Notiz zu dieser E-Mail…"
     },
     "fr": {
+      "plugin.name": "Notes rapides",
+      "plugin.description": "Une note sur n'importe quel message, affichée au-dessus et conservée dans ce navigateur.",
       "note": "Note",
       "action.edit": "Modifier la note",
       "dialog.done": "Terminé",
@@ -80,6 +86,8 @@
       "panel.placeholder": "Notez quelque chose sur cet e-mail…"
     },
     "es": {
+      "plugin.name": "Notas rápidas",
+      "plugin.description": "Una nota en cualquier mensaje, que se muestra encima y se guarda en este navegador.",
       "note": "Nota",
       "action.edit": "Editar nota",
       "dialog.done": "Listo",
@@ -94,6 +102,8 @@
       "panel.placeholder": "Escribe una nota para este correo…"
     },
     "it": {
+      "plugin.name": "Note rapide",
+      "plugin.description": "Una nota su qualsiasi messaggio, mostrata sopra di esso e salvata in questo browser.",
       "note": "Nota",
       "action.edit": "Modifica nota",
       "dialog.done": "Fatto",
@@ -108,6 +118,8 @@
       "panel.placeholder": "Scrivi una nota per questa email…"
     },
     "pt": {
+      "plugin.name": "Notas rápidas",
+      "plugin.description": "Uma nota em qualquer mensagem, mostrada acima dela e guardada neste navegador.",
       "note": "Nota",
       "action.edit": "Editar nota",
       "dialog.done": "Concluído",
@@ -122,6 +134,8 @@
       "panel.placeholder": "Anote algo sobre este e-mail…"
     },
     "nl": {
+      "plugin.name": "Snelle notities",
+      "plugin.description": "Een notitie bij elk bericht, erboven getoond en bewaard in deze browser.",
       "note": "Notitie",
       "action.edit": "Notitie bewerken",
       "dialog.done": "Klaar",
@@ -136,6 +150,8 @@
       "panel.placeholder": "Schrijf een notitie bij deze e-mail…"
     },
     "ca": {
+      "plugin.name": "Notes ràpides",
+      "plugin.description": "Una nota a qualsevol missatge, que es mostra a sobre i es desa en aquest navegador.",
       "note": "Nota",
       "action.edit": "Edita la nota",
       "dialog.done": "Fet",
@@ -150,6 +166,8 @@
       "panel.placeholder": "Escriviu una nota per a aquest correu…"
     },
     "cs": {
+      "plugin.name": "Rychlé poznámky",
+      "plugin.description": "Poznámka k jakékoli zprávě, zobrazená nad ní a uložená v tomto prohlížeči.",
       "note": "Poznámka",
       "action.edit": "Upravit poznámku",
       "dialog.done": "Hotovo",
@@ -164,6 +182,8 @@
       "panel.placeholder": "Napište si poznámku k tomuto e-mailu…"
     },
     "da": {
+      "plugin.name": "Hurtige noter",
+      "plugin.description": "En note til enhver besked, vist over den og gemt i denne browser.",
       "note": "Note",
       "action.edit": "Redigér note",
       "dialog.done": "Færdig",
@@ -178,6 +198,8 @@
       "panel.placeholder": "Skriv en note til denne e-mail…"
     },
     "nb": {
+      "plugin.name": "Hurtignotater",
+      "plugin.description": "Et notat på hvilken som helst melding, vist over den og lagret i denne nettleseren.",
       "note": "Notat",
       "action.edit": "Rediger notat",
       "dialog.done": "Ferdig",
@@ -192,6 +214,8 @@
       "panel.placeholder": "Skriv et notat til denne e-posten…"
     },
     "pl": {
+      "plugin.name": "Szybkie notatki",
+      "plugin.description": "Notatka do dowolnej wiadomości, widoczna nad nią i zapisana w tej przeglądarce.",
       "note": "Notatka",
       "action.edit": "Edytuj notatkę",
       "dialog.done": "Gotowe",
@@ -206,6 +230,8 @@
       "panel.placeholder": "Zanotuj coś do tej wiadomości…"
     },
     "sk": {
+      "plugin.name": "Rýchle poznámky",
+      "plugin.description": "Poznámka k akejkoľvek správe, zobrazená nad ňou a uložená v tomto prehliadači.",
       "note": "Poznámka",
       "action.edit": "Upraviť poznámku",
       "dialog.done": "Hotovo",
@@ -220,6 +246,8 @@
       "panel.placeholder": "Napíšte si poznámku k tomuto e-mailu…"
     },
     "hu": {
+      "plugin.name": "Gyors jegyzetek",
+      "plugin.description": "Jegyzet bármelyik üzenethez, fölötte jelenik meg, és ebben a böngészőben marad.",
       "note": "Jegyzet",
       "action.edit": "Jegyzet szerkesztése",
       "dialog.done": "Kész",
@@ -234,6 +262,8 @@
       "panel.placeholder": "Írj egy jegyzetet ehhez az e-mailhez…"
     },
     "ro": {
+      "plugin.name": "Note rapide",
+      "plugin.description": "O notă la orice mesaj, afișată deasupra lui și păstrată în acest browser.",
       "note": "Notă",
       "action.edit": "Editați nota",
       "dialog.done": "Gata",
@@ -248,6 +278,8 @@
       "panel.placeholder": "Scrieți o notă pentru acest e-mail…"
     },
     "tr": {
+      "plugin.name": "Hızlı notlar",
+      "plugin.description": "Herhangi bir iletiye not; iletinin üstünde görünür ve bu tarayıcıda saklanır.",
       "note": "Not",
       "action.edit": "Notu düzenle",
       "dialog.done": "Bitti",
@@ -262,6 +294,8 @@
       "panel.placeholder": "Bu e-posta için bir not alın…"
     },
     "lv": {
+      "plugin.name": "Ātrās piezīmes",
+      "plugin.description": "Piezīme pie jebkuras vēstules, redzama virs tās un saglabāta šajā pārlūkā.",
       "note": "Piezīme",
       "action.edit": "Rediģēt piezīmi",
       "dialog.done": "Gatavs",
@@ -276,6 +310,8 @@
       "panel.placeholder": "Pierakstiet piezīmi šai vēstulei…"
     },
     "ru": {
+      "plugin.name": "Быстрые заметки",
+      "plugin.description": "Заметка к любому письму: видна над ним и хранится в этом браузере.",
       "note": "Заметка",
       "action.edit": "Изменить заметку",
       "dialog.done": "Готово",
@@ -290,6 +326,8 @@
       "panel.placeholder": "Запишите заметку к этому письму…"
     },
     "uk": {
+      "plugin.name": "Швидкі нотатки",
+      "plugin.description": "Нотатка до будь-якого листа: видно над ним і зберігається в цьому браузері.",
       "note": "Нотатка",
       "action.edit": "Змінити нотатку",
       "dialog.done": "Готово",
@@ -304,6 +342,8 @@
       "panel.placeholder": "Запишіть нотатку до цього листа…"
     },
     "mn": {
+      "plugin.name": "Шуурхай тэмдэглэл",
+      "plugin.description": "Аль ч захидалд тэмдэглэл үлдээж, захидлын дээр харуулж, энэ хөтөчид хадгална.",
       "note": "Тэмдэглэл",
       "action.edit": "Тэмдэглэл засах",
       "dialog.done": "Болсон",
@@ -318,6 +358,8 @@
       "panel.placeholder": "Энэ имэйлд тэмдэглэл бичих…"
     },
     "ar": {
+      "plugin.name": "ملاحظات سريعة",
+      "plugin.description": "ملاحظة على أي رسالة، تظهر فوقها وتُحفظ في هذا المتصفح.",
       "note": "ملاحظة",
       "action.edit": "تعديل الملاحظة",
       "dialog.done": "تم",
@@ -332,6 +374,8 @@
       "panel.placeholder": "دوّن ملاحظة لهذه الرسالة…"
     },
     "fa": {
+      "plugin.name": "یادداشت سریع",
+      "plugin.description": "یادداشتی روی هر پیام که بالای آن نمایش داده می‌شود و در همین مرورگر می‌ماند.",
       "note": "یادداشت",
       "action.edit": "ویرایش یادداشت",
       "dialog.done": "تمام",
@@ -346,6 +390,8 @@
       "panel.placeholder": "یادداشتی برای این ایمیل بنویسید…"
     },
     "he": {
+      "plugin.name": "פתקים מהירים",
+      "plugin.description": "פתק על כל הודעה, שמוצג מעליה ונשמר בדפדפן הזה.",
       "note": "הערה",
       "action.edit": "עריכת ההערה",
       "dialog.done": "סיום",
@@ -360,6 +406,8 @@
       "panel.placeholder": "רשום הערה להודעה הזו…"
     },
     "ja": {
+      "plugin.name": "クイックメモ",
+      "plugin.description": "どのメッセージにもメモを付けられます。メモはメッセージの上に表示され、このブラウザーに保存されます。",
       "note": "メモ",
       "action.edit": "メモを編集",
       "dialog.done": "完了",
@@ -374,6 +422,8 @@
       "panel.placeholder": "このメールについてメモを書く…"
     },
     "ko": {
+      "plugin.name": "빠른 메모",
+      "plugin.description": "어느 메시지에나 메모를 남기며, 메시지 위에 보이고 이 브라우저에 저장됩니다.",
       "note": "메모",
       "action.edit": "메모 편집",
       "dialog.done": "완료",
@@ -388,6 +438,8 @@
       "panel.placeholder": "이 메일에 대한 메모 쓰기…"
     },
     "zh": {
+      "plugin.name": "快速笔记",
+      "plugin.description": "为任意邮件添加笔记，显示在邮件上方，保存在此浏览器中。",
       "note": "备注",
       "action.edit": "编辑备注",
       "dialog.done": "完成",
@@ -402,6 +454,8 @@
       "panel.placeholder": "为这封邮件记点什么…"
     },
     "zh-TW": {
+      "plugin.name": "快速筆記",
+      "plugin.description": "為任何郵件加上筆記，顯示在郵件上方，儲存在此瀏覽器中。",
       "note": "備註",
       "action.edit": "編輯備註",
       "dialog.done": "完成",

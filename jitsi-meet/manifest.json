@@ -3,7 +3,7 @@
   "name": "Jitsi Meet",
   "version": "1.5.0",
   "author": "Bulwark Mail Community",
-  "description": "Adds Add Jitsi meeting to the calendar event form and Join as moderator to the event's details. Needs the Jitsi sidecar on the server, reachable at /api/jitsi.",
+  "description": "Adds a Jitsi meeting to calendar events and a Join as moderator button to the event's details. Needs the Jitsi sidecar on the server, reachable at /api/jitsi.",
   "type": "ui-extension",
   "permissions": [
     "calendar:read",
@@ -23,6 +23,7 @@
   ],
   "locales": {
     "en": {
+      "plugin.description": "Adds a Jitsi meeting to calendar events and a Join as moderator button to the event's details. Needs the Jitsi sidecar on the server, reachable at /api/jitsi.",
       "action.add": "Add Jitsi meeting",
       "action.join": "Join as moderator",
       "replace.title": "Replace the meeting link?",
@@ -36,6 +37,7 @@
       "join.noRoom": "Add a Jitsi meeting to this event first, then join it as moderator."
     },
     "de": {
+      "plugin.description": "Fügt Kalenderterminen eine Jitsi-Besprechung hinzu und den Details des Termins die Schaltfläche „Als Moderator beitreten“. Braucht den Jitsi-Zusatzdienst auf dem Server, erreichbar unter /api/jitsi.",
       "action.add": "Jitsi-Besprechung hinzufügen",
       "action.join": "Als Moderator beitreten",
       "replace.title": "Besprechungslink ersetzen?",
@@ -49,6 +51,7 @@
       "join.noRoom": "Fügen Sie diesem Termin zuerst eine Jitsi-Besprechung hinzu und treten Sie ihr dann als Moderator bei."
     },
     "fr": {
+      "plugin.description": "Ajoute une réunion Jitsi aux événements de l'agenda et un bouton Rejoindre comme modérateur aux détails de l'événement. Nécessite le service annexe Jitsi sur le serveur, joignable à /api/jitsi.",
       "action.add": "Ajouter une réunion Jitsi",
       "action.join": "Rejoindre comme modérateur",
       "replace.title": "Remplacer le lien de réunion ?",
@@ -62,6 +65,7 @@
       "join.noRoom": "Ajoutez d’abord une réunion Jitsi à cet événement, puis rejoignez-la comme modérateur."
     },
     "es": {
+      "plugin.description": "Añade una reunión de Jitsi a los eventos del calendario y un botón Unirse como moderador a los detalles del evento. Necesita el servicio auxiliar de Jitsi en el servidor, accesible en /api/jitsi.",
       "action.add": "Añadir reunión de Jitsi",
       "action.join": "Unirse como moderador",
       "replace.title": "¿Sustituir el enlace de la reunión?",
@@ -75,6 +79,7 @@
       "join.noRoom": "Añade primero una reunión de Jitsi a este evento y luego únete como moderador."
     },
     "it": {
+      "plugin.description": "Aggiunge una riunione Jitsi agli eventi del calendario e un pulsante Partecipa come moderatore ai dettagli dell'evento. Richiede il servizio di supporto Jitsi sul server, raggiungibile su /api/jitsi.",
       "action.add": "Aggiungi riunione Jitsi",
       "action.join": "Partecipa come moderatore",
       "replace.title": "Sostituire il link della riunione?",
@@ -88,6 +93,7 @@
       "join.noRoom": "Aggiungi prima una riunione Jitsi a questo evento, poi partecipa come moderatore."
     },
     "pt": {
+      "plugin.description": "Adiciona uma reunião Jitsi aos eventos do calendário e um botão Entrar como moderador aos detalhes do evento. Precisa do serviço auxiliar Jitsi no servidor, acessível em /api/jitsi.",
       "action.add": "Adicionar reunião Jitsi",
       "action.join": "Entrar como moderador",
       "replace.title": "Substituir o link da reunião?",
@@ -101,6 +107,7 @@
       "join.noRoom": "Adicione primeiro uma reunião Jitsi a este evento e depois entre como moderador."
     },
     "nl": {
+      "plugin.description": "Voegt een Jitsi-vergadering toe aan agenda-afspraken en een knop Deelnemen als moderator aan de details van de afspraak. Vereist de Jitsi-hulpdienst op de server, bereikbaar via /api/jitsi.",
       "action.add": "Jitsi-vergadering toevoegen",
       "action.join": "Deelnemen als moderator",
       "replace.title": "Vergaderlink vervangen?",
@@ -114,6 +121,7 @@
       "join.noRoom": "Voeg eerst een Jitsi-vergadering aan deze afspraak toe en neem er dan als moderator aan deel."
     },
     "ca": {
+      "plugin.description": "Afegeix una reunió de Jitsi als esdeveniments del calendari i un botó Uneix-t’hi com a moderador als detalls de l'esdeveniment. Cal el servei auxiliar de Jitsi al servidor, accessible a /api/jitsi.",
       "action.add": "Afegeix una reunió de Jitsi",
       "action.join": "Uneix-t’hi com a moderador",
       "replace.title": "Vols substituir l’enllaç de la reunió?",
@@ -127,6 +135,7 @@
       "join.noRoom": "Primer afegeix una reunió de Jitsi a aquest esdeveniment i després uneix-t’hi com a moderador."
     },
     "cs": {
+      "plugin.description": "Přidá k událostem v kalendáři schůzku Jitsi a do podrobností události tlačítko Připojit se jako moderátor. Vyžaduje na serveru doplňkovou službu Jitsi dostupnou na /api/jitsi.",
       "action.add": "Přidat schůzku Jitsi",
       "action.join": "Připojit se jako moderátor",
       "replace.title": "Nahradit odkaz na schůzku?",
@@ -140,6 +149,7 @@
       "join.noRoom": "Nejdřív k této události přidejte schůzku Jitsi a pak se k ní připojte jako moderátor."
     },
     "da": {
+      "plugin.description": "Tilføjer et Jitsi-møde til kalenderbegivenheder og en Deltag som moderator-knap til begivenhedens detaljer. Kræver Jitsi-sidevognen på serveren, tilgængelig på /api/jitsi.",
       "action.add": "Tilføj Jitsi-møde",
       "action.join": "Deltag som moderator",
       "replace.title": "Erstat mødelinket?",
@@ -153,6 +163,7 @@
       "join.noRoom": "Tilføj først et Jitsi-møde til denne begivenhed, og deltag så som moderator."
     },
     "nb": {
+      "plugin.description": "Legger til et Jitsi-møte i kalenderhendelser og en Bli med som moderator-knapp i hendelsens detaljer. Krever Jitsi-tilleggstjenesten på serveren, tilgjengelig på /api/jitsi.",
       "action.add": "Legg til Jitsi-møte",
       "action.join": "Bli med som moderator",
       "replace.title": "Erstatte møtelenken?",
@@ -166,6 +177,7 @@
       "join.noRoom": "Legg først til et Jitsi-møte i denne hendelsen, og bli så med som moderator."
     },
     "pl": {
+      "plugin.description": "Dodaje spotkanie Jitsi do wydarzeń w kalendarzu i przycisk Dołącz jako moderator do szczegółów wydarzenia. Wymaga usługi pomocniczej Jitsi na serwerze, dostępnej pod /api/jitsi.",
       "action.add": "Dodaj spotkanie Jitsi",
       "action.join": "Dołącz jako moderator",
       "replace.title": "Zastąpić link do spotkania?",
@@ -179,6 +191,7 @@
       "join.noRoom": "Najpierw dodaj spotkanie Jitsi do tego wydarzenia, a potem dołącz jako moderator."
     },
     "sk": {
+      "plugin.description": "Pridá k udalostiam v kalendári schôdzu Jitsi a do podrobností udalosti tlačidlo Pripojiť sa ako moderátor. Vyžaduje na serveri doplnkovú službu Jitsi dostupnú na /api/jitsi.",
       "action.add": "Pridať schôdzu Jitsi",
       "action.join": "Pripojiť sa ako moderátor",
       "replace.title": "Nahradiť odkaz na schôdzu?",
@@ -192,6 +205,7 @@
       "join.noRoom": "Najprv k tejto udalosti pridajte schôdzu Jitsi a potom sa k nej pripojte ako moderátor."
     },
     "hu": {
+      "plugin.description": "Jitsi-értekezletet ad a naptáreseményekhez, és Csatlakozás moderátorként gombot az esemény részleteihez. A szerveren futó, a /api/jitsi címen elérhető Jitsi-kiegészítő szolgáltatás kell hozzá.",
       "action.add": "Jitsi-értekezlet hozzáadása",
       "action.join": "Csatlakozás moderátorként",
       "replace.title": "Lecseréli az értekezlet hivatkozását?",
@@ -205,6 +219,7 @@
       "join.noRoom": "Előbb adjon Jitsi-értekezletet ehhez az eseményhez, aztán csatlakozzon moderátorként."
     },
     "ro": {
+      "plugin.description": "Adaugă o întâlnire Jitsi la evenimentele din calendar și un buton Intră ca moderator în detaliile evenimentului. Are nevoie de serviciul auxiliar Jitsi pe server, accesibil la /api/jitsi.",
       "action.add": "Adaugă o întâlnire Jitsi",
       "action.join": "Intră ca moderator",
       "replace.title": "Înlocuiești linkul întâlnirii?",
@@ -218,6 +233,7 @@
       "join.noRoom": "Adaugă mai întâi o întâlnire Jitsi la acest eveniment, apoi intră ca moderator."
     },
     "tr": {
+      "plugin.description": "Takvim etkinliklerine bir Jitsi toplantısı, etkinlik ayrıntılarına da Moderatör olarak katıl düğmesi ekler. Sunucuda /api/jitsi adresinden erişilebilen Jitsi yardımcı hizmeti gerekir.",
       "action.add": "Jitsi toplantısı ekle",
       "action.join": "Moderatör olarak katıl",
       "replace.title": "Toplantı bağlantısı değiştirilsin mi?",
@@ -231,6 +247,7 @@
       "join.noRoom": "Önce bu etkinliğe bir Jitsi toplantısı ekleyin, sonra moderatör olarak katılın."
     },
     "lv": {
+      "plugin.description": "Pievieno kalendāra notikumiem Jitsi sapulci un notikuma informācijai pogu Pievienoties kā moderatoram. Vajadzīgs Jitsi papildpakalpojums serverī, pieejams /api/jitsi.",
       "action.add": "Pievienot Jitsi sapulci",
       "action.join": "Pievienoties kā moderatoram",
       "replace.title": "Aizstāt sapulces saiti?",
@@ -244,6 +261,7 @@
       "join.noRoom": "Vispirms pievienojiet šim notikumam Jitsi sapulci, tad pievienojieties kā moderators."
     },
     "ru": {
+      "plugin.description": "Добавляет встречу Jitsi к событиям календаря и кнопку «Войти как модератор» в подробности события. Нужен вспомогательный сервис Jitsi на сервере, доступный по /api/jitsi.",
       "action.add": "Добавить встречу Jitsi",
       "action.join": "Войти как модератор",
       "replace.title": "Заменить ссылку на встречу?",
@@ -257,6 +275,7 @@
       "join.noRoom": "Сначала добавьте к событию встречу Jitsi, затем войдите в неё как модератор."
     },
     "uk": {
+      "plugin.description": "Додає зустріч Jitsi до подій календаря і кнопку «Приєднатися як модератор» до подробиць події. Потрібен допоміжний сервіс Jitsi на сервері, доступний за /api/jitsi.",
       "action.add": "Додати зустріч Jitsi",
       "action.join": "Приєднатися як модератор",
       "replace.title": "Замінити посилання на зустріч?",
@@ -270,6 +289,7 @@
       "join.noRoom": "Спершу додайте до події зустріч Jitsi, а тоді приєднайтеся як модератор."
     },
     "mn": {
+      "plugin.description": "Хуанлийн үйл явдалд Jitsi хурал, дэлгэрэнгүйд нь «Модератороор нэгдэх» товч нэмнэ. Сервер дээр /api/jitsi хаягаар хүрэх Jitsi туслах үйлчилгээ шаардлагатай.",
       "action.add": "Jitsi уулзалт нэмэх",
       "action.join": "Модератороор нэгдэх",
       "replace.title": "Уулзалтын холбоосыг солих уу?",
@@ -283,6 +303,7 @@
       "join.noRoom": "Эхлээд энэ үйл явдалд Jitsi уулзалт нэмээд дараа нь модератороор нэгдээрэй."
     },
     "ar": {
+      "plugin.description": "يضيف اجتماع Jitsi إلى أحداث التقويم وزر «الانضمام كمشرف» إلى تفاصيل الحدث. يحتاج إلى خدمة Jitsi المرافقة على الخادم، متاحة على ‎/api/jitsi.",
       "action.add": "إضافة اجتماع Jitsi",
       "action.join": "الانضمام كمشرف",
       "replace.title": "هل تريد استبدال رابط الاجتماع؟",
@@ -296,6 +317,7 @@
       "join.noRoom": "أضف أولًا اجتماع Jitsi إلى هذا الحدث، ثم انضم إليه كمشرف."
     },
     "fa": {
+      "plugin.description": "به رویدادهای تقویم جلسه Jitsi و به جزئیات رویداد دکمه «پیوستن به‌عنوان مدیر» اضافه می‌کند. به سرویس کمکی Jitsi روی سرور نیاز دارد که در ‎/api/jitsi در دسترس باشد.",
       "action.add": "افزودن جلسهٔ Jitsi",
       "action.join": "پیوستن به‌عنوان مدیر",
       "replace.title": "پیوند جلسه جایگزین شود؟",
@@ -309,6 +331,7 @@
       "join.noRoom": "نخست یک جلسهٔ Jitsi به این رویداد بیفزایید، سپس به‌عنوان مدیر به آن بپیوندید."
     },
     "he": {
+      "plugin.description": "מוסיף פגישת Jitsi לאירועים ביומן וכפתור ״הצטרפות כמנחה״ לפרטי האירוע. דורש את שירות העזר של Jitsi בשרת, זמין ב-‎/api/jitsi.",
       "action.add": "הוספת פגישת Jitsi",
       "action.join": "הצטרפות כמנחה",
       "replace.title": "להחליף את קישור הפגישה?",
@@ -322,6 +345,7 @@
       "join.noRoom": "הוסיפו קודם פגישת Jitsi לאירוע הזה, ואז הצטרפו אליה כמנחה."
     },
     "ja": {
+      "plugin.description": "カレンダーの予定に Jitsi 会議を、予定の詳細に「モデレーターとして参加」ボタンを追加します。サーバー上で /api/jitsi から利用できる Jitsi サイドカーが必要です。",
       "action.add": "Jitsi 会議を追加",
       "action.join": "モデレーターとして参加",
       "replace.title": "会議のリンクを置き換えますか?",
@@ -335,6 +359,7 @@
       "join.noRoom": "まずこの予定に Jitsi 会議を追加し、それからモデレーターとして参加してください。"
     },
     "ko": {
+      "plugin.description": "캘린더 일정에 Jitsi 회의를, 일정 세부 정보에 '진행자로 참여' 버튼을 추가합니다. 서버에 /api/jitsi로 접근할 수 있는 Jitsi 사이드카가 필요합니다.",
       "action.add": "Jitsi 회의 추가",
       "action.join": "진행자로 참여",
       "replace.title": "회의 링크를 바꿀까요?",
@@ -348,6 +373,7 @@
       "join.noRoom": "먼저 이 일정에 Jitsi 회의를 추가한 다음 진행자로 참여하세요."
     },
     "zh": {
+      "plugin.description": "为日历事件添加 Jitsi 会议，并在事件详情中添加“以主持人身份加入”按钮。需要服务器上可通过 /api/jitsi 访问的 Jitsi 辅助服务。",
       "action.add": "添加 Jitsi 会议",
       "action.join": "以主持人身份加入",
       "replace.title": "替换会议链接？",
@@ -361,6 +387,7 @@
       "join.noRoom": "请先为此日程添加 Jitsi 会议，然后以主持人身份加入。"
     },
     "zh-TW": {
+      "plugin.description": "為行事曆活動加入 Jitsi 會議，並在活動詳細資料中加入「以主持人身分加入」按鈕。需要伺服器上可透過 /api/jitsi 存取的 Jitsi 輔助服務。",
       "action.add": "新增 Jitsi 會議",
       "action.join": "以主持人身分加入",
       "replace.title": "要取代會議連結嗎？",

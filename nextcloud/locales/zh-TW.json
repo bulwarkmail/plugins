@@ -1,4 +1,5 @@
 {
+  "plugin.description": "連結你的 Nextcloud：從中附加檔案，把大型檔案以分享連結寄出，並把附件與郵件儲存到其中。登入在 Nextcloud 本身完成；應用程式密碼保存在網頁郵件伺服器上。",
   "common.cancel": "取消",
   "common.close": "關閉",
   "connect.checking": "正在檢查 Nextcloud 連線…",

@@ -14,6 +14,7 @@
 - The encryption strength choices have readable names, and changing the signature format takes effect without a reload
 - No dashes in the notices; every text stays translated in all 27 languages
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.6.0 (2026-11-20)
 

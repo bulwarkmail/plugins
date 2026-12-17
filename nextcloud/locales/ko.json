@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Nextcloud를 연결해 파일을 첨부하고, 큰 파일은 공유 링크로 보내고, 첨부 파일과 메시지를 저장합니다. 로그인은 Nextcloud에서 직접 하며, 앱 비밀번호는 웹메일 서버에 남습니다.",
   "common.cancel": "취소",
   "common.close": "닫기",
   "connect.checking": "Nextcloud 연결을 확인하는 중…",

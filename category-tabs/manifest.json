@@ -17,6 +17,8 @@
   "minAppVersion": "1.24.0",
   "locales": {
     "en": {
+      "plugin.name": "Inbox Category Tabs",
+      "plugin.description": "Sorts your inbox into tabs such as Primary, Social, Promotions and Updates. Change the tabs, their rules, icons and colours, and move senders to a tab. Sorts when the inbox opens, or with a server filter as mail arrives.",
       "tab.primary": "Primary",
       "tab.social": "Social",
       "tab.promotions": "Promotions",
@@ -77,6 +79,8 @@
       "icon.message-circle": "Chat"
     },
     "ar": {
+      "plugin.name": "تبويبات فئات البريد الوارد",
+      "plugin.description": "يرتب بريدك الوارد في تبويبات مثل الرئيسي والتواصل الاجتماعي والعروض والتحديثات. غيّر التبويبات وقواعدها وأيقوناتها وألوانها، وانقل المرسلين إلى تبويب. يرتب عند فتح البريد الوارد، أو بمرشح على الخادم عند وصول البريد.",
       "tab.primary": "الرئيسي",
       "tab.social": "التواصل الاجتماعي",
       "tab.promotions": "العروض",
@@ -137,6 +141,8 @@
       "icon.message-circle": "محادثة"
     },
     "ca": {
+      "plugin.name": "Pestanyes de categories",
+      "plugin.description": "Ordena la safata d'entrada en pestanyes com Principal, Social, Promocions i Actualitzacions. Canvia les pestanyes, les regles, les icones i els colors, i mou remitents a una pestanya. Ordena en obrir la safata, o amb un filtre del servidor quan arriba el correu.",
       "tab.primary": "Principal",
       "tab.social": "Social",
       "tab.promotions": "Promocions",
@@ -197,6 +203,8 @@
       "icon.message-circle": "Xat"
     },
     "cs": {
+      "plugin.name": "Kategorie doručené pošty",
+      "plugin.description": "Třídí doručenou poštu do karet jako Hlavní, Sociální sítě, Reklamy a Oznámení. Upravte karty, jejich pravidla, ikony a barvy a přesuňte odesílatele do karty. Třídí při otevření doručené pošty nebo filtrem na serveru, když pošta dorazí.",
       "tab.primary": "Hlavní",
       "tab.social": "Sociální sítě",
       "tab.promotions": "Reklamy",
@@ -257,6 +265,8 @@
       "icon.message-circle": "Chat"
     },
     "da": {
+      "plugin.name": "Kategorifaner i indbakken",
+      "plugin.description": "Sorterer indbakken i faner som Primær, Sociale, Kampagner og Opdateringer. Tilpas fanerne, deres regler, ikoner og farver, og flyt afsendere til en fane. Sorterer, når indbakken åbnes, eller med et serverfilter, når mail kommer.",
       "tab.primary": "Primær",
       "tab.social": "Socialt",
       "tab.promotions": "Kampagner",
@@ -317,6 +327,8 @@
       "icon.message-circle": "Chat"
     },
     "de": {
+      "plugin.name": "Posteingangs-Kategorien",
+      "plugin.description": "Sortiert Ihren Posteingang in Tabs wie Allgemein, Soziale Netzwerke, Werbung und Benachrichtigungen. Passen Sie Tabs, Regeln, Symbole und Farben an und verschieben Sie Absender in einen Tab. Sortiert beim Öffnen des Posteingangs oder per Serverfilter beim Eintreffen.",
       "tab.primary": "Allgemein",
       "tab.social": "Soziale Netzwerke",
       "tab.promotions": "Werbung",
@@ -377,6 +389,8 @@
       "icon.message-circle": "Chat"
     },
     "el": {
+      "plugin.name": "Καρτέλες κατηγοριών",
+      "plugin.description": "Ταξινομεί τα εισερχόμενα σε καρτέλες όπως Κύρια, Κοινωνικά δίκτυα, Προσφορές και Ενημερώσεις. Αλλάξτε τις καρτέλες, τους κανόνες, τα εικονίδια και τα χρώματά τους, και μετακινήστε αποστολείς σε μια καρτέλα. Ταξινομεί όταν ανοίγουν τα εισερχόμενα ή με φίλτρο διακομιστή μόλις φτάσει το μήνυμα.",
       "tab.primary": "Κύρια",
       "tab.social": "Κοινωνικά δίκτυα",
       "tab.promotions": "Προσφορές",
@@ -437,6 +451,8 @@
       "icon.message-circle": "Συνομιλία"
     },
     "es": {
+      "plugin.name": "Pestañas de categorías",
+      "plugin.description": "Ordena tu bandeja de entrada en pestañas como Principal, Social, Promociones y Novedades. Cambia las pestañas, sus reglas, iconos y colores, y mueve remitentes a una pestaña. Ordena al abrir la bandeja o con un filtro del servidor cuando llega el correo.",
       "tab.primary": "Principal",
       "tab.social": "Social",
       "tab.promotions": "Promociones",
@@ -497,6 +513,8 @@
       "icon.message-circle": "Chat"
     },
     "et": {
+      "plugin.name": "Postkasti kategooriad",
+      "plugin.description": "Sorteerib postkasti vahekaartidele nagu Peamine, Suhtlus, Kampaaniad ja Teavitused. Muuda vahekaarte, nende reegleid, ikoone ja värve ning tõsta saatjaid vahekaardile. Sorteerib postkasti avamisel või serveri filtriga kirja saabudes.",
       "tab.primary": "Peamine",
       "tab.social": "Suhtlus",
       "tab.promotions": "Kampaaniad",
@@ -557,6 +575,8 @@
       "icon.message-circle": "Vestlus"
     },
     "fa": {
+      "plugin.name": "زبانه‌های دسته‌بندی صندوق",
+      "plugin.description": "صندوق ورودی را در زبانه‌هایی مانند اصلی، شبکه‌های اجتماعی، تبلیغات و به‌روزرسانی‌ها مرتب می‌کند. زبانه‌ها، قانون‌ها، نمادها و رنگ‌هایشان را تغییر دهید و فرستنده‌ها را به زبانه‌ای ببرید. هنگام باز شدن صندوق یا با فیلتر سرور هنگام رسیدن ایمیل مرتب می‌کند.",
       "tab.primary": "اصلی",
       "tab.social": "شبکه‌های اجتماعی",
       "tab.promotions": "تبلیغات",
@@ -617,6 +637,8 @@
       "icon.message-circle": "گفتگو"
     },
     "fr": {
+      "plugin.name": "Onglets de catégories",
+      "plugin.description": "Range votre boîte de réception en onglets comme Principale, Réseaux sociaux, Promotions et Notifications. Modifiez les onglets, leurs règles, icônes et couleurs, et déplacez des expéditeurs vers un onglet. Trie à l'ouverture de la boîte ou par un filtre du serveur à l'arrivée du courrier.",
       "tab.primary": "Principale",
       "tab.social": "Réseaux sociaux",
       "tab.promotions": "Promotions",
@@ -677,6 +699,8 @@
       "icon.message-circle": "Discussion"
     },
     "he": {
+      "plugin.name": "לשוניות קטגוריות",
+      "plugin.description": "ממיין את תיבת הדואר הנכנס ללשוניות כמו ראשי, רשתות חברתיות, קידומי מכירות ועדכונים. שנה את הלשוניות, הכללים, הסמלים והצבעים שלהן, והעבר שולחים ללשונית. ממיין כשתיבת הדואר נפתחת, או במסנן בשרת כשהדואר מגיע.",
       "tab.primary": "ראשי",
       "tab.social": "רשתות חברתיות",
       "tab.promotions": "קידומי מכירות",
@@ -737,6 +761,8 @@
       "icon.message-circle": "צ׳אט"
     },
     "hu": {
+      "plugin.name": "Beérkezett kategóriák",
+      "plugin.description": "Lapokra rendezi a beérkezett leveleket, például Elsődleges, Közösségi, Ajánlatok és Értesítések. Módosítsd a lapokat, a szabályaikat, ikonjaikat és színeiket, és tegyél át feladókat egy lapra. Rendez a postafiók megnyitásakor, vagy szerveroldali szűrővel a levél érkezésekor.",
       "tab.primary": "Elsődleges",
       "tab.social": "Közösségi",
       "tab.promotions": "Ajánlatok",
@@ -797,6 +823,8 @@
       "icon.message-circle": "Csevegés"
     },
     "it": {
+      "plugin.name": "Schede delle categorie",
+      "plugin.description": "Divide la posta in arrivo in schede come Principale, Social, Promozioni e Aggiornamenti. Modifica le schede, le loro regole, icone e colori, e sposta i mittenti in una scheda. Ordina all'apertura della posta in arrivo o con un filtro sul server all'arrivo dei messaggi.",
       "tab.primary": "Principale",
       "tab.social": "Social",
       "tab.promotions": "Promozioni",
@@ -857,6 +885,8 @@
       "icon.message-circle": "Chat"
     },
     "ja": {
+      "plugin.name": "受信トレイのカテゴリタブ",
+      "plugin.description": "受信トレイをメイン、ソーシャル、プロモーション、新着などのタブに振り分けます。タブ、ルール、アイコン、色を変更でき、送信者をタブへ移せます。受信トレイを開いたとき、またはサーバーのフィルターでメール到着時に振り分けます。",
       "tab.primary": "メイン",
       "tab.social": "ソーシャル",
       "tab.promotions": "プロモーション",
@@ -917,6 +947,8 @@
       "icon.message-circle": "チャット"
     },
     "ko": {
+      "plugin.name": "받은편지함 카테고리 탭",
+      "plugin.description": "받은편지함을 기본, 소셜, 프로모션, 업데이트 같은 탭으로 나눕니다. 탭과 규칙, 아이콘, 색을 바꾸고 보낸 사람을 탭으로 옮길 수 있습니다. 받은편지함을 열 때, 또는 메일이 도착할 때 서버 필터로 분류합니다.",
       "tab.primary": "기본",
       "tab.social": "소셜",
       "tab.promotions": "프로모션",
@@ -977,6 +1009,8 @@
       "icon.message-circle": "채팅"
     },
     "lv": {
+      "plugin.name": "Iesūtnes kategoriju cilnes",
+      "plugin.description": "Sašķiro iesūtni cilnēs, piemēram, Galvenās, Sociālie tīkli, Akcijas un Paziņojumi. Mainiet cilnes, to noteikumus, ikonas un krāsas un pārvietojiet sūtītājus uz cilni. Šķiro, atverot iesūtni, vai ar servera filtru, kad pienāk pasts.",
       "tab.primary": "Galvenās",
       "tab.social": "Sociālie tīkli",
       "tab.promotions": "Akcijas",
@@ -1037,6 +1071,8 @@
       "icon.message-circle": "Tērzēšana"
     },
     "mn": {
+      "plugin.name": "Ирсэн захидлын ангиллын таб",
+      "plugin.description": "Ирсэн захидлыг Үндсэн, Нийгмийн сүлжээ, Урамшуулал, Шинэчлэлт гэх мэт табуудад ангилна. Табууд, дүрэм, дүрс, өнгийг өөрчилж, илгээгчийг таб руу зөөж болно. Ирсэн хайрцгийг нээхэд эсвэл захидал ирэхэд серверийн шүүлтүүрээр ангилна.",
       "tab.primary": "Үндсэн",
       "tab.social": "Нийгмийн сүлжээ",
       "tab.promotions": "Урамшуулал",
@@ -1097,6 +1133,8 @@
       "icon.message-circle": "Чат"
     },
     "nb": {
+      "plugin.name": "Kategorifaner i innboksen",
+      "plugin.description": "Sorterer innboksen i faner som Primær, Sosialt, Kampanjer og Oppdateringer. Endre fanene, reglene, ikonene og fargene, og flytt avsendere til en fane. Sorterer når innboksen åpnes, eller med et serverfilter når e-post kommer.",
       "tab.primary": "Primær",
       "tab.social": "Sosialt",
       "tab.promotions": "Kampanjer",
@@ -1157,6 +1195,8 @@
       "icon.message-circle": "Chat"
     },
     "nl": {
+      "plugin.name": "Categorietabbladen",
+      "plugin.description": "Sorteert je inbox in tabbladen zoals Primair, Sociaal, Reclame en Updates. Pas de tabbladen, hun regels, pictogrammen en kleuren aan en verplaats afzenders naar een tabblad. Sorteert bij het openen van de inbox, of met een serverfilter zodra mail binnenkomt.",
       "tab.primary": "Primair",
       "tab.social": "Sociaal",
       "tab.promotions": "Reclame",
@@ -1217,6 +1257,8 @@
       "icon.message-circle": "Chat"
     },
     "nn": {
+      "plugin.name": "Kategorifaner i innboksen",
+      "plugin.description": "Sorterer innboksen i faner som Primær, Sosialt, Kampanjar og Oppdateringar. Endra fanene, reglane, ikona og fargane, og flytt avsendarar til ei fane. Sorterer når innboksen opnar, eller med eit serverfilter når e-post kjem.",
       "tab.primary": "Primær",
       "tab.social": "Sosialt",
       "tab.promotions": "Kampanjar",
@@ -1277,6 +1319,8 @@
       "icon.message-circle": "Chat"
     },
     "pl": {
+      "plugin.name": "Karty kategorii",
+      "plugin.description": "Dzieli skrzynkę odbiorczą na karty, takie jak Główne, Społeczności, Oferty i Powiadomienia. Zmieniaj karty, ich reguły, ikony i kolory oraz przenoś nadawców do karty. Sortuje przy otwarciu skrzynki albo filtrem na serwerze, gdy przychodzi poczta.",
       "tab.primary": "Główne",
       "tab.social": "Społeczności",
       "tab.promotions": "Oferty",
@@ -1337,6 +1381,8 @@
       "icon.message-circle": "Czat"
     },
     "pt": {
+      "plugin.name": "Separadores de categorias",
+      "plugin.description": "Organiza a caixa de entrada em separadores como Principal, Social, Promoções e Atualizações. Altere os separadores, as regras, ícones e cores, e mova remetentes para um separador. Organiza ao abrir a caixa de entrada ou com um filtro do servidor quando o e-mail chega.",
       "tab.primary": "Principal",
       "tab.social": "Social",
       "tab.promotions": "Promoções",
@@ -1397,6 +1443,8 @@
       "icon.message-circle": "Chat"
     },
     "ro": {
+      "plugin.name": "File de categorii",
+      "plugin.description": "Sortează căsuța de intrare în file precum Principal, Social, Promoții și Actualizări. Schimbă filele, regulile, pictogramele și culorile lor, și mută expeditori într-o filă. Sortează la deschiderea căsuței sau cu un filtru pe server când sosește mesajul.",
       "tab.primary": "Principal",
       "tab.social": "Social",
       "tab.promotions": "Promoții",
@@ -1457,6 +1505,8 @@
       "icon.message-circle": "Chat"
     },
     "ru": {
+      "plugin.name": "Вкладки категорий",
+      "plugin.description": "Раскладывает входящие по вкладкам: Основные, Соцсети, Промоакции, Оповещения. Меняйте вкладки, их правила, значки и цвета, переносите отправителей во вкладку. Сортирует при открытии входящих или фильтром на сервере при получении письма.",
       "tab.primary": "Основные",
       "tab.social": "Соцсети",
       "tab.promotions": "Промоакции",
@@ -1517,6 +1567,8 @@
       "icon.message-circle": "Чат"
     },
     "sk": {
+      "plugin.name": "Kategórie doručenej pošty",
+      "plugin.description": "Triedi doručenú poštu do kariet ako Hlavné, Sociálne siete, Reklamy a Oznámenia. Upravte karty, ich pravidlá, ikony a farby a presuňte odosielateľov do karty. Triedi pri otvorení doručenej pošty alebo filtrom na serveri, keď pošta príde.",
       "tab.primary": "Hlavné",
       "tab.social": "Sociálne siete",
       "tab.promotions": "Reklamy",
@@ -1577,6 +1629,8 @@
       "icon.message-circle": "Chat"
     },
     "sl": {
+      "plugin.name": "Zavihki kategorij",
+      "plugin.description": "Razvrsti prejeto pošto v zavihke, kot so Glavno, Družbena omrežja, Promocije in Obvestila. Spremenite zavihke, njihova pravila, ikone in barve ter premaknite pošiljatelje v zavihek. Razvršča ob odprtju prejete pošte ali s filtrom na strežniku ob prihodu pošte.",
       "tab.primary": "Glavno",
       "tab.social": "Družbena omrežja",
       "tab.promotions": "Promocije",
@@ -1637,6 +1691,8 @@
       "icon.message-circle": "Klepet"
     },
     "sv": {
+      "plugin.name": "Kategoriflikar i inkorgen",
+      "plugin.description": "Sorterar inkorgen i flikar som Primär, Socialt, Kampanjer och Uppdateringar. Ändra flikarna, deras regler, ikoner och färger, och flytta avsändare till en flik. Sorterar när inkorgen öppnas, eller med ett serverfilter när e-post kommer.",
       "tab.primary": "Primär",
       "tab.social": "Socialt",
       "tab.promotions": "Kampanjer",
@@ -1697,6 +1753,8 @@
       "icon.message-circle": "Chatt"
     },
     "th": {
+      "plugin.name": "แท็บหมวดหมู่กล่องจดหมาย",
+      "plugin.description": "จัดกล่องจดหมายเข้าเป็นแท็บ เช่น หลัก โซเชียล โปรโมชัน และอัปเดต เปลี่ยนแท็บ กฎ ไอคอน และสีได้ และย้ายผู้ส่งไปยังแท็บ จัดเรียงเมื่อเปิดกล่องจดหมาย หรือด้วยตัวกรองบนเซิร์ฟเวอร์เมื่อจดหมายมาถึง",
       "tab.primary": "หลัก",
       "tab.social": "โซเชียล",
       "tab.promotions": "โปรโมชัน",
@@ -1757,6 +1815,8 @@
       "icon.message-circle": "แชท"
     },
     "tr": {
+      "plugin.name": "Gelen kutusu kategori sekmeleri",
+      "plugin.description": "Gelen kutunuzu Birincil, Sosyal, Promosyonlar ve Güncellemeler gibi sekmelere ayırır. Sekmeleri, kurallarını, simgelerini ve renklerini değiştirin, gönderenleri bir sekmeye taşıyın. Gelen kutusu açılınca veya posta gelince sunucu filtresiyle ayırır.",
       "tab.primary": "Birincil",
       "tab.social": "Sosyal",
       "tab.promotions": "Promosyonlar",
@@ -1817,6 +1877,8 @@
       "icon.message-circle": "Sohbet"
     },
     "uk": {
+      "plugin.name": "Вкладки категорій",
+      "plugin.description": "Розкладає вхідні за вкладками: Основні, Соцмережі, Акції, Сповіщення. Змінюйте вкладки, їхні правила, значки й кольори, переносьте відправників у вкладку. Сортує під час відкриття вхідних або фільтром на сервері, щойно лист надходить.",
       "tab.primary": "Основні",
       "tab.social": "Соцмережі",
       "tab.promotions": "Акції",
@@ -1877,6 +1939,8 @@
       "icon.message-circle": "Чат"
     },
     "vi": {
+      "plugin.name": "Thẻ phân loại hộp thư",
+      "plugin.description": "Chia hộp thư đến thành các thẻ như Chính, Mạng xã hội, Quảng cáo và Cập nhật. Đổi thẻ, quy tắc, biểu tượng và màu của chúng, và chuyển người gửi sang một thẻ. Phân loại khi mở hộp thư, hoặc bằng bộ lọc trên máy chủ khi thư đến.",
       "tab.primary": "Chính",
       "tab.social": "Mạng xã hội",
       "tab.promotions": "Quảng cáo",
@@ -1937,6 +2001,8 @@
       "icon.message-circle": "Trò chuyện"
     },
     "zh": {
+      "plugin.name": "收件箱分类标签",
+      "plugin.description": "把收件箱分到“主要”“社交”“推广”“动态”等标签页。可以修改标签页及其规则、图标和颜色，并把发件人移到某个标签页。在打开收件箱时分类，或在邮件到达时由服务器过滤器分类。",
       "tab.primary": "主要",
       "tab.social": "社交",
       "tab.promotions": "推广",
@@ -1997,6 +2063,8 @@
       "icon.message-circle": "聊天"
     },
     "zh-TW": {
+      "plugin.name": "收件匣分類分頁",
+      "plugin.description": "將收件匣分到「主要」「社交」「促銷」「更新」等分頁。可修改分頁及其規則、圖示與顏色，並把寄件者移到某個分頁。在開啟收件匣時分類，或在郵件送達時由伺服器篩選器分類。",
       "tab.primary": "主要",
       "tab.social": "社交",
       "tab.promotions": "促銷",

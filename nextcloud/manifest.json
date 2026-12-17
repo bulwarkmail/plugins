@@ -110,6 +110,7 @@
   },
   "locales": {
     "ar": {
+      "plugin.description": "اربط حساب Nextcloud: أرفق ملفات منه، وأرسل الملفات الكبيرة كروابط مشاركة، واحفظ فيه المرفقات والرسائل. تسجّل الدخول عبر Nextcloud نفسه، وتبقى كلمة مرور التطبيق على خادم بريد الويب.",
       "common.cancel": "إلغاء",
       "common.close": "إغلاق",
       "connect.checking": "جارٍ التحقق من اتصالك بـ Nextcloud…",
@@ -263,6 +264,7 @@
       "config.server_url_private": "يجب إدراج الخادم ذي العنوان الخاص (عنوان IP محلي أو اسم ‎.lan أو اسم Docker) في PLUGIN_PROXY_PRIVATE_ORIGINS الخاص بالبريد."
     },
     "ca": {
+      "plugin.description": "Connecta el teu Nextcloud: adjunta'n fitxers, envia fitxers grans com a enllaços compartits i desa-hi adjunts i missatges. Inicies la sessió a través del mateix Nextcloud; la contrasenya d'aplicació es queda al servidor del correu web.",
       "common.cancel": "Cancel·la",
       "common.close": "Tanca",
       "connect.checking": "S'està comprovant la connexió amb Nextcloud…",
@@ -416,6 +418,7 @@
       "config.server_url_private": "Un servidor amb adreça privada (una IP de la xarxa local, un nom .lan o de Docker) ha de figurar a PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "cs": {
+      "plugin.description": "Připojte svůj Nextcloud: přikládejte z něj soubory, posílejte velké soubory jako odkazy ke sdílení a ukládejte do něj přílohy a zprávy. Přihlašujete se přímo přes Nextcloud; heslo aplikace zůstává na serveru webmailu.",
       "common.cancel": "Zrušit",
       "common.close": "Zavřít",
       "connect.checking": "Kontroluje se připojení k Nextcloudu…",
@@ -569,6 +572,7 @@
       "config.server_url_private": "Server na soukromé adrese (IP v LAN, název .lan nebo Docker) musí být uveden v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
     },
     "da": {
+      "plugin.description": "Forbind din Nextcloud: vedhæft filer derfra, send store filer som delingslinks, og gem vedhæftninger og beskeder i den. Du logger ind gennem Nextcloud selv; app-adgangskoden bliver på webmailserveren.",
       "common.cancel": "Annuller",
       "common.close": "Luk",
       "connect.checking": "Tjekker din Nextcloud-forbindelse…",
@@ -722,6 +726,7 @@
       "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-værtsnavn) skal stå i webmailens PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "de": {
+      "plugin.description": "Verbinden Sie Ihre Nextcloud: Dateien daraus anhängen, große Dateien als Freigabelinks senden und Anhänge und Nachrichten dort speichern. Sie melden sich direkt bei Nextcloud an; das App-Passwort bleibt auf dem Webmail-Server.",
       "common.cancel": "Abbrechen",
       "common.close": "Schließen",
       "connect.checking": "Nextcloud-Verbindung wird geprüft…",
@@ -875,6 +880,7 @@
       "config.server_url_private": "Ein Server unter einer privaten Adresse (LAN-IP, .lan- oder Docker-Hostname) muss in PLUGIN_PROXY_PRIVATE_ORIGINS des Webmails stehen."
     },
     "en": {
+      "plugin.description": "Connect your Nextcloud: attach files from it, send large files as share links, and save attachments and messages to it. You sign in through Nextcloud itself; the app password stays on the webmail server.",
       "common.cancel": "Cancel",
       "common.close": "Close",
       "connect.checking": "Checking your Nextcloud connection…",
@@ -1028,6 +1034,7 @@
       "config.server_url_private": "A server on a private address (a LAN IP, a .lan or Docker host name) must be listed in the webmail's PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "es": {
+      "plugin.description": "Conecta tu Nextcloud: adjunta archivos desde él, envía archivos grandes como enlaces compartidos y guarda en él adjuntos y mensajes. Inicias sesión en el propio Nextcloud; la contraseña de aplicación se queda en el servidor del correo web.",
       "common.cancel": "Cancelar",
       "common.close": "Cerrar",
       "connect.checking": "Comprobando la conexión con Nextcloud…",
@@ -1181,6 +1188,7 @@
       "config.server_url_private": "Un servidor con dirección privada (una IP de la red local, un nombre .lan o de Docker) debe figurar en PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "fa": {
+      "plugin.description": "Nextcloud خود را وصل کنید: از آن فایل پیوست کنید، فایل‌های بزرگ را به‌صورت پیوند اشتراک بفرستید و پیوست‌ها و پیام‌ها را در آن ذخیره کنید. ورود از خود Nextcloud انجام می‌شود و گذرواژه برنامه روی سرور وب‌میل می‌ماند.",
       "common.cancel": "انصراف",
       "common.close": "بستن",
       "connect.checking": "در حال بررسی اتصال Nextcloud…",
@@ -1334,6 +1342,7 @@
       "config.server_url_private": "سروری با نشانی خصوصی (IP شبکهٔ محلی، نام ‎.lan یا Docker) باید در PLUGIN_PROXY_PRIVATE_ORIGINS وب‌میل فهرست شود."
     },
     "fr": {
+      "plugin.description": "Connectez votre Nextcloud : joignez-en des fichiers, envoyez les gros fichiers en liens de partage et enregistrez-y pièces jointes et messages. Vous vous connectez via Nextcloud lui-même ; le mot de passe d'application reste sur le serveur du webmail.",
       "common.cancel": "Annuler",
       "common.close": "Fermer",
       "connect.checking": "Vérification de la connexion à Nextcloud…",
@@ -1487,6 +1496,7 @@
       "config.server_url_private": "Un serveur à une adresse privée (IP du réseau local, nom .lan ou Docker) doit figurer dans PLUGIN_PROXY_PRIVATE_ORIGINS du webmail."
     },
     "he": {
+      "plugin.description": "חבר את ה-Nextcloud שלך: צרף ממנו קבצים, שלח קבצים גדולים כקישורי שיתוף ושמור בו קבצים מצורפים והודעות. הכניסה נעשית דרך Nextcloud עצמו; סיסמת היישום נשארת בשרת דואר הרשת.",
       "common.cancel": "ביטול",
       "common.close": "סגירה",
       "connect.checking": "בודקים את החיבור ל-Nextcloud…",
@@ -1640,6 +1650,7 @@
       "config.server_url_private": "שרת בכתובת פרטית (IP ברשת המקומית, שם ‎.lan או שם Docker) חייב להופיע ב-PLUGIN_PROXY_PRIVATE_ORIGINS של ה-webmail."
     },
     "hu": {
+      "plugin.description": "Kapcsold össze a Nextcloudodat: csatolj belőle fájlokat, küldd a nagy fájlokat megosztási hivatkozásként, és mentsd bele a mellékleteket és üzeneteket. Magán a Nextcloudon jelentkezel be; az alkalmazásjelszó a webmail kiszolgálóján marad.",
       "common.cancel": "Mégse",
       "common.close": "Bezárás",
       "connect.checking": "A Nextcloud-kapcsolat ellenőrzése…",
@@ -1793,6 +1804,7 @@
       "config.server_url_private": "Privát címen futó szervert (LAN-IP, .lan vagy Docker-gépnév) fel kell venni a webmail PLUGIN_PROXY_PRIVATE_ORIGINS beállításába."
     },
     "it": {
+      "plugin.description": "Collega il tuo Nextcloud: allega file da lì, invia i file grandi come link di condivisione e salvaci allegati e messaggi. Accedi tramite Nextcloud stesso; la password per le app resta sul server della webmail.",
       "common.cancel": "Annulla",
       "common.close": "Chiudi",
       "connect.checking": "Controllo della connessione a Nextcloud…",
@@ -1946,6 +1958,7 @@
       "config.server_url_private": "Un server con indirizzo privato (un IP della rete locale, un nome .lan o Docker) deve essere elencato in PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
     },
     "ja": {
+      "plugin.description": "Nextcloud を接続して、ファイルを添付したり、大きなファイルを共有リンクで送ったり、添付ファイルやメッセージを保存したりできます。サインインは Nextcloud 自体で行い、アプリパスワードは Web メールのサーバーに保管されます。",
       "common.cancel": "キャンセル",
       "common.close": "閉じる",
       "connect.checking": "Nextcloud への接続を確認しています…",
@@ -2099,6 +2112,7 @@
       "config.server_url_private": "プライベートアドレス（LAN の IP、.lan や Docker のホスト名）のサーバーは、Web メールの PLUGIN_PROXY_PRIVATE_ORIGINS に登録する必要があります。"
     },
     "ko": {
+      "plugin.description": "Nextcloud를 연결해 파일을 첨부하고, 큰 파일은 공유 링크로 보내고, 첨부 파일과 메시지를 저장합니다. 로그인은 Nextcloud에서 직접 하며, 앱 비밀번호는 웹메일 서버에 남습니다.",
       "common.cancel": "취소",
       "common.close": "닫기",
       "connect.checking": "Nextcloud 연결을 확인하는 중…",
@@ -2252,6 +2266,7 @@
       "config.server_url_private": "사설 주소(LAN IP, .lan 또는 Docker 호스트 이름)의 서버는 웹메일의 PLUGIN_PROXY_PRIVATE_ORIGINS에 등록해야 합니다."
     },
     "lv": {
+      "plugin.description": "Pievienojiet savu Nextcloud: pievienojiet no tā failus, sūtiet lielus failus kā koplietošanas saites un saglabājiet tajā pielikumus un vēstules. Jūs piesakāties caur pašu Nextcloud; lietotnes parole paliek tīmekļa pasta serverī.",
       "common.cancel": "Atcelt",
       "common.close": "Aizvērt",
       "connect.checking": "Pārbauda Nextcloud savienojumu…",
@@ -2405,6 +2420,7 @@
       "config.server_url_private": "Serverim privātā adresē (LAN IP, .lan vai Docker resursdatora nosaukums) jābūt norādītam tīmekļa pasta PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "mn": {
+      "plugin.description": "Nextcloud-оо холбож, тэндээс файл хавсаргах, том файлыг хуваалцах холбоосоор илгээх, хавсралт, захидлаа тэнд хадгалах боломжтой. Та Nextcloud-оор шууд нэвтэрнэ; апп-ын нууц үг вэб шуудангийн сервер дээр үлдэнэ.",
       "common.cancel": "Цуцлах",
       "common.close": "Хаах",
       "connect.checking": "Nextcloud-ийн холболтыг шалгаж байна…",
@@ -2558,6 +2574,7 @@
       "config.server_url_private": "Хувийн хаяг дээрх сервер (LAN IP, .lan эсвэл Docker хостын нэр) вэбмэйлийн PLUGIN_PROXY_PRIVATE_ORIGINS-д бүртгэлтэй байх ёстой."
     },
     "nb": {
+      "plugin.description": "Koble til Nextcloud: legg ved filer derfra, send store filer som delingslenker, og lagre vedlegg og meldinger der. Du logger inn gjennom Nextcloud selv; app-passordet blir på webmailserveren.",
       "common.cancel": "Avbryt",
       "common.close": "Lukk",
       "connect.checking": "Sjekker Nextcloud-tilkoblingen…",
@@ -2711,6 +2728,7 @@
       "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-vertsnavn) må stå i webpostens PLUGIN_PROXY_PRIVATE_ORIGINS."
     },
     "nl": {
+      "plugin.description": "Koppel je Nextcloud: voeg er bestanden uit toe, stuur grote bestanden als deellink en bewaar er bijlagen en berichten in. Je meldt je aan via Nextcloud zelf; het app-wachtwoord blijft op de webmailserver.",
       "common.cancel": "Annuleren",
       "common.close": "Sluiten",
       "connect.checking": "Je Nextcloud-verbinding wordt gecontroleerd…",
@@ -2864,6 +2882,7 @@
       "config.server_url_private": "Een server op een privéadres (een LAN-IP, een .lan- of Docker-hostnaam) moet in PLUGIN_PROXY_PRIVATE_ORIGINS van de webmail staan."
     },
     "pl": {
+      "plugin.description": "Połącz swój Nextcloud: dołączaj z niego pliki, wysyłaj duże pliki jako linki udostępniania i zapisuj w nim załączniki i wiadomości. Logujesz się przez sam Nextcloud; hasło aplikacji zostaje na serwerze poczty.",
       "common.cancel": "Anuluj",
       "common.close": "Zamknij",
       "connect.checking": "Sprawdzanie połączenia z Nextcloud…",
@@ -3017,6 +3036,7 @@
       "config.server_url_private": "Serwer pod adresem prywatnym (IP w sieci LAN, nazwa .lan lub Docker) musi być wpisany w PLUGIN_PROXY_PRIVATE_ORIGINS poczty."
     },
     "pt": {
+      "plugin.description": "Ligue o seu Nextcloud: anexe ficheiros dele, envie ficheiros grandes como ligações de partilha e guarde nele anexos e mensagens. Inicia sessão no próprio Nextcloud; a palavra-passe de aplicação fica no servidor do webmail.",
       "common.cancel": "Cancelar",
       "common.close": "Fechar",
       "connect.checking": "Verificando a conexão com o Nextcloud…",
@@ -3170,6 +3190,7 @@
       "config.server_url_private": "Um servidor com endereço privado (um IP da rede local, um nome .lan ou do Docker) precisa constar em PLUGIN_PROXY_PRIVATE_ORIGINS do webmail."
     },
     "ro": {
+      "plugin.description": "Conectează-ți Nextcloud: atașează fișiere din el, trimite fișierele mari ca linkuri de partajare și salvează în el atașamente și mesaje. Te autentifici prin Nextcloud însuși; parola de aplicație rămâne pe serverul webmailului.",
       "common.cancel": "Anulează",
       "common.close": "Închideți",
       "connect.checking": "Se verifică conexiunea la Nextcloud…",
@@ -3323,6 +3344,7 @@
       "config.server_url_private": "Un server cu adresă privată (IP din LAN, nume .lan sau Docker) trebuie trecut în PLUGIN_PROXY_PRIVATE_ORIGINS al webmailului."
     },
     "ru": {
+      "plugin.description": "Подключите Nextcloud: прикрепляйте из него файлы, отправляйте большие файлы ссылками и сохраняйте в него вложения и письма. Вход выполняется в самом Nextcloud; пароль приложения хранится на сервере веб-почты.",
       "common.cancel": "Отмена",
       "common.close": "Закрыть",
       "connect.checking": "Проверяем подключение к Nextcloud…",
@@ -3476,6 +3498,7 @@
       "config.server_url_private": "Сервер с частным адресом (IP локальной сети, имя .lan или Docker) должен быть указан в PLUGIN_PROXY_PRIVATE_ORIGINS веб-почты."
     },
     "sk": {
+      "plugin.description": "Pripojte svoj Nextcloud: prikladajte z neho súbory, posielajte veľké súbory ako odkazy na zdieľanie a ukladajte doň prílohy a správy. Prihlasujete sa priamo cez Nextcloud; heslo aplikácie zostáva na serveri webmailu.",
       "common.cancel": "Zrušiť",
       "common.close": "Zavrieť",
       "connect.checking": "Kontroluje sa pripojenie k Nextcloudu…",
@@ -3629,6 +3652,7 @@
       "config.server_url_private": "Server na súkromnej adrese (IP v LAN, názov .lan alebo Docker) musí byť uvedený v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
     },
     "tr": {
+      "plugin.description": "Nextcloud'unuzu bağlayın: ondan dosya ekleyin, büyük dosyaları paylaşım bağlantısı olarak gönderin, ekleri ve iletileri ona kaydedin. Girişi Nextcloud'un kendisinde yaparsınız; uygulama parolası web postası sunucusunda kalır.",
       "common.cancel": "İptal",
       "common.close": "Kapat",
       "connect.checking": "Nextcloud bağlantınız kontrol ediliyor…",
@@ -3782,6 +3806,7 @@
       "config.server_url_private": "Özel bir adresteki sunucu (yerel ağ IP’si, .lan veya Docker ana makine adı) web postasının PLUGIN_PROXY_PRIVATE_ORIGINS listesinde olmalıdır."
     },
     "uk": {
+      "plugin.description": "Під’єднайте Nextcloud: додавайте з нього файли, надсилайте великі файли посиланнями й зберігайте в ньому вкладення та листи. Вхід виконується в самому Nextcloud; пароль застосунку зберігається на сервері вебпошти.",
       "common.cancel": "Скасувати",
       "common.close": "Закрити",
       "connect.checking": "Перевіряємо підключення до Nextcloud…",
@@ -3935,6 +3960,7 @@
       "config.server_url_private": "Сервер із приватною адресою (IP локальної мережі, ім’я .lan або Docker) має бути вказаний у PLUGIN_PROXY_PRIVATE_ORIGINS вебпошти."
     },
     "zh-TW": {
+      "plugin.description": "連結你的 Nextcloud：從中附加檔案，把大型檔案以分享連結寄出，並把附件與郵件儲存到其中。登入在 Nextcloud 本身完成；應用程式密碼保存在網頁郵件伺服器上。",
       "common.cancel": "取消",
       "common.close": "關閉",
       "connect.checking": "正在檢查 Nextcloud 連線…",
@@ -4088,6 +4114,7 @@
       "config.server_url_private": "私有位址上的伺服器（區域網路 IP、.lan 或 Docker 主機名稱）必須列在網頁郵件的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。"
     },
     "zh": {
+      "plugin.description": "连接你的 Nextcloud：从中附加文件，把大文件作为共享链接发送，并把附件和邮件保存到其中。登录在 Nextcloud 本身完成；应用密码保存在网页邮箱服务器上。",
       "common.cancel": "取消",
       "common.close": "关闭",
       "connect.checking": "正在检查 Nextcloud 连接…",

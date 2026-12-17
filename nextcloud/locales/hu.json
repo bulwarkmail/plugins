@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Kapcsold össze a Nextcloudodat: csatolj belőle fájlokat, küldd a nagy fájlokat megosztási hivatkozásként, és mentsd bele a mellékleteket és üzeneteket. Magán a Nextcloudon jelentkezel be; az alkalmazásjelszó a webmail kiszolgálóján marad.",
   "common.cancel": "Mégse",
   "common.close": "Bezárás",
   "connect.checking": "A Nextcloud-kapcsolat ellenőrzése…",

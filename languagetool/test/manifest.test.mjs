@@ -76,7 +76,8 @@ describe('manifest', () => {
     expect(used.size).toBeGreaterThan(30);
     for (const key of used) expect(manifest.locales.en, key).toHaveProperty([key]);
     // And no string the code no longer uses.
-    for (const key of Object.keys(manifest.locales.en)) expect(used.has(key), key).toBe(true);
+    // plugin.name and plugin.description are the host's: the plugin's name and description in Settings.
+    for (const key of Object.keys(manifest.locales.en)) if (!key.startsWith('plugin.')) expect(used.has(key), key).toBe(true);
   });
 
   it("takes the admin's list entries the form allows", () => {

@@ -3,7 +3,7 @@
   "name": "LanguageTool",
   "version": "1.1.0",
   "author": "Bulwark Mail Community",
-  "description": "Underlines spelling, grammar and style mistakes while you write, with suggestions to fix them. Sends the text you write to the LanguageTool server your administrator set up (self-hosted, or the public api.languagetool.org only if the administrator allows it). Nothing is sent while a message is set to be signed or encrypted.",
+  "description": "Underlines spelling, grammar and style mistakes while you write, with suggestions to fix them. Sends the text you write to the LanguageTool server your administrator set up. Nothing is sent while a message is to be signed or encrypted.",
   "type": "ui-extension",
   "permissions": [
     "compose:check",
@@ -136,6 +136,7 @@
   },
   "locales": {
     "en": {
+      "plugin.description": "Underlines spelling, grammar and style mistakes while you write, with suggestions to fix them. Sends the text you write to the LanguageTool server your administrator set up. Nothing is sent while a message is to be signed or encrypted.",
       "settings.status_server": "Your text is checked on {host}.",
       "settings.status_public": "Your text is checked by the public LanguageTool service ({host}).",
       "settings.status_not_set_up": "Your administrator hasn't set up a LanguageTool server yet.",
@@ -182,6 +183,7 @@
       "settings.dictionary_too_long": "Words can be up to {max} characters long."
     },
     "ar": {
+      "plugin.description": "يضع خطًا تحت أخطاء الإملاء والنحو والأسلوب أثناء الكتابة، مع اقتراحات لتصحيحها. يرسل النص الذي تكتبه إلى خادم LanguageTool الذي أعدّه المسؤول. لا يُرسل شيء ما دامت الرسالة ستُوقّع أو تُشفّر.",
       "settings.status_server": "يُدقَّق نصك على {host}.",
       "settings.status_public": "تدقق خدمة LanguageTool العامة ({host}) نصك.",
       "settings.status_not_set_up": "لم يُعِدّ المسؤول خادم LanguageTool بعد.",
@@ -228,6 +230,7 @@
       "settings.dictionary_too_long": "يمكن أن يصل طول الكلمة إلى {max} حرفًا."
     },
     "ca": {
+      "plugin.description": "Subratlla errors d'ortografia, gramàtica i estil mentre escrius, amb suggeriments per corregir-los. Envia el text que escrius al servidor de LanguageTool que ha configurat l'administrador. No s'envia res mentre un missatge s'hagi de signar o xifrar.",
       "settings.status_server": "El vostre text es revisa a {host}.",
       "settings.status_public": "El vostre text el revisa el servei públic de LanguageTool ({host}).",
       "settings.status_not_set_up": "El vostre administrador encara no ha configurat cap servidor de LanguageTool.",
@@ -274,6 +277,7 @@
       "settings.dictionary_too_long": "Les paraules poden tenir fins a {max} caràcters."
     },
     "cs": {
+      "plugin.description": "Při psaní podtrhává pravopisné, gramatické a stylistické chyby a navrhuje opravy. Odesílá psaný text na server LanguageTool, který nastavil správce. Nic se neodesílá, dokud má být zpráva podepsána nebo zašifrována.",
       "settings.status_server": "Váš text se kontroluje na {host}.",
       "settings.status_public": "Váš text kontroluje veřejná služba LanguageTool ({host}).",
       "settings.status_not_set_up": "Správce zatím nenastavil server LanguageTool.",
@@ -320,6 +324,7 @@
       "settings.dictionary_too_long": "Slova mohou mít nejvýš {max} znaků."
     },
     "da": {
+      "plugin.description": "Understreger stave-, grammatik- og stilfejl, mens du skriver, med forslag til rettelser. Sender den tekst, du skriver, til den LanguageTool-server, din administrator har sat op. Intet sendes, mens en besked skal signeres eller krypteres.",
       "settings.status_server": "Din tekst bliver tjekket på {host}.",
       "settings.status_public": "Din tekst bliver tjekket af den offentlige LanguageTool-tjeneste ({host}).",
       "settings.status_not_set_up": "Din administrator har endnu ikke sat en LanguageTool-server op.",
@@ -366,6 +371,7 @@
       "settings.dictionary_too_long": "Ord må højst være {max} tegn lange."
     },
     "de": {
+      "plugin.description": "Unterstreicht beim Schreiben Rechtschreib-, Grammatik- und Stilfehler und schlägt Korrekturen vor. Sendet Ihren Text an den LanguageTool-Server, den Ihr Administrator eingerichtet hat. Solange eine Nachricht signiert oder verschlüsselt werden soll, wird nichts gesendet.",
       "settings.status_server": "Ihr Text wird auf {host} geprüft.",
       "settings.status_public": "Ihr Text wird vom öffentlichen LanguageTool-Dienst ({host}) geprüft.",
       "settings.status_not_set_up": "Ihre Administration hat noch keinen LanguageTool-Server eingerichtet.",
@@ -412,6 +418,7 @@
       "settings.dictionary_too_long": "Wörter dürfen höchstens {max} Zeichen lang sein."
     },
     "es": {
+      "plugin.description": "Subraya errores de ortografía, gramática y estilo mientras escribes, con sugerencias para corregirlos. Envía el texto que escribes al servidor de LanguageTool que configuró tu administrador. No se envía nada mientras un mensaje vaya a firmarse o cifrarse.",
       "settings.status_server": "Tu texto se revisa en {host}.",
       "settings.status_public": "Tu texto lo revisa el servicio público de LanguageTool ({host}).",
       "settings.status_not_set_up": "Tu administrador aún no ha configurado un servidor de LanguageTool.",
@@ -458,6 +465,7 @@
       "settings.dictionary_too_long": "Las palabras pueden tener hasta {max} caracteres."
     },
     "et": {
+      "plugin.description": "Joonib kirjutamise ajal alla õigekirja-, grammatika- ja stiilivead ning pakub parandusi. Saadab kirjutatud teksti administraatori seadistatud LanguageTooli serverisse. Kui kiri tuleb allkirjastada või krüptida, ei saadeta midagi.",
       "settings.status_server": "Sinu teksti kontrollitakse serveris {host}.",
       "settings.status_public": "Sinu teksti kontrollib avalik LanguageTooli teenus ({host}).",
       "settings.status_not_set_up": "Administraator pole veel LanguageTooli serverit seadistanud.",
@@ -504,6 +512,7 @@
       "settings.dictionary_too_long": "Sõnad võivad olla kuni {max} märki pikad."
     },
     "fa": {
+      "plugin.description": "هنگام نوشتن، غلط‌های املایی، دستوری و سبکی را خط می‌کشد و پیشنهاد اصلاح می‌دهد. متنی را که می‌نویسید به سرور LanguageTool که مدیر راه‌اندازی کرده می‌فرستد. تا وقتی پیام قرار است امضا یا رمزگذاری شود چیزی فرستاده نمی‌شود.",
       "settings.status_server": "متن شما روی {host} بررسی می‌شود.",
       "settings.status_public": "متن شما را سرویس عمومی LanguageTool ({host}) بررسی می‌کند.",
       "settings.status_not_set_up": "مدیر سیستم هنوز سرور LanguageTool را راه‌اندازی نکرده است.",
@@ -550,6 +559,7 @@
       "settings.dictionary_too_long": "هر واژه حداکثر {max} نویسه می‌تواند باشد."
     },
     "fr": {
+      "plugin.description": "Souligne les fautes d'orthographe, de grammaire et de style pendant que vous écrivez, avec des suggestions de correction. Envoie votre texte au serveur LanguageTool configuré par votre administrateur. Rien n'est envoyé tant qu'un message doit être signé ou chiffré.",
       "settings.status_server": "Votre texte est vérifié sur {host}.",
       "settings.status_public": "Votre texte est vérifié par le service public LanguageTool ({host}).",
       "settings.status_not_set_up": "Votre administrateur n'a pas encore configuré de serveur LanguageTool.",
@@ -596,6 +606,7 @@
       "settings.dictionary_too_long": "Les mots peuvent compter jusqu’à {max} caractères."
     },
     "he": {
+      "plugin.description": "מסמן בקו שגיאות כתיב, דקדוק וסגנון בזמן הכתיבה, עם הצעות לתיקון. שולח את הטקסט שאתה כותב לשרת LanguageTool שהמנהל הגדיר. שום דבר לא נשלח כל עוד ההודעה אמורה להיחתם או להיות מוצפנת.",
       "settings.status_server": "הטקסט שלך נבדק ב-{host}.",
       "settings.status_public": "הטקסט שלך נבדק על ידי שירות LanguageTool הציבורי ({host}).",
       "settings.status_not_set_up": "מנהל המערכת עדיין לא הגדיר שרת LanguageTool.",
@@ -642,6 +653,7 @@
       "settings.dictionary_too_long": "מילה יכולה להיות באורך של עד {max} תווים."
     },
     "hu": {
+      "plugin.description": "Írás közben aláhúzza a helyesírási, nyelvtani és stílushibákat, és javítást javasol. A beírt szöveget a rendszergazda által beállított LanguageTool-kiszolgálónak küldi. Semmi sem megy el, amíg az üzenetet alá kell írni vagy titkosítani kell.",
       "settings.status_server": "A szövegedet ez a szerver ellenőrzi: {host}.",
       "settings.status_public": "A szövegedet a nyilvános LanguageTool-szolgáltatás ellenőrzi ({host}).",
       "settings.status_not_set_up": "A rendszergazda még nem állított be LanguageTool-szervert.",
@@ -688,6 +700,7 @@
       "settings.dictionary_too_long": "A szavak legfeljebb {max} karakter hosszúak lehetnek."
     },
     "it": {
+      "plugin.description": "Sottolinea errori di ortografia, grammatica e stile mentre scrivi, con suggerimenti per correggerli. Invia il testo che scrivi al server LanguageTool configurato dall'amministratore. Non viene inviato nulla finché un messaggio deve essere firmato o cifrato.",
       "settings.status_server": "Il tuo testo viene controllato su {host}.",
       "settings.status_public": "Il tuo testo viene controllato dal servizio pubblico di LanguageTool ({host}).",
       "settings.status_not_set_up": "L'amministratore non ha ancora configurato un server LanguageTool.",
@@ -734,6 +747,7 @@
       "settings.dictionary_too_long": "Le parole possono avere al massimo {max} caratteri."
     },
     "ja": {
+      "plugin.description": "書いている間にスペル・文法・文体の誤りに下線を引き、修正案を示します。入力した文章は管理者が設定した LanguageTool サーバーに送られます。署名または暗号化するメッセージでは何も送信されません。",
       "settings.status_server": "テキストは {host} でチェックされます。",
       "settings.status_public": "テキストは公開 LanguageTool サービス ({host}) でチェックされます。",
       "settings.status_not_set_up": "管理者がまだ LanguageTool サーバーを設定していません。",
@@ -780,6 +794,7 @@
       "settings.dictionary_too_long": "単語は {max} 文字までです。"
     },
     "ko": {
+      "plugin.description": "글을 쓰는 동안 맞춤법, 문법, 문체 오류에 밑줄을 긋고 고칠 방법을 제안합니다. 작성한 글은 관리자가 설정한 LanguageTool 서버로 보냅니다. 서명하거나 암호화할 메시지는 아무것도 보내지 않습니다.",
       "settings.status_server": "텍스트를 {host}에서 검사합니다.",
       "settings.status_public": "공개 LanguageTool 서비스({host})에서 텍스트를 검사합니다.",
       "settings.status_not_set_up": "관리자가 아직 LanguageTool 서버를 설정하지 않았습니다.",
@@ -826,6 +841,7 @@
       "settings.dictionary_too_long": "단어는 {max}자까지 쓸 수 있습니다."
     },
     "lv": {
+      "plugin.description": "Rakstīšanas laikā pasvītro pareizrakstības, gramatikas un stila kļūdas un iesaka labojumus. Sūta jūsu tekstu uz administratora iestatīto LanguageTool serveri. Kamēr vēstule jāparaksta vai jāšifrē, nekas netiek sūtīts.",
       "settings.status_server": "Jūsu teksts tiek pārbaudīts serverī {host}.",
       "settings.status_public": "Jūsu tekstu pārbauda publiskais LanguageTool pakalpojums ({host}).",
       "settings.status_not_set_up": "Administrators vēl nav iestatījis LanguageTool serveri.",
@@ -872,6 +888,7 @@
       "settings.dictionary_too_long": "Vārdi var būt līdz {max} rakstzīmēm gari."
     },
     "mn": {
+      "plugin.description": "Бичих үед зөв бичгийн, дүрмийн, найруулгын алдааг доогуур зурж, засах санал өгнө. Бичсэн текстийг админы тохируулсан LanguageTool сервер рүү илгээнэ. Захидлыг гарын үсэг зурах эсвэл шифрлэх үед юу ч илгээгдэхгүй.",
       "settings.status_server": "Таны текстийг {host} дээр шалгана.",
       "settings.status_public": "Таны текстийг нийтийн LanguageTool үйлчилгээ ({host}) шалгана.",
       "settings.status_not_set_up": "Админ LanguageTool сервер хараахан тохируулаагүй байна.",
@@ -918,6 +935,7 @@
       "settings.dictionary_too_long": "Үг хамгийн ихдээ {max} тэмдэгт байж болно."
     },
     "nb": {
+      "plugin.description": "Understreker stave-, grammatikk- og stilfeil mens du skriver, med forslag til rettelser. Sender teksten du skriver til LanguageTool-serveren administratoren har satt opp. Ingenting sendes mens en melding skal signeres eller krypteres.",
       "settings.status_server": "Teksten din kontrolleres på {host}.",
       "settings.status_public": "Teksten din kontrolleres av den offentlige LanguageTool-tjenesten ({host}).",
       "settings.status_not_set_up": "Administratoren din har ikke satt opp en LanguageTool-server ennå.",
@@ -964,6 +982,7 @@
       "settings.dictionary_too_long": "Ord kan være opptil {max} tegn lange."
     },
     "nl": {
+      "plugin.description": "Onderstreept spel-, grammatica- en stijlfouten terwijl je schrijft, met suggesties om ze te verbeteren. Stuurt je tekst naar de LanguageTool-server die je beheerder heeft ingesteld. Er wordt niets verstuurd zolang een bericht ondertekend of versleuteld moet worden.",
       "settings.status_server": "Je tekst wordt gecontroleerd op {host}.",
       "settings.status_public": "Je tekst wordt gecontroleerd door de openbare LanguageTool-dienst ({host}).",
       "settings.status_not_set_up": "Je beheerder heeft nog geen LanguageTool-server ingesteld.",
@@ -1010,6 +1029,7 @@
       "settings.dictionary_too_long": "Woorden mogen hooguit {max} tekens lang zijn."
     },
     "pl": {
+      "plugin.description": "Podkreśla błędy pisowni, gramatyki i stylu podczas pisania i podpowiada poprawki. Wysyła pisany tekst na serwer LanguageTool skonfigurowany przez administratora. Nic nie jest wysyłane, dopóki wiadomość ma zostać podpisana lub zaszyfrowana.",
       "settings.status_server": "Twój tekst jest sprawdzany na {host}.",
       "settings.status_public": "Twój tekst sprawdza publiczna usługa LanguageTool ({host}).",
       "settings.status_not_set_up": "Administrator nie skonfigurował jeszcze serwera LanguageTool.",
@@ -1056,6 +1076,7 @@
       "settings.dictionary_too_long": "Słowa mogą mieć najwyżej {max} znaków."
     },
     "pt": {
+      "plugin.description": "Sublinha erros de ortografia, gramática e estilo enquanto escreve, com sugestões para os corrigir. Envia o texto que escreve para o servidor LanguageTool configurado pelo administrador. Nada é enviado enquanto uma mensagem tiver de ser assinada ou cifrada.",
       "settings.status_server": "Seu texto é verificado em {host}.",
       "settings.status_public": "Seu texto é verificado pelo serviço público do LanguageTool ({host}).",
       "settings.status_not_set_up": "O administrador ainda não configurou um servidor LanguageTool.",
@@ -1102,6 +1123,7 @@
       "settings.dictionary_too_long": "As palavras podem ter até {max} caracteres."
     },
     "ro": {
+      "plugin.description": "Subliniază greșelile de ortografie, gramatică și stil în timp ce scrii, cu sugestii de corectare. Trimite textul pe care îl scrii la serverul LanguageTool configurat de administrator. Nu se trimite nimic cât timp un mesaj trebuie semnat sau criptat.",
       "settings.status_server": "Textul dvs. este verificat pe {host}.",
       "settings.status_public": "Textul dvs. este verificat de serviciul public LanguageTool ({host}).",
       "settings.status_not_set_up": "Administratorul nu a configurat încă un server LanguageTool.",
@@ -1148,6 +1170,7 @@
       "settings.dictionary_too_long": "Cuvintele pot avea cel mult {max} caractere."
     },
     "ru": {
+      "plugin.description": "Подчёркивает орфографические, грамматические и стилистические ошибки при наборе и предлагает исправления. Отправляет ваш текст на сервер LanguageTool, настроенный администратором. Ничего не отправляется, пока письмо нужно подписать или зашифровать.",
       "settings.status_server": "Ваш текст проверяется на {host}.",
       "settings.status_public": "Ваш текст проверяет общедоступный сервис LanguageTool ({host}).",
       "settings.status_not_set_up": "Администратор ещё не настроил сервер LanguageTool.",
@@ -1194,6 +1217,7 @@
       "settings.dictionary_too_long": "Слово может быть длиной до {max} символов."
     },
     "sk": {
+      "plugin.description": "Pri písaní podčiarkuje pravopisné, gramatické a štylistické chyby a navrhuje opravy. Posiela písaný text na server LanguageTool, ktorý nastavil správca. Nič sa neposiela, kým má byť správa podpísaná alebo zašifrovaná.",
       "settings.status_server": "Váš text sa kontroluje na {host}.",
       "settings.status_public": "Váš text kontroluje verejná služba LanguageTool ({host}).",
       "settings.status_not_set_up": "Správca zatiaľ nenastavil server LanguageTool.",
@@ -1240,6 +1264,7 @@
       "settings.dictionary_too_long": "Slová môžu mať najviac {max} znakov."
     },
     "th": {
+      "plugin.description": "ขีดเส้นใต้คำสะกดผิด ไวยากรณ์ และสำนวนขณะพิมพ์ พร้อมคำแนะนำในการแก้ไข ส่งข้อความที่คุณเขียนไปยังเซิร์ฟเวอร์ LanguageTool ที่ผู้ดูแลระบบตั้งไว้ จะไม่ส่งสิ่งใดขณะที่ข้อความจะถูกลงนามหรือเข้ารหัส",
       "settings.status_server": "ข้อความของคุณได้รับการตรวจบน {host}",
       "settings.status_public": "ข้อความของคุณได้รับการตรวจโดยบริการ LanguageTool สาธารณะ ({host})",
       "settings.status_not_set_up": "ผู้ดูแลระบบยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ LanguageTool",
@@ -1286,6 +1311,7 @@
       "settings.dictionary_too_long": "คำยาวได้ไม่เกิน {max} ตัวอักษร"
     },
     "tr": {
+      "plugin.description": "Yazarken yazım, dil bilgisi ve üslup hatalarının altını çizer, düzeltme önerir. Yazdığınız metni yöneticinizin kurduğu LanguageTool sunucusuna gönderir. Bir ileti imzalanacak veya şifrelenecekken hiçbir şey gönderilmez.",
       "settings.status_server": "Metniniz {host} üzerinde denetleniyor.",
       "settings.status_public": "Metniniz herkese açık LanguageTool hizmeti ({host}) tarafından denetleniyor.",
       "settings.status_not_set_up": "Yöneticiniz henüz bir LanguageTool sunucusu kurmadı.",
@@ -1332,6 +1358,7 @@
       "settings.dictionary_too_long": "Sözcükler en çok {max} karakter uzunluğunda olabilir."
     },
     "uk": {
+      "plugin.description": "Підкреслює орфографічні, граматичні та стилістичні помилки під час набору й пропонує виправлення. Надсилає ваш текст на сервер LanguageTool, налаштований адміністратором. Нічого не надсилається, поки лист треба підписати або зашифрувати.",
       "settings.status_server": "Ваш текст перевіряється на {host}.",
       "settings.status_public": "Ваш текст перевіряє загальнодоступний сервіс LanguageTool ({host}).",
       "settings.status_not_set_up": "Адміністратор ще не налаштував сервер LanguageTool.",
@@ -1378,6 +1405,7 @@
       "settings.dictionary_too_long": "Слово може мати до {max} символів."
     },
     "vi": {
+      "plugin.description": "Gạch chân lỗi chính tả, ngữ pháp và văn phong khi bạn viết, kèm gợi ý sửa. Gửi văn bản bạn viết đến máy chủ LanguageTool do quản trị viên thiết lập. Không gửi gì khi thư sắp được ký hoặc mã hóa.",
       "settings.status_server": "Văn bản của bạn được kiểm tra trên {host}.",
       "settings.status_public": "Văn bản của bạn được dịch vụ LanguageTool công cộng ({host}) kiểm tra.",
       "settings.status_not_set_up": "Quản trị viên chưa thiết lập máy chủ LanguageTool.",
@@ -1424,6 +1452,7 @@
       "settings.dictionary_too_long": "Mỗi từ dài tối đa {max} ký tự."
     },
     "zh": {
+      "plugin.description": "在你书写时为拼写、语法和风格错误加下划线，并给出修改建议。会把你写的文字发送到管理员设置的 LanguageTool 服务器。邮件需要签名或加密时不会发送任何内容。",
       "settings.status_server": "您的文本在 {host} 上检查。",
       "settings.status_public": "您的文本由公共 LanguageTool 服务（{host}）检查。",
       "settings.status_not_set_up": "管理员尚未设置 LanguageTool 服务器。",
@@ -1470,6 +1499,7 @@
       "settings.dictionary_too_long": "单词最多 {max} 个字符。"
     },
     "zh-TW": {
+      "plugin.description": "在你撰寫時為拼字、文法與風格錯誤加上底線，並提供修正建議。會把你寫的文字傳送到管理員設定的 LanguageTool 伺服器。郵件需要簽署或加密時不會傳送任何內容。",
       "settings.status_server": "您的文字會在 {host} 上檢查。",
       "settings.status_public": "您的文字由公開的 LanguageTool 服務（{host}）檢查。",
       "settings.status_not_set_up": "管理員尚未設定 LanguageTool 伺服器。",

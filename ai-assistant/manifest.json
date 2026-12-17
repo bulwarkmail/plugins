@@ -3,7 +3,7 @@
   "name": "AI Assistant",
   "version": "2.6.0",
   "author": "Bulwark Mail Community",
-  "description": "An assistant next to your mail. Ask about a message, write and rewrite, and look things up in your mail, calendar, contacts and tasks. It can also do small jobs for you, like filing a message or adding a task. Works with an OpenAI-compatible service (OpenAI, Ollama, ...) or Anthropic. Nothing is sent until you ask.",
+  "description": "An assistant next to your mail. Ask about a message, write and rewrite, and look things up in your mail, calendar, contacts and tasks. It can also file a message or add a task for you. Works with an OpenAI-compatible service or Anthropic. Nothing is sent until you ask.",
   "type": "ui-extension",
   "permissions": [
     "email:read",
@@ -319,6 +319,116 @@
         "type": "header",
         "name": "x-api-key"
       }
+    }
+  },
+  "locales": {
+    "ar": {
+      "plugin.name": "المساعد الذكي",
+      "plugin.description": "مساعد بجانب بريدك. اسأل عن رسالة، واكتب وأعد الصياغة، وابحث في بريدك وتقويمك وجهات اتصالك ومهامك. يمكنه أيضًا أرشفة رسالة أو إضافة مهمة لك. يعمل مع خدمة متوافقة مع OpenAI أو مع Anthropic. لا يُرسل شيء حتى تطلب ذلك."
+    },
+    "ca": {
+      "plugin.name": "Assistent d'IA",
+      "plugin.description": "Un assistent al costat del correu. Pregunta sobre un missatge, escriu i reescriu, i cerca al correu, al calendari, als contactes i a les tasques. També pot arxivar un missatge o afegir una tasca per tu. Funciona amb un servei compatible amb OpenAI o amb Anthropic. No s'envia res fins que ho demanes."
+    },
+    "cs": {
+      "plugin.name": "AI asistent",
+      "plugin.description": "Asistent vedle vaší pošty. Ptejte se na zprávu, pište a přepisujte a vyhledávejte v poště, kalendáři, kontaktech a úkolech. Umí také zařadit zprávu nebo přidat úkol. Funguje se službou kompatibilní s OpenAI nebo s Anthropic. Nic se neodešle, dokud o to nepožádáte."
+    },
+    "da": {
+      "plugin.name": "AI-assistent",
+      "plugin.description": "En assistent ved siden af din mail. Spørg om en besked, skriv og omskriv, og slå op i din mail, kalender, kontakter og opgaver. Den kan også arkivere en besked eller oprette en opgave for dig. Virker med en OpenAI-kompatibel tjeneste eller Anthropic. Intet sendes, før du beder om det."
+    },
+    "de": {
+      "plugin.name": "KI-Assistent",
+      "plugin.description": "Ein Assistent neben Ihren Mails. Fragen Sie zu einer Nachricht, schreiben und formulieren Sie um, und suchen Sie in Mails, Kalender, Kontakten und Aufgaben. Er kann auch eine Nachricht ablegen oder eine Aufgabe anlegen. Funktioniert mit einem OpenAI-kompatiblen Dienst oder Anthropic. Es wird nichts gesendet, bevor Sie fragen."
+    },
+    "en": {
+      "plugin.name": "AI Assistant",
+      "plugin.description": "An assistant next to your mail. Ask about a message, write and rewrite, and look things up in your mail, calendar, contacts and tasks. It can also file a message or add a task for you. Works with an OpenAI-compatible service or Anthropic. Nothing is sent until you ask."
+    },
+    "es": {
+      "plugin.name": "Asistente de IA",
+      "plugin.description": "Un asistente junto a tu correo. Pregunta sobre un mensaje, escribe y reescribe, y busca en tu correo, calendario, contactos y tareas. También puede archivar un mensaje o añadir una tarea por ti. Funciona con un servicio compatible con OpenAI o con Anthropic. No se envía nada hasta que lo pidas."
+    },
+    "fa": {
+      "plugin.name": "دستیار هوش مصنوعی",
+      "plugin.description": "دستیاری کنار ایمیل شما. درباره یک پیام بپرسید، بنویسید و بازنویسی کنید، و در ایمیل، تقویم، مخاطبان و کارهایتان جست‌وجو کنید. می‌تواند پیامی را بایگانی کند یا کاری اضافه کند. با سرویس سازگار با OpenAI یا Anthropic کار می‌کند. تا خودتان نخواهید چیزی فرستاده نمی‌شود."
+    },
+    "fr": {
+      "plugin.name": "Assistant IA",
+      "plugin.description": "Un assistant à côté de vos e-mails. Posez des questions sur un message, rédigez et reformulez, et cherchez dans vos e-mails, votre agenda, vos contacts et vos tâches. Il peut aussi classer un message ou ajouter une tâche pour vous. Fonctionne avec un service compatible OpenAI ou avec Anthropic. Rien n'est envoyé avant que vous le demandiez."
+    },
+    "he": {
+      "plugin.name": "עוזר בינה מלאכותית",
+      "plugin.description": "עוזר לצד הדואר שלך. שאל על הודעה, כתוב ונסח מחדש, וחפש בדואר, ביומן, באנשי הקשר ובמשימות. הוא יכול גם לתייק הודעה או להוסיף משימה בשבילך. עובד עם שירות תואם OpenAI או עם Anthropic. שום דבר לא נשלח עד שתבקש."
+    },
+    "hu": {
+      "plugin.name": "AI-asszisztens",
+      "plugin.description": "Asszisztens a leveleid mellett. Kérdezz egy üzenetről, írj és fogalmazz át, és keress a leveleidben, a naptáradban, a névjegyeidben és a feladataidban. Egy üzenetet is el tud tenni, vagy feladatot vehet fel neked. OpenAI-kompatibilis szolgáltatással vagy Anthropickal működik. Semmi sem megy el, amíg nem kéred."
+    },
+    "it": {
+      "plugin.name": "Assistente IA",
+      "plugin.description": "Un assistente accanto alla tua posta. Fai domande su un messaggio, scrivi e riscrivi, e cerca nella posta, nel calendario, nei contatti e nelle attività. Può anche archiviare un messaggio o aggiungere un'attività per te. Funziona con un servizio compatibile con OpenAI o con Anthropic. Non viene inviato nulla finché non lo chiedi."
+    },
+    "ja": {
+      "plugin.name": "AI アシスタント",
+      "plugin.description": "メールの横に置くアシスタントです。メッセージについて質問したり、文章を書いたり書き直したり、メール・カレンダー・連絡先・タスクを調べたりできます。メッセージの振り分けやタスクの追加も任せられます。OpenAI 互換サービスまたは Anthropic で動作します。依頼するまで何も送信されません。"
+    },
+    "ko": {
+      "plugin.name": "AI 도우미",
+      "plugin.description": "메일 옆의 도우미입니다. 메시지에 대해 묻고, 글을 쓰고 다듬고, 메일·캘린더·연락처·할 일에서 찾아볼 수 있습니다. 메시지를 정리하거나 할 일을 추가하는 작은 일도 맡길 수 있습니다. OpenAI 호환 서비스나 Anthropic과 함께 작동합니다. 요청하기 전에는 아무것도 보내지 않습니다."
+    },
+    "lv": {
+      "plugin.name": "MI asistents",
+      "plugin.description": "Asistents blakus jūsu pastam. Jautājiet par vēstuli, rakstiet un pārrakstiet, meklējiet pastā, kalendārā, kontaktos un uzdevumos. Tas var arī ievietot vēstuli mapē vai pievienot uzdevumu. Darbojas ar OpenAI saderīgu pakalpojumu vai Anthropic. Nekas netiek sūtīts, kamēr nepalūdzat."
+    },
+    "mn": {
+      "plugin.name": "AI туслах",
+      "plugin.description": "Таны шуудангийн хажууд байх туслах. Захидлын талаар асууж, бичиж, засварлаж, шуудан, хуанли, харилцагч, ажлуудаасаа хайгаарай. Захидлыг хадгалах эсвэл ажил нэмэх зэрэг жижиг ажлыг ч хийнэ. OpenAI-тай нийцтэй үйлчилгээ эсвэл Anthropic-тай ажиллана. Таныг хүсэх хүртэл юу ч илгээгдэхгүй."
+    },
+    "nb": {
+      "plugin.name": "KI-assistent",
+      "plugin.description": "En assistent ved siden av e-posten din. Spør om en melding, skriv og omskriv, og slå opp i e-post, kalender, kontakter og oppgaver. Den kan også arkivere en melding eller legge til en oppgave for deg. Fungerer med en OpenAI-kompatibel tjeneste eller Anthropic. Ingenting sendes før du ber om det."
+    },
+    "nl": {
+      "plugin.name": "AI-assistent",
+      "plugin.description": "Een assistent naast je mail. Stel vragen over een bericht, schrijf en herschrijf, en zoek in je mail, agenda, contacten en taken. Hij kan ook een bericht opbergen of een taak toevoegen. Werkt met een OpenAI-compatibele dienst of met Anthropic. Er wordt niets verstuurd voordat je erom vraagt."
+    },
+    "pl": {
+      "plugin.name": "Asystent AI",
+      "plugin.description": "Asystent obok poczty. Pytaj o wiadomość, pisz i przeredagowuj, szukaj w poczcie, kalendarzu, kontaktach i zadaniach. Może też odłożyć wiadomość do folderu albo dodać zadanie. Działa z usługą zgodną z OpenAI lub z Anthropic. Nic nie jest wysyłane, dopóki nie poprosisz."
+    },
+    "pt": {
+      "plugin.name": "Assistente de IA",
+      "plugin.description": "Um assistente ao lado do seu e-mail. Pergunte sobre uma mensagem, escreva e reescreva, e pesquise no e-mail, calendário, contactos e tarefas. Também pode arquivar uma mensagem ou adicionar uma tarefa por si. Funciona com um serviço compatível com OpenAI ou com Anthropic. Nada é enviado até pedir."
+    },
+    "ro": {
+      "plugin.name": "Asistent AI",
+      "plugin.description": "Un asistent lângă e-mailul tău. Întreabă despre un mesaj, scrie și reformulează, și caută în e-mail, calendar, contacte și sarcini. Poate și să arhiveze un mesaj sau să adauge o sarcină. Funcționează cu un serviciu compatibil OpenAI sau cu Anthropic. Nu se trimite nimic până nu ceri."
+    },
+    "ru": {
+      "plugin.name": "ИИ-ассистент",
+      "plugin.description": "Ассистент рядом с почтой. Спрашивайте о письме, пишите и переписывайте, ищите в почте, календаре, контактах и задачах. Он также может разложить письмо по папке или добавить задачу. Работает с OpenAI-совместимым сервисом или Anthropic. Ничего не отправляется, пока вы не попросите."
+    },
+    "sk": {
+      "plugin.name": "AI asistent",
+      "plugin.description": "Asistent vedľa vašej pošty. Pýtajte sa na správu, píšte a prepisujte a vyhľadávajte v pošte, kalendári, kontaktoch a úlohách. Vie aj zaradiť správu alebo pridať úlohu. Funguje so službou kompatibilnou s OpenAI alebo s Anthropic. Nič sa neodošle, kým o to nepožiadate."
+    },
+    "tr": {
+      "plugin.name": "Yapay zekâ asistanı",
+      "plugin.description": "Postanızın yanında bir asistan. Bir ileti hakkında sorun, yazın ve yeniden yazın; postanızda, takviminizde, kişilerinizde ve görevlerinizde arayın. Bir iletiyi klasöre taşımak veya görev eklemek gibi küçük işleri de yapar. OpenAI uyumlu bir hizmetle veya Anthropic ile çalışır. Siz istemeden hiçbir şey gönderilmez."
+    },
+    "uk": {
+      "plugin.name": "ШІ-асистент",
+      "plugin.description": "Асистент поруч із поштою. Запитуйте про лист, пишіть і переписуйте, шукайте в пошті, календарі, контактах і завданнях. Він також може розкласти лист у теку або додати завдання. Працює із сумісним з OpenAI сервісом або з Anthropic. Нічого не надсилається, доки ви не попросите."
+    },
+    "zh": {
+      "plugin.name": "AI 助手",
+      "plugin.description": "邮件旁的助手。可以就某封邮件提问、撰写和改写，并在邮件、日历、联系人和任务中查找。它还能帮你归档邮件或添加任务。支持兼容 OpenAI 的服务或 Anthropic。在你提出请求之前不会发送任何内容。"
+    },
+    "zh-TW": {
+      "plugin.name": "AI 助理",
+      "plugin.description": "郵件旁的助理。可以針對某封郵件提問、撰寫與改寫，並在郵件、行事曆、聯絡人和工作中查詢。它也能幫你歸檔郵件或新增工作。支援相容 OpenAI 的服務或 Anthropic。在你提出要求前不會傳送任何內容。"
     }
   }
 }

@@ -73,6 +73,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Calendar agenda",
+      "plugin.description": "Shows an agenda of your upcoming calendar events in the sidebar, beside a message, in a side panel or in a bar at the top.",
       "header.title": "Agenda",
       "day.today": "Today",
       "day.tomorrow": "Tomorrow",
@@ -98,6 +100,8 @@
       "state.retry": "Try again"
     },
     "de": {
+      "plugin.name": "Kalender-Agenda",
+      "plugin.description": "Zeigt Ihre nächsten Termine in der Seitenleiste, neben einer Nachricht, in einem Seitenbereich oder in einer Leiste oben.",
       "header.title": "Agenda",
       "day.today": "Heute",
       "day.tomorrow": "Morgen",
@@ -123,6 +127,8 @@
       "state.retry": "Erneut versuchen"
     },
     "fr": {
+      "plugin.name": "Agenda du calendrier",
+      "plugin.description": "Affiche vos prochains événements dans la barre latérale, à côté d'un message, dans un panneau latéral ou dans une barre en haut.",
       "header.title": "Agenda",
       "day.today": "Aujourd'hui",
       "day.tomorrow": "Demain",
@@ -148,6 +154,8 @@
       "state.retry": "Réessayer"
     },
     "es": {
+      "plugin.name": "Agenda del calendario",
+      "plugin.description": "Muestra una agenda de tus próximos eventos en la barra lateral, junto a un mensaje, en un panel lateral o en una barra superior.",
       "header.title": "Agenda",
       "day.today": "Hoy",
       "day.tomorrow": "Mañana",
@@ -173,6 +181,8 @@
       "state.retry": "Reintentar"
     },
     "it": {
+      "plugin.name": "Agenda del calendario",
+      "plugin.description": "Mostra un'agenda dei prossimi eventi nella barra laterale, accanto a un messaggio, in un pannello laterale o in una barra in alto.",
       "header.title": "Agenda",
       "day.today": "Oggi",
       "day.tomorrow": "Domani",
@@ -198,6 +208,8 @@
       "state.retry": "Riprova"
     },
     "pt": {
+      "plugin.name": "Agenda do calendário",
+      "plugin.description": "Mostra os próximos eventos do calendário na barra lateral, ao lado de uma mensagem, num painel lateral ou numa barra no topo.",
       "header.title": "Agenda",
       "day.today": "Hoje",
       "day.tomorrow": "Amanhã",
@@ -223,6 +235,8 @@
       "state.retry": "Tentar novamente"
     },
     "nl": {
+      "plugin.name": "Agenda-overzicht",
+      "plugin.description": "Toont je komende afspraken in de zijbalk, naast een bericht, in een zijpaneel of in een balk bovenaan.",
       "header.title": "Agenda",
       "day.today": "Vandaag",
       "day.tomorrow": "Morgen",
@@ -248,6 +262,8 @@
       "state.retry": "Opnieuw proberen"
     },
     "ca": {
+      "plugin.name": "Agenda del calendari",
+      "plugin.description": "Mostra una agenda dels propers esdeveniments del calendari a la barra lateral, al costat d'un missatge, en un tauler lateral o en una barra a dalt.",
       "header.title": "Agenda",
       "day.today": "Avui",
       "day.tomorrow": "Demà",
@@ -273,6 +289,8 @@
       "state.retry": "Torna-ho a provar"
     },
     "cs": {
+      "plugin.name": "Program kalendáře",
+      "plugin.description": "Zobrazuje program nadcházejících událostí v postranním panelu, vedle zprávy, v bočním panelu nebo v liště nahoře.",
       "header.title": "Agenda",
       "day.today": "Dnes",
       "day.tomorrow": "Zítra",
@@ -298,6 +316,8 @@
       "state.retry": "Zkusit znovu"
     },
     "da": {
+      "plugin.name": "Kalenderoversigt",
+      "plugin.description": "Viser en oversigt over dine kommende kalenderbegivenheder i sidepanelet, ved siden af en besked, i et sidepanel eller i en bjælke øverst.",
       "header.title": "Agenda",
       "day.today": "I dag",
       "day.tomorrow": "I morgen",
@@ -323,6 +343,8 @@
       "state.retry": "Prøv igen"
     },
     "nb": {
+      "plugin.name": "Kalenderagenda",
+      "plugin.description": "Viser de kommende kalenderhendelsene dine i sidepanelet, ved siden av en melding, i et sidepanel eller i en linje øverst.",
       "header.title": "Agenda",
       "day.today": "I dag",
       "day.tomorrow": "I morgen",
@@ -348,6 +370,8 @@
       "state.retry": "Prøv igjen"
     },
     "pl": {
+      "plugin.name": "Agenda kalendarza",
+      "plugin.description": "Pokazuje nadchodzące wydarzenia z kalendarza na pasku bocznym, obok wiadomości, w panelu bocznym lub na pasku u góry.",
       "header.title": "Agenda",
       "day.today": "Dzisiaj",
       "day.tomorrow": "Jutro",
@@ -373,6 +397,8 @@
       "state.retry": "Spróbuj ponownie"
     },
     "sk": {
+      "plugin.name": "Program kalendára",
+      "plugin.description": "Zobrazuje nadchádzajúce udalosti v bočnom paneli, vedľa správy, v postrannom paneli alebo v lište hore.",
       "header.title": "Agenda",
       "day.today": "Dnes",
       "day.tomorrow": "Zajtra",
@@ -398,6 +424,8 @@
       "state.retry": "Skúsiť znova"
     },
     "hu": {
+      "plugin.name": "Naptárnapló",
+      "plugin.description": "A közelgő naptáreseményeidet mutatja az oldalsávban, egy üzenet mellett, oldalpanelen vagy felül egy sávban.",
       "header.title": "Napirend",
       "day.today": "Ma",
       "day.tomorrow": "Holnap",
@@ -423,6 +451,8 @@
       "state.retry": "Újra"
     },
     "ro": {
+      "plugin.name": "Agenda calendarului",
+      "plugin.description": "Arată evenimentele apropiate din calendar în bara laterală, lângă un mesaj, într-un panou lateral sau într-o bară sus.",
       "header.title": "Agendă",
       "day.today": "Astăzi",
       "day.tomorrow": "Mâine",
@@ -448,6 +478,8 @@
       "state.retry": "Încearcă din nou"
     },
     "tr": {
+      "plugin.name": "Takvim ajandası",
+      "plugin.description": "Yaklaşan takvim etkinliklerinizi kenar çubuğunda, bir iletinin yanında, yan panelde veya üstteki bir çubukta gösterir.",
       "header.title": "Gündem",
       "day.today": "Bugün",
       "day.tomorrow": "Yarın",
@@ -473,6 +505,8 @@
       "state.retry": "Yeniden dene"
     },
     "lv": {
+      "plugin.name": "Kalendāra darba kārtība",
+      "plugin.description": "Rāda tuvākos kalendāra notikumus sānjoslā, blakus vēstulei, sānu panelī vai joslā augšā.",
       "header.title": "Darba kārtība",
       "day.today": "Šodien",
       "day.tomorrow": "Rīt",
@@ -498,6 +532,8 @@
       "state.retry": "Mēģināt vēlreiz"
     },
     "ru": {
+      "plugin.name": "Повестка календаря",
+      "plugin.description": "Показывает ближайшие события календаря на боковой панели, рядом с письмом, в боковой вкладке или в полосе сверху.",
       "header.title": "Повестка",
       "day.today": "Сегодня",
       "day.tomorrow": "Завтра",
@@ -523,6 +559,8 @@
       "state.retry": "Повторить"
     },
     "uk": {
+      "plugin.name": "Порядок денний",
+      "plugin.description": "Показує найближчі події календаря на бічній панелі, поруч із листом, у боковій вкладці або на смузі вгорі.",
       "header.title": "Порядок денний",
       "day.today": "Сьогодні",
       "day.tomorrow": "Завтра",
@@ -548,6 +586,8 @@
       "state.retry": "Спробувати ще раз"
     },
     "mn": {
+      "plugin.name": "Хуанлийн хөтөлбөр",
+      "plugin.description": "Удахгүй болох үйл явдлуудыг хажуугийн самбар, захидлын хажууд, хажуугийн цонх эсвэл дээд талын мөрөнд харуулна.",
       "header.title": "Хуваарь",
       "day.today": "Өнөөдөр",
       "day.tomorrow": "Маргааш",
@@ -573,6 +613,8 @@
       "state.retry": "Дахин оролдох"
     },
     "ar": {
+      "plugin.name": "جدول التقويم",
+      "plugin.description": "يعرض جدولًا بأحداث تقويمك القادمة في الشريط الجانبي أو بجانب رسالة أو في لوحة جانبية أو في شريط أعلى الصفحة.",
       "header.title": "جدول الأعمال",
       "day.today": "اليوم",
       "day.tomorrow": "غدًا",
@@ -598,6 +640,8 @@
       "state.retry": "إعادة المحاولة"
     },
     "fa": {
+      "plugin.name": "برنامه تقویم",
+      "plugin.description": "برنامه رویدادهای پیش روی تقویم را در نوار کناری، کنار یک پیام، در پنل کناری یا در نواری بالای صفحه نشان می‌دهد.",
       "header.title": "برنامه",
       "day.today": "امروز",
       "day.tomorrow": "فردا",
@@ -623,6 +667,8 @@
       "state.retry": "تلاش دوباره"
     },
     "he": {
+      "plugin.name": "סדר יום ביומן",
+      "plugin.description": "מציג את האירועים הקרובים ביומן בסרגל הצד, ליד הודעה, בחלונית צד או בסרגל בראש המסך.",
       "header.title": "סדר יום",
       "day.today": "היום",
       "day.tomorrow": "מחר",
@@ -648,6 +694,8 @@
       "state.retry": "לנסות שוב"
     },
     "ja": {
+      "plugin.name": "カレンダーの予定一覧",
+      "plugin.description": "今後の予定を、サイドバー、メッセージの横、サイドパネル、または上部のバーに一覧表示します。",
       "header.title": "予定リスト",
       "day.today": "今日",
       "day.tomorrow": "明日",
@@ -673,6 +721,8 @@
       "state.retry": "再試行"
     },
     "ko": {
+      "plugin.name": "캘린더 일정",
+      "plugin.description": "다가오는 캘린더 일정을 사이드바, 메시지 옆, 사이드 패널 또는 상단 막대에 보여 줍니다.",
       "header.title": "일정 목록",
       "day.today": "오늘",
       "day.tomorrow": "내일",
@@ -698,6 +748,8 @@
       "state.retry": "다시 시도"
     },
     "zh": {
+      "plugin.name": "日历日程",
+      "plugin.description": "在侧边栏、邮件旁、侧面板或顶部栏中显示你即将到来的日历事件。",
       "header.title": "议程",
       "day.today": "今天",
       "day.tomorrow": "明天",
@@ -723,6 +775,8 @@
       "state.retry": "重试"
     },
     "zh-TW": {
+      "plugin.name": "行事曆議程",
+      "plugin.description": "在側邊欄、郵件旁、側面板或頂部列中顯示即將到來的行事曆活動。",
       "header.title": "議程",
       "day.today": "今天",
       "day.tomorrow": "明天",

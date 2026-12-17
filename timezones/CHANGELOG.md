@@ -14,6 +14,7 @@
 - The event form lists each zone on two lines that wrap instead of cutting the time off, and says "outside working hours" in words instead of a coloured label
 - The composer dialog uses the webmail's date and time fields, and Copy copies through the webmail with its own "Copied" note
 - Zones set in one place show in the others at once, without polling
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ## 1.1.2 (2026-10-31)
 

@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Conectează-ți Nextcloud: atașează fișiere din el, trimite fișierele mari ca linkuri de partajare și salvează în el atașamente și mesaje. Te autentifici prin Nextcloud însuși; parola de aplicație rămâne pe serverul webmailului.",
   "common.cancel": "Anulează",
   "common.close": "Închideți",
   "connect.checking": "Se verifică conexiunea la Nextcloud…",

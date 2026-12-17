@@ -11,6 +11,7 @@
 - The counters are drawn by the webmail as sidebar rows: they show with the folders from the first paint, without a loading line
 - Name and texts in 27 languages; the section is called "Mail activity"
 - A counter you turn off in the settings leaves the sidebar at once
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
 ### Fixed
 - Two open tabs no longer overwrite each other's counts

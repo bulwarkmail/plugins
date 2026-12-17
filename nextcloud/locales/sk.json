@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Pripojte svoj Nextcloud: prikladajte z neho súbory, posielajte veľké súbory ako odkazy na zdieľanie a ukladajte doň prílohy a správy. Prihlasujete sa priamo cez Nextcloud; heslo aplikácie zostáva na serveri webmailu.",
   "common.cancel": "Zrušiť",
   "common.close": "Zavrieť",
   "connect.checking": "Kontroluje sa pripojenie k Nextcloudu…",

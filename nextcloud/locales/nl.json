@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Koppel je Nextcloud: voeg er bestanden uit toe, stuur grote bestanden als deellink en bewaar er bijlagen en berichten in. Je meldt je aan via Nextcloud zelf; het app-wachtwoord blijft op de webmailserver.",
   "common.cancel": "Annuleren",
   "common.close": "Sluiten",
   "connect.checking": "Je Nextcloud-verbinding wordt gecontroleerd…",

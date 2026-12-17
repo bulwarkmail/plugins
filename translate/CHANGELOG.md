@@ -13,3 +13,4 @@
 - Long messages are translated up to 20,000 characters instead of 4,000
 - Settings: the language to translate into (your app's language by default, languages by name) and automatic translation, which says that it sends each foreign message to the translation service; the provider and character limit settings are gone
 - Needs Bulwark 1.24.0 or later
+- The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin

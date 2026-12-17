@@ -3,7 +3,7 @@
   "name": "Birthday reminders",
   "version": "1.2.0",
   "author": "Bulwark Mail Community",
-  "description": "Upcoming birthdays from your contacts in the sidebar, reminders on the day and a few days before, a quick birthday greeting and, if you like, birthday events in your calendar.",
+  "description": "Upcoming birthdays from your contacts in the sidebar, reminders on the day and a few days before, a quick greeting and, if you like, birthday events in your calendar.",
   "type": "sidebar-app",
   "permissions": [
     "contacts:read",
@@ -59,6 +59,8 @@
   },
   "locales": {
     "ar": {
+      "plugin.name": "تذكير بأعياد الميلاد",
+      "plugin.description": "أعياد ميلاد جهات اتصالك القادمة في الشريط الجانبي، وتذكير في اليوم نفسه وقبله بأيام، وتهنئة سريعة، وإن أردت أحداث أعياد الميلاد في تقويمك.",
       "widget.title": "أعياد الميلاد القادمة",
       "widget.retry": "حاول مرة أخرى",
       "widget.empty": "لا توجد أعياد ميلاد قريبة.",
@@ -96,6 +98,8 @@
       "greet.noAddress": "لا يوجد عنوان بريد إلكتروني محفوظ لـ {name}"
     },
     "ca": {
+      "plugin.name": "Recordatoris d'aniversaris",
+      "plugin.description": "Els propers aniversaris dels contactes a la barra lateral, recordatoris el mateix dia i uns dies abans, una felicitació ràpida i, si vols, els aniversaris al calendari.",
       "widget.title": "Propers aniversaris",
       "widget.retry": "Torna-ho a provar",
       "widget.empty": "No hi ha cap aniversari a prop.",
@@ -134,6 +138,8 @@
       "greet.noAddress": "No hi ha cap adreça de correu desada per a {name}"
     },
     "cs": {
+      "plugin.name": "Připomínky narozenin",
+      "plugin.description": "Nadcházející narozeniny kontaktů v postranním panelu, připomínky v den narozenin i pár dní předem, rychlé přání a podle potřeby narozeniny v kalendáři.",
       "widget.title": "Nadcházející narozeniny",
       "widget.retry": "Zkusit znovu",
       "widget.empty": "Žádné narozeniny v blízké době.",
@@ -171,6 +177,8 @@
       "greet.noAddress": "Pro {name} není uložena žádná e-mailová adresa"
     },
     "da": {
+      "plugin.name": "Fødselsdagspåmindelser",
+      "plugin.description": "Kommende fødselsdage fra dine kontakter i sidepanelet, påmindelser på dagen og et par dage før, en hurtig hilsen og, hvis du vil, fødselsdage i din kalender.",
       "widget.title": "Kommende fødselsdage",
       "widget.retry": "Prøv igen",
       "widget.empty": "Ingen fødselsdage lige foreløbig.",
@@ -208,6 +216,8 @@
       "greet.noAddress": "Der er ingen e-mailadresse gemt for {name}"
     },
     "de": {
+      "plugin.name": "Geburtstagserinnerungen",
+      "plugin.description": "Anstehende Geburtstage Ihrer Kontakte in der Seitenleiste, Erinnerungen am Tag und einige Tage vorher, ein schneller Glückwunsch und auf Wunsch Geburtstage im Kalender.",
       "widget.title": "Anstehende Geburtstage",
       "widget.retry": "Erneut versuchen",
       "widget.empty": "Keine Geburtstage in nächster Zeit.",
@@ -245,6 +255,8 @@
       "greet.noAddress": "Für {name} ist keine E-Mail-Adresse gespeichert"
     },
     "en": {
+      "plugin.name": "Birthday reminders",
+      "plugin.description": "Upcoming birthdays from your contacts in the sidebar, reminders on the day and a few days before, a quick greeting and, if you like, birthday events in your calendar.",
       "widget.title": "Upcoming birthdays",
       "widget.retry": "Try again",
       "widget.empty": "No birthdays coming up.",
@@ -282,6 +294,8 @@
       "greet.noAddress": "No email address saved for {name}"
     },
     "es": {
+      "plugin.name": "Recordatorios de cumpleaños",
+      "plugin.description": "Los próximos cumpleaños de tus contactos en la barra lateral, recordatorios el mismo día y unos días antes, una felicitación rápida y, si quieres, los cumpleaños en tu calendario.",
       "widget.title": "Próximos cumpleaños",
       "widget.retry": "Reintentar",
       "widget.empty": "No hay cumpleaños próximos.",
@@ -320,6 +334,8 @@
       "greet.noAddress": "No hay ninguna dirección de correo guardada para {name}"
     },
     "fa": {
+      "plugin.name": "یادآور تولد",
+      "plugin.description": "تولدهای پیش رو از مخاطبانتان در نوار کناری، یادآوری در همان روز و چند روز زودتر، یک تبریک سریع و اگر بخواهید، تولدها در تقویم.",
       "widget.title": "تولدهای پیش رو",
       "widget.retry": "تلاش دوباره",
       "widget.empty": "تولدی در پیش نیست.",
@@ -357,6 +373,8 @@
       "greet.noAddress": "برای {name} نشانی ایمیلی ذخیره نشده است"
     },
     "fr": {
+      "plugin.name": "Rappels d'anniversaire",
+      "plugin.description": "Les prochains anniversaires de vos contacts dans la barre latérale, des rappels le jour même et quelques jours avant, des vœux rapides et, si vous le souhaitez, les anniversaires dans votre agenda.",
       "widget.title": "Anniversaires à venir",
       "widget.retry": "Réessayer",
       "widget.empty": "Aucun anniversaire à venir.",
@@ -395,6 +413,8 @@
       "greet.noAddress": "Aucune adresse e-mail enregistrée pour {name}"
     },
     "he": {
+      "plugin.name": "תזכורות ימי הולדת",
+      "plugin.description": "ימי ההולדת הקרובים של אנשי הקשר בסרגל הצד, תזכורות ביום עצמו וכמה ימים לפני, ברכה מהירה, ואם תרצה, ימי הולדת ביומן.",
       "widget.title": "ימי הולדת קרובים",
       "widget.retry": "נסה שוב",
       "widget.empty": "אין ימי הולדת קרובים.",
@@ -432,6 +452,8 @@
       "greet.noAddress": "לא שמורה כתובת דוא״ל עבור {name}"
     },
     "hu": {
+      "plugin.name": "Születésnapi emlékeztetők",
+      "plugin.description": "A névjegyeid közelgő születésnapjai az oldalsávban, emlékeztető a napon és pár nappal előtte, gyors köszöntés, és ha kéred, születésnapok a naptáradban.",
       "widget.title": "Közelgő születésnapok",
       "widget.retry": "Újra",
       "widget.empty": "Nincs közelgő születésnap.",
@@ -469,6 +491,8 @@
       "greet.noAddress": "Nincs mentett e-mail-cím ehhez: {name}"
     },
     "it": {
+      "plugin.name": "Promemoria compleanni",
+      "plugin.description": "I prossimi compleanni dei tuoi contatti nella barra laterale, promemoria il giorno stesso e qualche giorno prima, auguri rapidi e, se vuoi, i compleanni nel calendario.",
       "widget.title": "Prossimi compleanni",
       "widget.retry": "Riprova",
       "widget.empty": "Nessun compleanno in arrivo.",
@@ -507,6 +531,8 @@
       "greet.noAddress": "Nessun indirizzo email salvato per {name}"
     },
     "ja": {
+      "plugin.name": "誕生日リマインダー",
+      "plugin.description": "連絡先の近づく誕生日をサイドバーに表示し、当日と数日前に通知します。お祝いメッセージもすぐ送れ、必要ならカレンダーに誕生日の予定を追加します。",
       "widget.title": "近づいている誕生日",
       "widget.retry": "再試行",
       "widget.empty": "近づいている誕生日はありません。",
@@ -544,6 +570,8 @@
       "greet.noAddress": "{name} のメールアドレスが保存されていません"
     },
     "ko": {
+      "plugin.name": "생일 알림",
+      "plugin.description": "연락처의 다가오는 생일을 사이드바에 보여 주고, 당일과 며칠 전에 알려 줍니다. 축하 인사를 바로 보낼 수 있고, 원하면 캘린더에 생일 일정을 넣습니다.",
       "widget.title": "다가오는 생일",
       "widget.retry": "다시 시도",
       "widget.empty": "다가오는 생일이 없습니다.",
@@ -581,6 +609,8 @@
       "greet.noAddress": "{name}의 이메일 주소가 저장되어 있지 않습니다"
     },
     "lv": {
+      "plugin.name": "Dzimšanas dienu atgādinājumi",
+      "plugin.description": "Kontaktu tuvākās dzimšanas dienas sānjoslā, atgādinājumi dienā un dažas dienas iepriekš, ātrs apsveikums un, ja vēlaties, dzimšanas dienas kalendārā.",
       "widget.title": "Gaidāmās dzimšanas dienas",
       "widget.retry": "Mēģināt vēlreiz",
       "widget.empty": "Tuvākajā laikā dzimšanas dienu nav.",
@@ -618,6 +648,8 @@
       "greet.noAddress": "Kontaktam {name} nav saglabāta e-pasta adrese"
     },
     "mn": {
+      "plugin.name": "Төрсөн өдрийн сануулга",
+      "plugin.description": "Харилцагчдын ойртож буй төрсөн өдрийг хажуугийн самбарт, тухайн өдөр болон хэд хоногийн өмнө сануулж, хурдан мэндчилгээ илгээх, хүсвэл хуанлидаа төрсөн өдрүүдийг нэмнэ.",
       "widget.title": "Ойртож буй төрсөн өдрүүд",
       "widget.retry": "Дахин оролдох",
       "widget.empty": "Ойрын хугацаанд төрсөн өдөр алга.",
@@ -655,6 +687,8 @@
       "greet.noAddress": "{name}-д хадгалсан имэйл хаяг алга"
     },
     "nb": {
+      "plugin.name": "Bursdagspåminnelser",
+      "plugin.description": "Kommende bursdager fra kontaktene dine i sidepanelet, påminnelser på dagen og noen dager før, en rask hilsen og, om du vil, bursdager i kalenderen.",
       "widget.title": "Kommende bursdager",
       "widget.retry": "Prøv igjen",
       "widget.empty": "Ingen bursdager med det første.",
@@ -692,6 +726,8 @@
       "greet.noAddress": "Ingen e-postadresse er lagret for {name}"
     },
     "nl": {
+      "plugin.name": "Verjaardagsherinneringen",
+      "plugin.description": "Komende verjaardagen van je contacten in de zijbalk, herinneringen op de dag zelf en een paar dagen eerder, een snelle felicitatie en, als je wilt, verjaardagen in je agenda.",
       "widget.title": "Komende verjaardagen",
       "widget.retry": "Opnieuw proberen",
       "widget.empty": "Geen verjaardagen binnenkort.",
@@ -729,6 +765,8 @@
       "greet.noAddress": "Geen e-mailadres opgeslagen voor {name}"
     },
     "pl": {
+      "plugin.name": "Przypomnienia o urodzinach",
+      "plugin.description": "Nadchodzące urodziny kontaktów na pasku bocznym, przypomnienia w dniu urodzin i kilka dni wcześniej, szybkie życzenia oraz, jeśli chcesz, urodziny w kalendarzu.",
       "widget.title": "Nadchodzące urodziny",
       "widget.retry": "Spróbuj ponownie",
       "widget.empty": "Brak nadchodzących urodzin.",
@@ -769,6 +807,8 @@
       "greet.noAddress": "Brak zapisanego adresu e-mail dla {name}"
     },
     "pt": {
+      "plugin.name": "Lembretes de aniversário",
+      "plugin.description": "Os próximos aniversários dos seus contactos na barra lateral, lembretes no dia e alguns dias antes, uma felicitação rápida e, se quiser, os aniversários no calendário.",
       "widget.title": "Próximos aniversários",
       "widget.retry": "Tentar novamente",
       "widget.empty": "Nenhum aniversário próximo.",
@@ -807,6 +847,8 @@
       "greet.noAddress": "Não há endereço de e-mail guardado para {name}"
     },
     "ro": {
+      "plugin.name": "Mementouri de zi de naștere",
+      "plugin.description": "Zilele de naștere apropiate ale contactelor în bara laterală, mementouri în ziua respectivă și cu câteva zile înainte, o felicitare rapidă și, dacă vrei, zilele de naștere în calendar.",
       "widget.title": "Zile de naștere apropiate",
       "widget.retry": "Încercați din nou",
       "widget.empty": "Nicio zi de naștere în curând.",
@@ -846,6 +888,8 @@
       "greet.noAddress": "Nu este salvată nicio adresă de e-mail pentru {name}"
     },
     "ru": {
+      "plugin.name": "Напоминания о днях рождения",
+      "plugin.description": "Ближайшие дни рождения контактов на боковой панели, напоминания в сам день и за несколько дней, быстрое поздравление и, если хотите, дни рождения в календаре.",
       "widget.title": "Ближайшие дни рождения",
       "widget.retry": "Повторить",
       "widget.empty": "В ближайшее время дней рождения нет.",
@@ -886,6 +930,8 @@
       "greet.noAddress": "Для {name} не сохранён адрес эл. почты"
     },
     "sk": {
+      "plugin.name": "Pripomienky narodenín",
+      "plugin.description": "Nadchádzajúce narodeniny kontaktov v bočnom paneli, pripomienky v deň narodenín aj pár dní vopred, rýchly pozdrav a podľa potreby narodeniny v kalendári.",
       "widget.title": "Nadchádzajúce narodeniny",
       "widget.retry": "Skúsiť znova",
       "widget.empty": "Žiadne narodeniny v najbližšom čase.",
@@ -923,6 +969,8 @@
       "greet.noAddress": "Pre {name} nie je uložená žiadna e-mailová adresa"
     },
     "tr": {
+      "plugin.name": "Doğum günü hatırlatıcıları",
+      "plugin.description": "Kişilerinizin yaklaşan doğum günleri kenar çubuğunda, o gün ve birkaç gün önce hatırlatma, hızlı bir kutlama ve isterseniz takviminizde doğum günü etkinlikleri.",
       "widget.title": "Yaklaşan doğum günleri",
       "widget.retry": "Tekrar dene",
       "widget.empty": "Yakında doğum günü yok.",
@@ -960,6 +1008,8 @@
       "greet.noAddress": "{name} için kayıtlı e-posta adresi yok"
     },
     "uk": {
+      "plugin.name": "Нагадування про дні народження",
+      "plugin.description": "Найближчі дні народження контактів на бічній панелі, нагадування в сам день і за кілька днів, швидке привітання і, якщо хочете, дні народження в календарі.",
       "widget.title": "Найближчі дні народження",
       "widget.retry": "Спробувати ще раз",
       "widget.empty": "Найближчим часом днів народження немає.",
@@ -1000,6 +1050,8 @@
       "greet.noAddress": "Для {name} не збережено адреси ел. пошти"
     },
     "zh": {
+      "plugin.name": "生日提醒",
+      "plugin.description": "在侧边栏显示联系人即将到来的生日，在当天和提前几天提醒你，可快速发送祝福，还可按需在日历中添加生日日程。",
       "widget.title": "即将到来的生日",
       "widget.retry": "重试",
       "widget.empty": "近期没有生日。",
@@ -1037,6 +1089,8 @@
       "greet.noAddress": "没有为 {name} 保存电子邮件地址"
     },
     "zh-TW": {
+      "plugin.name": "生日提醒",
+      "plugin.description": "在側邊欄顯示聯絡人即將到來的生日，在當天與提前幾天提醒你，可快速送出祝福，也可依需要在行事曆中加入生日活動。",
       "widget.title": "即將到來的生日",
       "widget.retry": "重試",
       "widget.empty": "近期沒有生日。",

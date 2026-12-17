@@ -138,6 +138,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Translate",
+      "plugin.description": "Translate messages in another language into yours, through the translation service your administrator set up for this server.",
       "notice.foreign": "This message is in {language}",
       "notice.translating": "Translating…",
       "notice.translated": "Translated from {language}",
@@ -185,6 +187,8 @@
       "lang.hi": "Hindi"
     },
     "de": {
+      "plugin.name": "Übersetzen",
+      "plugin.description": "Übersetzt Nachrichten in einer anderen Sprache in Ihre, über den Übersetzungsdienst, den Ihr Administrator für diesen Server eingerichtet hat.",
       "notice.foreign": "Diese Nachricht ist auf {language}",
       "notice.translating": "Wird übersetzt…",
       "notice.translated": "Übersetzt, das Original ist auf {language}",
@@ -232,6 +236,8 @@
       "lang.hi": "Hindi"
     },
     "fr": {
+      "plugin.name": "Traduire",
+      "plugin.description": "Traduit dans votre langue les messages écrits dans une autre, via le service de traduction configuré par votre administrateur pour ce serveur.",
       "notice.foreign": "Ce message est en {language}",
       "notice.translating": "Traduction en cours…",
       "notice.translated": "Traduit, original en {language}",
@@ -279,6 +285,8 @@
       "lang.hi": "Hindi"
     },
     "es": {
+      "plugin.name": "Traducir",
+      "plugin.description": "Traduce a tu idioma los mensajes en otro idioma, con el servicio de traducción que tu administrador configuró para este servidor.",
       "notice.foreign": "Este mensaje está en {language}",
       "notice.translating": "Traduciendo…",
       "notice.translated": "Traducido; el original está en {language}",
@@ -326,6 +334,8 @@
       "lang.hi": "Hindi"
     },
     "it": {
+      "plugin.name": "Traduci",
+      "plugin.description": "Traduce nella tua lingua i messaggi in un'altra lingua, tramite il servizio di traduzione configurato dall'amministratore per questo server.",
       "notice.foreign": "Lingua del messaggio: {language}",
       "notice.translating": "Traduzione in corso…",
       "notice.translated": "Tradotto, lingua dell'originale: {language}",
@@ -373,6 +383,8 @@
       "lang.hi": "Hindi"
     },
     "pt": {
+      "plugin.name": "Traduzir",
+      "plugin.description": "Traduza para a sua língua as mensagens noutra língua, através do serviço de tradução que o administrador configurou para este servidor.",
       "notice.foreign": "Esta mensagem está em {language}",
       "notice.translating": "Traduzindo…",
       "notice.translated": "Traduzido; o original está em {language}",
@@ -420,6 +432,8 @@
       "lang.hi": "Hindi"
     },
     "nl": {
+      "plugin.name": "Vertalen",
+      "plugin.description": "Vertaal berichten in een andere taal naar de jouwe, via de vertaaldienst die je beheerder voor deze server heeft ingesteld.",
       "notice.foreign": "Dit bericht is in het {language}",
       "notice.translating": "Bezig met vertalen…",
       "notice.translated": "Vertaald, het origineel is in het {language}",
@@ -467,6 +481,8 @@
       "lang.hi": "Hindi"
     },
     "ca": {
+      "plugin.name": "Traducció",
+      "plugin.description": "Tradueix al teu idioma els missatges en un altre idioma, amb el servei de traducció que l'administrador ha configurat per a aquest servidor.",
       "notice.foreign": "Llengua del missatge: {language}",
       "notice.translating": "S'està traduint…",
       "notice.translated": "Traduït, llengua de l'original: {language}",
@@ -514,6 +530,8 @@
       "lang.hi": "Hindi"
     },
     "cs": {
+      "plugin.name": "Překlad",
+      "plugin.description": "Přeloží zprávy v jiném jazyce do vašeho pomocí překladové služby, kterou správce nastavil pro tento server.",
       "notice.foreign": "Jazyk zprávy: {language}",
       "notice.translating": "Překládá se…",
       "notice.translated": "Přeloženo, jazyk originálu: {language}",
@@ -561,6 +579,8 @@
       "lang.hi": "Hindština"
     },
     "da": {
+      "plugin.name": "Oversæt",
+      "plugin.description": "Oversæt beskeder på et andet sprog til dit, gennem den oversættelsestjeneste, din administrator har sat op til denne server.",
       "notice.foreign": "Denne besked er på {language}",
       "notice.translating": "Oversætter…",
       "notice.translated": "Oversat, originalen er på {language}",
@@ -608,6 +628,8 @@
       "lang.hi": "Hindi"
     },
     "nb": {
+      "plugin.name": "Oversett",
+      "plugin.description": "Oversett meldinger på et annet språk til ditt, gjennom oversettelsestjenesten administratoren har satt opp for denne serveren.",
       "notice.foreign": "Denne meldingen er på {language}",
       "notice.translating": "Oversetter…",
       "notice.translated": "Oversatt, originalen er på {language}",
@@ -655,6 +677,8 @@
       "lang.hi": "Hindi"
     },
     "pl": {
+      "plugin.name": "Tłumaczenie",
+      "plugin.description": "Tłumaczy wiadomości w innym języku na twój, za pomocą usługi tłumaczeń skonfigurowanej przez administratora dla tego serwera.",
       "notice.foreign": "Język wiadomości: {language}",
       "notice.translating": "Tłumaczenie…",
       "notice.translated": "Przetłumaczono, język oryginału: {language}",
@@ -702,6 +726,8 @@
       "lang.hi": "Hindi"
     },
     "sk": {
+      "plugin.name": "Preklad",
+      "plugin.description": "Preloží správy v inom jazyku do vášho pomocou prekladovej služby, ktorú správca nastavil pre tento server.",
       "notice.foreign": "Jazyk správy: {language}",
       "notice.translating": "Prekladá sa…",
       "notice.translated": "Preložené, jazyk originálu: {language}",
@@ -749,6 +775,8 @@
       "lang.hi": "Hindčina"
     },
     "hu": {
+      "plugin.name": "Fordítás",
+      "plugin.description": "Lefordítja a más nyelvű üzeneteket a te nyelvedre, a rendszergazda által ehhez a kiszolgálóhoz beállított fordítószolgáltatással.",
       "notice.foreign": "Az üzenet nyelve: {language}",
       "notice.translating": "Fordítás…",
       "notice.translated": "Lefordítva, az eredeti nyelve: {language}",
@@ -796,6 +824,8 @@
       "lang.hi": "Hindi"
     },
     "ro": {
+      "plugin.name": "Traducere",
+      "plugin.description": "Traduce în limba ta mesajele scrise în altă limbă, prin serviciul de traducere configurat de administrator pentru acest server.",
       "notice.foreign": "Limba mesajului: {language}",
       "notice.translating": "Se traduce…",
       "notice.translated": "Tradus, limba originalului: {language}",
@@ -843,6 +873,8 @@
       "lang.hi": "Hindi"
     },
     "tr": {
+      "plugin.name": "Çeviri",
+      "plugin.description": "Başka dildeki iletileri, yöneticinizin bu sunucu için kurduğu çeviri hizmetiyle kendi dilinize çevirir.",
       "notice.foreign": "İleti dili: {language}",
       "notice.translating": "Çevriliyor…",
       "notice.translated": "Çevrildi, orijinalin dili: {language}",
@@ -890,6 +922,8 @@
       "lang.hi": "Hintçe"
     },
     "lv": {
+      "plugin.name": "Tulkot",
+      "plugin.description": "Pārtulko citā valodā rakstītas vēstules jūsu valodā, izmantojot administratora šim serverim iestatīto tulkošanas pakalpojumu.",
       "notice.foreign": "Ziņojuma valoda: {language}",
       "notice.translating": "Notiek tulkošana…",
       "notice.translated": "Iztulkots, oriģināla valoda: {language}",
@@ -937,6 +971,8 @@
       "lang.hi": "Hindi"
     },
     "ru": {
+      "plugin.name": "Перевод",
+      "plugin.description": "Переводит письма на другом языке на ваш с помощью сервиса перевода, который администратор настроил для этого сервера.",
       "notice.foreign": "Язык письма: {language}",
       "notice.translating": "Перевод…",
       "notice.translated": "Переведено, язык оригинала: {language}",
@@ -984,6 +1020,8 @@
       "lang.hi": "Хинди"
     },
     "uk": {
+      "plugin.name": "Переклад",
+      "plugin.description": "Перекладає листи іншою мовою на вашу за допомогою сервісу перекладу, який адміністратор налаштував для цього сервера.",
       "notice.foreign": "Мова листа: {language}",
       "notice.translating": "Переклад…",
       "notice.translated": "Перекладено, мова оригіналу: {language}",
@@ -1031,6 +1069,8 @@
       "lang.hi": "Гінді"
     },
     "mn": {
+      "plugin.name": "Орчуулах",
+      "plugin.description": "Өөр хэл дээрх захидлыг админы энэ серверт тохируулсан орчуулгын үйлчилгээгээр таны хэл рүү орчуулна.",
       "notice.foreign": "Зурвасын хэл: {language}",
       "notice.translating": "Орчуулж байна…",
       "notice.translated": "Орчуулсан, эх хэл: {language}",
@@ -1078,6 +1118,8 @@
       "lang.hi": "Хинди"
     },
     "ar": {
+      "plugin.name": "الترجمة",
+      "plugin.description": "ترجم الرسائل المكتوبة بلغة أخرى إلى لغتك، عبر خدمة الترجمة التي أعدّها المسؤول لهذا الخادم.",
       "notice.foreign": "لغة الرسالة: {language}",
       "notice.translating": "جارٍ الترجمة…",
       "notice.translated": "تُرجمت، لغة الأصل: {language}",
@@ -1125,6 +1167,8 @@
       "lang.hi": "الهندية"
     },
     "fa": {
+      "plugin.name": "ترجمه",
+      "plugin.description": "پیام‌هایی را که به زبان دیگری هستند، از طریق سرویس ترجمه‌ای که مدیر برای این سرور راه‌اندازی کرده، به زبان شما ترجمه می‌کند.",
       "notice.foreign": "زبان پیام: {language}",
       "notice.translating": "در حال ترجمه…",
       "notice.translated": "ترجمه شد، زبان اصلی: {language}",
@@ -1172,6 +1216,8 @@
       "lang.hi": "هندی"
     },
     "he": {
+      "plugin.name": "תרגום",
+      "plugin.description": "מתרגם הודעות בשפה אחרת לשפה שלך, דרך שירות התרגום שהמנהל הגדיר לשרת הזה.",
       "notice.foreign": "שפת ההודעה: {language}",
       "notice.translating": "מתרגם…",
       "notice.translated": "תורגם, שפת המקור: {language}",
@@ -1219,6 +1265,8 @@
       "lang.hi": "הינדי"
     },
     "ja": {
+      "plugin.name": "翻訳",
+      "plugin.description": "他の言語のメッセージを、管理者がこのサーバー用に設定した翻訳サービスであなたの言語に翻訳します。",
       "notice.foreign": "このメッセージの言語: {language}",
       "notice.translating": "翻訳しています…",
       "notice.translated": "翻訳済み（原文の言語: {language}）",
@@ -1266,6 +1314,8 @@
       "lang.hi": "ヒンディー語"
     },
     "ko": {
+      "plugin.name": "번역",
+      "plugin.description": "다른 언어로 된 메시지를 관리자가 이 서버에 설정한 번역 서비스로 내 언어로 번역합니다.",
       "notice.foreign": "메시지 언어: {language}",
       "notice.translating": "번역하는 중…",
       "notice.translated": "번역됨 (원문 언어: {language})",
@@ -1313,6 +1363,8 @@
       "lang.hi": "힌디어"
     },
     "zh": {
+      "plugin.name": "翻译",
+      "plugin.description": "通过管理员为此服务器设置的翻译服务，把其他语言的邮件翻译成你的语言。",
       "notice.foreign": "邮件语言：{language}",
       "notice.translating": "正在翻译…",
       "notice.translated": "已翻译，原文语言：{language}",
@@ -1360,6 +1412,8 @@
       "lang.hi": "印地语"
     },
     "zh-TW": {
+      "plugin.name": "翻譯",
+      "plugin.description": "透過管理員為此伺服器設定的翻譯服務，把其他語言的郵件翻譯成你的語言。",
       "notice.foreign": "郵件語言：{language}",
       "notice.translating": "正在翻譯…",
       "notice.translated": "已翻譯，原文語言：{language}",

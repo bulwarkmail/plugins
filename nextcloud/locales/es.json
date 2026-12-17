@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Conecta tu Nextcloud: adjunta archivos desde él, envía archivos grandes como enlaces compartidos y guarda en él adjuntos y mensajes. Inicias sesión en el propio Nextcloud; la contraseña de aplicación se queda en el servidor del correo web.",
   "common.cancel": "Cancelar",
   "common.close": "Cerrar",
   "connect.checking": "Comprobando la conexión con Nextcloud…",

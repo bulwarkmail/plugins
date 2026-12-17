@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Pievienojiet savu Nextcloud: pievienojiet no tā failus, sūtiet lielus failus kā koplietošanas saites un saglabājiet tajā pielikumus un vēstules. Jūs piesakāties caur pašu Nextcloud; lietotnes parole paliek tīmekļa pasta serverī.",
   "common.cancel": "Atcelt",
   "common.close": "Aizvērt",
   "connect.checking": "Pārbauda Nextcloud savienojumu…",

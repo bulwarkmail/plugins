@@ -1,4 +1,5 @@
 {
+  "plugin.description": "连接你的 Nextcloud：从中附加文件，把大文件作为共享链接发送，并把附件和邮件保存到其中。登录在 Nextcloud 本身完成；应用密码保存在网页邮箱服务器上。",
   "common.cancel": "取消",
   "common.close": "关闭",
   "connect.checking": "正在检查 Nextcloud 连接…",

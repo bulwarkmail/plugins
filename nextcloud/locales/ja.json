@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Nextcloud を接続して、ファイルを添付したり、大きなファイルを共有リンクで送ったり、添付ファイルやメッセージを保存したりできます。サインインは Nextcloud 自体で行い、アプリパスワードは Web メールのサーバーに保管されます。",
   "common.cancel": "キャンセル",
   "common.close": "閉じる",
   "connect.checking": "Nextcloud への接続を確認しています…",

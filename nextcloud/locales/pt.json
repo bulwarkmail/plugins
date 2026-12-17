@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Ligue o seu Nextcloud: anexe ficheiros dele, envie ficheiros grandes como ligações de partilha e guarde nele anexos e mensagens. Inicia sessão no próprio Nextcloud; a palavra-passe de aplicação fica no servidor do webmail.",
   "common.cancel": "Cancelar",
   "common.close": "Fechar",
   "connect.checking": "Verificando a conexão com o Nextcloud…",

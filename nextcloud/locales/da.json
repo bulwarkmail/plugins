@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Forbind din Nextcloud: vedhæft filer derfra, send store filer som delingslinks, og gem vedhæftninger og beskeder i den. Du logger ind gennem Nextcloud selv; app-adgangskoden bliver på webmailserveren.",
   "common.cancel": "Annuller",
   "common.close": "Luk",
   "connect.checking": "Tjekker din Nextcloud-forbindelse…",

@@ -196,6 +196,8 @@
   },
   "locales": {
     "ar": {
+      "plugin.name": "تحذير الروابط الخارجية",
+      "plugin.description": "ينبّه قبل أن تفتح الروابط الخارجية نطاقًا ليس في قائمة النطاقات الموثوقة. يمكن للمسؤولين إضافة نطاقات موثوقة وفحص الروابط أولًا بخدمة فحص خاصة بهم أو بـ Google Safe Browsing.",
       "dialog.title": "هل تريد فتح الرابط الخارجي؟",
       "dialog.message": "أنت على وشك زيارة {host}.\n\n{href}\n\nهذا النطاق غير موجود في قائمة النطاقات الموثوقة لديك. تابع فقط إذا كنت تعرفه.",
       "dialog.continue": "متابعة",
@@ -229,6 +231,8 @@
       "settings.rememberHelp": "يحصل التحذير على خانة \"الثقة دائمًا\". النطاقات التي تحددها تنتقل معك إلى أجهزتك الأخرى؛ وإيقاف هذا الخيار ينساها."
     },
     "ca": {
+      "plugin.name": "Avís d'enllaços externs",
+      "plugin.description": "Avisa abans que un enllaç extern obri un domini que no és a la llista de confiança. Els administradors poden afegir dominis de confiança i comprovar primer els enllaços amb el seu propi servei o amb Google Safe Browsing.",
       "dialog.title": "Voleu obrir l'enllaç extern?",
       "dialog.message": "Esteu a punt de visitar {host}.\n\n{href}\n\nAquest domini no és a la vostra llista de dominis de confiança. Continueu només si el reconeixeu.",
       "dialog.continue": "Continua",
@@ -262,6 +266,8 @@
       "settings.rememberHelp": "L'avís inclou una casella «Confia-hi sempre». Els dominis marcats us segueixen als altres dispositius; si desactiveu això, s'obliden."
     },
     "cs": {
+      "plugin.name": "Varování před externími odkazy",
+      "plugin.description": "Upozorní dřív, než externí odkaz otevře doménu, která není na seznamu důvěryhodných. Správci mohou přidat důvěryhodné domény a odkazy nejdřív ověřit vlastní službou nebo Google Safe Browsing.",
       "dialog.title": "Otevřít externí odkaz?",
       "dialog.message": "Chystáte se navštívit {host}.\n\n{href}\n\nTato doména není ve vašem seznamu důvěryhodných domén. Pokračujte, jen pokud ji znáte.",
       "dialog.continue": "Pokračovat",
@@ -295,6 +301,8 @@
       "settings.rememberHelp": "Upozornění dostane zaškrtávací políčko „Vždy důvěřovat“. Zaškrtnuté domény platí i na vašich dalších zařízeních; vypnutím této volby se zapomenou."
     },
     "da": {
+      "plugin.name": "Advarsel om eksterne links",
+      "plugin.description": "Advarer, før et eksternt link åbner et domæne, der ikke er på listen over betroede. Administratorer kan tilføje betroede domæner og først tjekke links med deres egen linktjeneste eller Google Safe Browsing.",
       "dialog.title": "Åbn eksternt link?",
       "dialog.message": "Du er ved at besøge {host}.\n\n{href}\n\nDette domæne er ikke på din liste over betroede domæner. Fortsæt kun, hvis du kender det.",
       "dialog.continue": "Fortsæt",
@@ -328,6 +336,8 @@
       "settings.rememberHelp": "Advarslen får et felt \"Stol altid på\". De domæner, du markerer, følger dig til dine andre enheder; slår du dette fra, glemmes de."
     },
     "de": {
+      "plugin.name": "Warnung vor externen Links",
+      "plugin.description": "Warnt, bevor ein externer Link eine Domain öffnet, die nicht auf der Liste vertrauenswürdiger Domains steht. Admins können vertrauenswürdige Domains hinzufügen und Links vorher mit einem eigenen Prüfdienst oder Google Safe Browsing prüfen.",
       "dialog.title": "Externen Link öffnen?",
       "dialog.message": "Sie sind dabei, {host} zu besuchen.\n\n{href}\n\nDiese Domain steht nicht auf Ihrer Liste vertrauenswürdiger Domains. Fahren Sie nur fort, wenn Sie sie kennen.",
       "dialog.continue": "Fortfahren",
@@ -361,6 +371,8 @@
       "settings.rememberHelp": "Die Warnung bekommt ein Kästchen „Immer vertrauen“. Die angehakten Domains gelten auch auf Ihren anderen Geräten; wenn Sie dies ausschalten, werden sie vergessen."
     },
     "en": {
+      "plugin.name": "External Link Warning",
+      "plugin.description": "Warns before external links open a domain that isn't on the trusted list. Admins can add trusted domains and check links with their own link check service or Google Safe Browsing first.",
       "dialog.title": "Open external link?",
       "dialog.message": "You're about to visit {host}.\n\n{href}\n\nThis domain isn't on your trusted list. Only continue if you recognise it.",
       "dialog.continue": "Continue",
@@ -394,6 +406,8 @@
       "settings.rememberHelp": "The warning gets an \"Always trust\" checkbox. The domains you tick follow you to your other devices; turning this off forgets them."
     },
     "es": {
+      "plugin.name": "Aviso de enlaces externos",
+      "plugin.description": "Avisa antes de que un enlace externo abra un dominio que no está en la lista de confianza. Los administradores pueden añadir dominios de confianza y comprobar antes los enlaces con su propio servicio o con Google Safe Browsing.",
       "dialog.title": "¿Abrir enlace externo?",
       "dialog.message": "Vas a visitar {host}.\n\n{href}\n\nEste dominio no está en tu lista de dominios de confianza. Continúa solo si lo conoces.",
       "dialog.continue": "Continuar",
@@ -427,6 +441,8 @@
       "settings.rememberHelp": "El aviso incluye una casilla «Confiar siempre». Los dominios que marques te siguen a tus otros dispositivos; al desactivar esto se olvidan."
     },
     "et": {
+      "plugin.name": "Väliste linkide hoiatus",
+      "plugin.description": "Hoiatab enne, kui väline link avab domeeni, mis pole usaldusväärsete loendis. Administraatorid saavad lisada usaldusväärseid domeene ja kontrollida linke esmalt oma teenusega või Google Safe Browsingu abil.",
       "dialog.title": "Kas avada väline link?",
       "dialog.message": "Olete avamas saiti {host}.\n\n{href}\n\nSee domeen ei ole teie usaldusväärsete domeenide loendis. Jätkake ainult siis, kui tunnete seda.",
       "dialog.continue": "Jätka",
@@ -460,6 +476,8 @@
       "settings.rememberHelp": "Hoiatusel on märkeruut „Usalda alati“. Märgitud domeenid kehtivad ka teie teistes seadmetes; selle väljalülitamine unustab need."
     },
     "fa": {
+      "plugin.name": "هشدار پیوند بیرونی",
+      "plugin.description": "پیش از آنکه پیوندی بیرونی دامنه‌ای خارج از فهرست مورد اعتماد را باز کند هشدار می‌دهد. مدیران می‌توانند دامنه‌های مورد اعتماد اضافه کنند و پیوندها را اول با سرویس خودشان یا Google Safe Browsing بررسی کنند.",
       "dialog.title": "پیوند بیرونی باز شود؟",
       "dialog.message": "در حال رفتن به {host} هستید.\n\n{href}\n\nاین دامنه در فهرست دامنه‌های مورد اعتماد شما نیست. فقط اگر آن را می‌شناسید ادامه دهید.",
       "dialog.continue": "ادامه",
@@ -493,6 +511,8 @@
       "settings.rememberHelp": "هشدار یک کادر «همیشه اعتماد کن» می‌گیرد. دامنه‌هایی که علامت می‌زنید در دستگاه‌های دیگرتان هم اعمال می‌شوند؛ خاموش کردن این گزینه آن‌ها را فراموش می‌کند."
     },
     "fr": {
+      "plugin.name": "Alerte liens externes",
+      "plugin.description": "Avertit avant qu'un lien externe ouvre un domaine absent de la liste de confiance. Les administrateurs peuvent ajouter des domaines de confiance et vérifier d'abord les liens avec leur propre service ou Google Safe Browsing.",
       "dialog.title": "Ouvrir le lien externe ?",
       "dialog.message": "Vous allez ouvrir {host}.\n\n{href}\n\nCe domaine ne figure pas dans votre liste de domaines de confiance. Ne continuez que si vous le connaissez.",
       "dialog.continue": "Continuer",
@@ -526,6 +546,8 @@
       "settings.rememberHelp": "L'avertissement propose une case « Toujours faire confiance ». Les domaines cochés vous suivent sur vos autres appareils ; désactiver cette option les oublie."
     },
     "he": {
+      "plugin.name": "אזהרת קישורים חיצוניים",
+      "plugin.description": "מזהיר לפני שקישור חיצוני פותח דומיין שאינו ברשימת המהימנים. מנהלים יכולים להוסיף דומיינים מהימנים ולבדוק קישורים קודם בשירות בדיקה משלהם או ב-Google Safe Browsing.",
       "dialog.title": "לפתוח קישור חיצוני?",
       "dialog.message": "אתם עומדים לעבור אל {host}.\n\n{href}\n\nהדומיין הזה לא ברשימת הדומיינים המהימנים שלכם. המשיכו רק אם אתם מכירים אותו.",
       "dialog.continue": "המשך",
@@ -559,6 +581,8 @@
       "settings.rememberHelp": "לאזהרה נוספת תיבת סימון \"תמיד לתת אמון\". הדומיינים שסימנת עוברים איתך למכשירים האחרים; כיבוי האפשרות שוכח אותם."
     },
     "hu": {
+      "plugin.name": "Figyelmeztetés külső hivatkozásokra",
+      "plugin.description": "Figyelmeztet, mielőtt egy külső hivatkozás olyan domaint nyitna meg, amely nincs a megbízhatók listáján. A rendszergazdák megbízható domaineket adhatnak hozzá, és a hivatkozásokat előbb saját szolgáltatással vagy a Google Safe Browsinggal ellenőrizhetik.",
       "dialog.title": "Megnyitja a külső hivatkozást?",
       "dialog.message": "Ön a(z) {host} oldalra készül.\n\n{href}\n\nEz a domain nincs a megbízható domainek listáján. Csak akkor folytassa, ha ismeri.",
       "dialog.continue": "Folytatás",
@@ -592,6 +616,8 @@
       "settings.rememberHelp": "A figyelmeztetés kap egy „Mindig megbízom” jelölőnégyzetet. A bejelölt tartományok a többi eszközödön is érvényesek; ha ezt kikapcsolod, elfelejtődnek."
     },
     "it": {
+      "plugin.name": "Avviso link esterni",
+      "plugin.description": "Avvisa prima che un link esterno apra un dominio che non è nell'elenco di quelli fidati. Gli amministratori possono aggiungere domini fidati e controllare prima i link con un proprio servizio o con Google Safe Browsing.",
       "dialog.title": "Aprire il link esterno?",
       "dialog.message": "Stai per visitare {host}.\n\n{href}\n\nQuesto dominio non è nel tuo elenco di domini attendibili. Continua solo se lo conosci.",
       "dialog.continue": "Continua",
@@ -625,6 +651,8 @@
       "settings.rememberHelp": "L'avviso ha una casella «Considera sempre attendibile». I domini selezionati ti seguono sugli altri dispositivi; disattivando questa opzione vengono dimenticati."
     },
     "ja": {
+      "plugin.name": "外部リンクの警告",
+      "plugin.description": "信頼済みリストにないドメインを外部リンクで開く前に警告します。管理者は信頼済みドメインを追加でき、独自のリンク検査サービスや Google Safe Browsing で先にリンクを確認できます。",
       "dialog.title": "外部リンクを開きますか？",
       "dialog.message": "{host} にアクセスしようとしています。\n\n{href}\n\nこのドメインは信頼済みドメインのリストにありません。知っている場合のみ続行してください。",
       "dialog.continue": "続行",
@@ -658,6 +686,8 @@
       "settings.rememberHelp": "警告に「常に信頼する」チェックボックスが付きます。チェックしたドメインはほかのデバイスにも引き継がれます。オフにすると忘れます。"
     },
     "ko": {
+      "plugin.name": "외부 링크 경고",
+      "plugin.description": "신뢰 목록에 없는 도메인을 외부 링크로 열기 전에 경고합니다. 관리자는 신뢰 도메인을 추가하고, 자체 링크 검사 서비스나 Google Safe Browsing으로 먼저 링크를 확인할 수 있습니다.",
       "dialog.title": "외부 링크를 여시겠습니까?",
       "dialog.message": "{host}(으)로 이동하려고 합니다.\n\n{href}\n\n이 도메인은 신뢰하는 도메인 목록에 없습니다. 알고 있는 경우에만 계속하세요.",
       "dialog.continue": "계속",
@@ -691,6 +721,8 @@
       "settings.rememberHelp": "경고에 \"항상 신뢰\" 확인란이 생깁니다. 선택한 도메인은 다른 기기에서도 적용되며, 이 설정을 끄면 잊힙니다."
     },
     "lv": {
+      "plugin.name": "Ārējo saišu brīdinājums",
+      "plugin.description": "Brīdina, pirms ārēja saite atver domēnu, kas nav uzticamo sarakstā. Administratori var pievienot uzticamus domēnus un vispirms pārbaudīt saites ar savu pakalpojumu vai Google Safe Browsing.",
       "dialog.title": "Vai atvērt ārēju saiti?",
       "dialog.message": "Jūs gatavojaties apmeklēt {host}.\n\n{href}\n\nŠis domēns nav jūsu uzticamo domēnu sarakstā. Turpiniet tikai tad, ja to pazīstat.",
       "dialog.continue": "Turpināt",
@@ -724,6 +756,8 @@
       "settings.rememberHelp": "Brīdinājumam ir izvēles rūtiņa “Vienmēr uzticēties”. Atzīmētie domēni darbojas arī citās jūsu ierīcēs; izslēdzot šo, tie tiek aizmirsti."
     },
     "mn": {
+      "plugin.name": "Гадаад холбоосын анхааруулга",
+      "plugin.description": "Итгэмжлэгдсэн жагсаалтад ороогүй домэйныг гадаад холбоос нээхээс өмнө анхааруулна. Админ итгэмжлэгдсэн домэйн нэмж, холбоосыг өөрийн шалгах үйлчилгээ эсвэл Google Safe Browsing-ээр урьдчилан шалгаж болно.",
       "dialog.title": "Гадаад холбоосыг нээх үү?",
       "dialog.message": "Та {host} руу орох гэж байна.\n\n{href}\n\nЭнэ домэйн таны итгэмжлэгдсэн домэйнуудын жагсаалтад байхгүй. Таньдаг бол л үргэлжлүүлнэ үү.",
       "dialog.continue": "Үргэлжлүүлэх",
@@ -757,6 +791,8 @@
       "settings.rememberHelp": "Анхааруулгад \"Үргэлж итгэх\" сонгох нүд нэмэгдэнэ. Сонгосон домэйн таны бусад төхөөрөмжид ч хүчинтэй; үүнийг унтраавал мартагдана."
     },
     "nb": {
+      "plugin.name": "Advarsel om eksterne lenker",
+      "plugin.description": "Advarer før en ekstern lenke åpner et domene som ikke står på listen over klarerte. Administratorer kan legge til klarerte domener og sjekke lenker først med sin egen lenketjeneste eller Google Safe Browsing.",
       "dialog.title": "Åpne ekstern lenke?",
       "dialog.message": "Du er i ferd med å besøke {host}.\n\n{href}\n\nDette domenet står ikke på listen over klarerte domener. Fortsett bare hvis du kjenner det.",
       "dialog.continue": "Fortsett",
@@ -790,6 +826,8 @@
       "settings.rememberHelp": "Advarselen får en avkrysningsboks «Stol alltid på». Domenene du krysser av følger deg til de andre enhetene dine; slår du dette av, glemmes de."
     },
     "nl": {
+      "plugin.name": "Waarschuwing externe links",
+      "plugin.description": "Waarschuwt voordat een externe link een domein opent dat niet op de vertrouwde lijst staat. Beheerders kunnen vertrouwde domeinen toevoegen en links eerst laten controleren door hun eigen dienst of Google Safe Browsing.",
       "dialog.title": "Externe link openen?",
       "dialog.message": "Je staat op het punt {host} te bezoeken.\n\n{href}\n\nDit domein staat niet in je lijst met vertrouwde domeinen. Ga alleen verder als je het kent.",
       "dialog.continue": "Doorgaan",
@@ -823,6 +861,8 @@
       "settings.rememberHelp": "De waarschuwing krijgt een vakje \"Altijd vertrouwen\". Aangevinkte domeinen gaan mee naar je andere apparaten; als je dit uitzet, worden ze vergeten."
     },
     "pl": {
+      "plugin.name": "Ostrzeżenie o linkach zewnętrznych",
+      "plugin.description": "Ostrzega, zanim link zewnętrzny otworzy domenę spoza listy zaufanych. Administratorzy mogą dodać zaufane domeny i najpierw sprawdzać linki własną usługą lub Google Safe Browsing.",
       "dialog.title": "Otworzyć link zewnętrzny?",
       "dialog.message": "Za chwilę otworzysz {host}.\n\n{href}\n\nTej domeny nie ma na Twojej liście zaufanych domen. Kontynuuj tylko, jeśli ją znasz.",
       "dialog.continue": "Kontynuuj",
@@ -856,6 +896,8 @@
       "settings.rememberHelp": "Ostrzeżenie dostaje pole wyboru „Zawsze ufaj”. Zaznaczone domeny obowiązują też na innych urządzeniach; wyłączenie tej opcji je zapomina."
     },
     "pt": {
+      "plugin.name": "Aviso de ligações externas",
+      "plugin.description": "Avisa antes de uma ligação externa abrir um domínio que não está na lista de confiança. Os administradores podem adicionar domínios de confiança e verificar primeiro as ligações com o seu próprio serviço ou com o Google Safe Browsing.",
       "dialog.title": "Abrir link externo?",
       "dialog.message": "Você vai abrir {host}.\n\n{href}\n\nEste domínio não está na sua lista de domínios confiáveis. Continue só se você o reconhecer.",
       "dialog.continue": "Continuar",
@@ -889,6 +931,8 @@
       "settings.rememberHelp": "O aviso ganha uma caixa \"Confiar sempre\". Os domínios marcados acompanham você nos outros dispositivos; desativar isto faz com que sejam esquecidos."
     },
     "ro": {
+      "plugin.name": "Avertizare linkuri externe",
+      "plugin.description": "Avertizează înainte ca un link extern să deschidă un domeniu care nu e pe lista de încredere. Administratorii pot adăuga domenii de încredere și pot verifica întâi linkurile cu propriul serviciu sau cu Google Safe Browsing.",
       "dialog.title": "Deschizi linkul extern?",
       "dialog.message": "Urmează să vizitezi {host}.\n\n{href}\n\nAcest domeniu nu este în lista ta de domenii de încredere. Continuă doar dacă îl recunoști.",
       "dialog.continue": "Continuă",
@@ -922,6 +966,8 @@
       "settings.rememberHelp": "Avertizarea primește o casetă „Ai încredere mereu”. Domeniile bifate vă urmează pe celelalte dispozitive; dezactivarea opțiunii le uită."
     },
     "ru": {
+      "plugin.name": "Предупреждение о внешних ссылках",
+      "plugin.description": "Предупреждает, прежде чем внешняя ссылка откроет домен не из списка доверенных. Администраторы могут добавлять доверенные домены и сначала проверять ссылки своим сервисом или Google Safe Browsing.",
       "dialog.title": "Открыть внешнюю ссылку?",
       "dialog.message": "Вы собираетесь перейти на {host}.\n\n{href}\n\nЭтого домена нет в вашем списке доверенных доменов. Продолжайте, только если вы его знаете.",
       "dialog.continue": "Продолжить",
@@ -955,6 +1001,8 @@
       "settings.rememberHelp": "В предупреждении появляется флажок «Всегда доверять». Отмеченные домены действуют и на других ваших устройствах; если выключить этот параметр, они забудутся."
     },
     "sk": {
+      "plugin.name": "Varovanie pred externými odkazmi",
+      "plugin.description": "Upozorní skôr, než externý odkaz otvorí doménu, ktorá nie je v zozname dôveryhodných. Správcovia môžu pridať dôveryhodné domény a odkazy najprv overiť vlastnou službou alebo Google Safe Browsing.",
       "dialog.title": "Otvoriť externý odkaz?",
       "dialog.message": "Chystáte sa navštíviť {host}.\n\n{href}\n\nTáto doména nie je vo vašom zozname dôveryhodných domén. Pokračujte, len ak ju poznáte.",
       "dialog.continue": "Pokračovať",
@@ -988,6 +1036,8 @@
       "settings.rememberHelp": "Upozornenie dostane začiarkavacie políčko „Vždy dôverovať“. Začiarknuté domény platia aj na vašich ďalších zariadeniach; vypnutím tejto voľby sa zabudnú."
     },
     "th": {
+      "plugin.name": "คำเตือนลิงก์ภายนอก",
+      "plugin.description": "เตือนก่อนที่ลิงก์ภายนอกจะเปิดโดเมนที่ไม่อยู่ในรายการที่เชื่อถือ ผู้ดูแลระบบเพิ่มโดเมนที่เชื่อถือได้ และตรวจลิงก์ก่อนด้วยบริการของตนเองหรือ Google Safe Browsing",
       "dialog.title": "เปิดลิงก์ภายนอกไหม",
       "dialog.message": "คุณกำลังจะไปที่ {host}\n\n{href}\n\nโดเมนนี้ไม่อยู่ในรายการโดเมนที่เชื่อถือของคุณ ดำเนินการต่อเฉพาะเมื่อคุณรู้จักโดเมนนี้",
       "dialog.continue": "ดำเนินการต่อ",
@@ -1021,6 +1071,8 @@
       "settings.rememberHelp": "คำเตือนจะมีช่องทำเครื่องหมาย \"เชื่อถือเสมอ\" โดเมนที่คุณเลือกจะใช้กับอุปกรณ์อื่นของคุณด้วย หากปิดตัวเลือกนี้ ระบบจะลืมโดเมนเหล่านั้น"
     },
     "tr": {
+      "plugin.name": "Dış bağlantı uyarısı",
+      "plugin.description": "Bir dış bağlantı güvenilir listede olmayan bir alan adını açmadan önce uyarır. Yöneticiler güvenilir alan adları ekleyebilir ve bağlantıları önce kendi denetim hizmetleriyle veya Google Safe Browsing ile denetleyebilir.",
       "dialog.title": "Harici bağlantı açılsın mı?",
       "dialog.message": "{host} adresini ziyaret etmek üzeresiniz.\n\n{href}\n\nBu alan adı güvenilir alan adları listenizde yok. Yalnızca tanıyorsanız devam edin.",
       "dialog.continue": "Devam",
@@ -1054,6 +1106,8 @@
       "settings.rememberHelp": "Uyarıya \"Her zaman güven\" onay kutusu eklenir. İşaretlediğiniz alan adları diğer cihazlarınızda da geçerlidir; bunu kapatmak onları unutturur."
     },
     "uk": {
+      "plugin.name": "Попередження про зовнішні посилання",
+      "plugin.description": "Попереджає, перш ніж зовнішнє посилання відкриє домен не зі списку довірених. Адміністратори можуть додавати довірені домени й спершу перевіряти посилання власним сервісом або Google Safe Browsing.",
       "dialog.title": "Відкрити зовнішнє посилання?",
       "dialog.message": "Ви збираєтеся перейти на {host}.\n\n{href}\n\nЦього домену немає у вашому списку довірених доменів. Продовжуйте, лише якщо ви його знаєте.",
       "dialog.continue": "Продовжити",
@@ -1087,6 +1141,8 @@
       "settings.rememberHelp": "У попередженні з’являється прапорець «Завжди довіряти». Позначені домени діють і на інших ваших пристроях; якщо вимкнути цей параметр, вони забудуться."
     },
     "vi": {
+      "plugin.name": "Cảnh báo liên kết ngoài",
+      "plugin.description": "Cảnh báo trước khi liên kết ngoài mở một tên miền không có trong danh sách tin cậy. Quản trị viên có thể thêm tên miền tin cậy và kiểm tra liên kết trước bằng dịch vụ riêng hoặc Google Safe Browsing.",
       "dialog.title": "Mở liên kết bên ngoài?",
       "dialog.message": "Bạn sắp truy cập {host}.\n\n{href}\n\nTên miền này không có trong danh sách tên miền tin cậy của bạn. Chỉ tiếp tục nếu bạn biết nó.",
       "dialog.continue": "Tiếp tục",
@@ -1120,6 +1176,8 @@
       "settings.rememberHelp": "Cảnh báo có thêm ô \"Luôn tin cậy\". Các tên miền bạn đánh dấu áp dụng trên các thiết bị khác của bạn; tắt tùy chọn này sẽ xoá chúng."
     },
     "zh": {
+      "plugin.name": "外部链接警告",
+      "plugin.description": "在外部链接打开不在受信任列表中的域名之前发出警告。管理员可以添加受信任的域名，并先用自己的链接检查服务或 Google Safe Browsing 检查链接。",
       "dialog.title": "打开外部链接？",
       "dialog.message": "你即将访问 {host}。\n\n{href}\n\n此域名不在你的受信任域名列表中。只有在你认识它时才继续。",
       "dialog.continue": "继续",
@@ -1153,6 +1211,8 @@
       "settings.rememberHelp": "警告中会有\"始终信任\"复选框。勾选的域名在你的其他设备上同样有效；关闭此项会忘记这些域名。"
     },
     "zh-TW": {
+      "plugin.name": "外部連結警告",
+      "plugin.description": "在外部連結開啟不在信任清單中的網域前發出警告。管理員可加入信任的網域，並先用自己的連結檢查服務或 Google Safe Browsing 檢查連結。",
       "dialog.title": "要開啟外部連結嗎？",
       "dialog.message": "你即將前往 {host}。\n\n{href}\n\n此網域不在你的信任網域清單中。只有在你認得它時才繼續。",
       "dialog.continue": "繼續",

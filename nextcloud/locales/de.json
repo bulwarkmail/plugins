@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Verbinden Sie Ihre Nextcloud: Dateien daraus anhängen, große Dateien als Freigabelinks senden und Anhänge und Nachrichten dort speichern. Sie melden sich direkt bei Nextcloud an; das App-Passwort bleibt auf dem Webmail-Server.",
   "common.cancel": "Abbrechen",
   "common.close": "Schließen",
   "connect.checking": "Nextcloud-Verbindung wird geprüft…",

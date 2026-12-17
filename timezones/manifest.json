@@ -72,6 +72,8 @@
   },
   "locales": {
     "en": {
+      "plugin.name": "Time zone helper",
+      "plugin.description": "Shows the time where the people you write to are: participants' local times in the event form, the sender's local time in a message, a time in several zones for the composer and an optional world clock.",
       "remove": "Remove",
       "zone.label": "Time zone",
       "zone.placeholder": "City or zone, e.g. New York",
@@ -128,6 +130,8 @@
       "settings.addressPlaceholder": "name@example.org"
     },
     "ar": {
+      "plugin.name": "مساعد المناطق الزمنية",
+      "plugin.description": "يعرض الوقت حيث يوجد من تراسلهم: الأوقات المحلية للمشاركين في نموذج الحدث، ووقت المرسل المحلي في الرسالة، ووقتًا بعدة مناطق للمحرر، وساعة عالمية اختيارية.",
       "remove": "إزالة",
       "zone.label": "المنطقة الزمنية",
       "zone.placeholder": "مدينة أو منطقة، مثل New York",
@@ -184,6 +188,8 @@
       "settings.addressPlaceholder": "name@example.org"
     },
     "ca": {
+      "plugin.name": "Ajuda de fusos horaris",
+      "plugin.description": "Mostra l'hora on són les persones a qui escrius: l'hora local dels participants al formulari d'esdeveniment, l'hora local del remitent en un missatge, una hora en diversos fusos per a l'editor i un rellotge mundial opcional.",
       "remove": "Elimina",
       "zone.label": "Zona horària",
       "zone.placeholder": "Ciutat o zona, p. ex. Nova York",
@@ -240,6 +246,8 @@
       "settings.addressPlaceholder": "nom@exemple.cat"
     },
     "cs": {
+      "plugin.name": "Pomocník s časovými pásmy",
+      "plugin.description": "Ukazuje čas tam, kde jsou lidé, kterým píšete: místní čas účastníků ve formuláři události, místní čas odesílatele ve zprávě, čas ve více pásmech pro psaní zprávy a volitelně světové hodiny.",
       "remove": "Odstranit",
       "zone.label": "Časové pásmo",
       "zone.placeholder": "Město nebo pásmo, např. New York",
@@ -296,6 +304,8 @@
       "settings.addressPlaceholder": "jmeno@priklad.cz"
     },
     "da": {
+      "plugin.name": "Tidszonehjælp",
+      "plugin.description": "Viser tiden, hvor de personer, du skriver til, er: deltagernes lokale tid i begivenhedsformularen, afsenderens lokale tid i en besked, et tidspunkt i flere zoner til skrivevinduet og et valgfrit verdensur.",
       "remove": "Fjern",
       "zone.label": "Tidszone",
       "zone.placeholder": "By eller zone, f.eks. New York",
@@ -352,6 +362,8 @@
       "settings.addressPlaceholder": "navn@eksempel.dk"
     },
     "de": {
+      "plugin.name": "Zeitzonen-Helfer",
+      "plugin.description": "Zeigt die Uhrzeit dort, wo Ihre Gesprächspartner sind: Ortszeiten der Teilnehmer im Terminformular, die Ortszeit des Absenders in einer Nachricht, eine Uhrzeit in mehreren Zonen beim Schreiben und auf Wunsch eine Weltuhr.",
       "remove": "Entfernen",
       "zone.label": "Zeitzone",
       "zone.placeholder": "Stadt oder Zeitzone, z. B. New York",
@@ -408,6 +420,8 @@
       "settings.addressPlaceholder": "name@beispiel.de"
     },
     "es": {
+      "plugin.name": "Ayudante de zonas horarias",
+      "plugin.description": "Muestra la hora donde están las personas a quienes escribes: la hora local de los participantes en el formulario del evento, la hora local del remitente en un mensaje, una hora en varias zonas para el editor y un reloj mundial opcional.",
       "remove": "Eliminar",
       "zone.label": "Zona horaria",
       "zone.placeholder": "Ciudad o zona, p. ej. Nueva York",
@@ -464,6 +478,8 @@
       "settings.addressPlaceholder": "nombre@ejemplo.es"
     },
     "fa": {
+      "plugin.name": "دستیار منطقه زمانی",
+      "plugin.description": "ساعت محل کسانی را که به آنها می‌نویسید نشان می‌دهد: ساعت محلی شرکت‌کنندگان در فرم رویداد، ساعت محلی فرستنده در پیام، یک زمان در چند منطقه برای نوشتن پیام و ساعت جهانی اختیاری.",
       "remove": "حذف",
       "zone.label": "منطقهٔ زمانی",
       "zone.placeholder": "شهر یا منطقه، مثلاً New York",
@@ -520,6 +536,8 @@
       "settings.addressPlaceholder": "name@example.org"
     },
     "fr": {
+      "plugin.name": "Aide fuseaux horaires",
+      "plugin.description": "Affiche l'heure là où sont vos correspondants : l'heure locale des participants dans le formulaire d'événement, l'heure locale de l'expéditeur dans un message, une heure dans plusieurs fuseaux pour la rédaction et une horloge mondiale facultative.",
       "remove": "Supprimer",
       "zone.label": "Fuseau horaire",
       "zone.placeholder": "Ville ou fuseau, p. ex. New York",
@@ -576,6 +594,8 @@
       "settings.addressPlaceholder": "nom@exemple.fr"
     },
     "he": {
+      "plugin.name": "עוזר אזורי זמן",
+      "plugin.description": "מציג את השעה במקום שבו נמצאים האנשים שאתה כותב אליהם: השעה המקומית של המשתתפים בטופס האירוע, השעה המקומית של השולח בהודעה, שעה בכמה אזורים בעורך ושעון עולמי לבחירה.",
       "remove": "הסר",
       "zone.label": "אזור זמן",
       "zone.placeholder": "עיר או אזור, למשל New York",
@@ -632,6 +652,8 @@
       "settings.addressPlaceholder": "name@example.org"
     },
     "hu": {
+      "plugin.name": "Időzóna-segéd",
+      "plugin.description": "Megmutatja, mennyi az idő ott, ahol a címzettjeid vannak: a résztvevők helyi idejét az eseményűrlapon, a feladó helyi idejét egy üzenetben, egy időpontot több zónában az íráshoz, és ha kéred, egy világórát.",
       "remove": "Eltávolítás",
       "zone.label": "Időzóna",
       "zone.placeholder": "Város vagy zóna, pl. New York",
@@ -688,6 +710,8 @@
       "settings.addressPlaceholder": "nev@pelda.hu"
     },
     "it": {
+      "plugin.name": "Aiuto fusi orari",
+      "plugin.description": "Mostra l'ora dove si trovano le persone a cui scrivi: l'ora locale dei partecipanti nel modulo dell'evento, l'ora locale del mittente in un messaggio, un orario in più fusi per l'editor e un orologio mondiale facoltativo.",
       "remove": "Rimuovi",
       "zone.label": "Fuso orario",
       "zone.placeholder": "Città o fuso, ad es. New York",
@@ -744,6 +768,8 @@
       "settings.addressPlaceholder": "nome@esempio.it"
     },
     "ja": {
+      "plugin.name": "タイムゾーン補助",
+      "plugin.description": "やり取りする相手の現地時刻を表示します。予定フォームでは参加者の現地時刻、メッセージでは差出人の現地時刻、作成画面では複数ゾーンの時刻を示し、世界時計も追加できます。",
       "remove": "削除",
       "zone.label": "タイムゾーン",
       "zone.placeholder": "都市名またはゾーン（例: New York）",
@@ -800,6 +826,8 @@
       "settings.addressPlaceholder": "name@example.jp"
     },
     "ko": {
+      "plugin.name": "시간대 도우미",
+      "plugin.description": "연락하는 사람이 있는 곳의 시간을 보여 줍니다. 일정 양식에는 참석자의 현지 시간, 메시지에는 보낸 사람의 현지 시간, 작성 창에는 여러 시간대의 시간을 표시하고, 세계 시계도 켤 수 있습니다.",
       "remove": "삭제",
       "zone.label": "시간대",
       "zone.placeholder": "도시 또는 시간대 (예: New York)",
@@ -856,6 +884,8 @@
       "settings.addressPlaceholder": "name@example.kr"
     },
     "lv": {
+      "plugin.name": "Laika joslu palīgs",
+      "plugin.description": "Rāda laiku tur, kur atrodas jūsu sarakstes partneri: dalībnieku vietējo laiku notikuma veidlapā, sūtītāja vietējo laiku vēstulē, laiku vairākās joslās rakstīšanai un pēc izvēles pasaules pulksteni.",
       "remove": "Noņemt",
       "zone.label": "Laika josla",
       "zone.placeholder": "Pilsēta vai josla, piem., Ņujorka",
@@ -912,6 +942,8 @@
       "settings.addressPlaceholder": "vards@piemers.lv"
     },
     "mn": {
+      "plugin.name": "Цагийн бүсийн туслах",
+      "plugin.description": "Таны захидал бичдэг хүмүүсийн байгаа газрын цагийг харуулна: үйл явдлын маягтад оролцогчдын орон нутгийн цаг, захидалд илгээгчийн орон нутгийн цаг, бичих үед хэд хэдэн бүсийн цаг, мөн сонголтоор дэлхийн цаг.",
       "remove": "Устгах",
       "zone.label": "Цагийн бүс",
       "zone.placeholder": "Хот эсвэл бүс, жишээ нь New York",
@@ -968,6 +1000,8 @@
       "settings.addressPlaceholder": "ner@jishee.mn"
     },
     "nb": {
+      "plugin.name": "Tidssonehjelp",
+      "plugin.description": "Viser klokkeslettet der folkene du skriver til er: deltakernes lokale tid i hendelsesskjemaet, avsenderens lokale tid i en melding, et tidspunkt i flere soner for skrivevinduet og en valgfri verdensklokke.",
       "remove": "Fjern",
       "zone.label": "Tidssone",
       "zone.placeholder": "By eller sone, f.eks. New York",
@@ -1024,6 +1058,8 @@
       "settings.addressPlaceholder": "navn@eksempel.no"
     },
     "nl": {
+      "plugin.name": "Tijdzonehulp",
+      "plugin.description": "Toont de tijd waar de mensen zijn aan wie je schrijft: de lokale tijd van deelnemers in het afspraakformulier, de lokale tijd van de afzender in een bericht, een tijd in meerdere zones bij het opstellen en een optionele wereldklok.",
       "remove": "Verwijderen",
       "zone.label": "Tijdzone",
       "zone.placeholder": "Stad of zone, bijv. New York",
@@ -1080,6 +1116,8 @@
       "settings.addressPlaceholder": "naam@voorbeeld.nl"
     },
     "pl": {
+      "plugin.name": "Pomocnik stref czasowych",
+      "plugin.description": "Pokazuje czas tam, gdzie są osoby, do których piszesz: czas lokalny uczestników w formularzu wydarzenia, czas lokalny nadawcy w wiadomości, godzinę w kilku strefach przy pisaniu i opcjonalny zegar światowy.",
       "remove": "Usuń",
       "zone.label": "Strefa czasowa",
       "zone.placeholder": "Miasto lub strefa, np. Nowy Jork",
@@ -1136,6 +1174,8 @@
       "settings.addressPlaceholder": "imie@przyklad.pl"
     },
     "pt": {
+      "plugin.name": "Ajuda de fusos horários",
+      "plugin.description": "Mostra a hora onde estão as pessoas a quem escreve: a hora local dos participantes no formulário do evento, a hora local do remetente numa mensagem, uma hora em vários fusos para o editor e um relógio mundial opcional.",
       "remove": "Remover",
       "zone.label": "Fuso horário",
       "zone.placeholder": "Cidade ou fuso, p. ex. Nova Iorque",
@@ -1192,6 +1232,8 @@
       "settings.addressPlaceholder": "nome@exemplo.pt"
     },
     "ro": {
+      "plugin.name": "Asistent fusuri orare",
+      "plugin.description": "Arată ora acolo unde sunt cei cărora le scrii: ora locală a participanților în formularul evenimentului, ora locală a expeditorului într-un mesaj, o oră în mai multe fusuri pentru editor și un ceas mondial opțional.",
       "remove": "Eliminați",
       "zone.label": "Fus orar",
       "zone.placeholder": "Oraș sau fus, de ex. New York",
@@ -1248,6 +1290,8 @@
       "settings.addressPlaceholder": "nume@exemplu.ro"
     },
     "ru": {
+      "plugin.name": "Помощник часовых поясов",
+      "plugin.description": "Показывает время там, где находятся ваши собеседники: местное время участников в форме события, местное время отправителя в письме, время в нескольких поясах при написании и, при желании, мировые часы.",
       "remove": "Удалить",
       "zone.label": "Часовой пояс",
       "zone.placeholder": "Город или пояс, например Нью-Йорк",
@@ -1304,6 +1348,8 @@
       "settings.addressPlaceholder": "imya@primer.ru"
     },
     "sk": {
+      "plugin.name": "Pomocník s časovými pásmami",
+      "plugin.description": "Ukazuje čas tam, kde sú ľudia, ktorým píšete: miestny čas účastníkov vo formulári udalosti, miestny čas odosielateľa v správe, čas vo viacerých pásmach pri písaní a voliteľne svetové hodiny.",
       "remove": "Odstrániť",
       "zone.label": "Časové pásmo",
       "zone.placeholder": "Mesto alebo pásmo, napr. New York",
@@ -1360,6 +1406,8 @@
       "settings.addressPlaceholder": "meno@priklad.sk"
     },
     "tr": {
+      "plugin.name": "Saat dilimi yardımcısı",
+      "plugin.description": "Yazıştığınız kişilerin bulunduğu yerdeki saati gösterir: etkinlik formunda katılımcıların yerel saati, iletide gönderenin yerel saati, yazarken birden çok dilimde bir saat ve isteğe bağlı bir dünya saati.",
       "remove": "Kaldır",
       "zone.label": "Saat dilimi",
       "zone.placeholder": "Şehir veya dilim, ör. New York",
@@ -1416,6 +1464,8 @@
       "settings.addressPlaceholder": "ad@ornek.com.tr"
     },
     "uk": {
+      "plugin.name": "Помічник часових поясів",
+      "plugin.description": "Показує час там, де перебувають ваші співрозмовники: місцевий час учасників у формі події, місцевий час відправника в листі, час у кількох поясах під час написання й, за бажанням, світовий годинник.",
       "remove": "Видалити",
       "zone.label": "Часовий пояс",
       "zone.placeholder": "Місто або пояс, наприклад Нью-Йорк",
@@ -1472,6 +1522,8 @@
       "settings.addressPlaceholder": "imya@pryklad.ua"
     },
     "zh": {
+      "plugin.name": "时区助手",
+      "plugin.description": "显示你联系的人所在地的时间：活动表单中参与者的当地时间、邮件中发件人的当地时间、撰写时多个时区的时间，以及可选的世界时钟。",
       "remove": "移除",
       "zone.label": "时区",
       "zone.placeholder": "城市或时区，例如 New York",
@@ -1528,6 +1580,8 @@
       "settings.addressPlaceholder": "name@example.cn"
     },
     "zh-TW": {
+      "plugin.name": "時區小幫手",
+      "plugin.description": "顯示你聯絡對象所在地的時間：活動表單中參與者的當地時間、郵件中寄件者的當地時間、撰寫時多個時區的時間，以及可選的世界時鐘。",
       "remove": "移除",
       "zone.label": "時區",
       "zone.placeholder": "城市或時區，例如 New York",

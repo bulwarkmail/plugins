@@ -1,4 +1,5 @@
 {
+  "plugin.description": "Connecta el teu Nextcloud: adjunta'n fitxers, envia fitxers grans com a enllaços compartits i desa-hi adjunts i missatges. Inicies la sessió a través del mateix Nextcloud; la contrasenya d'aplicació es queda al servidor del correu web.",
   "common.cancel": "Cancel·la",
   "common.close": "Tanca",
   "connect.checking": "S'està comprovant la connexió amb Nextcloud…",
