@@ -35,6 +35,13 @@
       "scope": "user",
       "inject": {
         "type": "basic"
+      },
+      "revoke": {
+        "method": "DELETE",
+        "path": "/ocs/v2.php/core/apppassword",
+        "headers": {
+          "OCS-APIRequest": "true"
+        }
       }
     }
   },

@@ -16,7 +16,12 @@ describe('start', () => {
 
 describe('manifest', () => {
   it('keeps the app password in a user credential, never in settings', () => {
-    expect(manifest.credentials.nextcloud).toEqual({ label: 'Nextcloud', scope: 'user', inject: { type: 'basic' } });
+    expect(manifest.credentials.nextcloud).toMatchObject({ label: 'Nextcloud', scope: 'user', inject: { type: 'basic' } });
+  });
+
+  it('lets the server revoke each user\'s app password when the administrator removes the plugin', () => {
+    // The plugin's own revoke (onUninstall) runs in each browser later, when the account is gone already.
+    expect(manifest.credentials.nextcloud.revoke).toEqual({ method: 'DELETE', path: '/ocs/v2.php/core/apppassword', headers: { 'OCS-APIRequest': 'true' } });
     const fields = JSON.stringify({ ...manifest.settingsSchema, ...manifest.configSchema }).toLowerCase();
     expect(fields).not.toMatch(/password"\s*:\s*\{\s*"type"\s*:\s*"string"/);
     expect(Object.keys(manifest.configSchema)).toContain('serverUrl');

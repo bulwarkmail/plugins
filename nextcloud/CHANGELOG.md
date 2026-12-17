@@ -20,6 +20,7 @@
 - Needs Bulwark 1.24.0 or later
 - The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 - No toast when the webmail starts without a connected account; the plugin's page in Settings shows how to connect
+- When an administrator removes the plugin, Bulwark revokes each user's app password in Nextcloud before it deletes the account (needs a webmail that knows a credential's `revoke`)
 
 ## 1.2.3 (2026-12-08)
 

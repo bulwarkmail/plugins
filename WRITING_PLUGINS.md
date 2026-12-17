@@ -3156,6 +3156,28 @@ when the answer contains those JSON fields, the proxy stores them as the
 credential and returns the rest of the answer with `captured: true`. The
 plugin never sees the password. See `nextcloud/src/lib/connection.js`.
 
+**Revoking on removal.** A user credential whose secret is a key or app
+password the service made for the plugin can say how to revoke it:
+
+```json
+"credentials": {
+  "nextcloud": {
+    "label": "Nextcloud", "scope": "user", "inject": { "type": "basic" },
+    "revoke": { "method": "DELETE", "path": "/ocs/v2.php/core/apppassword", "headers": { "OCS-APIRequest": "true" } }
+  }
+}
+```
+
+When an administrator removes the plugin, the webmail server sends that
+request for every account users connected, with that account's own secret
+(added as `inject` says) to that account's own server, before it deletes the
+account. `method` is `DELETE` or `POST`, `path` a path on the credential's
+server without a query, `headers` at most 4 plain ones (not `Authorization`,
+`Cookie` or the other credential headers). Best effort: 5 seconds a request,
+20 seconds for all; what doesn't answer stays valid on its server. Webmail
+1.24 and later; older versions ignore the field. A user's own removal still
+runs your `onUninstall`, which revokes it with the plugin's own request.
+
 ## Testing
 
 **Unit tests.** Keep logic in plain modules under `src/lib/` and test them
