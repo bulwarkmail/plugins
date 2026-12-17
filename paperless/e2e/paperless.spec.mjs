@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test, expect, request as playwrightRequest } from '@playwright/test';
@@ -18,7 +19,6 @@ function secrets() {
   const candidates = [
     process.env.PAPERLESS_SECRETS,
     path.join(REPO, 'test-env', '.secrets', 'paperless.json'),
-    'C:/Users/info/worktrees/plugins-audit/test-env/.secrets/paperless.json',
   ].filter(Boolean);
   for (const file of candidates) {
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -39,7 +39,7 @@ async function paperless(pathname, init = {}) {
 // file (and between runs, in the scratch folder), and sign in from an
 // address of our own when a new one is needed.
 const SESSION_FILE = process.env.PAPERLESS_ADMIN_STATE
-  || 'C:/Users/info/worktrees/plugin-audit-data/scratch-paperless/admin-state.json';
+  || path.join(os.tmpdir(), 'bulwark-e2e-paperless-admin-state.json');
 let adminContext = null;
 
 async function adminApi() {
