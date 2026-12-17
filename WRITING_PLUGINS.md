@@ -44,7 +44,12 @@ A minimal manifest:
   "author": "You",
   "description": "Shows a note above messages from your boss.",
   "type": "ui-extension",
-  "permissions": ["email:read", "ui:email-banner"]
+  "minAppVersion": "1.24.0",
+  "permissions": ["email:read", "ui:email-banner", "ui:toolbar", "ui:sidebar-widget"],
+  "locales": {
+    "en": { "from_boss": "From your boss", "hello": "Hello", "panel_text": "Notes go here." },
+    "de": { "from_boss": "Von deiner Chefin", "hello": "Hallo", "panel_text": "Hier stehen Notizen." }
+  }
 }
 ```
 
@@ -52,6 +57,7 @@ A minimal manifest:
 
 ```js
 import { createElement as h } from 'react';
+import { Panel, Text } from '@plugin-host/ui';
 
 const api = require('@plugin-host');
 
@@ -62,29 +68,39 @@ export async function activate(api) {
 
 // Hook handlers, keyed by hook name. They run in the background frame too.
 export const hooks = {
-  onEmailOpen(email) {
-    api.log.info('opened', email.subject);
+  // A notice the reader draws itself, like its own: no frame, on phones too.
+  onReaderNotices(_notices, { email }) {
+    if (!email?.from?.[0]?.email?.endsWith('@example.com')) return [];
+    return [{ id: 'boss', icon: 'crown', title: api.i18n.t('from_boss') }];
   },
-  onAction({ actionId, context }) {
-    if (actionId === 'hello') api.toast.info(`Hello from ${context.emailId}`);
+  onAction({ surface, actionId, context }) {
+    if (surface === 'reader-actions' && actionId === 'hello') api.toast.info(api.i18n.t('hello'));
   },
 };
 
-// React components for UI slots, keyed by slot name.
+// React components for UI slots, keyed by slot name: only for content that
+// needs a real layout, drawn with the webmail's own parts.
 export const slots = {
-  'email-banner': {
-    component: ({ email }) => h('div', { style: { padding: 8 } }, `From ${email.from[0]?.email}`),
-    shouldShow: ({ email }) => email?.from?.[0]?.email?.endsWith('@example.com'),
+  'side-panel': {
+    component: () => h(Panel, null, h(Text, null, api.i18n.t('panel_text'))),
   },
 };
 
 // Keyboard shortcuts (needs ui:keyboard).
 export const shortcuts = {
-  hello: { keys: 'Alt+H', label: 'Say hello', handler: () => api.toast.info('Hello') },
+  hello: { keys: 'Alt+H', label: 'Say hello', handler: () => api.toast.info(api.i18n.t('hello')) },
 };
 ```
 
 `export default { activate, hooks, slots, shortcuts }` works as well.
+
+Reach for a surface the webmail draws before a frame of your own: a reader
+notice, sidebar rows, detail rows, keyword badges or an action appears with
+the surrounding UI, follows the theme, density, language and phones, and
+costs no frame (see [Host-drawn surfaces](#host-drawn-surfaces)). What stays
+in a frame is drawn with the webmail's UI kit, `@plugin-host/ui`, so it
+looks like the rest of the app (see
+[The app's controls](#the-apps-controls-plugin-hostui)).
 
 Build and package it from the repository root:
 
@@ -142,13 +158,45 @@ host creates a hidden background frame. It evaluates your bundle, registers
 appears gets its own frame, which evaluates the same bundle again and
 renders `slots[name].component`. `activate` does not run in slot frames, and
 module variables are not shared between frames. Keep shared state in
-`api.storage`, or load it again in the slot. A plugin that takes more than
-30 seconds to start is put into an error state.
+`api.storage` (and follow it with `api.storage.onChange`), or load it again
+in the slot. A plugin that takes more than 30 seconds to start is put into
+an error state.
 
-**Stopping.** There is no `deactivate`. When a plugin is turned off or
-removed, the host destroys its frames and drops everything it registered:
-hooks, actions, day labels, pages, inbox tabs, open dialogs and running proxy
-requests. The return value of `activate` is ignored.
+**When code runs.** The host keeps plugins from slowing the app down, and
+that changes a few things a plugin may assume:
+
+- Hook handlers are registered before `activate()` is called, so a handler
+  can run while `activate()` still waits for something. Don't let a handler
+  depend on state `activate()` sets up after an `await`; set it up first,
+  or have the handler wait for it.
+- A plugin that only uses the reader (notices, detail rows, reader slots)
+  starts when a message opens or when the browser is idle, not at sign-in.
+  Slot code may start at idle too, before anything of the plugin shows.
+- A slot frame may be reused: when the place goes away (a message closes)
+  the host can keep the frame and show it again for the next message. The
+  component then mounts again with fresh React state, but module-level
+  variables keep their values from before. Keep per-message state in React
+  state or key it by the message.
+- A kept frame that isn't shown gets no answers from `api` until it is
+  shown again: its calls wait. Don't poll from a slot.
+- List hooks that change rows (`onEmailListItemRender` and the other
+  per-row hooks) get 300 ms. A slower answer doesn't hold the list: the rows
+  show without it, and the plugin's result replaces them when it comes.
+
+**Stopping and removal.** There is no `deactivate`. When a plugin is turned
+off or removed, the host destroys its frames and drops everything it
+registered: hooks, actions, day labels, pages, inbox tabs, open dialogs and
+running proxy requests. The return value of `activate` is ignored. Before
+a plugin is removed (by the user, or by the administrator while the app is
+open), the host calls `onUninstall({ reason })` with the plugin's
+permissions, storage and frames still in place; it has 5 seconds to take
+back what it put elsewhere: Sieve sections, keywords and their labels,
+calendar events, tokens it made on other servers, its own IndexedDB
+databases. When the user presses Disconnect on one of the plugin's
+connected accounts, `onDisconnect({ credentialId })` runs first, while the
+proxy still reaches the service with that account, so the plugin can revoke
+the token or app password it made there; it also has 5 seconds. Turning a
+plugin off calls neither.
 
 **No direct network.** The sandbox page has a strict Content Security Policy:
 `connect-src 'self'`, images only from `data:` and `blob:`, fonts only from
@@ -905,6 +953,128 @@ There are three kinds of surface:
 - **data**: the plugin hands the host plain data to draw, such as labels on
   calendar days.
 
+### Host-drawn surfaces
+
+Use these before a frame. The plugin hands the host plain data and the host
+draws it with its own components: it shows with the surrounding UI, from
+the first render of the next page load where it is remembered, follows the
+theme, dark mode, density, font size, right-to-left languages and phones,
+and costs no frame. Text is plain text with capped lengths, icons are
+[Tabler](https://tabler.io/icons) names as for actions, and colours are
+tones (`neutral`, `info`, `success`, `warning`, `danger`), never CSS
+colours. Each surface needs the permission of the frame slot it replaces.
+
+| What | How | Permission |
+|---|---|---|
+| A notice above an open message | hook `onReaderNotices(notices, { email, deviceType })`, `api.ui.setReaderNotices` | `email:read` and `ui:email-banner` |
+| A section of rows in the mail sidebar | `api.ui.setSidebarSection(section \| null)` | `ui:sidebar-widget` |
+| Label and value rows in the message details | hook `onEmailDetailRows(groups, { email })` | `email:read` and `ui:email-details` |
+| A badge on list rows with a keyword | `api.ui.setKeywordBadges(badges)` | `ui:message-list` |
+| Buttons in the event form and the event's details | `api.ui.setActions('calendar-event-actions' \| 'calendar-event-detail', ...)` | `ui:calendar-action` |
+| Buttons and menu entries elsewhere | `api.ui.setActions(surface, ...)`, see [Actions](#actions) | the surface's |
+
+**Reader notices** are drawn like the reader's own notices (remote content
+held back, a read receipt): an icon in the tone, a title, a few lines of
+text, up to three buttons, an optional close button. They show in the
+single reader and in every unfolded message of a conversation, phones
+included. Return them from the hook within 5 seconds; for slow work answer
+at once with a `busy` notice and replace it with `setReaderNotices` when
+the result is there. The last answer per message is kept, so a message
+opened again shows its notices at once.
+
+```js
+export const hooks = {
+  onReaderNotices(_notices, { email }) {
+    if (!email.attachments.some((a) => /\.xml$/i.test(a.name))) return [];
+    return [{ id: 'invoice', icon: 'file-invoice', title: t('invoice_found'),
+      actions: [{ id: 'show', label: t('show_invoice'), primary: true }], dismissible: true }];
+  },
+  async onAction({ surface, actionId, context }) {
+    if (surface === 'reader-notices' && actionId === 'show') await openInvoice(context.emailId, context.accountId);
+  },
+};
+// Update in place, e.g. while a translation runs:
+await api.ui.setReaderNotices({ id, accountId }, [{ id: 'tr', busy: true, text: t('translating') }]);
+```
+
+A notice is `{ id, tone?, icon?, title?, text?, actions?, dismissible?, busy? }`:
+at most 3 per plugin and message, a title of 120 and a text of 600
+characters (8 lines), 3 actions with labels of 40 characters. A click calls
+`onAction({ surface: 'reader-notices', actionId, context: { emailId, accountId?, noticeId } })`;
+the close button hides the notice for that message and calls `onAction` with
+`actionId: 'dismiss'`.
+
+**Sidebar rows** are drawn with the sidebar's own section header (folded
+like Folders and Tags) and folder rows, 44 px high on touch, in the phone's
+drawer with the folders:
+
+```js
+await api.ui.setSidebarSection({
+  title: t('agenda'),
+  rows: events.map((ev) => ({
+    id: `event:${ev.id}`, calendarId: ev.calendarId, label: ev.title, detail: time(ev),
+    group: dayLabel(ev), title: [ev.title, ev.location].filter(Boolean).join('\n'),
+  })),
+  actions: [{ id: 'refresh', label: t('refresh'), icon: 'refresh' }],
+  empty: t('no_events'),
+});
+```
+
+A row is `{ id, label, icon?, detail?, badge?, tone?, title?, calendarId?, color?, group? }`:
+up to 50 rows, `badge` a count drawn like an unread count, `title` the
+tooltip (line breaks kept, 6 lines). `calendarId` puts a dot in that
+calendar's colour in the icon's place; `color` a place 0 to 15 in the
+calendar colour picker's palette. `group` is a heading over a run of rows
+("Today", "Tomorrow"), read by screen readers as a named group. Up to 3
+header buttons in `actions`. A click calls
+`onAction({ surface: 'sidebar-rows', actionId, context: { place: 'row' | 'header' } })`.
+`null` removes the section. While a plugin has a data section, its
+`sidebar-section` frame isn't drawn.
+
+**Detail rows** go into the message details panel, after the block named by
+`category` (`recipients_routing`, `authentication_security`,
+`identifiers_threading`, `message_properties`, `mailing_list`) or at the
+bottom under `title`. Return `[{ id, category?, title?, rows: [{ label, value, tone?, mono?, link? }] }]`:
+3 groups of 20 rows at most.
+
+**Keyword badges** are declared once, `[{ keyword, label?, icon?, tone?, title? }]`
+(at most 20; an icon-only badge needs `title`), and every list row whose
+message has the keyword shows the badge, without a call into the plugin per
+row. `[]` removes them.
+
+**Slots that depend on a setting.** `api.ui.setOfferedSlots(names | null)`
+offers only some of the plugin's declared slots and takes the others down
+at once, without a reload, for a setting such as "Show the agenda in the
+sidebar or beside the message". The host remembers it for the next page
+load. Call it in `activate()` and in `api.plugin.onSettingsChange`.
+
+### Phones
+
+Every surface works on a phone, where the webmail lays things out its own
+way. Check the layout with `deviceType` (`"mobile"`, `"tablet"` or
+`"desktop"`), which every `shouldShow` and the slots that need it get;
+`onReaderNotices` gets it too.
+
+- Host-drawn surfaces need nothing: notices, rows and buttons take the
+  phone's layout and 44 px touch targets.
+- Panels (`email-detail-sidebar`, `composer-sidebar-right`,
+  `app-side-panel`, `side-panel`) open as a full-screen view under the
+  webmail's own title; `hostShowsTitle` in the props says when the host
+  draws the title, so the plugin leaves its own out. Dialogs open as
+  sheets from the bottom.
+- Toolbar and top-bar buttons fold into the bar's More (see
+  [Actions](#actions)). Nothing shows only on hover: row actions are in
+  the row's menu.
+- Plugin pages have a place in the tab bar and the navigation rail, or in
+  their More when there are many.
+- A phone shows one thing at a time, so the host only opens a panel or a
+  dialog when the user asked for it: on a phone `api.ui.openPanel`,
+  `togglePanel` and `api.ui.openDialog` without an `anchor` need a recent
+  click or key press on something of the plugin's (its frame, action,
+  notice, row or shortcut), or they reject.
+- Use no fixed widths, and give touch targets at least 44 px. The kit's
+  parts do both.
+
 ### Frame slots
 
 ```js
@@ -921,14 +1091,21 @@ export const slots = {
   those the plugin has no permission for. New props arrive as a re-render.
   Host callbacks in props are async functions.
 - **shouldShow** runs in the background frame before the slot frame is
-  created, with the same props but without the callbacks. If it returns
-  false or throws, nothing is mounted. It is cheaper than rendering an empty
-  component.
+  created, with the same props but without the callbacks, plus `deviceType`.
+  If it returns false or throws, nothing is mounted. It is cheaper than
+  rendering an empty component. It must answer at once (it can't wait for
+  a promise), and the host asks again only when the props or the device
+  type change, so read what it needs before `activate()` returns.
 - **Size.** The host watches the size of the element your component renders
   into and sets the frame's height to match, up to 2000 px (more scrolls
   inside the frame). An outer `margin` of your root element is not counted,
   so use `padding`. Inline slots are measured at their natural width, up to
   480 px.
+- **No jump.** Draw the frame's final content at once: render what you
+  remembered in `api.storage` and refresh afterwards, instead of a loading
+  line that grows. Where the first height is known, declare it with
+  `placeholderHeight` (pixels) next to `component`: the host keeps that much
+  room from the first render, so nothing below moves when the frame comes.
 - **Filling a panel.** A panel slot (`composer-sidebar`,
   `composer-sidebar-right`, `email-detail-sidebar`, and from 1.20
   `app-side-panel`) may declare `fill: true`
@@ -942,8 +1119,9 @@ export const slots = {
   `closePanel` and `togglePanel` open and close the panel one of those
   slots sits in, from a toolbar button, a shortcut or a right-click entry.
   They resolve to the panel's state afterwards, or `null` when no such
-  panel is on screen (no composer or message open, or a phone), so you can
-  fall back to a dialog. A panel opened this way gets a new `focusRequest`
+  panel is on screen (no composer or message open). On a phone the panel
+  opens as a full-screen view, and only after a recent click or key press
+  on something of the plugin's (see [Phones](#phones)). A panel opened this way gets a new `focusRequest`
   number in its props: focus your input when it changes. For
   `app-side-panel` see [The side panel in other views](#the-side-panel-in-other-views).
 - **The api in a slot.** `const api = require('@plugin-host')` gives the
@@ -1178,7 +1356,38 @@ its buttons. At most 8 actions per surface. An action has:
 - `shortcut` (optional, `composer-toolbar-actions` only): a key combination
   such as `Alt+A` that runs the action while the composer has focus. It needs
   Alt, Ctrl/Cmd+Shift or Ctrl/Cmd+Alt, shows in the button's tooltip and is
-  listed in the keyboard help.
+  listed in the keyboard help;
+- `pressed` (optional, button surfaces such as the top bar and toolbars):
+  draw the button as a toggle, pressed or not; where the button lands in a
+  menu it shows as a tick;
+- `disabled` (optional, the composer's surfaces): drawn greyed out and not
+  clickable. `api.ui.setActionState` changes `checked`, `pressed`, `label`,
+  `description` and `disabled` for one composer only;
+- `badge` (optional): a count on the button, or after the label in menus;
+- `hasMeetingLink` / `notMeetingLink` (optional, `calendar-event-actions` and
+  `calendar-event-detail`): show the action only for an event whose meeting
+  link starts with this address, or that has any meeting link (`"*"`); or
+  only for one without. The calendar checks the event as shown (in the form
+  as the user types) without asking the plugin;
+- `primary` (optional): the plugin's main action on the surface. It comes
+  first among the plugin's buttons, and in a bar that folds buttons into
+  More it is the plugin's last one to go;
+- `static` (optional): the action looks the same whatever the plugin's state.
+  The host keeps the plugin's last actions in the browser and may draw them
+  from the first render of the next page load, before the plugin has
+  started. Without `static` it decides this itself: an action with
+  `pressed`, `checked`, `badge` or `disabled` waits for the plugin, and one
+  with `hasBadge` or `notBadge` always waits. A click on a button drawn
+  before the plugin is up waits up to 15 seconds for it, then goes through
+  or says that the plugin isn't ready yet.
+
+Buttons that don't fit go into the surface's own More instead of being cut
+off: the reader's More, the top bar's and the selection bar's menu, and the
+composer's Options for its header, tools row and format buttons. They sit
+in a section at the end, after the app's own entries. On a phone the top bar
+and toolbars fold most plugin buttons there, so put the action people need
+most first and mark it `primary`. Row hover shows the first two row actions;
+the row menu has them all.
 
 A click on `message-row-actions` or `reader-actions` carries `emailId` and,
 for a message in a team or shared mailbox, `accountId`, the JMAP account
@@ -1687,13 +1896,22 @@ flag as `api.host?.features?.externalRecipientWarning === true`.
 ```js
 await api.storage.get(key)          // the value, or null
 await api.storage.set(key, value)   // any JSON value
+await api.storage.set(key, value, { sync: true })   // also in every browser of the account
 await api.storage.remove(key)
 await api.storage.keys()
+const off = api.storage.onChange('key' | { prefix } | listener, listener?)   // { key, value, removed }
 ```
 
 Kept in the webmail's `localStorage`, separately for each signed-in account,
 and shared by all frames of the plugin. Keys are 1 to 256 characters. A
-plugin may keep at most 1 MB per account; `set` rejects past that.
+plugin may keep at most 1 MB per account; `set` rejects past that. With
+`{ sync: true }` the key is also kept in the account's synced settings
+(up to 16 KB per plugin), so it reaches the user's other browsers.
+
+`onChange` calls the listener in every frame of the plugin when a key
+changes: a set or remove in any of its frames, another tab, or another
+browser for synced keys. Use it instead of polling, and to keep a slot in
+step with what the background frame stores.
 
 ### api.toast, api.notifications
 
@@ -1738,7 +1956,31 @@ await api.ui.refreshRowBadges()
 await api.ui.setListFilters(filters)    // keyword filter chips in the list header, see "List filters"
 await api.ui.rerenderEmail()            // run onRenderEmailBody again for the open message
 await api.ui.rerenderFetchedEmails()    // run onEmailsFetched again for the list
+await api.ui.setReaderNotices({ id, accountId }, notices)   // see "Host-drawn surfaces"
+await api.ui.setSidebarSection(section) // rows in the mail sidebar; null removes them
+await api.ui.setKeywordBadges(badges)   // badges on rows with a keyword; [] removes them
+await api.ui.setOfferedSlots(names)     // offer only these declared slots; null: all
+await api.ui.setActionState(surface, actionId, { composerId, checked, pressed, label, description, disabled })
+await api.ui.copyText(text)             // the clipboard, with the app's "Copied" note: true, or false when refused
+await api.ui.openEvent(eventId)         // a calendar event, as a click on it in the calendar does
 ```
+
+`confirm` and `alert` also take `items` (lines under the message, such as
+recipients), `detail` (a smaller paragraph under them), `checkbox: { label, checked }`
+(then they resolve to `{ confirmed, checked }` and `{ checked }`) and
+`link: { label, url }`. `prompt` takes `validate(values)`, which runs before
+the dialog closes: return null when the values are fine, or a message (a
+string, or `{ fieldName: message }`) and the dialog stays open.
+
+`copyText` (no permission) and `openEvent` (`calendar:read`) only work right
+after the user clicked or pressed a key on something of the plugin's: its
+frame, action, notice, row or shortcut. Otherwise they reject, so a plugin
+can't fill the clipboard or pull the user away from a draft on its own.
+`openEvent` takes an id from `api.calendar.getEvents`, or `{ id, accountId }`
+for an event in a shared calendar; it opens the event in place when the
+calendar is on screen, else moves the tab to the event's link, and resolves
+to false while the app can't move the tab yet. Up to 10 a minute;
+`copyText` takes 1 to 100,000 characters, up to 20 a minute.
 
 `print` (Bulwark 1.19.1 and later) prints `html` from a hidden frame of the
 host's: sanitised like a message body (a `<style>` element is kept, scripts,
@@ -2467,7 +2709,8 @@ through the `onOAuthCallback` hook.
 ### api.config, api.admin
 
 ```js
-await api.config.get()                 // the admin's non-secret settings (configSchema)
+await api.config.get()                 // the admin's non-secret settings (configSchema), no permission
+const off = api.config.onChange((config) => { ... })   // when the administrator changes them
 await api.admin.getConfig(key) / getAllConfig()
 await api.admin.setConfig(key, value) / deleteConfig(key)
 ```
@@ -2477,7 +2720,12 @@ same thing: every setting except `secret` fields, for any signed-in user.
 From 1.20 that holds when the user is also signed in to the admin console;
 before, `api.admin.get*` returned the secrets then. Secrets are only for the
 credential proxy (`api.proxy`), which adds them on the server. `set*` and
-`deleteConfig` need an admin session and reject otherwise.
+`deleteConfig` need an admin session and reject otherwise. Reading needs no
+permission through `api.config`, so a plugin that only reads its settings
+doesn't ask for `admin:config`. `api.config.onChange` hears the
+administrator's changes when the app refreshes its policy (the tab coming
+back into view, and every 15 minutes), and the plugin's own `setConfig`
+calls at once.
 
 ### api.sieve
 

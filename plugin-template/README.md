@@ -52,3 +52,17 @@ Upload the zip in the admin dashboard under Plugins, or as a user under Settings
 - React and the UI kit come from the host; leave them out of the bundle.
 - Every hook and slot needs its permission in `manifest.json`, or the host skips it.
 - A plugin that fails three times in a minute is turned off.
+- Hook handlers can run before `activate()` has finished: set up what they need first.
+- A slot frame may be reused for the next message. It mounts again with fresh React state, but
+  module-level variables keep their values. A kept frame that isn't shown gets no `api` answers
+  until it is shown again, and slot code may start at idle before anything shows.
+- Draw a frame's final content at once from what you kept in `api.storage`, or declare
+  `placeholderHeight` for its slot, so nothing jumps when it comes.
+- Actions take `primary` (the main one, the last to fold into More) and `static` (drawn from the
+  last start before the plugin is up).
+- On phones, `api.ui.openPanel`, `togglePanel` and `openDialog` without an anchor need a recent
+  click on something of the plugin's; `api.ui.copyText` and `api.ui.openEvent` need one
+  everywhere.
+- A plugin with a connected account revokes what it made on the service in `onDisconnect`.
+
+The full guide is `WRITING_PLUGINS.md` at the repository root.
