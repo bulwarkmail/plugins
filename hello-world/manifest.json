@@ -3,7 +3,7 @@
   "name": "Hello World",
   "version": "1.3.0",
   "author": "Bulwark Mail Community",
-  "description": "The smallest example plugin: greets once and logs what happens",
+  "description": "The smallest example plugin: greets once in the plugin log and logs what happens",
   "type": "hook",
   "permissions": [
     "email:read"
@@ -13,13 +13,13 @@
   "locales": {
     "en": {
       "plugin.name": "Hello World",
-      "plugin.description": "The smallest example plugin: greets once and logs what happens",
-      "welcome": "Hello World is installed. It writes what happens to the browser console."
+      "plugin.description": "The smallest example plugin: greets once in the plugin log and logs what happens",
+      "welcome": "Hello World is installed. It writes what happens to the plugin log."
     },
     "de": {
       "plugin.name": "Hallo Welt",
-      "plugin.description": "Das kleinste Beispiel-Plugin: grüßt einmal und protokolliert, was passiert",
-      "welcome": "Hello World ist installiert. Es schreibt, was passiert, in die Browserkonsole."
+      "plugin.description": "Das kleinste Beispiel-Plugin: grüßt einmal im Plugin-Protokoll und protokolliert, was passiert",
+      "welcome": "Hello World ist installiert. Es schreibt, was passiert, ins Plugin-Protokoll."
     }
   }
 }

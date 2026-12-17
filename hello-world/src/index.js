@@ -1,6 +1,8 @@
 /**
  * Hello World: the smallest Bulwark Mail plugin. No UI of its own; it
- * greets once and writes what happens to the plugin log.
+ * greets once in the plugin log and writes what happens there. A plugin
+ * says nothing on screen when it starts: a toast nobody asked for covers
+ * the app.
  *
  *   activate()  runs once in the plugin's hidden background frame.
  *   hooks       handlers the host calls there; each needs its permission in
@@ -17,7 +19,7 @@ const api = require('@plugin-host');
 export async function activate() {
   const count = ((await api.storage.get('activationCount')) || 0) + 1;
   await api.storage.set('activationCount', count);
-  if (count === 1) api.toast.success(api.i18n.t('welcome'));
+  if (count === 1) api.log.info(api.i18n.t('welcome'));
   api.log.info(`activated (${count} times so far)`);
 }
 

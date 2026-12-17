@@ -1,5 +1,5 @@
-// End to end: Hello World greets once, in the user's language, and writes
-// through the plugin log. A fresh browser is a first start. At a phone and
+// End to end: Hello World greets once in the plugin log, in the user's
+// language, and shows nothing on screen. A fresh browser is a first start. At a phone and
 // a desktop width.
 import { test, expect } from '@playwright/test';
 import { adminApi, installPlugin } from '../../e2e/helpers.mjs';
@@ -17,8 +17,9 @@ for (const width of WIDTHS) {
     const logs = [];
     page.on('console', (m) => logs.push(m.text()));
     await openApp(page, { width, plugin: ID });
-    await expect(page.getByText('Hello World is installed. It writes what happens to the browser console.').first()).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => logs.some((l) => l.includes('[plugin:hello-world] activated (1 times so far)')), { timeout: 30_000 }).toBe(true);
+    expect(logs.some((l) => l.includes('Hello World is installed. It writes what happens to the plugin log.'))).toBe(true);
+    await expect(page.getByText('Hello World is installed.')).toHaveCount(0);
     // The second start in the same browser stays quiet.
     await page.reload();
     await expect.poll(() => logs.some((l) => l.includes('activated (2 times so far)')), { timeout: 120_000 }).toBe(true);
