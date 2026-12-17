@@ -6,7 +6,6 @@
 import { clock, dateIn, addDays, whenIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { normalizeWidget } from '../widgets.js';
-import { has } from '../caps.js';
 import { foldersOf } from '../accounts.js';
 import { mailOfTask } from './tasks.js';
 import { markedSpam } from '../spam.js';
@@ -202,7 +201,7 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
   } catch {
     skipped.push('tasks');
   }
-  if (waiting && sentBox && has(api, 'threads', 'email.getThread')) {
+  if (waiting && sentBox) {
     try {
       brief.waiting = await waitingForReply(api, { sentId: sentBox.id, since: new Date(now.getTime() - WAITING_DAYS * 86_400_000).toISOString(), ownEmails });
     } catch {

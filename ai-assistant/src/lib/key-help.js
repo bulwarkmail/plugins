@@ -9,7 +9,6 @@ import {
   adminProviders, normalizeBaseUrl, originOf, userKeysAllowed,
 } from './config.js';
 import { savePrefs } from './assistant.js';
-import { has } from './caps.js';
 
 /** The errors another key fixes. */
 export const KEY_ERRORS = ['bad_key', 'forbidden', 'quota', 'not_configured'];
@@ -71,11 +70,10 @@ export function ownDefaults(setup) {
 
 /**
  * Whether an admin session is open in this browser. The admin is a separate
- * login, not a role of the mail user, so only the webmail can say (newer
- * than 1.22.2); an older one, or one that can't say, counts as no.
+ * login, not a role of the mail user, so only the webmail can say; when it
+ * can't, that counts as no.
  */
 export async function adminSessionOpen(api) {
-  if (!has(api, 'adminSession', 'admin.hasSession')) return false;
   try {
     return (await api.admin.hasSession()) === true;
   } catch {
@@ -85,7 +83,6 @@ export async function adminSessionOpen(api) {
 
 /** Open the plugin's page in the admin area, where the key is set. False when the webmail can't. */
 export async function openAdminSettings(api) {
-  if (!has(api, 'adminSession', 'admin.openConfigPage')) return false;
   try {
     return (await api.admin.openConfigPage()) !== false;
   } catch {

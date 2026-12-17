@@ -27,7 +27,7 @@ function makeApi({ hostFeatures = FEATURES, consent = true, config = CONFIG, han
     translations: allStrings(),
     ...(hostFeatures ? { hostFeatures } : {}),
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'files.find': async () => [NOTES],
       'email.search': async () => [],
       'contacts.search': async () => [],
@@ -104,7 +104,7 @@ describe('files in the chat', () => {
 
 describe('the Files settings', () => {
   async function show(config, hostFeatures = FEATURES) {
-    const api = fakeApi({ translations: allStrings(), ...(hostFeatures ? { hostFeatures } : {}), handlers: { 'admin.getAllConfig': async () => config } });
+    const api = fakeApi({ translations: allStrings(), ...(hostFeatures ? { hostFeatures } : {}), handlers: { 'config.get': async () => config } });
     await act(async () => { render(React.createElement(SettingsPanel, { api })); });
     await screen.findByText('Let the assistant look things up');
     return api;

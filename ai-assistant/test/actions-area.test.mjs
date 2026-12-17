@@ -79,28 +79,18 @@ describe('which of the new actions are offered', () => {
     expect(lookups(ctxFor(api, { lookups: false }))).not.toContain('get_vacation');
   });
 
-  it('not those whose host call an older webmail lacks', () => {
-    const api = apiWith({}, { hostFeatures: null });
-    const ctx = ctxFor(api, { doVacationKnown: false });
-    const offered = names(ctx);
-    for (const name of ['answer_invitation', 'set_vacation', 'turn_off_vacation', 'create_filter', 'batch_messages', 'change_setting']) expect(offered, name).not.toContain(name);
-    expect(lookups(ctx)).not.toContain('list_filters');
-    expect(lookups(ctx)).not.toContain('get_vacation');
-    // These use calls webmail 1.17 already has.
-    expect(offered).toEqual(expect.arrayContaining(['update_event', 'tag_message', 'update_contact']));
+  it('not those this server or the plugin\'s grants don\'t allow', () => {
+    const api = apiWith({}, { hostFeatures: {} });
+    const offered = names(ctxFor(api));
+    for (const name of ['answer_invitation', 'create_filter', 'change_setting']) expect(offered, name).not.toContain(name);
+    expect(lookups(ctxFor(api))).not.toContain('list_filters');
+    // The rest every webmail the plugin runs on has.
+    expect(offered).toEqual(expect.arrayContaining(['update_event', 'delete_event', 'tag_message', 'set_vacation', 'batch_messages', 'update_contact']));
     // Each flag on its own.
-    for (const [flag, action] of [['answerInvitation', 'answer_invitation'], ['filterRules', 'create_filter'], ['batchMail', 'batch_messages']]) {
+    for (const [flag, action] of [['answerInvitation', 'answer_invitation'], ['filterRules', 'create_filter']]) {
       const one = apiWith({}, { hostFeatures: { ...FEATURES, [flag]: false } });
       expect(names(ctxFor(one)), flag).not.toContain(action);
     }
-  });
-
-  it('delete_event only where the webmail can undo it', () => {
-    const base = apiWith();
-    const calendar = new Proxy({}, { get: (_t, m) => (m === 'undoDelete' ? undefined : base.calendar[m]) });
-    const api = new Proxy(base, { get: (target, key) => (key === 'calendar' ? calendar : target[key]) });
-    expect(names(ctxFor(api))).not.toContain('delete_event');
-    expect(names(ctxFor(api))).toContain('update_event');
   });
 
   it('the out-of-office only where the webmail says whether it forwards mail', () => {

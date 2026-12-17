@@ -33,7 +33,7 @@ async function chatWith(config) {
     translations: allStrings(),
     hostFeatures: FEATURES,
     handlers: {
-      'admin.getAllConfig': async () => ({ anthropicBaseUrl: 'http://localhost:18099/anthropic/v1', ...config }),
+      'config.get': async () => ({ anthropicBaseUrl: 'http://localhost:18099/anthropic/v1', ...config }),
       'email.getThreadCount': async () => 1,
       'email.getAttachmentImage': async () => ({ name: 'whiteboard.jpg', type: 'image/jpeg', width: 10, height: 10, data: 'AAAA', status: 'ok' }),
     },

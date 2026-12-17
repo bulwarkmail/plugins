@@ -54,7 +54,7 @@ function briefApi({ features = { sidePanel: true }, handlers = {}, answers = ['A
     timeZone: ZONE,
     hostFeatures: features,
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'mailboxes.list': async () => MAILBOXES,
       'email.search': async (q) => (q.mailboxId === 'mb-sent' ? [] : [UNREAD, READ, NEWSLETTER]),
       'calendar.getEvents': async () => [EVENT, LATE, TOMORROW_EARLY],
@@ -99,8 +99,9 @@ describe('Catch me up', () => {
     expect(brief.events.map((e) => e.id)).toEqual(['e1', 'e2']);
     expect(api.calls('calendar.getEvents')[0].args[0]).toEqual({ from: '2026-11-02', to: '2026-11-03' });
     expect(brief.tasks.map((x) => x.id)).toEqual(['k1', 'k4']);
-    // No thread call on this webmail: the sent mail is skipped, not guessed.
-    expect(brief.skipped).toEqual(['waiting']);
+    // Nothing sent in the last days: nobody to wait for, and no thread read.
+    expect(brief.skipped).toEqual([]);
+    expect(brief.waiting).toEqual([]);
     expect(api.calls('email.getThread')).toHaveLength(0);
   });
 
@@ -109,7 +110,7 @@ describe('Catch me up', () => {
     const brief = await gatherBrief(api, { zone: ZONE, now: NOW });
     expect(brief.since).toBe('2026-11-01T08:30:00.000Z');
     expect(brief.unread).toHaveLength(2);
-    expect(brief.skipped).toEqual(['tasks', 'waiting']);
+    expect(brief.skipped).toEqual(['tasks']);
   });
 
   it('finds sent mail nobody answered, one thread at a time, where the webmail reads threads', async () => {
@@ -150,7 +151,9 @@ describe('Catch me up', () => {
     expect(data).toContain('<unread>\n- id u1 | Monday, 2026-11-02 08:00 | from Carol <carol@example.org> | Contract draft | Can you sign by Friday?');
     expect(data).toContain('<today_events>\n- Monday, 2026-11-02 14:00 to Monday, 2026-11-02 16:00: Team offsite at Room 4');
     expect(data).toContain('<open_tasks>\n- Pay invoice, due 2026-11-01\n- Call Bob, due 2026-11-02\n</open_tasks>');
-    expect(data).not.toContain('waiting_for_reply');
+    // Nothing sent waits for an answer: the block says so instead of leaving it out.
+    expect(data).toContain('<waiting_for_reply>');
+    expect(briefRequest({ ...brief, skipped: ['waiting'] }, ZONE).data).not.toContain('waiting_for_reply');
     // The instruction (the user's turn) carries none of the mail.
     expect(instruction).toContain('Catch me up');
     expect(instruction).not.toContain('Contract draft');
@@ -170,7 +173,8 @@ describe('Catch me up', () => {
     expect(said).toMatch(/\*\*Unread since Nov 1, 0?9:00\sPM\*\*/);
     expect(said).toContain('**Today**');
     expect(said).toContain('**Tasks due**');
-    expect(said).not.toContain('Waiting for a reply');
+    // The sent mail was checked: it says nothing waits instead of leaving the part out.
+    expect(said).toContain('**Waiting for a reply**\nNothing is waiting for a reply.');
   });
 
   it('keeps tags in the data closed: a subject or title with "</" stays inside', async () => {
@@ -482,7 +486,7 @@ describe('the panel next to a view', () => {
   });
 
   it('shows nothing of its own when the admin switched every view off', async () => {
-    const api = briefApi({ handlers: { 'admin.getAllConfig': async () => ({ ...CONFIG, allowEverywhere: false }) } });
+    const api = briefApi({ handlers: { 'config.get': async () => ({ ...CONFIG, allowEverywhere: false }) } });
     await mount(api, { view: 'calendar', context: { event: EVENT } });
     expect(screen.queryByRole('group', { name: 'Event: Team offsite' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Catch me up' })).toBeNull();
@@ -543,7 +547,7 @@ describe('the background part', () => {
       hostFeatures: features,
       translations: allStrings(),
       handlers: {
-        'admin.getAllConfig': async () => config,
+        'config.get': async () => config,
         ...(togglePanel ? { 'ui.togglePanel': togglePanel } : {}),
       },
     });
@@ -555,7 +559,7 @@ describe('the background part', () => {
 
   it('keeps the last visit itself: the time the webmail was last hidden or closed becomes it at the next start', async () => {
     let clock = Date.parse('2026-11-02T08:00:00Z');
-    const api = fakeApi({ hostFeatures: { sidePanel: true }, translations: allStrings(), handlers: { 'admin.getAllConfig': async () => CONFIG } });
+    const api = fakeApi({ hostFeatures: { sidePanel: true }, translations: allStrings(), handlers: { 'config.get': async () => CONFIG } });
     // Seen open until yesterday evening (the last session was hidden then).
     await api.storage.set(LAST_ACTIVE_KEY, Date.parse('2026-11-01T19:55:00Z'));
     const bg = createBackground(api, { now: () => clock });
@@ -607,7 +611,7 @@ describe('the background part', () => {
   });
 
   it('answers Alt+A pressed before its first look at the setup is done', async () => {
-    const api = fakeApi({ hostFeatures: { sidePanel: true }, translations: allStrings(), handlers: { 'admin.getAllConfig': async () => CONFIG, 'ui.togglePanel': async () => true } });
+    const api = fakeApi({ hostFeatures: { sidePanel: true }, translations: allStrings(), handlers: { 'config.get': async () => CONFIG, 'ui.togglePanel': async () => true } });
     const bg = createBackground(api);
     // activate() still running: nothing known yet.
     await bg.shortcutToggle();

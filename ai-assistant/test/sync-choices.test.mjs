@@ -43,7 +43,7 @@ describe('choices that follow the account to other browsers (#27)', () => {
   });
 
   it('hands choices made before the sync to the account at start, and nothing else', async () => {
-    const { api, synced } = syncingApi({ handlers: { 'admin.getAllConfig': async () => ({}) } });
+    const { api, synced } = syncingApi({ handlers: { 'config.get': async () => ({}) } });
     const set = api.storage.set;
     api.storage.set = (key, value) => set(key, value); // written as an older version would
     await api.storage.set('prefs', { useOwn: true });

@@ -308,15 +308,6 @@ describe('delete_task', () => {
     expect(gone.undo).toBeNull();
     expect(gone.text).toContain('It can\'t be undone.');
   });
-
-  it('says before the user agrees that it can\'t be undone, on a webmail without the undo', async () => {
-    const api = makeApi({ handlers: { 'tasks.delete': async () => undefined } });
-    expect(taskCaps(api).undoDelete).toBe(false);
-    const { summary, plan } = await describeAction(api, 'delete_task', { id: 'k2' }, ctxFor(api));
-    expect(summary).toBe('Delete the task “Plan trip”?\nDue: Sun, Dec 20\nThis can\'t be undone.');
-    expect((await performAction(api, plan)).undo).toBeNull();
-    expect(api.calls('tasks.delete').map((c) => c.args)).toEqual([['k2']]);
-  });
 });
 
 describe('what the model hears with the tools', () => {

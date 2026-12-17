@@ -38,7 +38,7 @@ function makeApi({ turns, answers = [], prefs, handlers = {}, hostFeatures = {} 
     translations: allStrings(),
     hostFeatures,
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => streamResponse(i < answers.length ? answers[i++] : anthropicSse(['Done.'])),
       'calendar.listCalendars': async () => CALENDARS,
       'app.getSettings': async () => ({ enableCalendarTasks: true }),
@@ -156,7 +156,7 @@ describe('the checkbox', () => {
 
 describe('the title', () => {
   it('opens the task in Bulwark\'s task view', async () => {
-    const api = makeApi({ turns: history(CARD), hostFeatures: { openTaskAnywhere: true } });
+    const api = makeApi({ turns: history(CARD), handlers: { 'ui.openTask': async () => true } });
     await mount(api);
     await row('k1');
     await click(screen.getByRole('button', { name: 'Open the task “Pay invoice”' }));
@@ -165,17 +165,8 @@ describe('the title', () => {
     expect(api.calls('toast.error')).toEqual([]);
   });
 
-  it('opens the task view on a webmail that opens a task only from the calendar', async () => {
-    const api = makeApi({ turns: history(CARD), handlers: { 'ui.openTask': async () => false, 'ui.openCalendar': async () => true } });
-    await mount(api);
-    await row('k1');
-    await click(screen.getByRole('button', { name: 'Open the task “Pay invoice”' }));
-    expect(api.calls('ui.openCalendar').map((c) => c.args)).toEqual([[{ view: 'tasks' }]]);
-    expect(api.calls('toast.error')).toEqual([]);
-  });
-
   it('says so when the task can\'t be opened', async () => {
-    const api = makeApi({ turns: history(CARD), hostFeatures: { openTaskAnywhere: true }, handlers: { 'ui.openTask': async () => false } });
+    const api = makeApi({ turns: history(CARD), handlers: { 'ui.openTask': async () => false } });
     await mount(api);
     await row('k1');
     await click(screen.getByRole('button', { name: 'Open the task “Pay invoice”' }));

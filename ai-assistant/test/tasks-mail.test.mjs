@@ -34,7 +34,7 @@ function makeApi({ answers = [], prefs, stored, handlers = {} } = {}) {
     translations: allStrings(),
     hostFeatures: {},
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => streamResponse(anthropicSse([i < answers.length ? answers[i++] : 'Done.'])),
       'calendar.listCalendars': async () => [{ id: 'c1', name: 'Tasks', isTasksOnly: true }],
       'app.getSettings': async () => ({ enableCalendarTasks: true }),

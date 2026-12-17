@@ -43,29 +43,26 @@ export function groupOn(prefs, group) {
   return typeof value === 'boolean' ? value : ACTION_GROUPS[group] === true;
 }
 
-const fn = (api, method) => {
-  const [ns, name] = method.split('.');
-  return typeof api?.[ns]?.[name] === 'function';
-};
-
 /**
- * Which of this area's host calls the webmail offers. The out-of-office
- * actions also need vacation.get to say whether it forwards mail; the panel's
- * hook checks that once (ctx.doVacationKnown).
+ * Which of this area's host calls this server and this plugin's grants
+ * allow: answering invitations needs `calendar:respond`, filters a server
+ * with Sieve, settings changes `settings:change`. The out-of-office actions
+ * also need vacation.get to say whether it forwards mail; the panel's hook
+ * checks that once (ctx.doVacationKnown).
  */
 export function actionCaps(api) {
+  const filters = has(api, 'filterRules');
   return {
-    invitations: has(api, 'answerInvitation', 'calendar.respond'),
-    updateEvent: fn(api, 'calendar.getEvent') && fn(api, 'calendar.updateEvent'),
-    // Only with the host's undo, so a deleted event can always come back.
-    deleteEvent: fn(api, 'calendar.getEvent') && fn(api, 'calendar.deleteEvent') && fn(api, 'calendar.undoDelete'),
-    tags: fn(api, 'email.get') && fn(api, 'email.updateKeywords') && fn(api, 'keywords.list'),
-    vacation: typeof api?.host?.features === 'object' && !!api.host.features && fn(api, 'vacation.get') && fn(api, 'vacation.set'),
-    filters: has(api, 'filterRules', 'filters.create') && fn(api, 'filters.undo') && fn(api, 'mailboxes.list'),
-    filtersRead: has(api, 'filterRules', 'filters.list'),
-    batch: has(api, 'batchMail', 'email.batch') && fn(api, 'email.undoBatch'),
-    settings: has(api, 'changeSettings', 'app.setSettings') && fn(api, 'app.describeSettings') && fn(api, 'app.undoSettings'),
-    contacts: fn(api, 'contacts.get') && fn(api, 'contacts.update') && fn(api, 'contacts.search'),
+    invitations: has(api, 'answerInvitation'),
+    updateEvent: true,
+    deleteEvent: true,
+    tags: true,
+    vacation: true,
+    filters,
+    filtersRead: filters,
+    batch: true,
+    settings: has(api, 'changeSettings'),
+    contacts: true,
   };
 }
 

@@ -48,13 +48,14 @@ function makeApi({ unread = [CONTRACT, SCAM, NEWSLETTER], answers = ['Answer.'],
     timeZone: ZONE,
     hostFeatures: features,
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'mailboxes.list': async () => mailboxes,
       'email.search': async (q) => (q.mailboxId === 'mb-sent' ? [] : unread),
       'email.get': async (id) => unread.find((m) => m.id === id) ?? null,
       'calendar.getEvents': async () => [],
       'tasks.list': async () => [],
       'proxy.fetch': async () => streamResponse(anthropicSse(answers[Math.min(i++, answers.length - 1)].match(/.{1,8}/gs))),
+      'email.batch': async ({ emailIds }) => ({ done: emailIds.length, failed: 0, undoToken: null }),
       ...handlers,
     },
   });
@@ -258,13 +259,15 @@ describe('the line under the answer', () => {
     expect(within(line()).getByRole('button', { name: 'Move to Junk' })).toBeTruthy();
   });
 
-  it('moves through email.move on a webmail without the batch call, and back to the folder they were in', async () => {
-    const api = makeApi({ answers: [ANSWER.replace('["u2","u9"]', '["u2","u3"]')] });
+  it('moves through email.move when the batch call refuses the folder, and back to the folder they were in', async () => {
+    const api = makeApi({
+      answers: [ANSWER.replace('["u2","u9"]', '["u2","u3"]')],
+      handlers: { 'email.batch': async () => { throw new Error('email.batch: not for this folder'); } },
+    });
     const el = await caughtUp(api);
     expect(within(el).getByText('2 look like spam')).toBeTruthy();
     await click(within(el).getByRole('button', { name: 'Move to Junk' }));
     await waitFor(() => expect(line().dataset.spamState).toBe('moved'));
-    expect(api.calls('email.batch')).toHaveLength(0);
     expect(api.calls('email.move').map((c) => c.args)).toEqual([[['u2', 'u3'], 'mb-junk']]);
     await click(within(line()).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(line().dataset.spamState).toBe('open'));
@@ -279,7 +282,7 @@ describe('the line under the answer', () => {
     expect(within(line()).getByText('1 looks like spam')).toBeTruthy();
     await click(within(line()).getByRole('button', { name: 'Move to Junk' }));
     await waitFor(() => expect(line().dataset.spamState).toBe('moved'));
-    expect(api.calls('email.move').map((c) => c.args)).toEqual([[['u2'], 'mb-junk']]);
+    expect(api.calls('email.batch').map((c) => c.args[0])).toEqual([{ emailIds: ['u2'], action: 'move', mailboxId: 'mb-junk' }]);
     // With none left ticked there is nothing to move.
     cleanup();
     const again = makeApi({ answers: [ANSWER] });
@@ -366,11 +369,12 @@ describe('the button', () => {
     const items = [ITEM, { ref: 'u3', id: 'u3', from: 'Lieferando', subject: 'Your order', box: 'mb-in' }, { ref: 'gone', id: 'gone', from: 'x', subject: 'y', box: 'mb-in' }];
     const places = await spamPlaces(api, items);
     const done = await moveSpam(api, items, places, 9);
-    expect(api.calls('email.move').map((c) => c.args)).toEqual([[['u2'], 'mb-junk']]);
+    expect(api.calls('email.batch').map((c) => c.args[0])).toEqual([{ emailIds: ['u2'], action: 'move', mailboxId: 'mb-junk' }]);
     expect(done).toEqual({ at: 9, refs: ['u2'], folder: 'Junk', back: [{ ids: ['u2'], box: 'mb-in' }] });
     // None left where it was: nothing moves.
     const none = makeApi({ unread: [] });
     expect(await moveSpam(none, [ITEM], await spamPlaces(none, [ITEM]))).toBeNull();
+    expect(none.calls('email.batch')).toHaveLength(0);
     expect(none.calls('email.move')).toHaveLength(0);
   });
 
@@ -408,7 +412,7 @@ describe('an answer from the history', () => {
     expect(api.calls('email.get')).toHaveLength(0);
     await click(within(el).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(line().dataset.spamState).toBe('open'));
-    expect(api.calls('email.move').at(-1).args).toEqual([['u2'], 'mb-in']);
+    expect(api.calls('email.batch').at(-1).args[0]).toEqual({ emailIds: ['u2'], action: 'move', mailboxId: 'mb-in' });
   });
 
   it('offers the move only for mail that is still in the folder it was in', async () => {
@@ -423,7 +427,7 @@ describe('an answer from the history', () => {
     expect(within(line()).getAllByRole('listitem')).toHaveLength(1);
     await click(within(line()).getByRole('button', { name: 'Move to Junk' }));
     await waitFor(() => expect(line().dataset.spamState).toBe('moved'));
-    expect(api.calls('email.move').map((c) => c.args)).toEqual([[['u2'], 'mb-junk']]);
+    expect(api.calls('email.batch').map((c) => c.args[0])).toEqual([{ emailIds: ['u2'], action: 'move', mailboxId: 'mb-junk' }]);
   });
 
   it('shows no line when none of the mail is where it was', async () => {

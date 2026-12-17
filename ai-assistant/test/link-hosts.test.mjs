@@ -113,7 +113,7 @@ function makeApi({ answers = [LABELLED] } = {}) {
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => streamResponse(anthropicSse([answers[Math.min(i++, answers.length - 1)]])),
       'email.get': async () => EMAIL,
     },

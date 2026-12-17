@@ -28,12 +28,12 @@ const ctxWith = (context = {}, extra = {}) => ({
 const names = (ctx) => toolsFor(ctx).map((t) => t.name);
 
 describe('which context lookups are offered', () => {
-  it('offers them only where the webmail has the calls and the admin and user left them on', () => {
+  it('offers them where the admin and user left them on', () => {
     const api = makeApi();
     const endpoint = { provider: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'm' };
     expect(contextFlags(api, { endpoint })).toMatchObject({ attachments: true, text: true, images: true, thread: true, selection: true });
-    // Webmail 1.19: no flags, nothing.
-    expect(contextFlags(fakeApi({}), { endpoint })).toMatchObject({ attachments: false, images: false, thread: false, selection: false });
+    // No host flags needed: every webmail the plugin runs on reads attachments and conversations.
+    expect(contextFlags(fakeApi({}), { endpoint })).toMatchObject({ attachments: true, images: true, thread: true, selection: true });
     // The admin's switch.
     expect(contextFlags(api, { endpoint, config: { allowContext: false } })).toMatchObject({ on: false, attachments: false, thread: false, mentions: false });
     // The user's switches.

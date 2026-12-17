@@ -27,7 +27,7 @@ function makeApi({ answers = ['Answer.'], body = 'Hello Bob, can we meet tuesday
     translations: allStrings(),
     ...(timeZone ? { timeZone } : {}),
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'composer.getBody': async () => ({ html: `<p>${body}</p>`, text: body }),
       'composer.replaceSelection': async () => true,
       'composer.replaceBody': async () => true,
@@ -114,7 +114,9 @@ describe('the composer panel', () => {
     expect(prompt.system).toContain('<draft>\nHello Bob, can we meet tuesday? Thanks\n</draft>');
     expect(prompt.system).toContain('writing a reply to "Lunch"');
     expect(prompt.system).toContain('<text></text>');
-    expect(prompt.tools.map((t) => t.name)).toEqual(['read_original_message', 'check_calendar', 'find_contact', 'search_mail', 'read_message', 'read_my_settings', 'find_setting', 'list_folders', 'about_person', 'list_templates']);
+    const tools = ['read_original_message', 'check_calendar', 'find_contact', 'search_mail', 'read_message', 'read_my_settings', 'find_setting', 'list_folders', 'about_person', 'list_templates', 'read_attachment'];
+    expect(prompt.tools.map((t) => t.name)).toEqual(expect.arrayContaining(tools));
+    expect(prompt.tools).toHaveLength(tools.length);
     expect(prompt.messages.at(-1)).toEqual({ role: 'user', content: 'add that I am away on Friday' });
     expect(screen.getByText('Here it is:')).toBeTruthy();
     expect([...document.querySelectorAll('ins')].map((x) => x.textContent).join(' ')).toContain('away on Friday');
@@ -201,7 +203,7 @@ describe('the composer panel', () => {
   });
 
   it('says so when no service is set up', async () => {
-    const api = makeApi({ handlers: { 'admin.getAllConfig': async () => ({}) } });
+    const api = makeApi({ handlers: { 'config.get': async () => ({}) } });
     await act(async () => { render(React.createElement(AssistantPanel, { api, composerId: 'c1', selection: { text: '', empty: true } })); });
     expect(await screen.findByText(/The assistant is not set up yet\./)).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -304,7 +306,7 @@ describe('actions in the reader panel', () => {
 
   it('offers no actions while they are off, or when the administrator does not allow them', async () => {
     for (const [prefs, config] of [[{}, CONFIG], [{ actions: 'auto' }, { ...CONFIG, actions: 'off' }]]) {
-      const api = makeApi({ answers: ['Fine.'], handlers: { 'admin.getAllConfig': async () => config } });
+      const api = makeApi({ answers: ['Fine.'], handlers: { 'config.get': async () => config } });
       void api.storage.set('prefs', prefs);
       await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
       await type('archive this');
@@ -624,7 +626,7 @@ describe('the reader panel', () => {
 
   it('tells the model who the user is and their standing instructions, the user\'s last', async () => {
     const api = makeApi({ answers: ['Done.'], handlers: {
-      'admin.getAllConfig': async () => ({ ...CONFIG, instructions: 'Write in British English.' }),
+      'config.get': async () => ({ ...CONFIG, instructions: 'Write in British English.' }),
       'user.getIdentities': async () => [{ id: 'i1', name: 'Anna Example', email: 'anna@example.org', textSignature: 'Kind regards,\nAnna' }],
       'user.getAccounts': async () => [{ id: 'a1', email: 'anna@example.org', displayName: 'Anna', isActive: true }],
       'user.getTimeZone': async () => 'Europe/Zurich',

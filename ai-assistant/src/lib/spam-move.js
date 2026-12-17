@@ -5,12 +5,12 @@
 // "Off: the assistant only answers" takes the button away.
 //
 // The move goes the way move_message and batch_messages go: the user's own
-// mail through the webmail's batch call where it has one (one entry in the
-// app's undo history, any list may be open), else through email.move; a
-// team or shared mailbox's mail into that mailbox's own Junk folder.
+// mail through the webmail's batch call (one entry in the app's undo
+// history, any list may be open), or email.move for a folder the batch call
+// refuses; a team or shared mailbox's mail into that mailbox's own Junk
+// folder.
 
 import { moveMessages } from './actions.js';
-import { actionCaps } from './areas/actions.js';
 import { foldersOf, inOtherAccount, mailAccounts, otherAccountOf } from './accounts.js';
 
 /** Most messages one click checks and moves. */
@@ -67,7 +67,7 @@ export async function spamStillThere(api, items, places) {
 
 /** Move messages of one account into one of its folders; the batch call's undo token, or null. */
 async function moveGroup(api, ids, other, folderId) {
-  if (!other && actionCaps(api).batch) {
+  if (!other) {
     let result;
     try {
       result = await api.email.batch({ emailIds: ids, action: 'move', mailboxId: folderId });

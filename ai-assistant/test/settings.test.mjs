@@ -14,7 +14,7 @@ afterEach(cleanup);
 const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
 
 async function show(config) {
-  const api = fakeApi({ translations: allStrings(), handlers: { 'admin.getAllConfig': async () => config } });
+  const api = fakeApi({ translations: allStrings(), handlers: { 'config.get': async () => config } });
   await act(async () => { render(React.createElement(SettingsPanel, { api })); });
   await screen.findByText('Let the assistant look things up');
   return api;

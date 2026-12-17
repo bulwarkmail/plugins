@@ -12,7 +12,6 @@
 // Everything read in one request shares a budget of CONTEXT_BUDGET
 // characters and MAX_IMAGES images.
 
-import { has } from '../caps.js';
 import { areaAllowed, imagesAllowed, isOfficialOpenAI } from '../config.js';
 import { ownText } from '../draft.js';
 import { whenIn } from '../clock.js';
@@ -53,35 +52,33 @@ export function canSeeImages(config = {}, endpoint = null, prefs = {}) {
 }
 
 /**
- * What of the context area is on: the admin's switch, the user's switches
- * (prefs ctxAttachments, ctxImages, ctxThread; on unless switched off) and
- * what this webmail offers.
+ * What of the context area is on: the admin's switch and the user's switches
+ * (prefs ctxAttachments, ctxImages, ctxThread; on unless switched off).
  */
-export function contextFlags(api, { config = {}, prefs = {}, endpoint = null } = {}) {
+export function contextFlags(_api, { config = {}, prefs = {}, endpoint = null } = {}) {
   const on = areaAllowed(config, 'context');
   const reading = on && prefs.ctxAttachments !== false;
-  const text = reading && has(api, 'attachmentText', 'email.getAttachmentText');
-  const imageCall = reading && has(api, 'attachmentImages', 'email.getAttachmentImage');
+  const thread = on && prefs.ctxThread !== false;
   return {
     on,
-    attachments: text || imageCall,
-    text,
-    images: imageCall && prefs.ctxImages !== false && canSeeImages(config, endpoint, prefs),
+    attachments: reading,
+    text: reading,
+    images: reading && prefs.ctxImages !== false && canSeeImages(config, endpoint, prefs),
     // Off unless the user switched it on (ctxPhotoDetails); nothing in a message can turn it on.
-    photoDetails: imageCall && prefs.ctxImages !== false && prefs.ctxPhotoDetails === true && canSeeImages(config, endpoint, prefs),
-    thread: on && prefs.ctxThread !== false && has(api, 'threads', 'email.getThread'),
-    // How many messages the open conversation has, without reading them (newer webmails).
-    threadCount: on && prefs.ctxThread !== false && has(api, 'threads', 'email.getThreadCount'),
-    selection: on && has(api, 'listSelection'),
+    photoDetails: reading && prefs.ctxImages !== false && prefs.ctxPhotoDetails === true && canSeeImages(config, endpoint, prefs),
+    thread,
+    // How many messages the open conversation has, without reading them.
+    threadCount: thread,
+    selection: on,
     mentions: on,
     // The mailbox overview with every chat request (context-overview.js); the user's switch ctxOverview.
     overview: on && prefs.ctxOverview !== false,
     // What the user is looking at, with every chat request (context-view.js); the user's switch ctxView.
     // Off: the open message only, and the rest when a lookup reads it.
     view: on && prefs.ctxView !== false,
-    viewThread: on && prefs.ctxView !== false && prefs.ctxThread !== false && has(api, 'threads', 'email.getThread'),
-    viewList: on && prefs.ctxView !== false && has(api, 'listView', 'email.getListView'),
-    viewDraft: on && prefs.ctxView !== false && typeof api?.composer?.getSnapshot === 'function',
+    viewThread: thread && prefs.ctxView !== false,
+    viewList: on && prefs.ctxView !== false,
+    viewDraft: on && prefs.ctxView !== false,
   };
 }
 

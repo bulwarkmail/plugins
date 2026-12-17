@@ -225,7 +225,7 @@ function panelApi({ consent = consentKey(ENDPOINT), config = CONFIG, prefs, fold
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'mailboxes.list': async () => folders(),
       'user.getMailAccounts': async () => [OWN, TEAM, BOB],
       'keywords.list': async () => TAGS,

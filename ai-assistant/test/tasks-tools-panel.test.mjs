@@ -41,7 +41,7 @@ function makeApi({ turns = [], prefs, config = CONFIG, handlers = {}, hostFeatur
     translations: allStrings(),
     hostFeatures,
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'proxy.fetch': async () => streamResponse(i < turns.length ? turns[i++] : anthropicSse(['Done.'])),
       'calendar.listCalendars': async () => CALENDARS,
       'app.getSettings': async () => ({ enableCalendarTasks: true }),
@@ -184,7 +184,6 @@ describe('deleting a task', () => {
     const api = makeApi({
       turns: [toolCalls([['delete_task', { id: 'k1' }]])],
       prefs: { actions: 'auto' },
-      hostFeatures: { taskUndo: true },
       handlers: { 'tasks.delete': async () => ({ undoToken: 'tok' }) },
     });
     const box = await mount(api, { email: null, selection: null });
@@ -200,12 +199,11 @@ describe('deleting a task', () => {
     await waitFor(() => expect(api.calls('tasks.undoDelete').map((c) => c.args)).toEqual([['tok']]));
   });
 
-  it('offers no Undo on a webmail that can\'t put a task back', async () => {
-    const api = makeApi({ turns: [toolCalls([['delete_task', { id: 'k1' }]])], prefs: { actions: 'auto' } });
+  it('offers no Undo when the webmail can\'t put the task back as it was (a repeating one)', async () => {
+    const api = makeApi({ turns: [toolCalls([['delete_task', { id: 'k1' }]])], prefs: { actions: 'auto' }, handlers: { 'tasks.delete': async () => ({ undoToken: null }) } });
     const box = await mount(api, { email: null, selection: null });
     await ask(box, 'Lösch die Rechnung von der Liste');
-    const waiting = await card('delete_task', 'waiting');
-    expect(waiting.textContent).toContain('This can\'t be undone.');
+    await card('delete_task', 'waiting');
     await click(screen.getByRole('button', { name: 'Do it' }));
     await settled();
     await card('delete_task', 'done');
@@ -215,7 +213,7 @@ describe('deleting a task', () => {
 
 describe('the user\'s switches', () => {
   async function show({ config = CONFIG, prefs } = {}) {
-    const api = fakeApi({ translations: allStrings(), hostFeatures: {}, handlers: { 'admin.getAllConfig': async () => config } });
+    const api = fakeApi({ translations: allStrings(), hostFeatures: {}, handlers: { 'config.get': async () => config } });
     if (prefs) await api.storage.set('prefs', prefs);
     await act(async () => { render(React.createElement(SettingsPanel, { api })); });
     await screen.findByText('Let the assistant look things up');

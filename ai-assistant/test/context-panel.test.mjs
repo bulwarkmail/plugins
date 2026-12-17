@@ -31,7 +31,7 @@ function makeApi({ handlers = {}, hostFeatures = FEATURES, consent = true, confi
     translations: allStrings(),
     ...(hostFeatures ? { hostFeatures } : {}),
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'email.getThreadCount': async () => 3,
       'proxy.fetch': async () => streamResponse(anthropicSse(['Done.'])),
       ...handlers,
@@ -91,15 +91,6 @@ describe('attachments in the chat', () => {
     expect(chip('5 attachments: a.pdf, b.pdf, c.pdf, d.pdf, e.pdf')).toBeTruthy();
     await click(screen.getByRole('button', { name: 'Leave the attachments out' }));
     expect(screen.queryByRole('group', { name: /attachments/ })).toBeNull();
-  });
-
-  it('shows nothing of it on a webmail without the calls', async () => {
-    const api = makeApi({ hostFeatures: null });
-    await mount(api, { email: EMAIL });
-    expect(screen.queryByRole('group', { name: /agenda\.pdf/ })).toBeNull();
-    const body = await ask(api, 'hi');
-    expect(body.tools.map((t) => t.name)).not.toContain('read_attachment');
-    expect(api.calls('email.getThread')).toHaveLength(0);
   });
 
   it('shows nothing of it when the admin switched the area off', async () => {
@@ -282,7 +273,7 @@ describe('what the notice says about it', () => {
 
 describe('the settings', () => {
   async function show(config, hostFeatures = FEATURES) {
-    const api = fakeApi({ translations: allStrings(), ...(hostFeatures ? { hostFeatures } : {}), handlers: { 'admin.getAllConfig': async () => config } });
+    const api = fakeApi({ translations: allStrings(), ...(hostFeatures ? { hostFeatures } : {}), handlers: { 'config.get': async () => config } });
     await act(async () => { render(React.createElement(SettingsPanel, { api })); });
     await screen.findByText('Let the assistant look things up');
     return api;
@@ -309,13 +300,5 @@ describe('the settings', () => {
     await show({ openaiBaseUrl: 'http://ollama:11434/v1' });
     expect(screen.queryByRole('switch', { name: 'Look at images' })).toBeNull();
     expect(screen.getByText('This model can\'t see images. The assistant only gets the file name.')).toBeTruthy();
-  });
-
-  it('has only the folders and tags switch on a webmail without the calls', async () => {
-    await show(CONFIG, null);
-    expect(screen.getByText('More context')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Know my folders and tags' })).toBeTruthy();
-    expect(screen.queryByRole('switch', { name: 'Read attachments' })).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'Read the whole conversation' })).toBeNull();
   });
 });

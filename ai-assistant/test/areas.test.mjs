@@ -42,7 +42,7 @@ function makeApi({ turns = [], prefs } = {}) {
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => streamResponse(i < turns.length ? [turns[i++]] : anthropicSse(['Done.'])),
     },
   });
@@ -261,12 +261,16 @@ describe('the trigger of an input menu', () => {
   });
 });
 
-describe('what the webmail offers', () => {
-  it('is false on webmails without the flag, and true with it', () => {
+describe('what this server allows', () => {
+  it('is false without the flag, and true with it', () => {
     expect(caps(fakeApi({})).files).toBe(false);
-    const api = fakeApi({ hostFeatures: { files: true, threads: false } });
-    expect(caps(api)).toMatchObject({ files: true, threads: false, sidePanel: false });
+    const api = fakeApi({ hostFeatures: { files: true, filterRules: false } });
+    expect(caps(api)).toMatchObject({ files: true, filterRules: false, sidePanel: false });
     expect(has(api, 'files', 'files.find')).toBe(true);
+  });
+
+  it('checks only what depends on the server or the grants, not what every webmail 1.24 has', () => {
+    expect(Object.keys(caps(fakeApi({}))).sort()).toEqual(['answerInvitation', 'changeSettings', 'files', 'filterRules', 'mailQuery', 'sidePanel']);
   });
 });
 

@@ -11,7 +11,6 @@ export function EverywhereSection({ api, prefs = {}, savePrefs }) {
   // The webmail has the panel, but this copy of the plugin may not use it
   // yet: it was turned on before an update asked for the permission.
   const needsGrant = api.host?.features?.sidePanel === false;
-  const threads = has(api, 'threads', 'email.getThread');
   const catchUp = prefs.catchUp !== false;
   return (
     <Section title={t('view.settings.title')}>
@@ -26,7 +25,7 @@ export function EverywhereSection({ api, prefs = {}, savePrefs }) {
         <SettingRow label={t('brief.settings.catch_up')} description={t('brief.settings.catch_up_hint')} htmlFor="ai-catch-up">
           <Switch id="ai-catch-up" label={t('brief.settings.catch_up')} checked={catchUp} onChange={(on) => void savePrefs({ catchUp: on })} />
         </SettingRow>
-        {catchUp && threads && (
+        {catchUp && (
           <SettingRow label={t('brief.settings.waiting')} description={t('brief.settings.waiting_hint')} htmlFor="ai-brief-waiting">
             <Switch id="ai-brief-waiting" label={t('brief.settings.waiting')} checked={prefs.briefWaiting !== false} onChange={(on) => void savePrefs({ briefWaiting: on })} />
           </SettingRow>

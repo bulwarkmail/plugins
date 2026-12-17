@@ -34,7 +34,7 @@ function makeApi({ turns = [], prefs, config = {}, handlers = {} } = {}) {
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => ({ ...CONFIG, ...config }),
+      'config.get': async () => ({ ...CONFIG, ...config }),
       'proxy.fetch': async () => streamResponse(i < turns.length ? turns[i++] : anthropicSse(['Done.'])),
       ...handlers,
     },
@@ -513,7 +513,7 @@ describe('templates', () => {
 
 describe('the chat settings', () => {
   async function show(config = {}, seed = async () => {}) {
-    const api = fakeApi({ translations: allStrings(), handlers: { 'admin.getAllConfig': async () => ({ ...CONFIG, ...config }) } });
+    const api = fakeApi({ translations: allStrings(), handlers: { 'config.get': async () => ({ ...CONFIG, ...config }) } });
     await seed(api);
     await act(async () => { render(React.createElement(SettingsPanel, { api })); });
     await screen.findByText('Saved prompts');
@@ -709,7 +709,7 @@ describe('templates, more', () => {
 
 describe('the notes settings with actions off', () => {
   async function show(config, prefs) {
-    const api = fakeApi({ translations: allStrings(), handlers: { 'admin.getAllConfig': async () => ({ ...CONFIG, ...config }) } });
+    const api = fakeApi({ translations: allStrings(), handlers: { 'config.get': async () => ({ ...CONFIG, ...config }) } });
     if (prefs) await api.storage.set('prefs', prefs);
     await act(async () => { render(React.createElement(SettingsPanel, { api })); });
     await screen.findByText('Saved prompts');

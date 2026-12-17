@@ -26,7 +26,7 @@ function makeApi({ answers = [], prefs, config = CONFIG, handlers = {}, stored }
     translations: allStrings(),
     hostFeatures: {},
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'proxy.fetch': async () => streamResponse(anthropicSse([i < answers.length ? answers[i++] : 'Done.'])),
       'calendar.listCalendars': async () => CALENDARS,
       'app.getSettings': async () => ({ enableCalendarTasks: true }),

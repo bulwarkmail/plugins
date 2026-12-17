@@ -162,7 +162,7 @@ export function panelApi({ turns = [], config = CONFIG, handlers = {}, sent = []
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'proxy.fetch': async (_id, _url, init) => {
         sent.push(JSON.parse(init.body));
         return streamResponse(i < turns.length ? turns[i++] : anthropicSse(['Done.']));

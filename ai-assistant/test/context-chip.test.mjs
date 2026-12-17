@@ -38,7 +38,7 @@ describe('the context chip', () => {
 
 describe('the chips in the panel', () => {
   it('show above the input and leave the message out after a click on the remove button', async () => {
-    const api = fakeApi({ translations: allStrings(), handlers: { 'admin.getAllConfig': async () => ({ anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' }) } });
+    const api = fakeApi({ translations: allStrings(), handlers: { 'config.get': async () => ({ anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' }) } });
     await act(async () => { render(React.createElement(AssistantPanel, { api, email: EMAIL, selection: { text: '' }, focusRequest: 0 })); });
     await screen.findByRole('textbox', { name: 'Message to the assistant' });
     const chip = screen.getByRole('group', { name: /^This message: Lunch on Friday/ });

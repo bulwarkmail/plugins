@@ -10,7 +10,7 @@ function apiWith({ cfg = config, confirm = true, accounts = [] } = {}) {
   return fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => cfg,
+      'config.get': async () => cfg,
       'proxy.accounts': async () => accounts,
       'ui.confirm': async () => confirm,
       'proxy.fetch': async () => streamResponse(anthropicSse(['- point'])),

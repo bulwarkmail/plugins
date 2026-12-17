@@ -46,7 +46,7 @@ export async function savePrefs(api, patch) {
 /** The admin config without secrets; {} when it can't be read. */
 export async function loadConfig(api) {
   try {
-    const config = await api.admin.getAllConfig();
+    const config = await api.config.get();
     return config && typeof config === 'object' ? config : {};
   } catch {
     return {};

@@ -23,7 +23,7 @@ async function makeApi(answer, { consent = true, confirm = true, reply, handlers
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => streamResponse(anthropicSse([answer])),
       'ui.confirm': async () => confirm,
       'compose.reply': reply ?? (async () => true),
@@ -53,7 +53,7 @@ describe('the phone reader notice', () => {
       { id: 'actions', label: 'To-dos and dates' },
       { id: 'replies', label: 'Reply ideas' },
     ]);
-    const off = createBackground(fakeApi({ translations: allStrings(), handlers: { 'admin.getAllConfig': async () => ({}) } }));
+    const off = createBackground(fakeApi({ translations: allStrings(), handlers: { 'config.get': async () => ({}) } }));
     await off.activate();
     expect(off.hooks.onReaderNotices([], { email: EMAIL, deviceType: 'mobile' })).toEqual([]);
   });

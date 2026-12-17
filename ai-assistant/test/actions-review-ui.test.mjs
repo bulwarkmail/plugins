@@ -19,7 +19,7 @@ const CONFIG = { anthropicBaseUrl: 'http://localhost:18099/anthropic/v1' };
 const FEATURES = { answerInvitation: true, filterRules: true, batchMail: true, changeSettings: true };
 
 async function settings(config) {
-  const api = fakeApi({ translations: allStrings(), hostFeatures: FEATURES, handlers: { 'admin.getAllConfig': async () => config } });
+  const api = fakeApi({ translations: allStrings(), hostFeatures: FEATURES, handlers: { 'config.get': async () => config } });
   await api.storage.set('prefs', { actions: 'manual' });
   await act(async () => { render(React.createElement(SettingsPanel, { api })); });
   await screen.findByText('Let the assistant look things up');

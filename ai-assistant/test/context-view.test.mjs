@@ -158,18 +158,15 @@ describe('the draft', () => {
 });
 
 describe('the switches', () => {
-  const api = fakeApi({ hostFeatures: { threads: true, listView: true } });
-  it('are on by default where the webmail has the calls', () => {
+  const api = fakeApi({});
+  it('are on by default', () => {
     expect(contextFlags(api, {})).toMatchObject({ view: true, viewThread: true, viewList: true, viewDraft: true });
   });
-  it('follow the user, the admin and the webmail', () => {
+  it('follow the user and the admin', () => {
     expect(contextFlags(api, { prefs: { ctxView: false } })).toMatchObject({ view: false, viewThread: false, viewList: false, viewDraft: false, thread: true });
     expect(contextFlags(api, { config: { allowContext: false } })).toMatchObject({ view: false, viewThread: false, viewList: false, viewDraft: false });
     // Reading conversations off: the conversation stays out, the list goes.
     expect(contextFlags(api, { prefs: { ctxThread: false } })).toMatchObject({ viewThread: false, viewList: true });
-    // Bulwark up to 1.22.2: no list view; 1.19: no conversations either.
-    expect(contextFlags(fakeApi({ hostFeatures: { threads: true } }), {})).toMatchObject({ viewThread: true, viewList: false });
-    expect(contextFlags(fakeApi({}), {})).toMatchObject({ viewThread: false, viewList: false });
   });
 });
 
@@ -186,7 +183,7 @@ function panelApi({ consent = consentKey(ENDPOINT), config = CONFIG, prefs, feat
     timeZone: 'UTC',
     hostFeatures: features,
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'email.getThreadCount': async () => 3,
       'email.getThread': async () => THREAD,
       'email.getListView': async () => VIEW,
@@ -346,16 +343,6 @@ describe('switched off', () => {
     expect(prompt).not.toContain('Thursday is taken');
     expect(api.calls('email.getThread')).toEqual([]);
     expect(prompt).toContain('<mail_list>');
-  });
-
-  it('for the list, on a webmail that can\'t say what is on screen', async () => {
-    const api = panelApi({ features: { threads: true, listSelection: true } });
-    await mount(api, { email: OPEN });
-    await chipShown();
-    const prompt = await ask(api, 'what was decided?');
-    expect(prompt).toContain('Thursday is taken, Friday works.');
-    expect(prompt).not.toContain('<mail_list>');
-    expect(api.calls('email.getListView')).toEqual([]);
   });
 
   it('for a part that can\'t be read: the answer still comes', async () => {

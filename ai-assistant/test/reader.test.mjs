@@ -88,7 +88,7 @@ describe('reader wiring', () => {
   });
 
   it('shows the reader bar only when set up and not hidden by the user', async () => {
-    const api = fakeApi({ handlers: { 'admin.getAllConfig': async () => ({ anthropicBaseUrl: 'https://api.anthropic.com/v1' }) } });
+    const api = fakeApi({ handlers: { 'config.get': async () => ({ anthropicBaseUrl: 'https://api.anthropic.com/v1' }) } });
     const bg = createBackground(api);
     await bg.activate();
     expect(bg.shouldShow.reader()).toBe(true);
@@ -98,7 +98,7 @@ describe('reader wiring', () => {
   });
 
   it('offers the conversation summary only for conversations', async () => {
-    const api = fakeApi({ handlers: { 'admin.getAllConfig': async () => ({ anthropicBaseUrl: 'https://api.anthropic.com/v1' }) } });
+    const api = fakeApi({ handlers: { 'config.get': async () => ({ anthropicBaseUrl: 'https://api.anthropic.com/v1' }) } });
     await plugin.activate(api);
     expect(plugin.slots['thread-summary'].shouldShow({ threadId: 't', emailIds: ['a'] })).toBe(false);
     expect(plugin.slots['thread-summary'].shouldShow({ threadId: 't', emailIds: ['a', 'b'] })).toBe(true);

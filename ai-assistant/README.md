@@ -619,7 +619,7 @@ composer closes).
 | --- | --- |
 | `email:read` | Read the open message and conversation, the message you reply to, the draft's subject, and search and read your mail for a lookup |
 | `http:proxy` | Send requests to the AI service through the webmail's server, which adds the API key |
-| `admin:config` | Read the administrator's settings (addresses and models; the host never hands out the keys). For Change key: ask the webmail whether an admin session is open in this browser (yes or no, nothing else) and open this plugin's own page in the admin area |
+| `admin:config` | For Change key only: ask the webmail whether an admin session is open in this browser (yes or no, nothing else) and open this plugin's own page in the admin area. The administrator's settings (addresses and models, never the keys) are read without it, as every plugin may |
 | `ui:composer-sidebar` | The panel next to the message you write (`composer-sidebar-right`) |
 | `ui:email-details` | The panel next to the open message (`email-detail-sidebar`) |
 | `ui:composer-toolbar` | The Assistant button in the composer's bottom bar and the right-click entries on selected text in the message |

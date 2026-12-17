@@ -14,7 +14,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Icon, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
 import { addTask, dueOfTask, dueWords, mailOfTask, removeTask } from '../lib/areas/tasks.js';
-import { has } from '../lib/caps.js';
 
 // A widget is a group of rows in the chat's flow: no box of its own.
 const card = { minWidth: 0 };
@@ -136,9 +135,7 @@ export function TaskRow({ api, id, task, fallback = {}, onChange, children }) {
 
   const open = async () => {
     try {
-      let ok = await api.ui.openTask(id);
-      // A webmail that opens a task only from the calendar: show the task view at least.
-      if (!ok && !has(api, 'openTaskAnywhere') && typeof api.ui?.openCalendar === 'function') ok = await api.ui.openCalendar({ view: 'tasks' });
+      const ok = await api.ui.openTask(id);
       if (!ok) api.toast?.error?.(t('todo.open_failed'));
     } catch (err) {
       api.log?.warn?.('could not open the task', err?.message ?? err);

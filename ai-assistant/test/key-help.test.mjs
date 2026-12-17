@@ -51,7 +51,7 @@ function makeApi({ allowOwn = false, session = false, dialog = null, connect = {
     translations: allStrings(),
     ...(session === null ? {} : { hostFeatures: { adminSession: true } }),
     handlers: {
-      'admin.getAllConfig': async () => ({ ...state.config }),
+      'config.get': async () => ({ ...state.config }),
       'admin.hasSession': async () => state.session === true,
       'admin.openConfigPage': async () => true,
       'proxy.accounts': async () => (state.ownConnected ? [{ credentialId: 'own-openai', scope: 'user', origin: 'http://localhost:18099', connected: true }] : []),
@@ -150,16 +150,13 @@ describe('the admin session, as the webmail tells it', () => {
     expect(await adminSessionOpen(broken)).toBe(false);
   });
 
-  it('is no on a webmail without the call, which is never made', async () => {
-    const old = makeApi({ session: null });
-    expect(await adminSessionOpen(old)).toBe(false);
-    expect(await openAdminSettings(old)).toBe(false);
-    expect(old.calls('admin.hasSession')).toEqual([]);
-    expect(old.calls('admin.openConfigPage')).toEqual([]);
-    // The flag is there but switched off.
-    const off = fakeApi({ hostFeatures: { adminSession: false }, handlers: { 'admin.hasSession': async () => true } });
-    expect(await adminSessionOpen(off)).toBe(false);
-    expect(off.calls('admin.hasSession')).toEqual([]);
+  it('is no when the webmail refuses to say or to open the page', async () => {
+    const refused = fakeApi({ handlers: {
+      'admin.hasSession': async () => { throw new Error('lacks permission "admin:config"'); },
+      'admin.openConfigPage': async () => { throw new Error('lacks permission "admin:config"'); },
+    } });
+    expect(await adminSessionOpen(refused)).toBe(false);
+    expect(await openAdminSettings(refused)).toBe(false);
   });
 
   it("opens the plugin's admin page without handing the webmail an address", async () => {
@@ -309,7 +306,6 @@ describe('the error card of a refused key', () => {
     await failedQuestion(api);
     expect(card().textContent).toContain(ASK_ADMIN);
     expect(changeButton()).toBeNull();
-    expect(api.calls('admin.hasSession')).toEqual([]);
   });
 
   it("says it was the user's own key when that was refused", async () => {

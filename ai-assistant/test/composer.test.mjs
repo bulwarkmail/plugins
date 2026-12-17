@@ -8,7 +8,7 @@ import plugin from '../src/index.js';
 import manifest from '../manifest.json' with { type: 'json' };
 import { allStrings } from '../src/lib/i18n.js';
 
-const configured = { 'admin.getAllConfig': async () => ({ openaiBaseUrl: 'http://localhost:11434/v1' }) };
+const configured = { 'config.get': async () => ({ openaiBaseUrl: 'http://localhost:11434/v1' }) };
 
 describe('ownText', () => {
   it('drops the quoted message of a reply and its "wrote:" line', () => {
@@ -164,7 +164,7 @@ describe('background', () => {
   const actionsBySurface = (api) => Object.fromEntries(api.calls('ui.setActions').map((c) => [c.args[0], c.args[1]]));
 
   it('offers the composer button with Alt+A and the right-click entries only when a service is set up', async () => {
-    const offApi = fakeApi({ handlers: { 'admin.getAllConfig': async () => ({}) } });
+    const offApi = fakeApi({ handlers: { 'config.get': async () => ({}) } });
     const off = createBackground(offApi);
     await off.activate();
     expect(off.shouldShow.composer()).toBe(false);
@@ -206,7 +206,7 @@ describe('background', () => {
 
   it('takes the buttons away again when the service is removed, and the reader entries when the reader is off', async () => {
     let config = { anthropicBaseUrl: 'https://api.anthropic.com/v1' };
-    const api = fakeApi({ handlers: { 'admin.getAllConfig': async () => config } });
+    const api = fakeApi({ handlers: { 'config.get': async () => config } });
     const bg = createBackground(api);
     await bg.activate();
     expect(api.calls('ui.setActions')).toHaveLength(4);
@@ -273,14 +273,14 @@ describe('background', () => {
 
   it('follows the administrator\'s setup and the user\'s choices as they change, without reading them on its own', async () => {
     let config = {};
-    const api = fakeApi({ handlers: { 'admin.getAllConfig': async () => config } });
+    const api = fakeApi({ handlers: { 'config.get': async () => config } });
     const bg = createBackground(api);
     await bg.activate();
     expect(bg.shouldShow.composer()).toBe(false);
     const flush = () => new Promise((r) => setTimeout(r, 0));
     // Opening a composer or a message reads nothing.
     await bg.hooks.onComposerOpen();
-    expect(api.calls('admin.getAllConfig')).toHaveLength(1);
+    expect(api.calls('config.get')).toHaveLength(1);
     // The administrator sets a service up: the buttons come at once.
     config = { anthropicBaseUrl: 'https://api.anthropic.com/v1' };
     api.changeConfig(config);

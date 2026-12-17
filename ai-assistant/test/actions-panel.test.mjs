@@ -38,7 +38,7 @@ function makeApi({ turns = [], prefs, config = CONFIG, hostFeatures = FEATURES, 
     translations: allStrings(),
     hostFeatures,
     handlers: {
-      'admin.getAllConfig': async () => config,
+      'config.get': async () => config,
       'proxy.fetch': async () => streamResponse(i < turns.length ? [turns[i++]] : anthropicSse(['Done.'])),
       'email.get': async (id) => (id === 'M1' ? EMAIL : null),
       'mailboxes.list': async () => FOLDERS,
@@ -138,7 +138,7 @@ describe('in the panel', () => {
 
 describe('in the settings', () => {
   async function show({ config = CONFIG, hostFeatures = FEATURES, prefs } = {}) {
-    const api = fakeApi({ translations: allStrings(), hostFeatures, handlers: { 'admin.getAllConfig': async () => config } });
+    const api = fakeApi({ translations: allStrings(), hostFeatures, handlers: { 'config.get': async () => config } });
     if (prefs) await api.storage.set('prefs', prefs);
     await act(async () => { render(React.createElement(SettingsPanel, { api })); });
     await screen.findByText('Let the assistant look things up');
@@ -167,13 +167,14 @@ describe('in the settings', () => {
     expect(sw('Create filters').getAttribute('aria-checked')).toBe('false');
   });
 
-  it('hide what the webmail doesn\'t offer, and the whole group when the admin switched it off', async () => {
-    await show({ hostFeatures: null });
+  it('hide what this server or the plugin\'s grants don\'t allow, and the whole group when the admin switched it off', async () => {
+    await show({ hostFeatures: {} });
     expect(sw('Answer invitations')).toBeNull();
     expect(sw('Create filters')).toBeNull();
-    expect(sw('Act on many messages at once')).toBeNull();
     expect(sw('Change my settings')).toBeNull();
-    expect(sw('Out-of-office reply')).toBeNull();
+    // Every webmail the plugin runs on has these.
+    expect(sw('Act on many messages at once')).not.toBeNull();
+    expect(sw('Out-of-office reply')).not.toBeNull();
     expect(sw('Tag messages')).not.toBeNull();
     expect(screen.getByText('Turn on Actions above to use these.')).toBeTruthy();
     cleanup();

@@ -46,7 +46,7 @@ function makeApi({ turns = [], folders = FOLDERS, handlers = {} } = {}) {
   const api = fakeApi({
     translations: allStrings(),
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => streamResponse(i < turns.length ? turns[i++] : anthropicSse(['Done.'])),
       'email.get': async (id) => MAIL[id] ?? null,
       'mailboxes.list': async () => folders,

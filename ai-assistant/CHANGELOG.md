@@ -15,6 +15,9 @@
 - Changes to the administrator's settings and to your own choices take effect at once in every open panel; the assistant no longer reads its setup again on a timer, and notes the end of a visit when the tab is hidden or closed instead of every few minutes
 - The conversation summary above a conversation has no "AI assistant" label in front of its button
 - Copy uses the webmail's clipboard, with its own note
+- Catch me up always checks your sent mail for messages waiting for a reply, and says so when nothing waits
+- Moving spam to Junk goes through the webmail's batch move, so it lands in the app's undo history
+- Reads the administrator's settings without the admin permission; the permission is now used only to open the plugin's admin page from Change key
 - Needs Bulwark 1.24.0 or later
 
 ## 2.5.0 (2026-12-08)

@@ -18,7 +18,6 @@
 
 import { areaAllowed } from '../config.js';
 import { dateIn } from '../clock.js';
-import { has } from '../caps.js';
 import { clip } from '../prompts.js';
 import { normalizeWidget } from '../widgets.js';
 import { parseMessageRef } from '../accounts.js';
@@ -39,8 +38,6 @@ export function taskCaps(api) {
     read: fn(api, 'tasks.list') && fn(api, 'tasks.get'),
     change: fn(api, 'tasks.update') && fn(api, 'tasks.get'),
     complete: fn(api, 'tasks.setComplete') && fn(api, 'tasks.get'),
-    // A deleted task comes back as it was (webmails with the taskUndo flag).
-    undoDelete: has(api, 'taskUndo', 'tasks.undoDelete'),
   };
 }
 
@@ -683,8 +680,6 @@ const deleteTask = {
       summary: [
         t('todo.act.delete', { title: task.title || '…' }),
         ...(due ? [`${t('todo.field.due')}: ${dueWords(api, due)}`] : []),
-        // A webmail that can't put a deleted task back: the user hears it before they agree.
-        ...(ctx?.todo?.caps?.undoDelete ? [] : [t('todo.act.no_undo')]),
       ].join('\n'),
       plan: { id: task.id, title: task.title ?? '' },
     };

@@ -50,7 +50,7 @@ function makeApi(answers, { hostFeatures = {} } = {}) {
     translations: allStrings(),
     hostFeatures,
     handlers: {
-      'admin.getAllConfig': async () => CONFIG,
+      'config.get': async () => CONFIG,
       'proxy.fetch': async () => {
         const next = i < answers.length ? answers[i++] : anthropicSse(['Done.']);
         return typeof next === 'function' ? next() : streamResponse(next);
