@@ -204,7 +204,7 @@ export async function openPicker(page, { shot } = {}) {
   await entry.click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Attach from Nextcloud' });
   await expect(dialog).toBeVisible();
-  return { dialog, picker: () => pluginFrame(page, 'text=Choose one or more files.') };
+  return { dialog, picker: () => pluginFrame(page, 'input[placeholder="Search Nextcloud"]') };
 }
 
 /** The host's prompt for a new folder's name. */
