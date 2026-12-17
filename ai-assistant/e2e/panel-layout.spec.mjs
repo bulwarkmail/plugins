@@ -76,7 +76,9 @@ for (const width of [200, 280, 500]) {
       await expect(chip).toBeVisible();
       const boxes = await Promise.all([chip, actions, send, box].map((l) => l.boundingBox()));
       const [c, a, s, b] = boxes;
-      const apart = (p, q) => p.x + p.width <= q.x + 0.5 || q.x + q.width <= p.x + 0.5;
+      // Apart side by side, or on different rows (a narrow panel puts the chip above the input).
+      const apart = (p, q) => p.x + p.width <= q.x + 0.5 || q.x + q.width <= p.x + 0.5
+        || p.y + p.height <= q.y + 0.5 || q.y + q.height <= p.y + 0.5;
       expect(apart(c, a), 'chip and Actions').toBe(true);
       expect(apart(a, s), 'Actions and Send').toBe(true);
       expect(apart(c, s), 'chip and Send').toBe(true);
@@ -84,11 +86,22 @@ for (const width of [200, 280, 500]) {
         expect(inner.x).toBeGreaterThanOrEqual(b.x - 0.5);
         expect(inner.x + inner.width).toBeLessThanOrEqual(b.x + b.width + 0.5);
       }
-      // No text paints past the chip, and the remove button doesn't sit on the text.
-      expect(await chip.evaluate((el) => [...el.querySelectorAll('[data-chip-label],[data-chip-detail]')].every((t) => t.getBoundingClientRect().right <= el.getBoundingClientRect().right + 0.5))).toBe(true);
-      const label = await chip.locator('[data-chip-label]').boundingBox();
-      const remove = await chip.locator('[data-chip-remove]').boundingBox();
-      if (label.width > 2) expect(label.x + label.width).toBeLessThanOrEqual(remove.x + 0.5);
+      // No text paints past the chip, and the remove button doesn't sit on the
+      // text (the kit's chip: text spans, then the remove button).
+      const fit = await chip.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const texts = [...el.querySelectorAll('span')].filter((t) => !t.querySelector('span, svg, button') && t.textContent.trim());
+        const remove = el.querySelector('button')?.getBoundingClientRect();
+        const ltr = getComputedStyle(el).direction !== 'rtl';
+        return {
+          texts: texts.length,
+          inside: texts.every((t) => t.getBoundingClientRect().right <= box.right + 0.5),
+          clear: !remove || texts.every((t) => { const r = t.getBoundingClientRect(); return r.width <= 2 || (ltr ? r.right <= remove.left + 0.5 : r.left >= remove.right - 0.5); }),
+        };
+      });
+      expect(fit.texts).toBeGreaterThan(0);
+      expect(fit.inside).toBe(true);
+      expect(fit.clear).toBe(true);
       // The full text stays in the name.
       await expect(chip).toHaveAttribute('aria-label', `This message: ${SUBJECT}`);
     } finally {

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { adminApi, install } from './admin.mjs';
 import { installPlugin, uninstallPlugin, preparePage, setPluginConfig, signIn, waitForPlugin } from '../../e2e/helpers.mjs';
-import { ID, acceptPrivacy, ask, chatInput, configure, mockReadsChunked, mockRequests, mockScript, waitDone } from './common.mjs';
+import { ID, acceptPrivacy, ask, chatInput, configure, mockReadsChunked, mockRequests, mockScript, waitDone, menuItem } from './common.mjs';
 
 // Chat tools (package E of the 2.2 work): earlier chats after 8 hours
 // without use, saved prompts as / commands, and notes the assistant
@@ -136,7 +136,7 @@ test('a / command runs a saved prompt, by keyboard', async ({ page }) => {
     const input = chatInput(frame);
     await input.click();
     await input.pressSequentially('/', { delay: 20 });
-    const menu = frame.getByRole('listbox', { name: 'Commands and saved prompts' });
+    const menu = frame.getByRole('list', { name: 'Commands and saved prompts' });
     await expect(menu).toBeVisible();
     await expect(input).toHaveAttribute('aria-controls', /.+/);
     // Escape closes the list and keeps the text.
@@ -144,9 +144,9 @@ test('a / command runs a saved prompt, by keyboard', async ({ page }) => {
     await expect(menu).toHaveCount(0);
     await expect(input).toHaveValue('/');
     await input.pressSequentially('wee', { delay: 20 });
-    await expect(menu.getByRole('option')).toHaveCount(1);
-    await expect(menu.getByRole('option')).toContainText('Weekly review');
-    await expect(menu.getByRole('option')).toHaveAttribute('aria-selected', 'true');
+    await expect(menu.getByRole('listitem')).toHaveCount(1);
+    await expect(menu.getByRole('listitem')).toContainText('Weekly review');
+    await expect(menu.getByRole('listitem')).toHaveAttribute('aria-selected', 'true');
     await noSideScroll(frame);
     await page.keyboard.press('Tab');
     await expect(input).toHaveValue('/weekly-review');
@@ -160,7 +160,7 @@ test('a / command runs a saved prompt, by keyboard', async ({ page }) => {
     expect(lastUserText(request)).toContain('What happened this week?');
     // The saved prompt is in the Actions menu too.
     await frame.getByRole('button', { name: /Actions/ }).click();
-    await expect(frame.getByRole('menuitem', { name: 'Weekly review' })).toBeVisible();
+    await expect(menuItem(page, 'Weekly review')).toBeVisible();
   } finally {
     await uninstallPlugin(api, ID);
   }

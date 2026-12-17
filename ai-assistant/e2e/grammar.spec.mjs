@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { adminApi, install } from './admin.mjs';
 import { installPlugin, uninstallPlugin, preparePage, signIn, waitForPlugin, shoot } from '../../e2e/helpers.mjs';
-import { ID, configure, acceptPrivacy, composeWith, editor, editorText, lastProposal, openAssistant, waitDone, OLLAMA_CONFIG, ollamaUp } from './common.mjs';
+import { ID, configure, acceptPrivacy, composeWith, editor, editorText, lastProposal, openAssistant, waitDone, OLLAMA_CONFIG, ollamaUp, menuItem } from './common.mjs';
 
 // Spelling fixes as suggestions accepted one by one in the panel, then put
 // into the message with Replace. Against Ollama: the mock's fixed answer is
@@ -24,7 +24,7 @@ for (const theme of ['light', 'dark']) {
       const before = await editorText(page);
       const { frame } = await openAssistant(page);
       await frame.getByRole('button', { name: 'Actions' }).click();
-      await frame.getByRole('menuitem', { name: 'Fix spelling' }).click();
+      await menuItem(page, 'Fix spelling').click();
       await acceptPrivacy(page, { frame });
       await waitDone(frame);
 

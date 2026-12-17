@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { adminApi, install } from './admin.mjs';
 import { installPlugin, uninstallPlugin, preparePage, signIn, waitForPlugin, shoot } from '../../e2e/helpers.mjs';
-import { ID, ask, configure, acceptPrivacy, editor, readerPanel, waitDone, OLLAMA_CONFIG, ollamaUp, mockReadsChunked } from './common.mjs';
+import { ID, ask, configure, acceptPrivacy, editor, readerPanel, waitDone, OLLAMA_CONFIG, ollamaUp, mockReadsChunked, menuItem } from './common.mjs';
 import { seedReaderMail } from './jmap.mjs';
 
 // The reader: a panel next to the open message with Summarize, To-dos and
@@ -123,7 +123,7 @@ for (const theme of ['light', 'dark']) {
       await expect(page.frameLocator('[data-plugin-slot="email-banner"] iframe').getByText('AI assistant')).toHaveCount(0);
       if (theme === 'light') await shoot(page, ID, 'reader-panel', theme);
       await frame.getByRole('button', { name: 'Actions' }).click();
-      await frame.getByRole('menuitem', { name: 'Summarize' }).click();
+      await menuItem(page, 'Summarize').click();
       await acceptPrivacy(page, { frame });
       await expect(frame.getByText('Summarize', { exact: true })).toBeVisible();
       await waitDone(frame);
@@ -201,7 +201,7 @@ test('a highlighted passage: explain it from the right-click menu, then draft a 
     // The panel follows the selection while it is there.
     await expect(frame.getByText('Highlighted passage', { exact: true })).toBeVisible();
     await frame.getByRole('button', { name: 'Actions' }).click();
-      await frame.getByRole('menuitem', { name: 'Draft a reply' }).click();
+      await menuItem(page, 'Draft a reply').click();
     await waitDone(frame);
     await expect(frame.getByText('Draft a reply · highlighted text')).toBeVisible();
     await expect(frame.locator('[data-turn="assistant"][data-status="done"]')).toHaveCount(2);

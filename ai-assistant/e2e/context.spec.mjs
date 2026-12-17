@@ -2,7 +2,7 @@ import zlib from 'node:zlib';
 import { test, expect } from '@playwright/test';
 import { adminApi, install } from './admin.mjs';
 import { installPlugin, uninstallPlugin, preparePage, signIn, waitForPlugin } from '../../e2e/helpers.mjs';
-import { ID, acceptPrivacy, ask, chatInput, configure, mockReadsChunked, mockRequests, mockScript, openMessage, readerPanel, waitDone } from './common.mjs';
+import { ID, acceptPrivacy, ask, chatInput, configure, mockReadsChunked, mockRequests, mockScript, openMessage, readerPanel, waitDone, menuItem } from './common.mjs';
 import { USER, importMessages } from './jmap.mjs';
 
 // More context (package B of the 2.2 work): an attachment's text and a
@@ -176,7 +176,7 @@ test('three messages ticked in the list become one context', async ({ page }) =>
     const { frame } = await readerPanel(page);
     await expect(frame.getByRole('group', { name: '3 selected messages' })).toBeVisible({ timeout: 30_000 });
     await frame.getByRole('button', { name: 'Actions' }).click();
-    await frame.getByRole('menuitem', { name: 'Summarize these' }).click();
+    await menuItem(page, 'Summarize these').click();
     await acceptPrivacy(page, { frame, expectText: 'When you select messages in the list, it says how many' });
     await waitDone(frame);
     const requests = await mockRequests('ctx-select');
@@ -200,15 +200,22 @@ test('the @ menu works by keyboard and its picks become chips', async ({ page })
     const input = chatInput(frame);
     await input.fill('');
     await input.pressSequentially(`Compare with @${RUN}`, { delay: 20 });
-    const list = frame.getByRole('listbox', { name: 'Mention a message or contact' });
+    // The kit's list above the text field; the field points at it, and a
+    // live line names the active entry (the field keeps the focus).
+    const list = frame.getByRole('list', { name: /^Mention a message/ });
     await expect(list).toBeVisible({ timeout: 30_000 });
-    await expect(input).toHaveAttribute('aria-controls', await list.getAttribute('id'));
-    const options = list.getByRole('option');
+    const controls = await input.getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
+    await expect(frame.locator(`[id="${controls}"]`).getByRole('list')).toBeVisible();
+    const options = list.getByRole('listitem');
     await expect(options.first()).toHaveAttribute('aria-selected', 'true');
     await input.press('ArrowDown');
     await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(input).toHaveAttribute('aria-activedescendant', await options.nth(1).getAttribute('id'));
-    const picked = (await options.nth(1).locator('span').first().textContent()).trim();
+    // The live line names the active entry and the count: "<subject>, 4 suggestions".
+    const status = frame.locator('[data-input-menu-status]');
+    await expect(status).toHaveText(/, \d+ suggestions?$/);
+    const picked = (await status.textContent()).replace(/, \d+ suggestions?$/, '').trim();
+    await expect(options.nth(1)).toContainText(picked);
     await input.press('Enter');
     await expect(list).toBeHidden();
     await expect(input).toHaveValue('Compare with ');

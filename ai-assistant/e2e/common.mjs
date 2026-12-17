@@ -109,6 +109,14 @@ export function assistantDialog(page) {
 export const chatInput = (frame) => frame.getByRole('textbox', { name: 'Message to the assistant' });
 
 /** Type a request into the chat and send it. */
+/**
+ * An entry of a menu the assistant's panel opens (Actions): the host draws
+ * a frame's menus in the page, outside the frame.
+ */
+export function menuItem(page, name) {
+  return page.getByRole('menuitem', { name }).filter({ visible: true }).first();
+}
+
 export async function ask(frame, text) {
   await chatInput(frame).fill(text);
   await chatInput(frame).press('Enter');
@@ -164,8 +172,11 @@ export async function ollamaUp() {
   }
 }
 
-/** The Assistant button in the composer's bottom bar. */
-export const assistantButton = (page) => page.locator(`[data-plugin-action="${ID}:assistant"]`).first();
+/**
+ * The Assistant button in the composer's bottom bar (data-plugin-action-key,
+ * as every plugin button the bar draws; data-plugin-action in the bar's menu).
+ */
+export const assistantButton = (page) => page.locator(`[data-plugin-action-key="${ID}:assistant"], [data-plugin-action="${ID}:assistant"]`).first();
 
 /**
  * Open the assistant panel with Alt+A, or with `click: true` from its

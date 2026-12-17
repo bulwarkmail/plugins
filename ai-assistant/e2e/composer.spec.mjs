@@ -4,8 +4,7 @@ import { installPlugin, uninstallPlugin, preparePage, signIn, waitForPlugin, sho
 import {
   ID, ask, assistantButton, assistantDialog, chatInput, composerPanel, configure, acceptPrivacy, composeWith, editor, editorText,
   lastProposal, openAssistant, selectLastLine, waitDone, OLLAMA_CONFIG, mockReadsChunked, ollamaUp, MOCK, MOCK_HOST,
-  contextChip, mockGotText,
-} from './common.mjs';
+  contextChip, mockGotText, menuItem } from './common.mjs';
 
 // The composer: the Assistant button in the composer's bottom bar (Alt+A)
 // opens the assistant as a panel next to the message. It works on the
@@ -66,7 +65,7 @@ for (const service of SERVICES) {
       await shoot(page, ID, `composer-panel-${slug(service.name)}`, service.theme);
       const since = Date.now();
       await frame.getByRole('button', { name: 'Actions' }).click();
-      await frame.getByRole('menuitem', { name: 'More formal' }).click();
+      await menuItem(page, 'More formal').click();
       await acceptPrivacy(page, { frame, expectText: service.provider });
       await expect(frame.getByText('More formal', { exact: true })).toBeVisible();
       // The draft is what goes to the AI service.
@@ -171,7 +170,7 @@ test('translate a selected line and insert it below', async ({ page }) => {
     await expect(chip).toHaveAttribute('title', 'Selected text: Guten Tag, wir sehen uns am Dienstag.');
     const since = Date.now();
     await frame.getByRole('button', { name: 'Actions' }).click();
-    await frame.getByRole('menuitem', { name: 'Translate' }).click();
+    await menuItem(page, 'Translate').click();
     await frame.getByLabel('Translate into').selectOption('en');
     await acceptPrivacy(page, { frame });
     await expect(frame.getByText('Translate to English · selected text')).toBeVisible();
@@ -322,7 +321,7 @@ for (const [name, config, message] of ERRORS) {
       await composeWith(page, 'Hello there');
       const { frame } = await openAssistant(page);
       await frame.getByRole('button', { name: 'Actions' }).click();
-      await frame.getByRole('menuitem', { name: 'Improve' }).click();
+      await menuItem(page, 'Improve').click();
       await acceptPrivacy(page, { frame });
       await expect(frame.getByRole('alert').filter({ hasText: message })).toBeVisible();
       await expect(frame.locator('[data-proposal]')).toHaveCount(0);

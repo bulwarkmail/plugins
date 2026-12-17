@@ -189,9 +189,9 @@ test('the @ menu finds a file by keyboard, and the chip names it for screen read
     const { frame } = await readerPanel(page);
     await chatInput(frame).fill('Summarise @');
     await chatInput(frame).pressSequentially(`Ledger-${RUN}`, { delay: 20 });
-    const list = frame.getByRole('listbox', { name: 'Mention a message, contact or file' });
+    const list = frame.getByRole('list', { name: 'Mention a message, contact or file' });
     await expect(list).toBeVisible({ timeout: 30_000 });
-    const option = list.getByRole('option').filter({ hasText: LEDGER });
+    const option = list.getByRole('listitem').filter({ hasText: LEDGER });
     await expect(option).toBeVisible();
     // Arrow keys to the file, Enter picks it.
     for (let i = 0; i < 8; i++) {
