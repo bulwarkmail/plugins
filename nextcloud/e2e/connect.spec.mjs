@@ -1,7 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
 import { installPlugin, uninstallPlugin, setPluginConfig, preparePage, signIn, waitForPlugin, shoot } from '../../e2e/helpers.mjs';
 import { WIDTHS, savedSession } from '../../e2e/app.mjs';
-import { NC_URL, PLUGIN, admin, connectThroughLoginFlow, forgetAccount, ncFetch, openSettings, pluginFrame } from './nc-helpers.mjs';
+import { NC_URL, NC_USER, PLUGIN, admin, connectThroughLoginFlow, forgetAccount, openSettings, pluginFrame } from './nc-helpers.mjs';
+
+/** test-env's Nextcloud container (test-env/seed/seed_nextcloud.py). */
+const NC_CONTAINER = process.env.NEXTCLOUD_CONTAINER || 'bpt-nextcloud';
 
 // Connect with Login Flow v2 against the Nextcloud container, at a phone and
 // a desktop width. Connected, the webmail lists the account with its own
@@ -9,14 +13,16 @@ import { NC_URL, PLUGIN, admin, connectThroughLoginFlow, forgetAccount, ncFetch,
 // plugin's onDisconnect) before the webmail forgets it.
 
 /**
- * Alice's devices and sessions in Nextcloud (Settings > Security), read with
- * the seeded app password. The Login Flow v2 app password is one of them.
+ * Alice's devices and sessions in Nextcloud (Settings > Security). Nextcloud
+ * has no HTTP API that lists them (the Security page gets them as initial
+ * state, and its authtokens routes only create, change and delete), so they
+ * are read with occ in the test container, as test-env's seed does. The Login
+ * Flow v2 app password is one of them.
  */
 async function nextcloudTokens() {
-  const res = await ncFetch('/index.php/settings/personal/authtokens', { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`authtokens: HTTP ${res.status}`);
-  const list = await res.json();
-  return (Array.isArray(list) ? list : list.tokens ?? []).map((t) => t.id);
+  const out = execFileSync('docker', ['exec', '-u', 'www-data', NC_CONTAINER, 'php', 'occ', 'user:auth-tokens:list', NC_USER, '--output=json'], { encoding: 'utf8' });
+  const list = JSON.parse(out);
+  return (Array.isArray(list) ? list : Object.values(list)).map((t) => t.id);
 }
 
 test.use(savedSession());
