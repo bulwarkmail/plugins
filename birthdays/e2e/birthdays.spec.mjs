@@ -262,6 +262,9 @@ test.describe('birthday reminders', () => {
   });
 
   test('removing the plugin takes its birthday events out of the calendar', async ({ page }) => {
+    // The app removes a plugin only once two answers at least a minute apart
+    // say it is gone (lib/plugin-gone.ts), and asks at most once a minute.
+    test.setTimeout(420_000);
     contactIds = await createContacts([{ name: `Kai Uninstall ${RUN}`, date: partial(dayFromToday(9)) }]);
     await open(page);
     await setCalendarOption(page, true);
@@ -273,7 +276,7 @@ test.describe('birthday reminders', () => {
       await expect.poll(async () => {
         await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))).catch(() => {});
         return (await ourEvents(contactIds)).length;
-      }, { timeout: 180_000, intervals: [15_000] }).toBe(0);
+      }, { timeout: 300_000, intervals: [15_000] }).toBe(0);
     } finally {
       await installPlugin(admin, ID);
     }
