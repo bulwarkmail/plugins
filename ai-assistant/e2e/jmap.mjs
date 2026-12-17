@@ -26,6 +26,11 @@ export async function jmap(user = USER) {
   const res = await fetch(`${JMAP_URL}/jmap/session`, { headers: { authorization: auth } });
   if (!res.ok) throw new Error(`JMAP session for ${user}: HTTP ${res.status}`);
   const session = await res.json();
+  // A test server can report another name than the one the run reaches it
+  // by (test-env's Stalwart says https://mail.example.org): keep the run's.
+  for (const key of ['apiUrl', 'uploadUrl', 'downloadUrl']) {
+    if (typeof session[key] === 'string') session[key] = session[key].replace(/^https?:\/\/[^/]+/, JMAP_URL);
+  }
   const abs = (u) => (u.startsWith('http') ? u : JMAP_URL + u);
   const accountId = session.primaryAccounts['urn:ietf:params:jmap:mail'];
   const client = {
