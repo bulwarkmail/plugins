@@ -15,3 +15,4 @@
 - The rail shows one icon button, as a plugin would put there
 - The page names the device type and whether the app's header shows the title
 - Needs Bulwark 1.24.0 or later
+- The sidebar section and widget toggles are on the top bar; the command palette takes at most 8 entries per plugin and refused all of the showcase's while it had 10

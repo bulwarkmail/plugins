@@ -43,6 +43,13 @@ describe('slot showcase coverage', () => {
     for (const surface of ACTION_SURFACES) expect(surfaces.has(surface), surface).toBe(true);
   });
 
+  it('declares no more actions on a surface than the host draws, so every surface is taken', async () => {
+    const { api } = await started();
+    for (const call of api.calls('ui.setActions')) expect(call.args[1].length, call.args[0]).toBeLessThanOrEqual(8);
+    const palette = api.calls('ui.setActions').filter((c) => c.args[0] === 'command-palette').at(-1).args[1];
+    expect(palette.map((a) => a.id)).toContain('open-dialog');
+  });
+
   it('shows the primary and the static action fields', async () => {
     const { api } = await started();
     const of = (surface) => api.calls('ui.setActions').filter((c) => c.args[0] === surface).at(-1).args[1];

@@ -51,10 +51,10 @@ const ACTIONS = {
     { id: 'notice', label: 'Slot showcase: show a notice (plugin-notice)', icon: 'message' },
     { id: 'side-panel', label: 'Slot showcase: open the side panel', icon: 'layout-sidebar-right' },
     ...DEMO_COMMANDS,
-    ...DATA_COMMANDS,
   ],
   // static: drawn from the last start before the plugin is up (nothing of the plugin's own changes it).
-  'top-bar-actions': [{ id: 'top', label: 'Showcase (static)', icon: 'flask-2', static: true }],
+  // The data toggles sit here: the palette takes at most 8 entries per plugin.
+  'top-bar-actions': [{ id: 'top', label: 'Showcase (static)', icon: 'flask-2', static: true }, ...DATA_COMMANDS],
   'message-row-actions': [{ id: 'row', label: 'Showcase row action', icon: 'flask-2' }],
   'message-bulk-actions': [
     { id: 'bulk', label: 'Showcase', icon: 'flask-2' },
