@@ -86,6 +86,9 @@ test.describe('users installing their own plugins', () => {
     try {
       await upload(page, await pluginZip(id));
       await expect(toasts(page).getByText('Plugin installed. Turn it on below.')).toBeVisible();
+      // On a phone the toast covers the plugin's row, and a pointer resting on it keeps it open.
+      await page.mouse.move(1, 1);
+      await expect(toasts(page).getByText('Plugin installed. Turn it on below.')).toBeHidden({ timeout: 60_000 });
 
       // Turning it on asks first; declining keeps it off.
       await page.getByRole('switch', { name }).click();
