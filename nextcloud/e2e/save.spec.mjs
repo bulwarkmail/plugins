@@ -2,6 +2,9 @@ import { test, expect } from '@playwright/test';
 import { installPlugin, uninstallPlugin, setPluginConfig, preparePage, signIn, waitForPlugin, shoot } from '../../e2e/helpers.mjs';
 import { NC_URL, PLUGIN, admin, davPath, ensureConnected, nameNewFolder, ncFetch, pluginFrame } from './nc-helpers.mjs';
 
+/** The toast list (the host also repeats each toast in a screen-reader live region). */
+const toasts = (page) => page.getByRole('region', { name: 'Notifications' });
+
 // "Save to Nextcloud" on a seeded attachment and on the whole message.
 test.describe.serial('save to Nextcloud', () => {
   let api;
@@ -51,7 +54,7 @@ test.describe.serial('save to Nextcloud', () => {
       await shoot(page, PLUGIN, 'save-folder', theme);
       await dialog.getByRole('button', { name: 'Save here' }).click();
       await expect(dialog).toBeHidden({ timeout: 60_000 });
-      await expect(page.getByText(`Saved to Nextcloud: /${folder}/invoice-2026-10`)).toBeVisible();
+      await expect(toasts(page).getByText(`Saved to Nextcloud: /${folder}/invoice-2026-10`)).toBeVisible();
       expect(await listFolder()).toMatch(/invoice-2026-10[^<]*\.pdf/);
 
       // The whole message as .eml, from the reader toolbar (or its More menu).
@@ -66,7 +69,7 @@ test.describe.serial('save to Nextcloud', () => {
       // The last folder is remembered.
       await expect(frame2.getByRole('button', { name: folder, exact: true })).toHaveAttribute('aria-current', 'page');
       await page.getByRole('dialog').filter({ hasText: 'Save the message to Nextcloud' }).getByRole('button', { name: 'Save here' }).click();
-      await expect(page.getByText(/Saved to Nextcloud: .*\.eml/)).toBeVisible({ timeout: 60_000 });
+      await expect(toasts(page).getByText(/Saved to Nextcloud: .*\.eml/)).toBeVisible({ timeout: 60_000 });
       const listing = await listFolder();
       expect(listing).toMatch(/Invoice 2026-10 attached[^<]*\.eml/);
     });
