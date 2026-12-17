@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud jest połączony ({host}).",
   "settings.title": "Konto Nextcloud",
   "settings.privacy": "Hasło aplikacji jest przechowywane na serwerze poczty, nie w tej wtyczce. Rozłączenie usuwa je tutaj i unieważnia w Nextcloud.",
-  "firstrun.offer": "Nextcloud jest dostępny. Połącz swoje konto w Ustawienia > Dodatki > Nextcloud.",
   "error.not_connected": "Nextcloud nie jest jeszcze połączony.",
   "error.auth": "Twoje logowanie do Nextcloud wygasło lub zostało cofnięte. Zaloguj się ponownie.",
   "error.forbidden": "Nextcloud nie pozwala na to na Twoim koncie.",

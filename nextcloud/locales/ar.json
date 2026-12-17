@@ -20,7 +20,6 @@
   "connect.done": "تم ربط Nextcloud ({host}).",
   "settings.title": "حساب Nextcloud",
   "settings.privacy": "تُحفظ كلمة مرور التطبيق على خادم البريد، وليس في هذه الإضافة. عند الفصل تُحذف من هنا وتُلغى في Nextcloud.",
-  "firstrun.offer": "Nextcloud متاح. اربط حسابك من الإعدادات > الإضافات > Nextcloud.",
   "error.not_connected": "لم يتم ربط Nextcloud بعد.",
   "error.auth": "انتهت صلاحية تسجيل دخولك إلى Nextcloud أو أُلغيت. سجّل الدخول مرة أخرى.",
   "error.forbidden": "لا يسمح Nextcloud بهذا لحسابك.",

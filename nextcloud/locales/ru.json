@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud подключён ({host}).",
   "settings.title": "Аккаунт Nextcloud",
   "settings.privacy": "Пароль приложения хранится на сервере веб-почты, а не в этом плагине. При отключении он удаляется здесь и отзывается в Nextcloud.",
-  "firstrun.offer": "Nextcloud доступен. Подключите аккаунт в разделе Настройки > Дополнения > Nextcloud.",
   "error.not_connected": "Nextcloud ещё не подключён.",
   "error.auth": "Срок вашего входа в Nextcloud истёк или доступ был отозван. Войдите снова.",
   "error.forbidden": "Nextcloud не разрешает это для вашего аккаунта.",

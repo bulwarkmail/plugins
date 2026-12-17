@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud холбогдсон ({host}).",
   "settings.title": "Nextcloud бүртгэл",
   "settings.privacy": "Аппын нууц үг энэ залгаасанд биш, вэб мэйлийн серверт хадгалагддаг. Салгахад энд устгагдаж, Nextcloud дээр хүчингүй болно.",
-  "firstrun.offer": "Nextcloud ашиглах боломжтой. Тохиргоо > Нэмэлтүүд > Nextcloud хэсэгт бүртгэлээ холбоно уу.",
   "error.not_connected": "Nextcloud хараахан холбогдоогүй байна.",
   "error.auth": "Таны Nextcloud-ийн нэвтрэлтийн хугацаа дууссан эсвэл цуцлагдсан байна. Дахин нэвтэрнэ үү.",
   "error.forbidden": "Nextcloud таны бүртгэлд үүнийг зөвшөөрөхгүй байна.",

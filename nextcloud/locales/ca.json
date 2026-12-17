@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud està connectat ({host}).",
   "settings.title": "Compte de Nextcloud",
   "settings.privacy": "La contrasenya d'aplicació es guarda al servidor del webmail, no en aquest connector. En desconnectar, s'esborra d'aquí i es revoca a Nextcloud.",
-  "firstrun.offer": "Nextcloud està disponible. Connecteu el vostre compte a Configuració > Complements > Nextcloud.",
   "error.not_connected": "Nextcloud encara no està connectat.",
   "error.auth": "La sessió de Nextcloud ha caducat o s'ha revocat. Torneu a iniciar la sessió.",
   "error.forbidden": "Nextcloud no permet això per al vostre compte.",

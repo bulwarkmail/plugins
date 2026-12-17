@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud 已连接（{host}）。",
   "settings.title": "Nextcloud 账户",
   "settings.privacy": "应用密码保存在网页邮箱服务器上，而不是此插件中。断开连接会在这里删除它，并在 Nextcloud 中撤销。",
-  "firstrun.offer": "Nextcloud 已可用。请在 设置 > 附加组件 > Nextcloud 中连接你的账户。",
   "error.not_connected": "Nextcloud 尚未连接。",
   "error.auth": "你的 Nextcloud 登录已过期或被撤销。请重新登录。",
   "error.forbidden": "Nextcloud 不允许你的账户执行此操作。",

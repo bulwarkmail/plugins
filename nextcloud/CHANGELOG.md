@@ -19,6 +19,7 @@
 - A file over 25 MB says that this is the most the webmail moves between Nextcloud and mail, and to share it as a link or attach it from the computer
 - Needs Bulwark 1.24.0 or later
 - The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
+- No toast when the webmail starts without a connected account; the plugin's page in Settings shows how to connect
 
 ## 1.2.3 (2026-12-08)
 

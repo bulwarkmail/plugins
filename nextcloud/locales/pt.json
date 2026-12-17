@@ -20,7 +20,6 @@
   "connect.done": "O Nextcloud está conectado ({host}).",
   "settings.title": "Conta do Nextcloud",
   "settings.privacy": "A senha de aplicativo fica no servidor do webmail, não neste plugin. Ao desconectar, ela é apagada aqui e revogada no Nextcloud.",
-  "firstrun.offer": "O Nextcloud está disponível. Conecte sua conta em Configurações > Complementos > Nextcloud.",
   "error.not_connected": "O Nextcloud ainda não está conectado.",
   "error.auth": "Seu login no Nextcloud expirou ou foi revogado. Entre de novo.",
   "error.forbidden": "O Nextcloud não permite isso para sua conta.",

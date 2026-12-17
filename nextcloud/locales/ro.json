@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud este conectat ({host}).",
   "settings.title": "Cont Nextcloud",
   "settings.privacy": "Parola pentru aplicație este păstrată pe serverul webmail, nu în acest plugin. La deconectare este ștearsă de aici și revocată în Nextcloud.",
-  "firstrun.offer": "Nextcloud este disponibil. Conectați-vă contul din Setări > Suplimente > Nextcloud.",
   "error.not_connected": "Nextcloud nu este încă conectat.",
   "error.auth": "Autentificarea în Nextcloud a expirat sau a fost revocată. Autentificați-vă din nou.",
   "error.forbidden": "Nextcloud nu permite acest lucru pentru contul dvs.",

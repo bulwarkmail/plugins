@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud je pripojený ({host}).",
   "settings.title": "Účet Nextcloud",
   "settings.privacy": "Heslo aplikácie je uložené na serveri webmailu, nie v tomto doplnku. Odpojením sa tu vymaže a v Nextcloude zneplatní.",
-  "firstrun.offer": "Nextcloud je k dispozícii. Pripojte svoj účet v Nastavenia > Doplnky > Nextcloud.",
   "error.not_connected": "Nextcloud ešte nie je pripojený.",
   "error.auth": "Vaše prihlásenie do Nextcloudu vypršalo alebo bolo zrušené. Prihláste sa znova.",
   "error.forbidden": "Nextcloud toto vášmu účtu nepovoľuje.",

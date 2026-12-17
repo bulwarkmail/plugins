@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud ir savienots ({host}).",
   "settings.title": "Nextcloud konts",
   "settings.privacy": "Lietotnes parole tiek glabāta tīmekļa pasta serverī, nevis šajā spraudnī. Atvienojot to izdzēš šeit un atsauc Nextcloud.",
-  "firstrun.offer": "Nextcloud ir pieejams. Savienojiet savu kontu sadaļā Iestatījumi > Papildinājumi > Nextcloud.",
   "error.not_connected": "Nextcloud vēl nav savienots.",
   "error.auth": "Jūsu Nextcloud pierakstīšanās ir beigusies vai atsaukta. Pierakstieties vēlreiz.",
   "error.forbidden": "Nextcloud to neatļauj jūsu kontam.",

@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud is gekoppeld ({host}).",
   "settings.title": "Nextcloud-account",
   "settings.privacy": "Het app-wachtwoord staat op de webmailserver, niet in deze plug-in. Ontkoppelen verwijdert het hier en trekt het in Nextcloud in.",
-  "firstrun.offer": "Nextcloud is beschikbaar. Koppel je account via Instellingen > Add-ons > Nextcloud.",
   "error.not_connected": "Nextcloud is nog niet gekoppeld.",
   "error.auth": "Je Nextcloud-aanmelding is verlopen of ingetrokken. Meld je opnieuw aan.",
   "error.forbidden": "Nextcloud staat dit niet toe voor je account.",

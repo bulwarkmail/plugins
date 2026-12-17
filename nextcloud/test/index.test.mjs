@@ -1,23 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { offerFirstRun, slots } from '../src/index.js';
+import { activate, slots } from '../src/index.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
-describe('first run', () => {
-  it('points a user without a Nextcloud account to Settings once', async () => {
+describe('start', () => {
+  it('says nothing when the plugin starts, connected or not: Settings shows how to connect', async () => {
     const api = fakeApi({ translations: manifest.locales, handlers: { 'proxy.accounts': async () => [] } });
-    expect(await offerFirstRun(api)).toBe(true);
-    expect(api.calls('toast.info')[0].args[0]).toBe(manifest.locales.en['firstrun.offer']);
-    // The plugin has its own page in Settings now, under Add-ons.
-    expect(manifest.locales.en['firstrun.offer']).toContain('Settings > Add-ons > Nextcloud');
-    expect(await offerFirstRun(api)).toBe(false);
-    expect(api.calls('toast.info')).toHaveLength(1);
-  });
-
-  it('says nothing when Nextcloud is already connected', async () => {
-    const api = fakeApi({ handlers: { 'proxy.accounts': async () => [{ credentialId: 'nextcloud', origin: 'https://c', connected: true }] } });
-    expect(await offerFirstRun(api)).toBe(false);
+    await activate(api);
+    await new Promise((r) => setTimeout(r, 20));
     expect(api.calls('toast.info')).toHaveLength(0);
+    expect(api.calls('toast.success')).toHaveLength(0);
+    expect(api.calls('toast.warning')).toHaveLength(0);
   });
 });
 

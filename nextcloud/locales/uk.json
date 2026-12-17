@@ -20,7 +20,6 @@
   "connect.done": "Nextcloud підключено ({host}).",
   "settings.title": "Обліковий запис Nextcloud",
   "settings.privacy": "Пароль програми зберігається на сервері вебпошти, а не в цьому плагіні. Під час відключення його буде видалено тут і відкликано в Nextcloud.",
-  "firstrun.offer": "Nextcloud доступний. Підключіть обліковий запис у розділі Налаштування > Додатки > Nextcloud.",
   "error.not_connected": "Nextcloud ще не підключено.",
   "error.auth": "Термін вашого входу в Nextcloud минув або доступ відкликано. Увійдіть знову.",
   "error.forbidden": "Nextcloud не дозволяє цього для вашого облікового запису.",
