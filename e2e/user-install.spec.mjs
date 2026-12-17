@@ -35,7 +35,8 @@ async function setFeatures(admin, features) {
 
 async function openPluginSettings(page) {
   await page.getByRole('link', { name: 'Settings' }).first().click();
-  await page.getByRole('button', { name: 'Plugins', exact: true }).first().click();
+  // Plugins are under Settings > Add-ons, which also has the Sidebar apps.
+  await page.getByRole('button', { name: 'Add-ons', exact: true }).first().click();
   await expect(page.locator('button', { hasText: 'Install plugin' })).toBeVisible({ timeout: 60_000 });
 }
 
@@ -44,13 +45,20 @@ async function upload(page, file) {
   await page.locator('input[type="file"][aria-label="Install plugin"]').setInputFiles(file);
 }
 
+/** The toast list (the host also repeats each toast in a screen-reader live region). */
+const toasts = (page) => page.getByRole('region', { name: 'Notifications' });
+
 async function removeUserPlugin(page, name) {
   const card = page.getByRole('button', { name }).first();
   if (!(await card.isVisible().catch(() => false))) return;
   await card.click();
+  // Remove is on the plugin's page, folded under Details.
+  await page.getByTestId('plugin-details').locator('summary').click();
   await page.getByRole('button', { name: 'Remove' }).first().click();
-  const confirm = page.getByRole('dialog').getByRole('button', { name: 'Remove' });
-  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  // The app's confirm is an alert dialog.
+  const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Remove' });
+  await confirm.click();
+  await expect(card).toBeHidden({ timeout: 30_000 });
 }
 
 test.describe('users installing their own plugins', () => {
@@ -77,7 +85,7 @@ test.describe('users installing their own plugins', () => {
     await openPluginSettings(page);
     try {
       await upload(page, await pluginZip(id));
-      await expect(page.getByText('Plugin installed. Turn it on below.')).toBeVisible();
+      await expect(toasts(page).getByText('Plugin installed. Turn it on below.')).toBeVisible();
 
       // Turning it on asks first; declining keeps it off.
       await page.getByRole('switch', { name }).click();
@@ -107,7 +115,7 @@ test.describe('users installing their own plugins', () => {
     await openPluginSettings(page);
     try {
       await upload(page, await pluginZip(id));
-      await expect(page.getByText('Plugin installed and sent to your administrator for approval.')).toBeVisible();
+      await expect(toasts(page).getByText('Plugin installed and sent to your administrator for approval.')).toBeVisible();
       await expect(page.getByText('Awaiting approval').first()).toBeVisible();
 
       const list = await (await admin.get('/api/admin/plugin-approvals')).json();
