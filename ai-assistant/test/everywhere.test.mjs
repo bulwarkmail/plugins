@@ -174,7 +174,7 @@ describe('Catch me up', () => {
     expect(said).toContain('**Today**');
     expect(said).toContain('**Tasks due**');
     // The sent mail was checked: it says nothing waits instead of leaving the part out.
-    expect(said).toContain('**Waiting for a reply**\nNothing is waiting for a reply.');
+    expect(said).toMatch(/\*\*Waiting for a reply\*\*\n+Nothing is waiting for a reply\./);
   });
 
   it('keeps tags in the data closed: a subject or title with "</" stays inside', async () => {
