@@ -8,6 +8,6 @@
     "test": "node ../node_modules/vitest/vitest.mjs run team-inbox"
   },
   "devDependencies": {
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.2"
   }
 }
