@@ -116,11 +116,37 @@ function unfold(value) {
   return String(value ?? '').replace(/[\r\n\t]+/g, ' ').replace(/ {2,}/g, ' ').trim();
 }
 
+/**
+ * Parse a mailbox string ("Name <a@b>", "\"Quoted \\\"Name\\\"\" <a@b>", or "a@b")
+ * or `{ name, email }` object into `{ name?, email }`.
+ */
+export function parseAddress(value) {
+  if (value && typeof value === 'object' && value.email) {
+    return { name: value.name || undefined, email: String(value.email) };
+  }
+  const s = String(value || '').trim();
+  if (!s) return { email: '' };
+  // Prefer the final angle-bracketed addr-spec so display names containing
+  // quotes, escaped quotes, commas, or angle brackets still parse cleanly,
+  // while bare addresses stay intact (no leading char stolen as a name).
+  const angle = s.match(/^([\s\S]*)<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/);
+  if (angle) {
+    let rawName = angle[1].trim();
+    if (rawName.length >= 2 && rawName.startsWith('"') && rawName.endsWith('"')) {
+      rawName = rawName.slice(1, -1).replace(/\\(["\\])/g, '$1').trim();
+    }
+    return { name: rawName || undefined, email: angle[2] };
+  }
+  const bare = s.match(/^([^<>\s]+@[^<>\s]+)$/);
+  if (bare) return { email: bare[1] };
+  return { email: s };
+}
+
 /** Normalise one id or a list of ids to "<a@b> <c@d>"; empty string if none. */
 function msgIdList(value) {
   const items = Array.isArray(value) ? value : value ? [value] : [];
   return items
-    .flatMap((v) => unfold(v).split(' '))
+    .flatMap((v) => unfold(v).replace(/>\s*</g, '> <').split(' '))
     .map((v) => v.replace(/^<+|>+$/g, ''))
     .filter((v) => v.includes('@'))
     .map((v) => `<${v}>`)

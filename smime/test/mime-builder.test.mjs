@@ -1,7 +1,7 @@
 // Header serialisation of outgoing S/MIME messages: folding must never end the
 // header block early, split a message id or an RFC 2047 encoded-word.
 import { describe, expect, it } from 'vitest';
-import { buildMimeMessage } from '../src/mime-builder.js';
+import { buildMimeMessage, parseAddress } from '../src/mime-builder.js';
 
 const base = {
   from: { email: 'alice@example.com', name: 'Alice Example' },
@@ -64,5 +64,30 @@ describe('mime-builder headers', () => {
 
   it('keeps the display name in From', () => {
     expect(field(headerBlock({}), 'From')).toBe('From: "Alice Example" <alice@example.com>');
+  });
+
+  it('splits adjacent bracketed message ids in References so each folds cleanly', () => {
+    const h = headerBlock({
+      references: [`<a@example.net><${outlookId}><c@example.net>`],
+    });
+    expect(field(h, 'References')).toBe(`References: <a@example.net> <${outlookId}> <c@example.net>`);
+    expect(h).toContain(`\r\n <${outlookId}>`);
+  });
+
+  it('parses quoted display names with escaped quotes, angle brackets, and non-ASCII', () => {
+    expect(parseAddress('"Müller, \\"Hans\\"" <hans@example.org>')).toEqual({
+      name: 'Müller, "Hans"',
+      email: 'hans@example.org',
+    });
+    expect(parseAddress('"Team <External>" <team@contoso.com>')).toEqual({
+      name: 'Team <External>',
+      email: 'team@contoso.com',
+    });
+    expect(parseAddress('root@rbm.systems')).toEqual({ email: 'root@rbm.systems' });
+
+    const to = parseAddress('"Müller, \\"Hans\\"" <hans@example.org>');
+    const h = headerBlock({ to: [to] });
+    expect(/[^\x00-\x7f]/.test(h)).toBe(false);
+    expect(field(h, 'To')).toContain('<hans@example.org>');
   });
 });

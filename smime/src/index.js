@@ -21,7 +21,7 @@
 const host = require('@plugin-host');
 
 import {
-  buildMimeMessage, buildMimeEntity, wrapCmsAsSmimeMessage, wrapDetachedSignedMessage, base64Encode,
+  buildMimeMessage, buildMimeEntity, wrapCmsAsSmimeMessage, wrapDetachedSignedMessage, base64Encode, parseAddress,
 } from './mime-builder.js';
 import { smimeSign, smimeSignDetached } from './smime-sign.js';
 import { smimeEncrypt } from './smime-encrypt.js';
@@ -198,18 +198,7 @@ async function isCapable() {
 // ─── Address helpers ──────────────────────────────────────────────────
 
 function parseAddr(value) {
-  if (value && typeof value === 'object' && value.email) {
-    return { name: value.name || undefined, email: String(value.email) };
-  }
-  const s = String(value || '');
-  // A leading segment is only a display name when it is actually followed by an
-  // angle-bracketed address. Making the `<` optional (the old `<?`) let the name
-  // group steal the first character of a BARE address — e.g. "root@rbm.systems"
-  // parsed as name "r" + email "oot@rbm.systems", which then failed the S/MIME
-  // key lookup for every normal send.
-  const m = s.match(/^\s*(?:"?([^"<]*?)"?\s*<\s*)?([^<>\s]+@[^<>\s]+)\s*>?\s*$/);
-  if (m) return { name: (m[1] || '').trim() || undefined, email: m[2] };
-  return { email: s.trim() };
+  return parseAddress(value);
 }
 function addrList(arr) {
   if (!arr) return [];
