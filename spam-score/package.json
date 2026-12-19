@@ -9,6 +9,6 @@
     "package": "npm run build && cp manifest.json dist/ && cd dist && zip -X ../spam-score.zip manifest.json index.js"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.28.1"
   }
 }

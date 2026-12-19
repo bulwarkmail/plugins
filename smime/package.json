@@ -16,7 +16,7 @@
     "webcrypto-liner": "^1.4.3"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.28.2"
   },
   "overrides": {
     "elliptic": "6.6.1"
