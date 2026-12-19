@@ -129,7 +129,8 @@ describe('the translations', () => {
     expect(source).toContain('dialog.quick.${c.id}');
     for (const key of asked) expect(Object.keys(en), `the code asks for ${key}`).toContain(key);
 
-    // The settings labels are keys too, read by the host.
+    // The settings labels and plugin metadata are keys too, read by the host.
+    for (const key of ['plugin.name', 'plugin.description']) asked.add(key);
     for (const field of Object.values(manifest.settingsSchema)) if (field.label.includes('.')) asked.add(field.label);
     for (const key of Object.keys(en)) expect([...asked], `${key} is not used`).toContain(key);
   });

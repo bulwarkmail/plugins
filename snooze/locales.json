@@ -1,5 +1,7 @@
 {
   "en": {
+    "plugin.name": "Snooze",
+    "plugin.description": "Put a message aside until a date and time. It comes back to your inbox, unread, when the time has come: a job on the mail server moves it back, so it works with the browser closed. Needs a job on the mail server that reads the same keyword.",
     "settings.timeZone": "Time zone",
     "settings.morningHour": "Morning hour",
     "settings.eveningHour": "Evening hour",
@@ -32,6 +34,8 @@
     "badge.title": "Snoozed until {when}"
   },
   "de": {
+    "plugin.name": "Zurückstellen",
+    "plugin.description": "Legt eine Nachricht bis zu einem Datum und einer Uhrzeit beiseite. Sie kommt ungelesen in den Posteingang zurück, wenn es so weit ist: Ein Job auf dem Mailserver holt sie zurück, sodass es auch bei geschlossenem Browser funktioniert. Benötigt einen Job auf dem Mailserver, der dasselbe Schlüsselwort liest.",
     "settings.timeZone": "Zeitzone",
     "settings.morningHour": "Stunde am Morgen",
     "settings.eveningHour": "Stunde am Abend",
