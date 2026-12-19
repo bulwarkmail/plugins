@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, List, ListRow, RowAction, Section, SectionHeader, Select, SettingRow, Stack, Switch, TagInput, Text } from '@plugin-host/ui';
 import { effectiveLevel, endpointFor, readAdmin } from '../lib/config.js';
-import { PICKER_LANGUAGES, VARIANT_DEFAULTS, VARIANTS, baseOf, normalizeTag } from '../lib/languages.js';
+import { PICKER_LANGUAGES, VARIANT_DEFAULTS, VARIANTS, baseOf, normalizeTag, pickerCode } from '../lib/languages.js';
 import { KEYS, enableRule, loadAll, savePrefs, setDictionary } from '../lib/prefs.js';
 import { MAX_WORD_LENGTH, cleanWord } from '../lib/words.js';
 
@@ -134,7 +134,7 @@ export function SettingsPanel(props) {
           <Select
             id="lt-mother-tongue"
             aria-label={t('settings.mother_tongue')}
-            value={prefs.motherTongue || ''}
+            value={pickerCode(prefs.motherTongue)}
             options={[{ value: '', label: t('settings.mother_tongue_none') }, ...byName(PICKER_LANGUAGES)]}
             onChange={(value) => save({ motherTongue: value })}
           />

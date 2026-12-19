@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveLanguage, toLtCode, cleanVariants, autoVariants } from '../src/lib/languages.js';
+import { PICKER_LANGUAGES, LT_LANGUAGES, resolveLanguage, toLtCode, cleanVariants, autoVariants, cleanMotherTongue, pickerCode } from '../src/lib/languages.js';
 import { endpointFor, normalizeServerUrl, readAdmin, readPrefs, effectiveLevel, userDisabledRules } from '../src/lib/config.js';
 import { wordMatcher, addWord } from '../src/lib/words.js';
 import { kindOf, normalizeMatch } from '../src/lib/matches.js';
@@ -30,6 +30,21 @@ describe('language codes', () => {
   it('keeps one known variant per language', () => {
     expect(cleanVariants('de-at, en-GB, de-CH, xx-YY, en')).toEqual(['de-AT', 'en-GB']);
     expect(autoVariants(['en-GB'])).toEqual(['en-GB', 'de-DE', 'pt-PT']);
+  });
+
+  it('maps every normalized mother tongue back to a picker option', () => {
+    expect(pickerCode('')).toBe('');
+    expect(pickerCode(cleanMotherTongue('de'))).toBe('de');
+    expect(pickerCode(cleanMotherTongue('de-AT'))).toBe('de');
+    expect(pickerCode(cleanMotherTongue('en'))).toBe('en');
+    expect(pickerCode(cleanMotherTongue('en-GB'))).toBe('en');
+    expect(pickerCode(cleanMotherTongue('pt'))).toBe('pt');
+    expect(pickerCode(cleanMotherTongue('ca'))).toBe('ca');
+    expect(pickerCode(cleanMotherTongue('fr-BE'))).toBe('fr-BE');
+    expect(pickerCode(cleanMotherTongue('ar'))).toBe('ar');
+    for (const code of LT_LANGUAGES) {
+      expect(PICKER_LANGUAGES).toContain(pickerCode(cleanMotherTongue(code)));
+    }
   });
 });
 

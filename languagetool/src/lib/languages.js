@@ -31,10 +31,21 @@ export const VARIANTS = {
 };
 
 /**
+ * The picker option value for a LanguageTool code: languages that choose their
+ * spelling variant separately collapse to their base code (de-DE → de), others
+ * keep their full code (fr-BE → fr-BE).
+ */
+export function pickerCode(code) {
+  if (!code) return '';
+  const base = baseOf(code);
+  return VARIANTS[base] ? base : code;
+}
+
+/**
  * The language pickers: one entry for a language that needs a variant (the
  * variant is chosen separately), every code for the others.
  */
-export const PICKER_LANGUAGES = [...new Set(LT_LANGUAGES.map((code) => (VARIANTS[baseOf(code)] ? baseOf(code) : code)))];
+export const PICKER_LANGUAGES = [...new Set(LT_LANGUAGES.map(pickerCode))];
 
 export function baseOf(code) {
   return String(code).split('-')[0].toLowerCase();

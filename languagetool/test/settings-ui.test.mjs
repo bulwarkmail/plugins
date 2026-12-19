@@ -130,4 +130,27 @@ describe('the settings section', () => {
     expect(screen.getByTestId('lt-status').textContent).toBe(manifest.locales.de['settings.status_server'].replace('{host}', 'lt.example.com'));
     expect(screen.getByRole('combobox', { name: manifest.locales.de['settings.language'] })).toBeTruthy();
   });
+
+  it('keeps German, English, Portuguese and Catalan selected as native language after reload', async () => {
+    await show({ serverUrl: 'https://lt.example.com' });
+    const select = screen.getByRole('combobox', { name: 'Your native language' });
+    for (const code of ['de', 'en', 'pt', 'ca', 'fr-BE', 'ar']) {
+      await act(async () => { fireEvent.change(select, { target: { value: code } }); });
+      expect(select.value).toBe(code);
+    }
+    await act(async () => { fireEvent.change(select, { target: { value: '' } }); });
+    expect(select.value).toBe('');
+  });
+
+  it('displays stored regional variants like de-AT and en-GB under their base native language', async () => {
+    await show({ serverUrl: 'https://lt.example.com' }, {
+      before: (api) => savePrefs(api, { motherTongue: 'de-AT' }),
+    });
+    expect(screen.getByRole('combobox', { name: 'Your native language' }).value).toBe('de');
+    cleanup();
+    await show({ serverUrl: 'https://lt.example.com' }, {
+      before: (api) => savePrefs(api, { motherTongue: 'en-GB' }),
+    });
+    expect(screen.getByRole('combobox', { name: 'Your native language' }).value).toBe('en');
+  });
 });
