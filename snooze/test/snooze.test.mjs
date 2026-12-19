@@ -169,6 +169,15 @@ describe('schedule', () => {
     await schedule(api, cfg, { emailIds: ['m1'], at });
     expect(api.mail.get('m1').keywords).toEqual(['snooze-20261221t0700']);
   });
+
+  it('keeps an upper-case matching keyword on move rollback', async () => {
+    const api = mailApi({
+      emails: { m1: { keywords: ['SNOOZE-20261221T0700'], mailboxIds: ['inbox'] } },
+      fail: (method) => { if (method === 'email.move') throw new Error('refused'); },
+    });
+    await schedule(api, cfg, { emailIds: ['m1'], at });
+    expect(api.mail.get('m1').keywords).toEqual(['SNOOZE-20261221T0700']);
+  });
 });
 
 describe('bringBack', () => {

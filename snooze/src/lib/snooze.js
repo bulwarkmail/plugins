@@ -85,8 +85,9 @@ export async function schedule(api, cfg, { emailIds, accountId, at }) {
         if (old.keyword.toLowerCase() !== keyword) change[old.keyword] = false;
       }
       await updateKeywords(api, id, change, accountId);
+      const hadKeyword = Object.keys(before).some((k) => k.toLowerCase() === keyword);
       if (mailboxIdsOf(email).includes(folder.id)) done++;
-      else toMove.push({ id, hadKeyword: Boolean(before[keyword]), before });
+      else toMove.push({ id, hadKeyword, before });
     } catch (error) {
       api.log.warn('snooze failed for', id, error?.message ?? error);
       failed++;
@@ -102,7 +103,7 @@ export async function schedule(api, cfg, { emailIds, accountId, at }) {
       failed += part.length;
       // Not moved, so not snoozed: the keywords go back to what they were.
       for (const m of part) {
-        const restore = { ...m.before, [keyword]: m.hadKeyword };
+        const restore = m.hadKeyword ? { ...m.before } : { ...m.before, [keyword]: false };
         await updateKeywords(api, m.id, restore, accountId).catch(() => {});
       }
     }
