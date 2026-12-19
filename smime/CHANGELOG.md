@@ -16,6 +16,9 @@
 - Needs Bulwark 1.24.0 or later
 - The name and description are translated in Settings > Add-ons and wherever the webmail names the plugin
 
+### Fixed
+- Parse quoted display names and split adjacent References ids cleanly in MIME builder
+
 ## 1.6.0 (2026-11-20)
 
 ### Changed
