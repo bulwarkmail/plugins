@@ -131,7 +131,9 @@ function SignatureDetails({ status, t, locale, onTrust, busy }) {
     h(Stack, { gap: 1 },
       certificateFields(status, t, locale).map(([k, v]) => h(Row, { key: k, gap: 2, wrap: false, align: 'baseline' },
         h(Text, { size: 'xs', tone: 'muted' }, k),
-        h(Text, { size: 'xs' }, v),
+        // The Stack may get narrower than its text, so a fingerprint, which has no
+        // place to break a line, wraps in it instead of running past the panel.
+        h(Row, { grow: true }, h(Stack, { gap: 0 }, h(Text, { size: 'xs' }, v))),
       )),
     ),
     onTrust && canTrust(status) && h(Row, null,

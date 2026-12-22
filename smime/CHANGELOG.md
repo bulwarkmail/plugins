@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- The SHA-256 fingerprint in the certificate details wraps instead of running past the panel #87
+
 ## 1.7.0 (2026-12-16)
 
 ### Changed
