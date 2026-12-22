@@ -414,6 +414,9 @@ that refuses the install there.
 | `email:send` | **Change mail before it is sent.** Read and change the recipients, subject, text and attachments of messages you write, and stop a message from being sent. | yes |
 | `crypto:full` | **Full access to this app.** Runs with the same rights as the webmail itself. It can read all your mail and stored keys and act for you. Only allow this for plugins you fully trust. | yes |
 | `keystore` | **Use certificates on this computer.** Ask to sign and decrypt messages with certificates on this computer or a smart card. The app asks you first. The plugin never gets the private key, but while you allow it, it can sign in your name and read what it decrypts. | yes |
+| `media:microphone` | **Use your microphone.** Listen and record through your microphone in its own panels, for example for calls or dictation. Your browser asks as well. | yes |
+| `media:camera` | **Use your camera.** See and record through your camera in its own panels, for example for video calls. Your browser asks as well. | yes |
+| `media:screen` | **Share your screen.** See and record a screen, a window or a tab that you pick. Your browser asks each time what to share. | yes |
 | `email:raw-send` | **Send messages it built itself.** Send complete messages, for example signed or encrypted ones, from your account. | yes |
 | `email:blob-read` | **Read attachments and message sources.** Read attachments (their text and pictures too) and the full source of messages you act on, and every file you attach before it is sent. | yes |
 | `email:blob-write` | **Replace attachments before sending.** Upload files to your mail server and replace a file you attached with another one before the message is sent. | yes |
@@ -460,6 +463,7 @@ that refuses the install there.
 | `ui:download-file` | **Save files to your device.** Offer files it created for download. |  |
 | `ui:notifications` | **Show notifications.** Show notifications on your device, or in the app if you haven't allowed them. Each one names the plugin. It also sees the notices the app shows you. |  |
 | `ui:notices` | **Show notice panels.** Show a small panel of its own at the bottom of the screen, where the app's messages appear, for example for an incoming call. It doesn't block the page, you can keep typing, and you can close it. Each one names the plugin. |  |
+| `ui:fullscreen` | **Fill the screen.** Show its own panels full screen, for example a video. Press Escape to go back. |  |
 | `links:check` | **Check the links you open.** See every web link you open, with its text, and stop it or open another address instead. | yes |
 | `ui:message-list-tabs` | **Add tabs to your inbox.** Sort your inbox into tabs such as Updates or Promotions. |  |
 | `ui:composer-toolbar` | **Add to the composer.** Show its own buttons, menu entries and sections while you write a message. |  |
@@ -643,7 +647,7 @@ declared with `api.ui.setActions`, and each entry of `shortcuts` runs its
 
 | Hook | Kind | Permission | Receives | When |
 |---|---|---|---|---|
-| `onBeforeEmailSend` | intercept | `email:send` | `OutgoingEmail` | when Send is pressed; a handler that fails or times out stops the send |
+| `onBeforeEmailSend` | intercept | `email:send` | `OutgoingEmail` | when Send is pressed; a handler that fails or times out stops the send; where the message offers it (canReplaceSubject, the composer, plugins with compose:write) a handler may return { subject } to send it with that subject |
 | `onTransformOutgoingEmail` | transform | `email:send` | `OutgoingEmail` | right before the message is submitted |
 | `onComposeSend` | takeover | `email:send` | `ComposeSendRequest, with the composerId of the composer it comes from` | at the start of sending; may send the message itself |
 | `onAfterEmailSend` | observer | `email:read` | `{ emailId, accountId, submissionId, to, cc, bcc, subject, scheduledFor, composerId }` | after the server accepted the message |
@@ -1600,10 +1604,10 @@ merged views of several accounts.
 |---|---|---|---|---|
 | `message-list-header` | frame | `ui:message-list` | `mailboxId`, `mailboxRole` | above the message list |
 | `message-list-empty` | frame | `ui:message-list` | `mailboxId`, `mailboxRole`, `searching` | in an empty message list, below the "no messages" text |
-| `message-row-actions` | action, inline | `ui:message-list` | `emailId` (`email:read`), `accountId` (`email:read`) | hover buttons on a message row (the first two; none in a row narrower than 20rem), and all of them in its right-click menu (the row menu on phones); the click's `accountId` names the message's account when it is not the user's own (a team or shared mailbox) |
+| `message-row-actions` | action, inline | `ui:message-list` | `emailId` (`email:read`), `accountId` (`email:read`) | hover buttons on a message row (the first two, in the order the user set in the settings; none in a row narrower than 20rem), and all of them in its right-click menu (the row menu on phones); the click's `accountId` names the message's account when it is not the user's own (a team or shared mailbox) |
 | `message-bulk-actions` | action, inline | `ui:message-list` | `emailIds` (`email:read`) | buttons in the toolbar shown while messages are selected, in the room its own buttons leave; those that don't fit are at the end of its ⋮ menu |
-| `context-menu-email` | frame | `ui:context-menu` |  | the right-click menu of a message |
-| `toolbar-actions` | frame, inline | `ui:toolbar` |  | the message toolbar; deprecated, reader-actions replaces it: at most 15rem wide, and hidden where the toolbar has no room for it (on phones the top bar of a single message; a phone conversation has none) |
+| `context-menu-email` | frame | `ui:context-menu` |  | the right-click menu of a message (deprecated: message-row-actions) |
+| `toolbar-actions` | frame, inline | `ui:toolbar` |  | the message toolbar (deprecated: reader-actions); at most 15rem wide, and hidden where the toolbar has no room for it (on phones the top bar of a single message; a phone conversation has none) |
 | `keyword-badges` | data | `ui:message-list` |  | badges on message-list rows whose message has a keyword, declared once with api.ui.setKeywordBadges (keyword, label or icon, tone, title) and drawn next to the subject like the onEmailListItemRender badges, without a call into the plugin per row; tones, not colours; up to 3 badges per row together with the hook's; kept for the next page load and drawn from its first render; in every list layout, phones included |
 | `search-results` | data | `email:read` | `query` (`email:read`) | entries a plugin returns from onProvideSearchResults, in a block above a search's message list; a click opens the message an entry names, any other reaches the plugin as onAction with the entry's key as actionId |
 
@@ -1640,7 +1644,7 @@ merged views of several accounts.
 | `email-detail-sidebar` | frame | `ui:email-details` | `email` (`email:read`), `selection` (`email:read`), `listSelection` (`email:read`), `focusRequest`, `deviceType`, `hostShowsTitle` | a side panel next to the open message (on a phone an entry per plugin in the reader's More panel and each conversation message's ⋮, which opens it as a full-screen view); `selection` is the text selected in the message as the user changes it ({ text }); `listSelection` names the messages ticked in the list when two or more are ({ emails: [{ id, accountId }], total }, at most 50, else null); `focusRequest` counts up when the plugin opened the panel with api.ui.openPanel |
 | `email-details-section` | frame | `ui:email-details` | `email` (`email:read`), `category` | a section in the message details |
 | `email-details-rows` | data | `ui:email-details` |  | label and value rows in the message details, from the onEmailDetailRows hook, drawn like the panel's own rows (a value in a tone, in the monospace face, or as a link the user's link checks open); a group with a `category` goes under that block ("recipients_routing", "authentication_security", "identifiers_threading", "message_properties", "mailing_list"), one without at the bottom under its `title`; at most 3 groups of 20 rows per plugin; in the single reader's details and in every message of a phone conversation (its ⋮ menu, Show details), where the label stands over the value |
-| `attachment-actions` | frame, inline | `email:read` | `attachment` | buttons on each attachment, in the single reader and in every message of a conversation |
+| `attachment-actions` | frame, inline | `email:read` | `attachment` | buttons on each attachment, in the single reader and in every message of a conversation (deprecated: attachment-menu) |
 | `reader-selection-menu` | action | `ui:context-menu` or `ui:toolbar` | `emailId` (`email:read`), `selection` (`email:read`) | entries in the right-click menu on selected text in a message (without plugin entries the browser's own menu stays; on a touch screen a Selection actions button at the bottom opens it once text is selected); the click's selection is { text } |
 | `attachment-menu` | action | `email:read` | `emailId` (`email:read`), `accountId` (`email:read`), `blobId` (`email:read`), `name` (`email:read`), `type` (`email:read`), `size` (`email:read`) | entries in each attachment's menu (for example "Save to Nextcloud"); the click's `accountId` names the message's account when it is not the user's own (a team or shared mailbox), as on message-row-actions |
 
@@ -1675,12 +1679,12 @@ merged views of several accounts.
 
 | Surface | Kind | Permission | Props or context | Where |
 |---|---|---|---|---|
-| `composer-toolbar` | frame, inline | `ui:composer-toolbar` | `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | the composer's plugin row under its tools row, for controls that need their own UI (a button belongs in composer-toolbar-actions) |
+| `composer-toolbar` | frame, inline | `ui:composer-toolbar` | `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | the composer's plugin row under its tools row, for controls that need their own UI (deprecated: a button belongs in composer-toolbar-actions) |
 | `composer-above-body` | frame | `ui:composer-toolbar` or `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | between the subject and the message text |
 | `composer-below-body` | frame | `ui:composer-toolbar` or `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | below the message text, above the attachments |
 | `composer-sidebar` | frame | `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `composerId`, `focusRequest`, `deviceType`, `hostShowsTitle` | a panel left of the composer (on a phone an entry per plugin in the composer's Options menu, which opens it as a full-screen view); `selection` is the selected text of the message as the user changes it ({ text, empty }); `focusRequest` counts up when the plugin opened the panel with api.ui.openPanel |
 | `composer-sidebar-right` | frame | `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `composerId`, `focusRequest`, `deviceType`, `hostShowsTitle` | a panel right of the composer, with the same props as composer-sidebar |
-| `composer-attachment-source` | frame, inline | `ui:composer-toolbar` or `ui:composer-sidebar` | `onAttach`, `insertText` (`compose:open`), `composerId` | the composer's plugin row, next to composer-toolbar, as a source of files (older plugins; an entry in the Attach menu, composer-attach-menu, with api.composer.attach looks like the app's own) |
+| `composer-attachment-source` | frame, inline | `ui:composer-toolbar` or `ui:composer-sidebar` | `onAttach`, `insertText` (`compose:open`), `composerId` | the composer's plugin row, next to composer-toolbar, as a source of files (deprecated, older plugins; an entry in the Attach menu, composer-attach-menu, with api.composer.attach looks like the app's own) |
 | `composer-send-menu` | action | `ui:composer-toolbar` | `draft` (`email:send`), `composerId` | entries in the menu next to Send |
 | `composer-attach-menu` | action | `ui:composer-toolbar` | `composerId` | entries in the Attach menu (for example "From Nextcloud"); the click's composerId lets api.composer.attach add files |
 | `composer-options-menu` | action | `ui:composer-toolbar` | `composerId` | entries in the composer's Options menu |
@@ -1871,6 +1875,7 @@ the webmail offers, so a plugin can hide what isn't there:
 | `changeSettings` | `api.app.describeSettings`, `setSettings` and `undoSettings`, per plugin: `true` only once the plugin holds `settings:change` |
 | `files` | `api.files`: the server has Files for the signed-in account and the admin left Files on (see [api.files](#apifiles)) |
 | `keystore` | `api.keystore`, per plugin, in the desktop app: the privileged tier, the `keystore` permission and a shell with the native helper. Absent rather than `false` when off (see [api.keystore](#apikeystore)) |
+| `microphone`, `camera`, `screenCapture`, `fullscreen` | Your own frames may use the microphone, the camera, screen sharing or full screen, per plugin: `true` once the plugin holds `media:microphone`, `media:camera`, `media:screen` or `ui:fullscreen`. The `media:` ones need the privileged tier and the user's own yes, also when an admin installed the plugin. Absent rather than `false` when off, and always in the desktop app. When the user takes one back, the plugin starts again without it |
 | `blockExternalContent` | `onRenderEmailBody` may return `blockExternalContent: true`, per plugin with `email:render-takeover`. External content stays off for that body whatever the settings and trusted senders allow, and the reader offers no way to load it, so say why in your own banner. Absent on webmails that ignore the field |
 
 Read each as `=== true` (older webmails don't send them) and check
