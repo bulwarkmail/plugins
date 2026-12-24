@@ -25,6 +25,7 @@ import * as pkijs from 'pkijs';
 import { classifyCapabilities, issuerCapabilities, parseCertificateDer } from './certificate-utils.js';
 import { nativeEngine } from './crypto-engine.js';
 import { pureSignatureAlgorithm, verifyPureSignature } from './signature-algorithms.js';
+import { ML_KEM } from './raw-keys.js';
 
 // Digest algorithms: MD2, MD4, MD5, SHA-1.
 const WEAK_DIGESTS = new Set(['1.2.840.113549.2.2', '1.2.840.113549.2.4', '1.2.840.113549.2.5', '1.3.14.3.2.26']);
@@ -35,6 +36,9 @@ const WEAK_SIGNATURES = new Set([
   '1.2.840.10045.4.1', '1.2.840.10040.4.3', '1.3.14.3.2.29',
 ]);
 const RSA_PSS = '1.2.840.113549.1.1.10';
+const RSA_OAEP = '1.2.840.113549.1.1.7';
+// X25519, X448 and ML-KEM.
+const AGREEMENT_AND_KEM = new Set(['1.3.101.110', '1.3.101.111', ...Object.keys(ML_KEM)]);
 
 /**
  * Whether a signature algorithm hashes with SHA-1 or MD5: one of the fixed ones, or RSA-PSS
@@ -67,12 +71,13 @@ const MIN_CURVE_BITS = 256;
 
 /**
  * Whether the certificate's key is too short: RSA under 2048 bits, an elliptic curve under
- * 256 bits, or a curve or algorithm the plugin doesn't know (Ed25519 and Ed448 are fine).
+ * 256 bits, or a curve or algorithm the plugin doesn't know (the Edwards, Montgomery,
+ * ML-DSA and ML-KEM keys, which come in fixed sizes, are fine).
  */
 export function weakKey(cert) {
   const spki = cert.subjectPublicKeyInfo;
   const algorithm = spki.algorithm.algorithmId;
-  if (algorithm === '1.2.840.113549.1.1.1' || algorithm === RSA_PSS) {
+  if (algorithm === '1.2.840.113549.1.1.1' || algorithm === RSA_PSS || algorithm === RSA_OAEP) {
     try {
       const rsa = asn1js.fromBER(spki.subjectPublicKey.valueBlock.valueHexView).result;
       let modulus = new Uint8Array(rsa.valueBlock.value[0].valueBlock.valueHexView);
@@ -90,7 +95,7 @@ export function weakKey(cert) {
       ? spki.algorithm.algorithmParams.valueBlock.toString() : '';
     return !(CURVE_BITS[curve] >= MIN_CURVE_BITS);
   }
-  return !pureSignatureAlgorithm(algorithm);
+  return !pureSignatureAlgorithm(algorithm) && !AGREEMENT_AND_KEM.has(algorithm);
 }
 // Extensions a path may mark critical: the ones read here, the policy ones (no policy is
 // required, so they restrict nothing), and name constraints (a CA that carries them, critical

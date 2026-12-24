@@ -645,6 +645,7 @@ async function onComposeSend(req) {
         key,
         record.certificate,
         record.certificateChain || [],
+        replyCertificate(keys),
       ));
       if (!signatureDer) return ABORT;
       rfc822 = wrapDetachedSignedMessage(entityBytes, signatureDer, mimeInput);
@@ -671,6 +672,9 @@ async function onComposeSend(req) {
   }
 }
 
+/** What replies should be encrypted to: the sender's certificate that can open mail, if any. */
+const replyCertificate = (keys) => (keys.ownCopyReadable && certValidNow(keys.encrypting) ? keys.encrypting : null);
+
 /** Opaque sign and/or encrypt. Returns the message Blob, or null to refuse the send. */
 async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipientEmails }) {
   let payloadBytes = buildMimeMessage(mimeInput);
@@ -694,6 +698,7 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
       key,
       record.certificate,
       record.certificateChain || [],
+      replyCertificate(keys),
     ));
     if (!signedBlob) return null;
     const signedBytes = await blobToBytes(signedBlob);
@@ -728,7 +733,10 @@ async function maybeAutoImportSigner(status, chain = []) {
   try {
     const existing = (await listPublicCerts()).find((c) => c.fingerprint === cert.fingerprint && String(c.email).toLowerCase() === email);
     if (existing) {
-      await savePublicCert({ ...existing, smimeCapabilities: status.smimeCapabilities || [] });
+      const capabilities = status.smimeCapabilities || [];
+      if (String(existing.smimeCapabilities || []) !== String(capabilities)) {
+        await savePublicCert({ ...existing, smimeCapabilities: capabilities });
+      }
     } else {
       await savePublicCert({
         id: generateUUID(),

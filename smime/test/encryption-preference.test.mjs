@@ -39,7 +39,7 @@ beforeAll(async () => {
 beforeEach(() => { globalThis.indexedDB = fakeIndexedDB(); });
 
 async function message(choice, { include = true, named = recipient, badSignature = false, advertised = CAP } = {}) {
-  const cms = await signedCms(MESSAGE, signer, include ? [recipient.der] : []);
+  const cms = await signedCms(MESSAGE, signer, include ? [(named === signer ? recipient : named).der] : []);
   const signed = new pkijs.SignedData({ schema: pkijs.ContentInfo.fromBER(cms).content });
   const si = signed.signerInfos[0];
   si.signedAttrs.attributes = si.signedAttrs.attributes.filter((a) => !['1.2.840.113549.1.9.15', '1.2.840.113549.1.9.16.2.11'].includes(a.type));
@@ -129,4 +129,18 @@ it('refreshes capabilities on an already stored certificate', async () => {
   const stored = await listPublicCerts();
   expect(stored).toHaveLength(1);
   expect(stored[0].smimeCapabilities).toEqual([...CAP].reverse());
+});
+
+it.each([
+  ['has expired', { notBefore: new Date(Date.now() - 2 * 86_400_000), notAfter: new Date(Date.now() - 86_400_000) }],
+  ['names another address', { emails: ['mallory@example.org'] }],
+  ['nobody vouches for', { selfSigned: true }],
+])('does not hand on a preferred certificate that %s', async (_, { selfSigned, ...options }) => {
+  const named = await makeLeaf(selfSigned ? null : ca, {
+    emails: [FROM], keyUsage: ['keyEncipherment'], algorithm: rsaKey(2048), ...options,
+  });
+  const status = await open(await message('issuer', { named }));
+  expect(status.signerVerified).toBe(true);
+  expect(status.encryptionCert.fingerprint).toBe(await computeFingerprint(signer.der));
+  expect(await listPublicCerts()).toEqual([]);
 });

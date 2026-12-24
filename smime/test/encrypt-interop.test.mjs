@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as asn1js from 'asn1js';
 import { smimeEncrypt } from '../src/smime-encrypt.js';
 import { getLinerCrypto } from '../src/crypto-engine.js';
@@ -123,8 +124,18 @@ function opensslDecrypt(bytes, cert, key) {
 
 // What Stalwart writes to these keys, checked against OpenSSL 3.5+, which reads ML-KEM
 // (RFC 9629, RFC 9936) and AuthEnvelopedData (RFC 5083).
+// CI's OpenSSL 3.0 can't load an ML-KEM key; there the OpenSSL side of these is left out.
+const readsMlKem = (() => {
+  try {
+    execFileSync('openssl', ['pkey', '-noout', '-in', fileURLToPath(new URL('./fixtures/mlkem768-key.pem', import.meta.url))], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
 describe('post-quantum and authenticated encryption', () => {
-  it('wraps the content key for an ML-KEM certificate in a KEMRecipientInfo OpenSSL opens', async () => {
+  it.skipIf(!readsMlKem)('wraps the content key for an ML-KEM certificate in a KEMRecipientInfo OpenSSL opens', async () => {
     for (const kem of ['mlkem512', 'mlkem768', 'mlkem1024']) {
       const bytes = await encrypted({ recipients: [fixtureDer(`${kem}-cert.pem`)] });
       const present = oids(bytes);
@@ -151,6 +162,7 @@ describe('post-quantum and authenticated encryption', () => {
     const bytes = new Uint8Array(await all.arrayBuffer());
     expect(oids(bytes)[0]).toBe(OID_AUTH_ENVELOPED_DATA);
     expect(oids(bytes)).toContain(OID_AES_256_GCM);
+    if (!readsMlKem) return;
     expect(opensslDecrypt(bytes, fixture('mlkem768-cert.pem'), fixture('mlkem768-key.pem'))).toBe(MESSAGE);
     expect(opensslDecrypt(bytes, join(dir, 'sender.cer'), join(dir, 'sender.key'))).toBe(MESSAGE);
   });

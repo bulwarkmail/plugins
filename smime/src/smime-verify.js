@@ -7,7 +7,7 @@ import * as pkijs from 'pkijs';
 import * as asn1js from 'asn1js';
 import { rdnToString } from './certificate-utils.js';
 import { nativeEngine } from './crypto-engine.js';
-import { evaluateSigner } from './trust.js';
+import { evaluateSigner, vouchedFor, weakKey } from './trust.js';
 import { arraysEqual, toArrayBuffer, toHex } from './util.js';
 import { pureSignatureAlgorithm, verifyPureCms } from './signature-algorithms.js';
 import { publicCertificate, recipientHints } from './signed-attributes.js';
@@ -128,13 +128,23 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
     ? await evaluateSigner({ signedData, signerCert, fingerprint: signerPublicCert.fingerprint, addresses, fromEmail: fromHeader, trust })
     : { verified: false, reasons: [] };
 
+  // A preferred encryption certificate is held to what the signer's was: in date, naming
+  // the From address, and vouched for by a trusted issuer or the user.
+  const accepts = async (cert, info) => {
+    const from = String(fromHeader || '').toLowerCase();
+    if (!from || !info.emails.includes(from) || weakKey(cert)) return false;
+    if (cert.notBefore.value > now || cert.notAfter.value < now) return false;
+    const vouched = await vouchedFor(cert, { fingerprint: info.fingerprint, pool: signedData.certificates || [], trust, now });
+    return !!vouched.via;
+  };
+
   return {
     isSigned: true,
     isEncrypted: false,
     signatureValid: intact,
     signatureError,
     signerCert: signerPublicCert,
-    ...(intact ? await recipientHints(signedData, signerPublicCert) : {}),
+    ...(intact ? await recipientHints(signedData, signerPublicCert, accepts) : {}),
     signerEmailMatch,
     selfSigned,
     // Only a signer trust.js verified gets the trusted verdict; the rest reads "signer not verified".

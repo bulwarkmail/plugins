@@ -195,11 +195,16 @@ export function bannerRows(status, { t } = {}) {
       rows.push({ icon: 'signature', eyebrow, text: t('banner.signed'), tone: 'info' });
     }
   }
-  // The protected headers themselves stand above the body; only a disagreement is a notice,
-  // after the verdicts so it can't push them out of the three the reader draws.
-  const differing = status.headerProtection?.differences.join(', ');
-  if (differing) {
-    rows.push({ icon: 'alert-triangle', eyebrow: t('banner.protectedHeaders'), text: t('banner.headerDifferences', { fields: differing }), tone: 'warning' });
+  // After the verdicts, so it can't push them out of the three notices the reader draws. No
+  // shield: in mail that is only encrypted, nobody vouches for these headers.
+  if (status.headerProtection) {
+    const fields = status.headerProtection.differences.join(', ');
+    rows.push({
+      icon: fields ? 'alert-triangle' : 'info-circle',
+      eyebrow: t('banner.protectedHeaders'),
+      text: fields ? t('banner.headerDifferences', { fields }) : t('banner.protectedHeaders'),
+      tone: fields ? 'warning' : 'info',
+    });
   }
   // Only a part below the top level is signed: unverified, and the rest of the message is outside it.
   if (status.partlySigned) rows.push({ icon: 'alert-triangle', eyebrow: t('banner.signature'), text: t('banner.partlySigned'), tone: 'warning' });

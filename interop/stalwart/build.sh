@@ -14,4 +14,6 @@ elif [ ! -e "$link" ]; then
   git -C "$link" checkout --quiet "$rev"
 fi
 
-cargo build --release --manifest-path "$here/Cargo.toml"
+# From here, so rustup applies rust-toolchain.toml.
+cd "$here"
+cargo build --release

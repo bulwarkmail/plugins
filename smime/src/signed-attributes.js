@@ -39,7 +39,8 @@ function preferenceMatches(value, cert, microsoft) {
   return arraysEqual(keyId.valueBlock.valueHexView, ski.valueBlock.valueHexView);
 }
 
-export async function recipientHints(signedData, signer) {
+/** `accepts(cert, info)` says whether a preferred certificate other than the signer's may be used. */
+export async function recipientHints(signedData, signer, accepts) {
   const attrs = signedData.signerInfos[0].signedAttrs?.attributes || [];
   const single = (oid) => {
     const matching = attrs.filter((a) => a.type === oid);
@@ -56,7 +57,9 @@ export async function recipientHints(signedData, signer) {
   for (const cert of preference ? signedData.certificates || [] : []) {
     if (!(cert instanceof pkijs.Certificate) || !preferenceMatches(preference, cert, !standard)) continue;
     const selected = await publicCertificate(cert);
-    if (selected.canEncrypt) return { smimeCapabilities, encryptionCert: selected };
+    if (selected.canEncrypt && (selected.fingerprint === signer.fingerprint || await accepts(cert, selected))) {
+      return { smimeCapabilities, encryptionCert: selected };
+    }
   }
   return { smimeCapabilities, encryptionCert: signer };
 }

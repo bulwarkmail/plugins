@@ -170,8 +170,10 @@ describe('protected headers in render takeover', () => {
     expect(result.html).not.toContain('Subject: Private <plan>');
     expect(result.verification.headerProtection.differences).toContain('Subject');
     const rows = bannerRows(status, { t: (key, vars) => api.i18n.t(key, vars) });
-    expect(rows[0]).toMatchObject({ tone: 'warning', eyebrow: 'Protected headers' });
-    expect(rows[0].text).toContain('Subject');
+    const headers = rows.find((row) => row.eyebrow === 'Protected headers');
+    expect(headers).toMatchObject({ tone: 'warning', icon: 'alert-triangle' });
+    expect(headers.text).toContain('Subject');
+    expect(rows[0]).toMatchObject({ eyebrow: 'Encryption' });
     expect(JSON.stringify(status)).not.toContain('Private <plan>');
     expect(result.blockExternalContent).toBe(true);
   });

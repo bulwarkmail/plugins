@@ -50,6 +50,14 @@ describe('a short key', () => {
     expect(status.trustReasons).toEqual(['issuer', 'weakKey']);
   });
 
+  it('an RSA-OAEP key is rated by its modulus, as any RSA key', { timeout: 60_000 }, async () => {
+    for (const [bits, weak] of [[1024, true], [2048, false]]) {
+      const cert = pkijs.Certificate.fromBER((await makeLeaf(root, { algorithm: rsaKey(bits), ...RSA_SIGNER })).der);
+      cert.subjectPublicKeyInfo.algorithm.algorithmId = '1.2.840.113549.1.1.7';
+      expect(weakKey(cert)).toBe(weak);
+    }
+  });
+
   it('on an elliptic curve under 256 bits, or one the plugin doesn\'t know', async () => {
     const leaf = await makeLeaf(root, { emails: [BOB] });
     const onCurve = (oid) => {

@@ -232,7 +232,8 @@ describe.skipIf(!available)('mail the plugin signs', () => {
     expect(got.verified).toBe('true');
     expect(got.key).toBe(Buffer.from(new X509Certificate(readFileSync(fixturePath(s.cert))).raw).toString('hex'));
     expect(got.addresses.split(',')).toContain(s.from);
-    expect(got['encryption-key-preference']).toBe('true');
+    // Ed25519 and ML-DSA keys can't be encrypted to, so their mail names no certificate.
+    expect(got['encryption-key-preference']).toBe(String(!s.pure));
     expect(got['signing-time']).toBe('true');
     expect(got.ciphers.split(',')).toEqual(expect.arrayContaining(['aes256-gcm', 'aes256-cbc']));
     expect(got['rsaes-oaep']).toBe('true');

@@ -26,7 +26,7 @@ for (const mode of ['opaque', 'detached', 'direct']) {
   const input = mode === 'direct' ? message : new Uint8Array(attrs.toSchema().toBER(false));
   if (mode !== 'direct') input[0] = 0x31;
   writeFileSync(`${tmp}/input`, input);
-  const signature = execFileSync('/opt/homebrew/bin/openssl', ['pkeyutl', '-sign', '-rawin', '-inkey', `${tmp}/leaf.key`, '-in', `${tmp}/input`]);
+  const signature = execFileSync(process.env.OPENSSL || 'openssl', ['pkeyutl', '-sign', '-rawin', '-inkey', `${tmp}/leaf.key`, '-in', `${tmp}/input`]);
   const encap = new pkijs.EncapsulatedContentInfo({ eContentType: '1.2.840.113549.1.7.1' });
   if (mode !== 'detached') encap.eContent = new asn1js.OctetString({ valueHex: message });
   const signed = new pkijs.SignedData({

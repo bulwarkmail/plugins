@@ -41,6 +41,9 @@ encrypted to it. Nothing here protects anything.
   with `<kem>.p7m` (EnvelopedData, AES-256-CBC) and `<kem>-gcm.p7m` (AuthEnvelopedData,
   AES-256-GCM), both in KEMRecipientInfo with HKDF-SHA256 and AES key wrap (RFC 9629, RFC 9936).
   OpenSSL 3.5 or later; the keys hold seed and expanded form (RFC 9935)
+- `x25519-stalwart.p7m`, `x448-stalwart.p7m`: AuthEnvelopedData with AES-256-GCM and HKDF-SHA256
+  key agreement, written by Stalwart's `crates/crypto` (revision in `interop/stalwart/build.sh`):
+  `stalwart-smime-harness encrypt x25519-cert.pem modern none absent`, the base64 body decoded
 - `gcm192.p7m`: AuthEnvelopedData with AES-192-GCM to `cert.pem`
 
 OpenSSL can't write ChaCha20-Poly1305 CMS, so the test builds that one. OpenSSL can't write X25519 or X448 CMS either

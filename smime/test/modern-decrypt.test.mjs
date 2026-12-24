@@ -2,8 +2,8 @@
 // (RFC 8418, with HKDF as Stalwart writes it or the X9.63 KDF), ML-KEM (RFC 9629,
 // RFC 9936) and AES-192-GCM, with keys imported from PKCS#12 and kept in the session
 // store. The ML-KEM and AES-192-GCM fixtures come from OpenSSL (fixtures/README.md).
-// OpenSSL can't write X25519 or X448 CMS, so those messages are built here with
-// node:crypto, apart from the plugin's code.
+// OpenSSL can't write X25519 or X448 CMS, so those messages come from Stalwart, or are
+// built here with node:crypto, apart from the plugin's code.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +45,20 @@ async function decrypt(cms) {
   const result = await smimeDecrypt({ cmsBytes: normalizeCmsBytes(cms), ...(await unlockedDecryptMaps()) });
   return { ...result, text: new TextDecoder().decode(result.mimeBytes) };
 }
+
+// Written by Stalwart's crypto crate (fixtures/README.md), so CI checks the HKDF key
+// agreement against another implementation without building the harness.
+describe('X25519 and X448 key agreement with HKDF from Stalwart', () => {
+  it.each(['x25519', 'x448'])('opens %s', async (curve) => {
+    await unlocked(`${curve}.p12`);
+    const bytes = fixture(`${curve}-stalwart.p7m`);
+    // dhSinglePass-stdDH-hkdf-sha256-scheme
+    expect(Buffer.from(bytes).includes(Buffer.from('060b2a864886f70d0109100313', 'hex'))).toBe(true);
+    const opened = await decrypt(bytes);
+    expect(opened.text).toContain('Encrypted by Stalwart.');
+    expect(opened.integrity).toBe(true);
+  }, 30_000);
+});
 
 describe('ML-KEM (KEMRecipientInfo) from OpenSSL', () => {
   for (const kem of ['mlkem512', 'mlkem768', 'mlkem1024']) {

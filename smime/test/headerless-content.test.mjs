@@ -34,6 +34,10 @@ describe('content without headers', () => {
     expect(text).toContain('Thanks.');
   });
 
+  it('shows text with no blank line whose first line has a colon', () => {
+    expect(parseMime(enc('Note: the meeting moved.\r\nSee you there.\r\n')).text).toContain('Note: the meeting moved.');
+  });
+
   it('shows text that has no blank line at all', () => {
     expect(parseMime(enc('just one line')).text).toBe('just one line');
   });

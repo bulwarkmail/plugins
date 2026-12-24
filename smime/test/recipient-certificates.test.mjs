@@ -488,3 +488,16 @@ describe('a stored certificate with a key under the floor', () => {
     expect(confirms[0].message).toContain('Its key is also short');
   });
 });
+
+describe('a hand-imported certificate with a fixed-size key', () => {
+  it.each(['x25519', 'x448', 'mlkem768'])('for %s is encrypted to without the short key question', async (kind) => {
+    const email = `smime-${kind}@example.com`;
+    const pemText = fixture(`${kind}-cert.pem`).toString();
+    const bytes = new Uint8Array(Buffer.from(pemText.replace(/-----[^-]+-----|\s/g, ''), 'base64'));
+    await savePublicCert({ id: kind, email, certificate: bytes.buffer, source: 'manual', fingerprint: await computeFingerprint(bytes.buffer) });
+    const { hooks, sent, confirms } = plugin();
+    await encryptTo(hooks, email);
+    expect(confirms).toEqual([]);
+    expect(sent).toHaveLength(1);
+  });
+});

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-OPENSSL=/opt/homebrew/bin/openssl
+OPENSSL=${OPENSSL:-openssl}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for alg in ed25519 ed448 ml-dsa-44 ml-dsa-65 ml-dsa-87; do

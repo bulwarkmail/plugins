@@ -32,7 +32,7 @@ export function parseMime(bytes, layer = {}) {
   // OpenSSL or older clients where the protected payload is raw text with no
   // Content-Type). If structured parsing produced no renderable body, surface
   // the decoded bytes as plain text so the message is never shown blank.
-  if (!out.html && !out.text && !node.headerText) {
+  if (!out.html && !out.text && !node.headers['content-type']) {
     const raw = decoder.decode(bytes).trim();
     if (raw) out.text = raw;
   }
