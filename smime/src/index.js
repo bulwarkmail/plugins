@@ -32,14 +32,15 @@ import {
 import {
   detectSmime, serverReadsSignedWhole, serverReadsPkcs7Mime, serverPartIsEntity, serverPartIsMessage,
 } from './smime-detect.js';
-import { parseMime, extractDetachedSigned, opaqueBody } from './mime-parse.js';
+import { extractDetachedSigned, opaqueBody } from './mime-parse.js';
+import { renderProtectedMime } from './header-protection.js';
 import { importPkcs12, unlockPrivateKey } from './pkcs12.js';
 import {
   parseCertificatePemOrDer, parseCertificateDer, extractCertificateInfo, computeFingerprint, issuerCapabilities,
   pemCertificates, classifyCapabilities, rdnToString, certificateAddresses,
 } from './certificate-utils.js';
 import { makeTrust, vouchedFor, weakKey } from './trust.js';
-import { generateUUID } from './util.js';
+import { arraysEqual, generateUUID } from './util.js';
 import { rawSendOptions } from './send-options.js';
 import { makeUi, fmtDate } from './ui.js';
 import { guessFromHeaders, noticesFor } from './notices.js';
@@ -53,7 +54,7 @@ import {
   saveSessionKeys, getSessionKeys, deleteSessionKeys, clearSessionKeys, markSessionKeysUsed, lockIdleSessionKeys,
   saveTrusted, listTrusted, deleteTrusted, getChoice, saveChoice, setAccountResolver, getCertificateAnswer, saveCertificateAnswer,
 } from './key-storage.js';
-import { unlockedDecryptMaps, forgetRebuiltKeys } from './session-keys.js';
+import { unlockedDecryptMaps, forgetRebuiltKeys, rawSigningKey } from './session-keys.js';
 import { certValidNow, createOsKeys, keystoreCode, keystoreStops, senderKeys } from './os-keys.js';
 
 const t = translator(host);
@@ -326,7 +327,8 @@ async function withSigningKey(records, sign) {
       return null; // refuse rather than send unsigned
     }
     try {
-      const signed = await sign(session.signingKey, record);
+      const key = session.signingKey.raw ? await rawSigningKey(session) : session.signingKey;
+      const signed = await sign(key, record);
       if (record.source !== 'os') await markSessionKeysUsed(record.id).catch(() => {});
       if (!certValidNow(record)) host.toast.warning(t('send.signingCertInvalid'));
       // Not the key this send would have asked for first: say why.
@@ -520,7 +522,7 @@ async function recipientCertsFor(emails, ownAddresses) {
       host.toast.error(t('send.notChosen', { email }));
       return null;
     }
-    found.push(picked.record.certificate);
+    found.push({ certificate: picked.record.certificate, smimeCapabilities: picked.record.smimeCapabilities });
   }
   return found;
 }
@@ -643,6 +645,7 @@ async function onComposeSend(req) {
         key,
         record.certificate,
         record.certificateChain || [],
+        replyCertificate(keys),
       ));
       if (!signatureDer) return ABORT;
       rfc822 = wrapDetachedSignedMessage(entityBytes, signatureDer, mimeInput);
@@ -669,6 +672,9 @@ async function onComposeSend(req) {
   }
 }
 
+/** What replies should be encrypted to: the sender's certificate that can open mail, if any. */
+const replyCertificate = (keys) => (keys.ownCopyReadable && certValidNow(keys.encrypting) ? keys.encrypting : null);
+
 /** Opaque sign and/or encrypt. Returns the message Blob, or null to refuse the send. */
 async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipientEmails }) {
   let payloadBytes = buildMimeMessage(mimeInput);
@@ -692,6 +698,7 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
       key,
       record.certificate,
       record.certificateChain || [],
+      replyCertificate(keys),
     ));
     if (!signedBlob) return null;
     const signedBytes = await blobToBytes(signedBlob);
@@ -704,7 +711,7 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
     if (!keys.ownCopyReadable) host.toast.warning(t('send.ownCopyUnreadable'));
     const envBlob = await smimeEncrypt(payloadBytes, recipients, keys.encrypting.certificate, useAes128());
     payloadBytes = await blobToBytes(envBlob);
-    smimeType = 'enveloped-data';
+    smimeType = envBlob.smimeType;
   }
 
   // 3. Wrap as RFC822.
@@ -720,17 +727,24 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
 // still comes first there.
 async function maybeAutoImportSigner(status, chain = []) {
   if (settings().autoImportSignerCerts === false) return;
-  const cert = status && status.signerCert;
+  const cert = status && (status.encryptionCert || status.signerCert);
   const email = String((status && status.fromEmail) || '').toLowerCase();
   if (!cert || !status.signatureValid || status.signerVerified !== true || cert.canEncrypt !== true || !email) return;
   try {
-    const existing = (await listPublicCerts()).some((c) => c.fingerprint === cert.fingerprint && String(c.email).toLowerCase() === email);
-    if (!existing) {
+    const existing = (await listPublicCerts()).find((c) => c.fingerprint === cert.fingerprint && String(c.email).toLowerCase() === email);
+    if (existing) {
+      const capabilities = status.smimeCapabilities || [];
+      if (String(existing.smimeCapabilities || []) !== String(capabilities)) {
+        await savePublicCert({ ...existing, smimeCapabilities: capabilities });
+      }
+    } else {
       await savePublicCert({
         id: generateUUID(),
         email,
         certificate: cert.certificate,
-        chain,
+        chain: [...chain, status.signerCert.certificate].filter((der) =>
+          !arraysEqual(new Uint8Array(der), new Uint8Array(cert.certificate))),
+        smimeCapabilities: status.smimeCapabilities || [],
         issuer: cert.issuer,
         subject: cert.subject,
         notBefore: cert.notBefore,
@@ -928,7 +942,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     const unprotected = !result.integrity && verification.cryptoValid !== true;
     if (unprotected && host.host?.features?.blockExternalContent === true) verification.noIntegrity = true;
 
-    const parsed = parseMime(innerBytes);
+    const parsed = renderProtectedMime(innerBytes, { context: ctx, verification, t });
     await persistVerifyStatus(ctx.id, verification);
     return {
       result: {
@@ -1016,7 +1030,7 @@ async function onRenderEmailBody(body, ctx) {
       const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, await loadTrust());
       v.status.format = 'detached';
       await maybeAutoImportSigner(v.status, v.chain);
-      const parsed = parseMime(v.mimeBytes);
+      const parsed = renderProtectedMime(v.mimeBytes, { context: ctx, verification: v.status, t });
       await persistVerifyStatus(ctx.id, v.status);
       return {
         ...body,
@@ -1068,7 +1082,7 @@ async function onRenderEmailBody(body, ctx) {
       const v = await smimeVerify(der, fromEmail, await loadTrust());
       v.status.format = 'opaque';
       await maybeAutoImportSigner(v.status, v.chain);
-      const parsed = parseMime(v.mimeBytes);
+      const parsed = renderProtectedMime(v.mimeBytes, { context: ctx, verification: v.status, t });
       await persistVerifyStatus(ctx.id, v.status);
       return {
         ...body,

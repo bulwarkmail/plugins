@@ -12,6 +12,7 @@ import {
   OID_AUTH_ENVELOPED_DATA, UnsupportedAlgorithmError, parseAuthEnvelopedData, authCipher, keyTransScheme, unwrapContentKey,
 } from './auth-enveloped.js';
 import { unwrapKeyAgree } from './key-agree.js';
+import { kemRecipient, unwrapKem } from './kem-recipient.js';
 import { keystoreCode } from './os-keys.js';
 
 export { UnsupportedAlgorithmError };
@@ -128,13 +129,14 @@ export async function smimeDecrypt(input) {
 async function decryptAuthEnveloped(envelope, matchedRecords, input) {
   const cipher = authCipher(envelope.encryptedContentInfo);
   const os = osAttempts();
-  for (const { keyRecord, recipientIndex, encryptedKey } of matchedRecords) {
+  for (const match of matchedRecords) {
+    const { keyRecord, recipientIndex } = match;
     const isOs = input.keystoreKeys?.has(keyRecord.id);
     if (isOs && !os.mayTry()) continue;
     try {
       const recipient = envelope.recipientInfos[recipientIndex].value;
-      const cek = encryptedKey
-        ? await agreedContentKey(recipient, encryptedKey, keyRecord, input)
+      const cek = match.encryptedKey || match.kemri
+        ? await derivedContentKey(recipient, match, input)
         : await unwrapContentKey(recipient, keyRecord.id, input);
       if (!cek) continue; // locked
       const decrypted = await cipher.decrypt(cek, envelope);
@@ -340,6 +342,15 @@ function findMatchingKeyRecords(envelopedData, keyRecords) {
       continue;
     }
 
+    let kemri = null;
+    try {
+      kemri = kemRecipient(ri);
+    } catch { /* a malformed entry fits no key */ }
+    if (kemri) {
+      claim(kemri, (keyRecord) => ({ keyRecord, recipientIndex: i, kemri }));
+      continue;
+    }
+
     if (ri.variant === 2 && ri.value instanceof pkijs.KeyAgreeRecipientInfo) {
       for (const encryptedKey of ri.value.recipientEncryptedKeys.encryptedKeys) {
         // KeyAgreeRecipientIdentifier: issuerAndSerialNumber, or [0] with a subject key id.
@@ -370,10 +381,11 @@ function matchesRecipient(recipientInfo, facts) {
   return false;
 }
 
-async function decryptWithKey(envelopedData, { recipientIndex, encryptedKey }, privateKey, keyRecord) {
+async function decryptWithKey(envelopedData, { recipientIndex, encryptedKey, kemri }, privateKey, keyRecord) {
   const { cert } = factsOf(keyRecord);
   const recipient = envelopedData.recipientInfos[recipientIndex].value;
 
+  if (kemri) return withContentKey(envelopedData, cert, unwrapKem(kemri, privateKey, cert));
   if (encryptedKey) {
     const cek = await unwrapKeyAgree(recipient, encryptedKey, privateKey, cert);
     return withContentKey(envelopedData, cert, cek);
@@ -394,11 +406,13 @@ async function decryptWithKey(envelopedData, { recipientIndex, encryptedKey }, p
   });
 }
 
-/** The content key from an ECDH recipient entry, or undefined when its key isn't unlocked. */
-async function agreedContentKey(recipient, encryptedKey, keyRecord, { keystoreKeys, unlockedKeys }) {
+/** The content key from an ECDH or KEM recipient entry, or undefined when its key isn't unlocked. */
+async function derivedContentKey(recipient, { keyRecord, encryptedKey, kemri }, { keystoreKeys, unlockedKeys }) {
   const privateKey = keystoreKeys?.get(keyRecord.id) ?? unlockedKeys.get(keyRecord.id);
   if (!privateKey) return undefined;
-  return unwrapKeyAgree(recipient, encryptedKey, privateKey, factsOf(keyRecord).cert);
+  const { cert } = factsOf(keyRecord);
+  if (kemri) return unwrapKem(kemri, privateKey, cert);
+  return unwrapKeyAgree(recipient, encryptedKey, privateKey, cert);
 }
 
 /**
