@@ -16,11 +16,17 @@ import { sealPkcs8 } from './session-keys.js';
 const KDF_ITERATIONS = 600_000;
 const AES_KEY_LENGTH = 256;
 
-function stringToAB(str) {
-  const buf = new ArrayBuffer(str.length);
-  const view = new Uint8Array(buf);
-  for (let i = 0; i < str.length; i++) view[i] = str.charCodeAt(i);
-  return buf;
+/**
+ * The bytes a passphrase may stand for, in the order to try them. PBES2 derives its key from
+ * the bytes as they are: UTF-8, or Latin-1 with some older programs. The MAC and the older
+ * ciphers use the text, which pkijs and crypto-engine.js read from either.
+ */
+function passphraseBytes(passphrase) {
+  const forms = [new TextEncoder().encode(passphrase).buffer];
+  if (/[\x80-\xff]/.test(passphrase) && !/[^\x00-\xff]/.test(passphrase)) {
+    forms.push(Uint8Array.from(passphrase, (c) => c.charCodeAt(0)).buffer);
+  }
+  return forms;
 }
 
 const LOCAL_KEY_ID = '1.2.840.113549.1.9.21';
@@ -33,14 +39,14 @@ function localKeyId(safeBag) {
 }
 
 /** The certificates ({ cert, der, keyId }) and private keys ({ info, keyId }) in a PKCS#12 file. */
-async function readPkcs12(p12Bytes, p12Passphrase) {
+async function readPkcs12(p12Bytes, password) {
   const asn1 = asn1js.fromBER(p12Bytes);
   if (asn1.offset === -1) throw new Error('Invalid PKCS#12 file: ASN.1 parsing failed');
 
   const pfx = new pkijs.PFX({ schema: asn1.result });
 
   await withLinerEngine(async () => {
-    await pfx.parseInternalValues({ password: stringToAB(p12Passphrase) });
+    await pfx.parseInternalValues({ password });
   });
 
   const certs = [];
@@ -52,7 +58,7 @@ async function readPkcs12(p12Bytes, p12Passphrase) {
 
   const authSafe = pfx.parsedValue.authenticatedSafe;
   const safeContentsParams = authSafe.safeContents.map((ci) =>
-    ci.contentType === '1.2.840.113549.1.7.6' ? { password: stringToAB(p12Passphrase) } : {},
+    ci.contentType === '1.2.840.113549.1.7.6' ? { password } : {},
   );
   await withLinerEngine(async () => {
     await authSafe.parseInternalValues({ safeContents: safeContentsParams });
@@ -92,7 +98,7 @@ async function readPkcs12(p12Bytes, p12Passphrase) {
           const shroudedBag = safeBag.bagValue;
           if (!shroudedBag.parsedValue) {
             await withLinerEngine(async () => {
-              await shroudedBag.parseInternalValues({ password: stringToAB(p12Passphrase) });
+              await shroudedBag.parseInternalValues({ password });
             });
           }
           if (shroudedBag.parsedValue) keys.push({ info: shroudedBag.parsedValue, keyId: localKeyId(safeBag) });
@@ -161,7 +167,9 @@ async function pairKeys({ certs, keys }) {
  * key and certificate that belong together. `keyRecord` and `certInfo` are the first one's.
  */
 export async function importPkcs12(p12Bytes, p12Passphrase, storagePassphrase) {
-  const contents = await readPkcs12(p12Bytes, p12Passphrase);
+  const [utf8, latin1] = passphraseBytes(p12Passphrase);
+  const contents = await readPkcs12(p12Bytes, utf8)
+    .catch((err) => (latin1 ? readPkcs12(p12Bytes, latin1).catch(() => { throw err; }) : Promise.reject(err)));
   if (!contents.certs.length) throw new Error('No certificate found in PKCS#12 file');
   if (!contents.keys.length) throw new Error('No private key found in PKCS#12 file');
   const pairs = await pairKeys(contents);

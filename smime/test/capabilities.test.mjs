@@ -60,6 +60,16 @@ describe('importing a certificate file', () => {
     expect(await imported([anna, bob], [bob, anna])).toEqual(['bob@example.org', 'anna@example.org']);
   }, 60_000);
 
+  it.each([
+    ['password-pbes2.p12', 'пароль€'],
+    ['password-3des.p12', 'пароль€'],
+    ['password-latin1.p12', 'schlüssel'],
+  ])('takes a password with letters outside ASCII: %s', async (name, password) => {
+    const file = Uint8Array.from(readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))));
+    const { keyRecord } = await importPkcs12(file.buffer, password, PASS);
+    expect(keyRecord.email).toBe('smime-test@example.com');
+  }, 60_000);
+
   it('refuses a file whose key belongs to none of its certificates', async () => {
     const ca = await makeCa('Example Corp Mail CA');
     const file = await pkcs12([ca, await makeLeaf(ca)], [await makeLeaf(ca)], 'fixture');
