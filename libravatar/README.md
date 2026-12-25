@@ -5,7 +5,7 @@ list and the reader. Libravatar is a federated Gravatar alternative. The plugin 
 avatar pipeline through the `onAvatarResolve` hook and leaves addresses another avatar plugin already
 answered alone.
 
-Needs Bulwark Mail 1.24.0 or later.
+Needs Bulwark Mail 1.26.0 or later.
 
 ## Settings
 

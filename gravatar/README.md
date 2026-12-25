@@ -4,7 +4,7 @@ Shows the Gravatar picture of people who have one, in the message list and the r
 webmail's avatar pipeline through the `onAvatarResolve` hook and leaves addresses another avatar
 plugin already answered alone.
 
-Needs Bulwark Mail 1.24.0 or later.
+Needs Bulwark Mail 1.26.0 or later.
 
 ## Settings
 

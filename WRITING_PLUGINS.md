@@ -541,6 +541,10 @@ Timing and failures:
   seconds turn the plugin off. The user sees a notice and can turn it on
   again in Settings > Plugins. When a hook times out, the host closes the
   plugin's open dialogs, since nothing waits for their answer any more.
+- From 1.26 a failing `onAvatarResolve` doesn't count towards that. Throw when
+  the picture server didn't answer: the webmail asks again after a few
+  minutes. `null` or `undefined` means that there is no picture, and is kept
+  for a day.
 - From 1.20, while a plugin the admin forces on is loading, failed to start
   or was turned off after errors, and it checks sends (`onBeforeEmailSend`),
   Bulwark doesn't send at all: it waits up to 8 seconds, then tells the user

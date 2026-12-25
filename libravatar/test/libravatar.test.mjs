@@ -41,7 +41,12 @@ describe('libravatar', () => {
       if (answer instanceof Error) throw answer;
       return answer;
     });
-    for (let i = 0; i < 4; i++) expect(await plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' })).toBeUndefined();
+    const ask = () => plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' });
+    // An error tells the webmail that nobody knows yet.
+    await expect(ask()).rejects.toThrow('Libravatar did not answer');
+    await expect(ask()).rejects.toThrow('Libravatar did not answer');
+    expect(await ask()).toBeUndefined();
+    expect(await ask()).toBeUndefined();
     expect(api.calls('http.fetch')).toHaveLength(3);
   });
 
