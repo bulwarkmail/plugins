@@ -10,7 +10,7 @@ const decoder = new TextDecoder('utf-8', { fatal: false });
 /** Parse raw inner MIME bytes into { html, text, attachments }. */
 export function parseMime(bytes) {
   const text = binaryString(bytes);
-  const node = parseEntity(text);
+  const node = parseEntity(contentWithHeader(text));
   const out = { html: '', text: '', attachments: [] };
   collect(node, out);
   keepShownCids(out);
@@ -381,6 +381,15 @@ function parseEntity(raw, depth = 1, base = 0) {
     }
   }
   return node;
+}
+
+const MAIL_HEADER = /^(?:content-[a-z-]+|mime-version|message-id|received|return-path)[ \t]*:/im;
+
+// Signed or encrypted content for parseEntity. Text whose first paragraph only looks like a
+// header ("Note: ...") has none, which the blank line before it says.
+function contentWithHeader(text) {
+  const [header] = splitHeader(text);
+  return header && !MAIL_HEADER.test(header) ? `\r\n${text}` : text;
 }
 
 // An entity's header block and its body. The block is empty when the entity begins with
