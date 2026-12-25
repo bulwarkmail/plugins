@@ -27,6 +27,9 @@ const getTracker = () => (tracker ??= createTracker(host));
 
 let expanded = false;
 let visible = [];
+/** The parcels the section was drawn from; null before the first drawing. */
+let drawn = null;
+const parcelSet = (all) => all.map((p) => `${p.number}:${p.addedAt}`).sort().join(' ');
 /** emailId -> { accountId, numbers } of messages the reader showed. */
 const shown = new Map();
 let pending = null;
@@ -48,6 +51,7 @@ async function redraw() {
     host.log.warn('parcels: could not read parcels', err);
   }
   visible = visibleParcels(all);
+  drawn = parcelSet(all);
   const lastChecked = Math.max(0, ...all.map((p) => p.lastPolledAt || 0));
   await Promise.resolve(host.ui.setSidebarSection(sidebarSection(t, visible, {
     expanded, lastChecked, formatClock: (d) => host.i18n.formatTime(d),
@@ -56,6 +60,15 @@ async function redraw() {
   for (const [id, { accountId, numbers }] of shown) {
     const parcels = numbers.map((n) => byNumber.get(n)).filter(Boolean);
     void Promise.resolve(host.ui.setReaderNotices({ id, ...(accountId ? { accountId } : {}) }, readerNotices(t, parcels, host.i18n.getLocale(), formatWhen))).catch(() => {});
+  }
+}
+
+/** Draw again when the store holds other parcels than the section, as after a switch to another account. */
+async function redrawIfOther() {
+  try {
+    if (drawn !== null && parcelSet(await listParcels(host.storage)) !== drawn) await redraw();
+  } catch (err) {
+    host.log.warn('parcels: could not read parcels', err);
   }
 }
 
@@ -143,10 +156,13 @@ export default {
   },
   hooks: {
     // Once a minute; each parcel is asked about at most every 30 minutes.
-    onInterval: () => bg().tick(),
+    onInterval: async () => {
+      await redrawIfOther();
+      return bg().tick();
+    },
     onNewEmailReceived: (summary) => bg().onNewEmail(summary).then(() => undefined),
     // Back at the window: one check, at most every five minutes.
-    onWindowFocus: () => { void bg().visit(); },
+    onWindowFocus: () => { void redrawIfOther(); void bg().visit(); },
     onReaderNotices: (_notices, { email } = {}) => noticesFor(email),
     onAction,
   },

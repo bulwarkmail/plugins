@@ -204,6 +204,18 @@ describe('deliveries section', () => {
     expect(api.calls('ui.setSidebarSection').length).toBe(before + 1);
   });
 
+  it('lists the parcels of the account that is active after a switch', async () => {
+    const api = makeApi();
+    await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { subject: 'First account', status: 'delivered' }));
+    const plugin = await started(api);
+    // The other account's storage: no change is reported for it.
+    const other = { 'parcel:00340434161094042557': parcel('00340434161094042557', { subject: 'Second account', status: 'delivered' }) };
+    api.storage.keys = async () => Object.keys(other);
+    api.storage.get = async (key) => other[key] ?? null;
+    await plugin.hooks.onInterval({});
+    expect(lastSection(api).rows.map((r) => r.label)).toEqual(['Second account']);
+  });
+
   it('adds a number through the dialog and looks it up right away', async () => {
     const api = makeApi({ openDialog: async (opts) => (opts.extraProps.mode === 'add' ? { added: '1Z999AA10123456784' } : null) });
     await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS' }));
