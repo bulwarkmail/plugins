@@ -394,6 +394,16 @@ describe('the badge', () => {
     expect(custom.plugin.hooks.onEmailListItemRender([], { email: { keywords: ['snooze-20261221t0700'] } })).toBeUndefined();
   });
 
+  it('writes the time by the clock the user chose, also after a change', async () => {
+    const { api, plugin } = berlin({ timeFormat: '24h' });
+    await plugin.activate(api);
+    const badge = () => plugin.hooks.onEmailListItemRender([], { email: { keywords: ['snooze-20261221t1700'] } })[0];
+    expect(badge().label).toMatch(/18:00$/);
+    api.setLocale('en', { timeFormat: '12h' });
+    expect(badge().label).toMatch(/6:00\sPM$/);
+    expect(api.calls('ui.refreshRowBadges')).toHaveLength(1);
+  });
+
   it('writes the time in the language of the user', async () => {
     const { api, plugin } = setup({ locale: 'de', dateLocale: 'de', timeZone: 'Europe/Berlin' });
     await plugin.activate(api);

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import * as plugin from '../src/index.js';
-import { headerValue } from '../src/index.js';
+import { headerValue, parseAddresses } from '../src/index.js';
 
 const manifest = JSON.parse(readFileSync(path.join(process.cwd(), 'reply-all-guardrail', 'manifest.json'), 'utf8'));
 const person = (name, email) => ({ name, email });
@@ -64,6 +64,35 @@ describe('reply all', () => {
     };
     expect(await plugin.hooks.onBeforeEmailSend(reply)).toBeUndefined();
     expect(api.calls('ui.confirm')).toHaveLength(1);
+  });
+
+  it('lists the Reply-To address in place of the sender, and does not ask again when sending', async () => {
+    const api = await setup();
+    const toList = { ...original, headers: { ...original.headers, 'Reply-To': 'All staff <all-staff@example.org>' } };
+    await plugin.hooks.onBeforeReplyAll({ originalEmail: toList });
+    expect(api.calls('ui.confirm')[0].args[0].items).toEqual(['All staff <all-staff@example.org>', 'Carol <carol@example.org>', 'Dan <dan@example.org>', 'Eve <eve@example.org>', 'Fay <fay@example.org>']);
+    await plugin.hooks.onBeforeEmailSend({
+      inReplyTo: '<m1@example.org>', fromEmail: 'alice@example.org',
+      to: ['all-staff@example.org'], cc: ['carol@example.org', 'dan@example.org', 'eve@example.org', 'fay@example.org'],
+    });
+    expect(api.calls('ui.confirm')).toHaveLength(1);
+  });
+
+  it('leaves out the user\'s own Reply-To on a message they sent', async () => {
+    const api = await setup({ settings: { threshold: 1 } });
+    await plugin.hooks.onBeforeReplyAll({ originalEmail: { headers: { 'Reply-To': 'alice+team@example.org' }, from: [person('Alice', 'alice@example.org')], to: [person('Bob', 'bob@example.org')], cc: [] } });
+    expect(api.calls('ui.confirm')[0].args[0].items).toEqual(['Bob <bob@example.org>']);
+  });
+
+  it('reads names with commas, groups, comments and folded lines in an address header', () => {
+    expect(parseAddresses('"Doe, Jane \\"JD\\"" <jane@example.org>,\r\n bob@example.org (Bob, at work), Team: a@example.org, <b@example.org>;')).toEqual([
+      { name: 'Doe, Jane "JD"', email: 'jane@example.org' },
+      { name: '', email: 'bob@example.org' },
+      { name: '', email: 'a@example.org' },
+      { name: '', email: 'b@example.org' },
+    ]);
+    expect(parseAddresses('=?utf-8?Q?J=C3=B6rg?= <joerg@example.org>')).toEqual([{ name: '', email: 'joerg@example.org' }]);
+    expect(parseAddresses('')).toEqual([]);
   });
 
   it('reads the Message-ID from the read view\'s header map', () => {

@@ -96,7 +96,7 @@ per domain or group.
 | `ibanExternalOnly` | `true` | Check IBANs only when a recipient is outside the organisation. |
 | `cardAction` | `warn` | Card numbers: 13 to 19 digits, together or grouped with spaces or dashes, that pass the Luhn check and start like a card network's number: `off`, `warn` or `block`. |
 | `cardExternalOnly` | `true` | Check card numbers only when a recipient is outside the organisation. |
-| `keywords` | empty | A list of words and phrases, any case. A keyword that starts and ends with a letter or digit matches whole words only ("secret" doesn't match "secretary"). |
+| `keywords` | empty | A list of words and phrases, any case. A keyword that starts and ends with a letter or digit matches whole words only ("secret" doesn't match "secretary"). The words of a phrase match across a line break and several spaces too. |
 | `keywordAction` | `warn` | `warn` or `block`. |
 | `keywordExternalOnly` | `false` | Only outside the organisation. |
 | `patterns` | empty | One regular expression per line: `Name: pattern` or `Name: /pattern/flags` (flags `i`, `m`, `s`, `u`). Without flags a pattern ignores case. The warning shows the name and the match with only its first and last characters. |

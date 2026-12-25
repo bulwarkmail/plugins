@@ -114,6 +114,15 @@ describe('reader notices', () => {
     expect(screen.getByText(/Certificate is for the sender's address/)).toBeTruthy();
     expect(document.querySelector('[style]')).toBeNull();
   });
+
+  it('writes the certificate times by the clock the user chose, whatever the language', async () => {
+    for (const [timeFormat, shows] of [['24h', false], ['12h', true]]) {
+      const { DetailsDialog } = makeUi(fakeApi({ timeFormat }), deps());
+      await act(async () => { render(React.createElement(DetailsDialog, { status: valid, emailId: 'm1' })); });
+      expect(/\d\s[AP]M/.test(document.body.textContent)).toBe(shows);
+      cleanup();
+    }
+  });
 });
 
 describe('settings section', () => {

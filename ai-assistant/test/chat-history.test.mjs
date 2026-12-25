@@ -274,6 +274,22 @@ describe('fixes after the review', () => {
     await expect(archiveRunning(api, KEY, exchange('r', 'Running', 5), 7)).rejects.toThrow(/full/);
     expect((await api.storage.get(KEY)).turns.map((t) => t.id)).toEqual(['ru', 'ra']);
     expect(chatState(api, KEY).chatId).toBe('c1');
+    // So did the earlier chats.
+    expect((await loadIndex(api)).map((e) => e.id)).toEqual(['n', 'p']);
+    expect(await loadHistoryChat(api, 'n')).toHaveLength(2);
+    expect(await loadHistoryChat(api, 'p')).toHaveLength(2);
+  });
+
+  it('puts the earlier chats back when a chat does not fit even without them', async () => {
+    const api = fakeApi();
+    const set = api.storage.set;
+    await archiveChat(api, exchange('o', 'Oldest', 1), { id: 'o', at: 1 });
+    await archiveChat(api, exchange('p', 'Older', 2), { id: 'p', at: 2 });
+    api.storage.set = async (k, v) => { if (k === historyKey('n')) throw new Error('Plugin storage is full'); return set(k, v); };
+    await expect(archiveChat(api, exchange('n', 'New', 3), { id: 'n', at: 3 })).rejects.toThrow(/full/);
+    expect((await loadIndex(api)).map((e) => e.id)).toEqual(['p', 'o']);
+    expect((await loadHistoryChat(api, 'o')).map((t) => t.id)).toEqual(['ou', 'oa']);
+    expect((await loadHistoryChat(api, 'p')).map((t) => t.id)).toEqual(['pu', 'pa']);
   });
 
   it('an old chat that could not be started stays in the history as it was, whatever the running one does next', async () => {

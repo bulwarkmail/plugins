@@ -265,7 +265,8 @@ Actions has two modes:
 Some actions ask first in both modes, because text in a message could
 ask the model for them: moving a message to the trash or junk folder or
 out of the junk folder (also archiving it from there), moving or
-archiving any message other than the one you have open (in the
+archiving a message that is in several folders (there is no Undo for
+that) or any message other than the one you have open (in the
 composer, every message), adding a contact whose address you didn't type
 in the chat and that isn't the sender or a recipient of the open
 message, and opening a new message to such an address. Only what you type
@@ -354,7 +355,8 @@ With actions on it also works on the list for you:
   takes up to 20 tasks; the assistant makes a second one for more.
 - **Change** a task's title, due date, notes, list or priority. The card
   shows old and new.
-- **Tick off** tasks and **reopen** them, several at once.
+- **Tick off** tasks and **reopen** them, several at once. Ticking off a
+  repeating task does the date that is due; there is no Undo for that.
 - **Delete** a task. This always asks first, also in Automatic. Undo is
   offered when Bulwark can put the task back exactly as it was (a newer
   webmail, and not for repeating tasks or tasks in someone else's list);

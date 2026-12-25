@@ -32,6 +32,11 @@ describe('the snooze dialog', () => {
     }
   });
 
+  it('shows the times by the 24 hour clock when the user chose it', () => {
+    open({}, { timeFormat: '24h' });
+    expect(screen.getByRole('button', { name: /^This evening · .*18:00$/ })).toBeTruthy();
+  });
+
   it('leaves out this evening when it is over', () => {
     open({ now: berlin(2026, 12, 16, 19) });
     expect(screen.queryByRole('button', { name: /This evening/ })).toBeNull();

@@ -6,7 +6,8 @@
  *
  * Keywords: matched without regard to case; a keyword that starts and ends
  * with a letter or digit only matches as a whole word ("secret" doesn't
- * match "secretary").
+ * match "secretary"). Between the words of a phrase any white space
+ * matches, also a line break.
  *
  * Patterns: `Name: regex` or `Name: /regex/flags`, or just the regex. An
  * admin's regex can be slow on purpose or by accident. The shapes that
@@ -35,12 +36,13 @@ export function parseKeywords(value) {
   const out = [];
   const seen = new Set();
   for (const keyword of listLines(value)) {
-    const key = keyword.toLowerCase();
+    const words = keyword.split(/\s+/);
+    const key = words.join(' ').toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     const wordStart = /^[\p{L}\p{N}]/u.test(keyword) ? '(?<![\\p{L}\\p{N}_])' : '';
     const wordEnd = /[\p{L}\p{N}]$/u.test(keyword) ? '(?![\\p{L}\\p{N}_])' : '';
-    out.push({ keyword, re: new RegExp(`${wordStart}${escapeRegex(keyword)}${wordEnd}`, 'iu') });
+    out.push({ keyword, re: new RegExp(`${wordStart}${words.map(escapeRegex).join('\\s+')}${wordEnd}`, 'iu') });
   }
   return out;
 }

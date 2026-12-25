@@ -241,6 +241,12 @@ export async function messageFor(api, id) {
   return accountId && !email.accountId ? { ...email, accountId } : email;
 }
 
+/** Whether a message is in several folders: the webmail moves it out of all of them, and back into one only. */
+const inSeveralFolders = (email) => Array.isArray(email.mailboxIds) && email.mailboxIds.length > 1;
+
+/** The card's text for moving a message, saying so when there is no way back. */
+const moveSummary = (t, email, summary) => (inSeveralFolders(email) ? `${summary}\n${t('todo.act.no_undo')}` : summary);
+
 /** The folders, or null when they can't be read. */
 async function foldersOrNull(api) {
   try {
@@ -338,9 +344,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       const accountId = mailboxes ? otherAccountOf(email, mailboxes) : parseMessageRef(text(args.id, 200)).accountId;
       const fromJunk = !mailboxes || inJunk(email, mailboxes, accountId);
       return {
-        summary: t('action.archive', { subject: email.subject || '…' }),
+        summary: moveSummary(t, email, t('action.archive', { subject: email.subject || '…' })),
         plan: { name, email, ...(accountId ? { accountId } : {}) },
-        alwaysAsk: fromJunk || !(await isOpenMessage(api, text(args.id, 200), ctx)),
+        alwaysAsk: fromJunk || inSeveralFolders(email) || !(await isOpenMessage(api, text(args.id, 200), ctx)),
       };
     }
     case 'move_message': {
@@ -354,9 +360,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       if (!folder) throw new Error(`no folder "${text(args.folder, 100)}"; the folders are: ${folders.map((m) => m.name).join(', ')}`);
       // By the folder's role, whatever it is called ("Spam", "Papierkorb"):
       // into Trash or Junk, or out of Junk.
-      const alwaysAsk = ASK_FOLDER_ROLES.has(folder.role) || inJunk(email, mailboxes, accountId) || !(await isOpenMessage(api, text(args.id, 200), ctx));
+      const alwaysAsk = ASK_FOLDER_ROLES.has(folder.role) || inSeveralFolders(email) || inJunk(email, mailboxes, accountId) || !(await isOpenMessage(api, text(args.id, 200), ctx));
       return {
-        summary: t('action.move', { subject: email.subject || '…', folder: folder.name }),
+        summary: moveSummary(t, email, t('action.move', { subject: email.subject || '…', folder: folder.name })),
         plan: { name, email, folder, ...(accountId ? { accountId } : {}) },
         alwaysAsk,
       };
@@ -493,11 +499,12 @@ export async function performAction(api, plan) {
     case 'archive_message':
     case 'move_message': {
       const { email } = plan;
-      const from = Array.isArray(email.mailboxIds) ? email.mailboxIds[0] : undefined;
+      const oneWay = inSeveralFolders(email);
+      const from = Array.isArray(email.mailboxIds) && !oneWay ? email.mailboxIds[0] : undefined;
       await moveMessage(api, email.id, plan.accountId, plan.name === 'archive_message' ? undefined : plan.folder.id);
       const where = plan.name === 'archive_message' ? 'archived' : `moved to ${plan.folder.name}`;
       const undo = from ? { kind: 'move', id: email.id, mailboxId: from, ...(plan.accountId ? { accountId: plan.accountId } : {}) } : null;
-      return { text: `Done: the message "${email.subject ?? ''}" is ${where}.`, undo };
+      return { text: `Done: the message "${email.subject ?? ''}" is ${where}.${oneWay ? ' It was in several folders, so this can\'t be undone here.' : ''}`, undo };
     }
     case 'mark_message': {
       const { email, read, starred } = plan;

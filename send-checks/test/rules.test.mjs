@@ -80,8 +80,15 @@ describe('keywords', () => {
   it('matches whole words in any case, once per keyword', () => {
     expect(keywords.map((k) => k.keyword)).toEqual(['Confidential', 'project falcon', 'C++']);
     expect(findKeywords('This is CONFIDENTIAL.', keywords)).toEqual(['Confidential']);
-    expect(findKeywords('About Project  falcon', keywords)).toEqual([]);
     expect(findKeywords('about project falcon!', keywords)).toEqual(['project falcon']);
+  });
+
+  it('matches a phrase across any white space, also a line break', () => {
+    for (const space of ['  ', '\n', '\r\n', '\t', String.fromCharCode(0xa0)]) {
+      expect(findKeywords(`About Project${space}falcon`, keywords)).toEqual(['project falcon']);
+    }
+    expect(findKeywords('projectfalcon', keywords)).toEqual([]);
+    expect(parseKeywords('project falcon\nProject  Falcon')).toHaveLength(1);
   });
 
   it('does not match inside a longer word', () => {

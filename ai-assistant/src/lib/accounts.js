@@ -52,6 +52,19 @@ export async function shownAccount(api, email) {
   }
 }
 
+/**
+ * otherAccountOf as a function of the message alone, with the folders read
+ * once. Without the folders it is the account the message is stamped with:
+ * the webmail takes the user's own by name too.
+ */
+export async function otherAccounts(api) {
+  let mailboxes = null;
+  try {
+    mailboxes = (await api.mailboxes.list()) ?? [];
+  } catch { /* the stamp decides */ }
+  return (email) => (mailboxes ? otherAccountOf(email, mailboxes) : (email?.accountId || undefined));
+}
+
 /** How the model names a message: its id, with the account in front in another account. */
 export const messageRef = (id, accountId) => (accountId ? `${accountId}${SEP}${id}` : String(id ?? ''));
 

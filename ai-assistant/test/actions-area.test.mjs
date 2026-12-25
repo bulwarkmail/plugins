@@ -150,6 +150,16 @@ describe('answering an invitation', () => {
     expect(done.text).toMatch(/can't be undone/);
   });
 
+  it('leaves an invitation of a team mailbox to the reader', async () => {
+    const api = apiWith({
+      'mailboxes.list': async () => [...FOLDERS, { id: 'team:inbox', name: 'Inbox', role: 'inbox' }],
+      'email.get': async (id, accountId) => ({ ...MESSAGE, id, accountId: accountId ?? 'me' }),
+    });
+    await expect(describeAction(api, 'answer_invitation', { status: 'accepted', emailId: 'team:M1' }, ctxFor(api))).rejects.toThrow(/team or shared mailbox/);
+    await expect(describeAction(api, 'answer_invitation', { status: 'accepted' }, ctxFor(api, { openEmailId: 'M1', openEmailAccountId: 'team' }))).rejects.toThrow(/team or shared mailbox/);
+    expect((await describeAction(api, 'answer_invitation', { status: 'accepted' }, ctxFor(api, { openEmailId: 'M1', openEmailAccountId: 'me' }))).plan.emailId).toBe('M1');
+  });
+
   it('fails when another plugin stopped it, and checks the answer', async () => {
     const api = apiWith({ 'calendar.respond': async () => null });
     await expect(run(api, 'answer_invitation', { status: 'declined', emailId: 'M1' })).rejects.toThrow(/stopped/);

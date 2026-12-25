@@ -197,6 +197,13 @@ describe('formatWhen', () => {
     expect(formatWhen(at, 'Europe/Berlin', 'en', { long: true })).toMatch(/December 21, 2026/);
   });
 
+  it('uses the clock the user chose, whatever the language', () => {
+    const evening = utc(2026, 11, 21, 18, 0);
+    expect(formatWhen(evening, 'UTC', 'en', { hour12: false })).toMatch(/18:00$/);
+    expect(formatWhen(evening, 'UTC', 'en', { hour12: false, long: true })).toMatch(/18:00$/);
+    expect(formatWhen(evening, 'UTC', 'de', { hour12: true })).toMatch(/6:00\sPM/);
+  });
+
   it('does not fail on a language it does not know', () => {
     expect(formatWhen(at, 'UTC', 'xx-not-a-locale')).toMatch(/7:00/);
   });

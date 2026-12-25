@@ -19,7 +19,7 @@ import { noteMail } from '../spam.js';
 import { searchTools } from './context-search.js';
 import { overviewTools } from './context-overview.js';
 import { personTools } from './context-person.js';
-import { otherAccountOf, parseMessageRef } from '../accounts.js';
+import { messageRef, otherAccountOf, otherAccounts, parseMessageRef } from '../accounts.js';
 
 /** Characters of attachments, conversations and messages one request may read. */
 export const CONTEXT_BUDGET = 60_000;
@@ -264,8 +264,12 @@ function person(p) {
 
 const accountArg = (accountId) => (accountId ? { accountId } : {});
 
-/** One message for the model: headers and its own text (quotes of earlier mail cut). */
-export function messageBlock(email, max, zone) {
+/**
+ * One message for the model: headers and its own text (quotes of earlier
+ * mail cut). `accountId`: the account it is in when that is not the user's
+ * own, so its id names it for the actions and the other lookups.
+ */
+export function messageBlock(email, max, zone, accountId) {
   const own = ownText(email.text ?? '') || String(email.preview ?? '');
   const { text: raw, cut: clipped } = cut(own, Math.max(0, max));
   const text = defuse(raw);
@@ -275,18 +279,21 @@ export function messageBlock(email, max, zone) {
   if (email.to?.length) head.push(`To: ${email.to.map(person).join(', ')}`);
   head.push(`Date: ${when}`, `Subject: ${oneLine(email.subject, 300)}`);
   if (files.length) head.push(`Attachments: ${files.join(', ')}`);
-  return `<message id="${attr(email.id)}">\n${defuse(head.join('\n'))}\n\n${text}${clipped ? '\n[…]' : ''}\n</message>`;
+  return `<message id="${attr(messageRef(email.id, accountId))}">\n${defuse(head.join('\n'))}\n\n${text}${clipped ? '\n[…]' : ''}\n</message>`;
 }
 
-/** Messages as one block within the budget; each gets an equal share, at least MIN_PER_MESSAGE. */
-export function messagesText(emails, budget, zone, head) {
+/**
+ * Messages as one block within the budget; each gets an equal share, at least MIN_PER_MESSAGE.
+ * `accountOf`: the other account a message is in (otherAccounts).
+ */
+export function messagesText(emails, budget, zone, head, accountOf) {
   if (budget.chars <= 0) return SPENT;
   const share = Math.max(MIN_PER_MESSAGE, Math.floor(budget.chars / Math.max(1, emails.length)) - 300);
   const blocks = [];
   let left = budget.chars;
   for (const email of emails) {
     if (left <= 500) break;
-    const block = messageBlock(email, Math.min(share, left - 300), zone);
+    const block = messageBlock(email, Math.min(share, left - 300), zone, accountOf?.(email));
     blocks.push(block);
     left -= block.length;
   }
@@ -344,12 +351,30 @@ async function attachmentSource(api, args, ctx) {
   return { id, ...(accountId ? { accountId } : {}), attachments };
 }
 
+/**
+ * The messages of a list the model named by id. A bare id is the user's own
+ * message where another account has one with the same id.
+ */
+function namedIn(list, refs, accountOf) {
+  const wanted = new Set();
+  for (const ref of refs) {
+    const { id, accountId } = parseMessageRef(ref);
+    const same = list.filter((m) => m.id === id);
+    const found = accountId
+      // The webmail leaves the account out when the list shows one account only.
+      ? (same.find((m) => m.accountId === accountId) ?? same.find((m) => !m.accountId))
+      : same.length > 1 ? same.find((m) => !accountOf(m)) : same[0];
+    if (found) wanted.add(found);
+  }
+  return list.filter((m) => wanted.has(m));
+}
+
 async function getEmails(api, list) {
   const out = [];
   for (const m of list) {
     try {
       const email = await api.email.get(m.id, ...(m.accountId ? [m.accountId] : []));
-      if (email) out.push(email);
+      if (email) out.push(m.accountId && !email.accountId ? { ...email, accountId: m.accountId } : email);
     } catch { /* gone since the user picked it */ }
   }
   return out;
@@ -396,7 +421,7 @@ const tools = [
       const { email } = ctx.context;
       const emails = (await api.email.getThread(email.id, accountArg(email.accountId))) ?? [];
       if (!emails.length) throw new Error('the conversation could not be read');
-      return messagesText(emails, budgetOf(ctx), ctx.zone, `The conversation, ${emails.length} messages, oldest first (data):`);
+      return messagesText(emails, budgetOf(ctx), ctx.zone, `The conversation, ${emails.length} messages, oldest first (data):`, await otherAccounts(api));
     },
     label: (t) => t('ctx.step.thread'),
     kind: 'ctx.kind.thread',
@@ -414,16 +439,17 @@ const tools = [
     run: async (api, args, ctx) => {
       const all = readable(ctx);
       const ids = Array.isArray(args.ids) ? args.ids.map(String) : [];
-      const wanted = ids.length ? all.filter((m) => ids.includes(m.id)) : all;
+      const accountOf = await otherAccounts(api);
+      const wanted = ids.length ? namedIn(all, ids, accountOf) : all;
       if (!wanted.length) throw new Error('none of those ids is a selected or mentioned message');
       const emails = await getEmails(api, wanted);
       if (!emails.length) throw new Error('the messages could not be read');
       emails.sort((a, b) => String(a.receivedAt ?? '').localeCompare(String(b.receivedAt ?? '')));
       // What this answer was given: only these can be named as spam (lib/spam.js).
-      noteMail(ctx, emails);
+      for (const email of emails) noteMail(ctx, [email], accountOf(email));
       const sel = ctx.context?.selection;
       const note = sel && sel.total > (sel.emails?.length ?? 0) ? ` The user selected ${sel.total}; only the first ${sel.emails.length} are offered.` : '';
-      return messagesText(emails, budgetOf(ctx), ctx.zone, `${emails.length} messages, oldest first (data):${note}`);
+      return messagesText(emails, budgetOf(ctx), ctx.zone, `${emails.length} messages, oldest first (data):${note}`, accountOf);
     },
     label: (t) => t('ctx.step.messages'),
     kind: 'ctx.kind.messages',

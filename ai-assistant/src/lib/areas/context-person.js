@@ -94,7 +94,8 @@ function merged(lists) {
 
 /**
  * The mail with a person: { from: { emails, total, recent, first }, to: {
- * emails, total } }; totals are null on a webmail that can't count.
+ * emails, total, upTo } }; totals are null on a webmail that can't count.
+ * `upTo`: the total counts a message to several of the addresses for each.
  * `terms`: their addresses, or their name when no address is known.
  */
 async function readMail(api, terms, { counts, now }) {
@@ -121,10 +122,15 @@ async function readMail(api, terms, { counts, now }) {
       return { from, recent, to, first };
     }));
     const sum = (pick) => perTerm.reduce((total, p) => total + (Number(pick(p)) || 0), 0);
+    const sentRows = merged(perTerm.map((p) => p.to?.emails ?? []));
+    const sentTotal = sum((p) => p.to?.total);
+    const several = perTerm.filter((p) => Number(p.to?.total) > 0).length > 1;
+    // With every row here the repeats are known.
+    const allSent = perTerm.every((p) => (Number(p.to?.total) || 0) <= (p.to?.emails ?? []).length);
     const firsts = perTerm.map((p) => p.first).filter(Boolean).sort((a, b) => -newestFirst(a, b));
     return {
       from: { emails: merged(perTerm.map((p) => p.from?.emails ?? [])).slice(0, PERSON_MAIL_ROWS), total: sum((p) => p.from?.total), recent: sum((p) => p.recent?.total), first: firsts[0] ?? null },
-      to: { emails: merged(perTerm.map((p) => p.to?.emails ?? [])).slice(0, PERSON_MAIL_ROWS), total: sum((p) => p.to?.total) },
+      to: { emails: sentRows.slice(0, PERSON_MAIL_ROWS), total: several && allSent ? sentRows.length : sentTotal, upTo: several && !allSent },
     };
   }
   const perTerm = await Promise.all(terms.map(async (term) => {
@@ -216,7 +222,7 @@ export const personTools = [
         if (to.emails.length) {
           const head = to.total === null
             ? `Mail the user sent them, the newest ${to.emails.length}:`
-            : `Mail the user sent them: ${to.total} in all. The newest${to.total > to.emails.length ? ` ${to.emails.length}` : ''}:`;
+            : `Mail the user sent them: ${to.upTo ? 'up to ' : ''}${to.total} in all${to.upTo ? ' (a message to several of their addresses is counted for each)' : ''}. The newest${to.total > to.emails.length ? ` ${to.emails.length}` : ''}:`;
           lines.push(head, ...to.emails.map((m) => mailLine(m, zone, false)));
         } else {
           lines.push('Mail the user sent them: none.');

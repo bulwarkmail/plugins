@@ -104,6 +104,18 @@ describe('carrying out and taking back', () => {
     expect(api.calls('email.move').map((c) => c.args)).toEqual([[['M1'], 'inbox-id']]);
   });
 
+  it('asks first and offers no undo for a message in several folders', async () => {
+    const api = apiWith({ 'email.get': async () => ({ ...MESSAGE, mailboxIds: ['inbox-id', 'proj-id'] }) });
+    for (const [name, args] of [['archive_message', {}], ['move_message', { folder: 'archive' }]]) {
+      const { summary, plan, alwaysAsk } = await describeAction(api, name, { id: 'M1', ...args }, { openEmailId: 'M1' });
+      expect(alwaysAsk).toBe(true);
+      expect(summary).toContain('This can\'t be undone.');
+      const done = await performAction(api, plan);
+      expect(done.undo).toBeNull();
+      expect(done.text).toContain('can\'t be undone');
+    }
+  });
+
   it('moves to the folder found', async () => {
     const api = apiWith();
     const { plan } = await describeAction(api, 'move_message', { id: 'M1', folder: 'trash' });
