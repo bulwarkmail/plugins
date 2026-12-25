@@ -44,8 +44,8 @@ export function createBackground(api) {
     return list;
   }
 
-  async function refresh() {
-    const current = await resolveConnection(api);
+  async function refresh({ gone = false } = {}) {
+    const current = await resolveConnection(api, { gone });
     if (current.state === 'connected') await organizationsOf(clientFor(api, current)).catch(() => {});
     await offerSlots(current);
     return current;
@@ -153,7 +153,7 @@ export function createBackground(api) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
     void forgetAccount(api);
-    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh().catch(() => {}); }, ms);
+    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true }).catch(() => {}); }, ms);
   }
 
   /** The menu entries, in the current language. */

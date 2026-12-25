@@ -147,6 +147,27 @@ describe('connection state', () => {
     ]);
   });
 
+  it('stays connected when the account lookup failed, until the proxy has no credential', async () => {
+    let answer = null;
+    const { api: a, uploads } = api({ connected: false, extra: { 'proxy.connect': async () => ({ connected: false }) },
+      organizationsAnswer: () => answer ?? proxyResponse(JSON.stringify({ organizations: [{ id: 'o1', name: 'Home' }] })) });
+    const save = () => createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'lease.pdf' } });
+    await a.storage.set('connection', { state: 'connected', base: BASE });
+    await save();
+    expect(uploads).toHaveLength(1);
+
+    answer = proxyResponse('', { status: 503 });
+    await save();
+    expect(a.calls('toast.error')).toHaveLength(1);
+    expect(a.calls('proxy.connect')).toHaveLength(0);
+    expect((await a.storage.get('connection')).state).toBe('connected');
+
+    answer = { ...proxyResponse('', { status: 404 }), proxyError: 'no_credential' };
+    await save();
+    expect(a.calls('proxy.connect')).toHaveLength(1);
+    expect((await a.storage.get('connection')).state).toBe('disconnected');
+  });
+
   it('keeps the settings row while connected to several organizations, to pick where saves go', async () => {
     const { api: a } = api({ organizations: [{ id: 'o1', name: 'Home' }, { id: 'o2', name: 'Work' }] });
     await createBackground(a).refresh();

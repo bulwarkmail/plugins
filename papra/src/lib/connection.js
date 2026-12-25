@@ -29,10 +29,31 @@ export async function adminServer(api) {
 }
 
 /**
+ * The connection seen last while its key is still there, or null. Papra is
+ * asked once: only the proxy's "no credential" means there is none, other
+ * errors are thrown.
+ */
+async function stillConnected(api) {
+  const seen = await rememberedConnection(api);
+  if (seen?.state !== 'connected') return null;
+  try {
+    await clientFor(api, seen).organizations();
+    return seen;
+  } catch (err) {
+    const e = toPapraError(err);
+    if (e.key === 'error.not_connected') return null;
+    throw e;
+  }
+}
+
+/**
+ * The webmail lists no account at all when its lookup failed, too, so an
+ * empty list is checked against the connection seen last, unless the caller
+ * knows the account is `gone`. Throws when that check gets no answer.
  * @returns {Promise<{ state: 'connected', base: string, credentialId: string }
  *   | { state: 'disconnected', suggestedServer: string }>}
  */
-export async function resolveConnection(api, { remember = true } = {}) {
+export async function resolveConnection(api, { remember = true, gone = false } = {}) {
   const configured = await adminServer(api);
   let accounts = [];
   try {
@@ -40,13 +61,14 @@ export async function resolveConnection(api, { remember = true } = {}) {
   } catch {
     accounts = [];
   }
-  const mine = accounts.find((a) => a && a.credentialId === PERSONAL && a.connected);
+  const account = accounts.find((a) => a && a.credentialId === PERSONAL);
+  const mine = account?.connected ? account : null;
   let connection;
   if (mine) {
     const base = configured && new URL(configured).origin === mine.origin ? configured : normalizeBase(mine.origin);
     connection = { state: 'connected', base, credentialId: PERSONAL };
   } else {
-    connection = { state: 'disconnected', suggestedServer: configured };
+    connection = (!account && !gone && await stillConnected(api)) || { state: 'disconnected', suggestedServer: configured };
   }
   if (remember) await rememberConnection(api, connection);
   return connection;
