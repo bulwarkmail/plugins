@@ -97,6 +97,15 @@ describe('the link between a task and its message', () => {
     expect(await mailFor(api, undefined)).toBeNull();
   });
 
+  it('names the account of a message in a team mailbox, not the user\'s own', async () => {
+    const api = makeApi({ handlers: {
+      'mailboxes.list': async () => [{ id: 'inbox' }, { id: 'acc2:inbox' }],
+      'email.get': async (id) => ({ id, subject: 'Offer', accountId: id === 'M1' ? 'acc2' : 'own' }),
+    } });
+    expect(await mailFor(api, 'M1')).toEqual({ id: 'M1', accountId: 'acc2', subject: 'Offer' });
+    expect(await mailFor(api, 'M2')).toEqual({ id: 'M2', subject: 'Offer' });
+  });
+
   it('goes into the task when it is added, and is left out on a webmail that takes no links', async () => {
     const api = makeApi();
     await addTask(api, { title: 'Backup machen', mail: { id: 'M1', subject: 'Backup plan' } });

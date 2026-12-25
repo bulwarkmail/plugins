@@ -28,6 +28,7 @@ import { newRound } from '../../lib/areas/context.js';
 import { areaAllowed, toolRounds } from '../../lib/config.js';
 import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
 import { mailSeen, takeSpam } from '../../lib/spam.js';
+import { shownAccount } from '../../lib/accounts.js';
 import {
   MAX_TURNS, PENDING_TTL_MS, appLabels, storedTurns, contextKey, effectiveSource, lastTopic, loadTurns, sourceFor, taskForAction, topicSubject, uid,
 } from './model.js';
@@ -287,6 +288,12 @@ export function useAssistantChat(props) {
     const replyTo = mode === 'reader' ? (contextEmail ? { id: contextEmail.id, subject: contextEmail.subject ?? '' } : null) : undefined;
     const turn = { id: uid(), role: 'assistant', at, content: '', status: 'running', task: task ?? 'chat', show: show ?? 'chat', scope, source: src ?? '', steps: [], ...(task ? { input: taskInput ?? {} } : {}), ...(replyTo !== undefined ? { replyTo } : {}) };
     setTurns([...previous, ...marker, userTurn, turn]);
+    // Ids repeat across accounts, so the answer keeps its message's account too (null: the user's own).
+    if (replyTo) {
+      void shownAccount(api, contextEmail).then((accountId) => {
+        if (accountId !== undefined) patchTurn(turn.id, (cur) => ({ replyTo: { ...cur.replyTo, accountId } }));
+      });
+    }
     try {
       // A draft too long to go whole would come back without its end, and replace the draft.
       if (mode === 'composer' && task && String(taskInput?.text ?? '').length > MAX_INPUT_CHARS) throw new AiError('too_long');
@@ -578,8 +585,14 @@ export function useAssistantChat(props) {
     // Answers saved before replyTo was kept reply to the open message.
     const target = turn.replyTo !== undefined ? turn.replyTo?.id : email?.id;
     if (!target) throw new Error('no message to reply to');
-    if (target === email?.id || typeof api.ui?.openEmail !== 'function') return api.compose.reply(target, { text });
-    await api.ui.openEmail({ id: target });
+    const accountId = turn.replyTo?.accountId;
+    let isOpen = target === email?.id;
+    if (isOpen && accountId !== undefined) {
+      const shown = await shownAccount(api, email);
+      isOpen = shown === undefined || shown === accountId;
+    }
+    if (isOpen || typeof api.ui?.openEmail !== 'function') return api.compose.reply(target, { text });
+    await api.ui.openEmail({ id: target, ...(accountId ? { accountId } : {}) });
     // The reader needs a moment to show it.
     for (let i = 0; ; i += 1) {
       try {

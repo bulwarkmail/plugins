@@ -20,7 +20,7 @@ import { areaAllowed } from '../config.js';
 import { dateIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { normalizeWidget } from '../widgets.js';
-import { isOpenMessage, messageRef, parseMessageRef } from '../accounts.js';
+import { isOpenMessage, messageRef, otherAccountOf, parseMessageRef } from '../accounts.js';
 
 const fn = (api, method) => {
   const [ns, name] = method.split('.');
@@ -129,10 +129,10 @@ export function mailOfTask(task) {
 
 /**
  * The message a to-do names, checked: { id, accountId?, subject }, or null
- * when there is none. `ref` is what the panel knows ({ id, subject }, the
- * open message) or an id the model gave ("<accountId>:<id>" in another
- * account), which is read from the webmail first: its subject is the
- * webmail's, and a made-up id links to nothing.
+ * when there is none. `ref` is what the panel knows ({ id, accountId?,
+ * subject }, the open message) or an id the model gave ("<accountId>:<id>"
+ * in another account), which is read from the webmail first: its subject and
+ * account are the webmail's, and a made-up id links to nothing.
  */
 export async function mailFor(api, ref) {
   if (!ref) return null;
@@ -144,7 +144,9 @@ export async function mailFor(api, ref) {
   if (!id) return null;
   try {
     const email = await api.email.get(id, ...(accountId ? [accountId] : []));
-    return email ? { id, ...(accountId ? { accountId } : {}), subject: String(email.subject ?? '') } : null;
+    if (!email) return null;
+    const from = accountId ?? (email.accountId ? otherAccountOf(email, await Promise.resolve(api.mailboxes.list()).catch(() => [])) : undefined);
+    return { id, ...(from ? { accountId: from } : {}), subject: String(email.subject ?? '') };
   } catch {
     return null;
   }

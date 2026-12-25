@@ -28,6 +28,23 @@ export function otherAccountOf(email, mailboxes) {
   return accountId && foldersOf(mailboxes, accountId).length ? String(accountId) : undefined;
 }
 
+/**
+ * The account of the message shown next to the panel: its id in another
+ * account, null in the user's own, undefined when it can't be told. The
+ * webmail leaves the account out when the list shows one account only; the
+ * message is read for it then.
+ */
+export async function shownAccount(api, email) {
+  try {
+    const mailboxes = (await api.mailboxes.list()) ?? [];
+    if (!mailboxes.some((m) => inOtherAccount(m.id))) return null;
+    const accountId = email.accountId ?? (await api.email.get(email.id))?.accountId;
+    return accountId ? (otherAccountOf({ accountId }, mailboxes) ?? null) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** How the model names a message: its id, with the account in front in another account. */
 export const messageRef = (id, accountId) => (accountId ? `${accountId}${SEP}${id}` : String(id ?? ''));
 

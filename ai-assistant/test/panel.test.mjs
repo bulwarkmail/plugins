@@ -697,6 +697,23 @@ describe('the reader panel', () => {
     expect(api.calls('ui.openEmail').map((c) => c.args)).toEqual([[{ id: 'M1' }]]);
   });
 
+  it('opens a drafted reply to a team mailbox message in its account, also when the open one has the same id', async () => {
+    const api = makeApi({ answers: ['<text>Hi Carol, Thursday works.</text>'], handlers: {
+      'ui.openEmail': async () => true,
+      'mailboxes.list': async () => [{ id: 'inbox', name: 'Inbox', role: 'inbox' }, { id: 'g:inbox', name: 'Inbox', role: 'inbox' }],
+      // The webmail leaves the account out of the open message when the list shows one account only.
+      'email.get': async (id) => ({ ...EMAIL, id, accountId: 'g' }),
+    } });
+    const view = await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
+    await type('draft a reply');
+    await pressEnter();
+    await settled();
+    await act(async () => { view.rerender(React.createElement(AssistantPanel, { api, email: { ...EMAIL, accountId: 'own', subject: 'Other' }, selection: { text: '' }, focusRequest: 0 })); });
+    await click(button('Open as reply'));
+    await waitFor(() => expect(api.calls('compose.reply')).toHaveLength(1));
+    expect(api.calls('ui.openEmail').map((c) => c.args)).toEqual([[{ id: 'M1', accountId: 'g' }]]);
+  });
+
   it('shows the model\'s lookups as steps', async () => {
     const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
     const toolTurn = ev('message_start', { type: 'message_start' })
