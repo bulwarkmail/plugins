@@ -287,8 +287,9 @@ async function senderKeyRecords(fromEmail) {
 // Ensure a key's private material is unlocked in the session store. If it's
 // locked, ask for the storage passphrase in a host dialog that tries it before
 // it closes: a wrong one is said under the field and the dialog stays.
-// Returns the unlocked session keys, or null if the user cancels.
-async function ensureKeyUnlocked(keyRecord) {
+// Returns the unlocked session keys, or null if the user cancels. `texts` replaces the
+// dialog's words, which are about a send.
+async function ensureKeyUnlocked(keyRecord, texts = {}) {
   if (keyRecord.source === 'os') return { signingKey: osKeys.signingHandle(keyRecord) };
 
   const existing = await getSessionKeys(keyRecord.id);
@@ -299,6 +300,7 @@ async function ensureKeyUnlocked(keyRecord) {
     title: t('unlock.title'),
     message: keyRecord.email ? t('unlock.sendMessage', { email: keyRecord.email }) : t('unlock.sendMessageNoEmail'),
     confirmLabel: t('unlock.confirmSend'),
+    ...texts,
     fields: [
       { name: 'pass', label: t('unlock.passphrase'), type: 'password', required: true },
     ],
@@ -1272,7 +1274,18 @@ const DRAFT_PART_MS = 30 * 60_000;
 const REFUSED_PART = { blobId: 'smime-draft-not-encrypted', name: 'smime-draft.p7m', type: PART_TYPE, size: 1 };
 const DRAFT_TOAST_MS = 60_000;
 const draftParts = new Map();
+// The attachments of drafts opened in this page, uploaded again, by the id of their encrypted part.
+const openedParts = new Map();
 let draftToastAt = 0;
+
+function draftToast(key) {
+  if (Date.now() - draftToastAt <= DRAFT_TOAST_MS) return;
+  draftToastAt = Date.now();
+  host.toast.error(t(key));
+}
+
+/** What the server refuses, in place of a draft that must not be saved as it is. */
+const refusedDraft = (draft, note, cms = null) => ({ ...sealedDraft(draft, note, cms, []), attachments: [REFUSED_PART] });
 
 async function isOtherAccountAddress(email) {
   if (typeof host.user?.getAccounts !== 'function') return false;
@@ -1285,15 +1298,16 @@ async function isOtherAccountAddress(email) {
 // keys (an alias, a sub-address). None for the address of another signed-in account: its
 // drafts go to its own server, which this account's uploads don't reach. The newest
 // certificate first: after a renewal the next save goes to the new one, and the old key,
-// while it stays imported, opens the drafts saved before.
+// while it stays imported, opens the drafts saved before. A key that can only sign is no
+// candidate: nobody could open the draft again.
 async function draftKey(fromEmail) {
-  const imported = (await listKeyRecords())
+  const openers = (await listKeyRecords())
+    .filter((r) => r.capabilities?.canEncrypt !== false)
     .sort((a, b) => (Date.parse(b.notBefore) || 0) - (Date.parse(a.notBefore) || 0));
-  const own = senderKeys(fromEmail, imported, []).encrypting;
+  const own = senderKeys(fromEmail, openers, []).encrypting;
   if (own) return own;
-  if (imported.length === 0 || await isOtherAccountAddress(fromEmail)) return null;
-  const openers = imported.filter((r) => r.capabilities?.canEncrypt !== false);
-  return openers.find(certValidNow) ?? openers[0] ?? imported[0];
+  if (openers.length === 0 || await isOtherAccountAddress(fromEmail)) return null;
+  return openers.find(certValidNow) ?? openers[0];
 }
 
 // An attachment's encrypted part, uploaded once and taken again by the saves after.
@@ -1314,20 +1328,35 @@ function draftPart(att, record) {
   return part;
 }
 
+class OutOfTimeError extends Error {}
+
+/** The uploads belong to the account they were made in. */
+function forgetDrafts() {
+  draftParts.clear();
+  openedParts.clear();
+}
+
 function within(ms, promise) {
   let timer;
   const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`attachments not encrypted within ${ms} ms`)), Math.max(0, ms));
+    timer = setTimeout(() => reject(new OutOfTimeError(`attachments not done within ${ms} ms`)), Math.max(0, ms));
   });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
 
 async function onBeforeDraftAutoSave(draft) {
   const started = Date.now();
-  if (!draft || typeof draft !== 'object' || settings().encryptDrafts !== true || !(await isCapable())) return undefined;
+  if (!draft || typeof draft !== 'object' || !(await isCapable())) return undefined;
   const note = t('draft.note');
   let cms = null;
   try {
+    // The composer holds a draft that couldn't be opened: the note and the CMS, not the
+    // text. Saving that would take the place of the draft on the server.
+    if (await isUnopenedDraft(draft.body)) {
+      draftToast('banner.locked');
+      return refusedDraft(draft, note);
+    }
+    if (settings().encryptDrafts !== true) return undefined;
     const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
     if (!record) return undefined; // no key of the user's: saved as before
     const parts = (draft.attachments || []).map((att) => draftPart(att, record));
@@ -1337,11 +1366,8 @@ async function onBeforeDraftAutoSave(draft) {
     return sealedDraft(draft, note, cms, uploaded);
   } catch (err) {
     host.log.warn('S/MIME: draft not encrypted, so not saved', err);
-    if (Date.now() - draftToastAt > DRAFT_TOAST_MS) {
-      draftToastAt = Date.now();
-      host.toast.error(t('draft.notSaved'));
-    }
-    return { ...sealedDraft(draft, note, cms, []), attachments: [REFUSED_PART] };
+    draftToast('draft.notSaved');
+    return refusedDraft(draft, note, cms);
   }
 }
 
@@ -1360,25 +1386,63 @@ const DRAFT_OPEN_ERRORS = [
   [SmimeKeyLockedError, 'banner.locked'],
   [SmimeNoKeyError, 'banner.undecryptable'],
   [DamagedDraftError, 'banner.encryptedDamaged'],
+  [OutOfTimeError, 'draft.slow'],
 ];
 
+// An attachment of an opened draft, decrypted and uploaded for the composer to send. Kept
+// for a while, so a draft whose attachments took too long opens on the next try.
+function openedPart(blobId, keys) {
+  const known = openedParts.get(blobId);
+  if (known && Date.now() - known.at < DRAFT_PART_MS) return known.upload;
+  const part = { at: Date.now() };
+  part.upload = (async () => {
+    const raw = await host.jmap.fetchBlob(blobId);
+    const file = await decryptDraftPart(bytesArrayBuffer(raw instanceof Uint8Array ? raw : new Uint8Array(raw)), keys);
+    // The composer sends it under the name and type of the draft's list; the upload's own are not kept.
+    return host.jmap.uploadBlob(bytesArrayBuffer(file.mimeBytes), 'attachment', 'application/octet-stream');
+  })();
+  part.upload.catch(() => { if (openedParts.get(blobId) === part) openedParts.delete(blobId); });
+  openedParts.set(blobId, part);
+  return part.upload;
+}
+
+/** Ask for the passphrase of the locked key a draft is encrypted to. */
+async function unlockDraftKey(keyRecordId) {
+  const record = (await listKeyRecords()).find((r) => r.id === keyRecordId);
+  if (!record) return false;
+  return !!(await ensureKeyUnlocked(record, {
+    title: record.email ? t('unlock.keyTitle', { email: record.email }) : t('unlock.title'),
+    message: t('draft.note'),
+    confirmLabel: t('unlock.confirm'),
+  }));
+}
+
+// The webmail gives this hook 5 seconds too, not counting a dialog of the plugin's, and
+// then opens the composer with the note and the CMS.
 async function onBeforeEditDraft(email) {
   const pem = draftCms(email);
   if (!pem || !(await isCapable())) return undefined;
+  let deadline = Date.now() + DRAFT_SAVE_MS;
   try {
-    const keys = await unlockedDecryptMaps();
-    const opened = await decryptDraftPart(bytesArrayBuffer(new TextEncoder().encode(pem)), keys);
+    const cms = bytesArrayBuffer(new TextEncoder().encode(pem));
+    let keys = await unlockedDecryptMaps();
+    let opened;
+    try {
+      opened = await decryptDraftPart(cms, keys);
+    } catch (err) {
+      if (!(err instanceof SmimeKeyLockedError) || !(await unlockDraftKey(err.keyRecordId))) throw err;
+      deadline = Date.now() + DRAFT_SAVE_MS;
+      keys = await unlockedDecryptMaps();
+      opened = await decryptDraftPart(cms, keys);
+    }
     const content = parseDraftContent(opened.mimeBytes);
     if (!content) return undefined;
     await markSessionKeysUsed(opened.keyRecordId).catch(() => {});
     const parts = new Map((email.attachments || []).filter((p) => p && p.blobId && p.name).map((p) => [p.name, p.blobId]));
-    const attachments = await Promise.all(content.attachments.map(async (att) => {
+    const attachments = await within(deadline - Date.now(), Promise.all(content.attachments.map(async (att) => {
       const blobId = parts.get(att.part);
       if (!blobId) throw new DamagedDraftError();
-      const raw = await host.jmap.fetchBlob(blobId);
-      const file = await decryptDraftPart(bytesArrayBuffer(raw instanceof Uint8Array ? raw : new Uint8Array(raw)), keys);
-      // The composer sends it under the name and type below; the upload's own are not kept.
-      const uploaded = await host.jmap.uploadBlob(bytesArrayBuffer(file.mimeBytes), 'attachment', 'application/octet-stream');
+      const uploaded = await openedPart(blobId, keys);
       return {
         blobId: uploaded.blobId,
         name: att.name,
@@ -1387,7 +1451,7 @@ async function onBeforeEditDraft(email) {
         ...(att.cid ? { cid: att.cid } : {}),
         ...(att.disposition ? { disposition: att.disposition } : {}),
       };
-    }));
+    })));
     return openedDraft(email, content, attachments);
   } catch (err) {
     const known = DRAFT_OPEN_ERRORS.find(([type]) => err instanceof type);
@@ -1400,8 +1464,8 @@ async function onBeforeEditDraft(email) {
 // A draft the plugin couldn't open (key locked) went into the composer as the note and
 // the CMS. Sending it would hand the recipient the ciphertext, which no mail program
 // opens: it goes only when the draft could be opened, into the text it holds.
-async function isUnopenedDraft(email) {
-  const pem = armoredCms(email && email.textBody);
+async function isUnopenedDraft(text) {
+  const pem = armoredCms(text);
   if (!pem) return false;
   const { keyRecords } = await unlockedDecryptMaps();
   const der = normalizeCmsBytes(bytesArrayBuffer(new TextEncoder().encode(pem)));
@@ -1491,7 +1555,7 @@ async function onBeforeEmailSend(email) {
   try {
     if (!email || typeof email !== 'object') return true;
     if (!(await isCapable())) return true;
-    if (await isUnopenedDraft(email)) {
+    if (await isUnopenedDraft(email.textBody)) {
       host.toast.error(t('banner.locked'));
       return false;
     }
@@ -1526,6 +1590,7 @@ export const hooks = {
   async onAfterLogout() {
     osKeys.forget();
     forgetRenders();
+    forgetDrafts();
     forgetVerdicts();
     forgetAccount();
     if (settings().lockOnLogout === false) return;
@@ -1535,6 +1600,7 @@ export const hooks = {
   async onAccountSwitch() {
     osKeys.forget();
     forgetRenders();
+    forgetDrafts();
     forgetVerdicts();
     forgetAccount();
     if (settings().lockOnLogout === false) return;
