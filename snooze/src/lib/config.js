@@ -6,20 +6,30 @@ import { browserZone, isZone } from './time.js';
 
 export const DEFAULT_FOLDER = 'Snooze';
 
-/** The admin's settings, with the defaults where there are none. */
-export async function readConfig(api) {
-  let admin = {};
-  try {
-    admin = (await api.config?.get?.()) ?? {};
-  } catch (error) {
-    // The permission may be missing, or the page never saved: the defaults do.
-    api.log.warn('no admin settings, using the defaults', error?.message ?? error);
-  }
-  const folder = String(admin.folder ?? '').trim();
+/** The admin's settings as the plugin uses them, with the defaults where there are none. */
+export function configOf(admin) {
+  const folder = String(admin?.folder ?? '').trim();
   return {
     folder: folder || DEFAULT_FOLDER,
-    prefix: normalizePrefix(admin.keywordPrefix),
+    prefix: normalizePrefix(admin?.keywordPrefix),
+    /** Whether the admin has saved any. */
+    saved: Object.keys(admin ?? {}).length > 0,
   };
+}
+
+/**
+ * The admin's settings now. When they can't be read, `last`, the ones read before: mail
+ * snoozed under another prefix or folder than the job's would never come back.
+ */
+export async function readConfig(api, last = null) {
+  try {
+    const now = configOf(await api.config?.get?.());
+    // Bulwark also answers "none" when the server refused the request.
+    return last?.saved && !now.saved ? last : now;
+  } catch (error) {
+    api.log.warn('could not read the admin settings', error?.message ?? error);
+    return last;
+  }
 }
 
 const hour = (value, fallback) => (Number.isInteger(value) && value >= 0 && value <= 23 ? value : fallback);

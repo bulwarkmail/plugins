@@ -87,6 +87,7 @@
       "toast.failed": "Snooze did not work",
       "toast.noFolder": "The folder “{folder}” does not exist. Ask your administrator to create it.",
       "toast.noInbox": "Your account has no inbox.",
+      "toast.noSettings": "The snooze settings could not be loaded, so nothing was changed. Try again in a moment.",
       "badge.title": "Snoozed until {when}"
     },
     "de": {
@@ -121,6 +122,7 @@
       "toast.failed": "Zurückstellen hat nicht funktioniert",
       "toast.noFolder": "Der Ordner „{folder}“ existiert nicht. Bitte den Administrator, ihn anzulegen.",
       "toast.noInbox": "Dein Konto hat keinen Posteingang.",
+      "toast.noSettings": "Die Einstellungen zum Zurückstellen konnten nicht geladen werden, daher wurde nichts geändert. Bitte gleich noch einmal versuchen.",
       "badge.title": "Zurückgestellt bis {when}"
     }
   }
