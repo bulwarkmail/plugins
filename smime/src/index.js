@@ -790,6 +790,12 @@ async function maybeAutoImportSigner(status, chain = []) {
 const verdicts = new Map();
 const accounts = new Map();
 const REMEMBERED_VERDICTS = 300;
+// The blob id of the message each id was last rendered for. Ids repeat across accounts, and
+// the host names no account for the messages of a shared folder that is open.
+const rendered = new Map();
+
+/** The blob id of a message's last attachment: the render hook and the reader's view both have it. */
+const partOf = (attachments) => (attachments || []).map((a) => a?.blobId).filter(Boolean).pop();
 // The host gives the plugin 1 MB per account: this many verdicts of at most this length
 // (as JSON) leave room for the rest.
 const STORED_VERDICTS = 300;
@@ -804,10 +810,17 @@ function pushNotices(emailId, status) {
 
 // Stored too, so a message opened again shows its last verdict at once. Message ids repeat
 // across the login's accounts, so a verdict carries the account of its message (''
-// for the login's own) once the reader named it.
-async function persistVerifyStatus(emailId, status) {
-  if (!emailId) return;
-  const kept = accounts.has(emailId) ? { ...status, accountId: accounts.get(emailId) || '' } : status;
+// for the login's own) once the reader named it, and one of its parts.
+async function persistVerifyStatus(ctx, status) {
+  const emailId = ctx.id;
+  // Another message with this id was opened meanwhile: the verdict isn't about that one.
+  if (!emailId || rendered.get(emailId) !== ctx.blobId) return;
+  const part = partOf(ctx.attachments);
+  const kept = {
+    ...status,
+    ...(accounts.has(emailId) ? { accountId: accounts.get(emailId) || '' } : {}),
+    ...(part ? { part } : {}),
+  };
   verdicts.delete(emailId);
   verdicts.set(emailId, kept);
   while (verdicts.size > REMEMBERED_VERDICTS) verdicts.delete(verdicts.keys().next().value);
@@ -849,12 +862,14 @@ async function clearFreshFlags() {
 function forgetVerdicts() {
   verdicts.clear();
   accounts.clear();
+  rendered.clear();
 }
 
 // For a message the plugin leaves alone: a verdict stored for it before must not stay
 // above it. It becomes an empty one first, so a banner already showing it stops
 // waiting, and goes the next time.
-async function clearVerifyStatus(emailId) {
+async function clearVerifyStatus(ctx) {
+  const emailId = ctx.id;
   if (!emailId) return;
   if (verdicts.has(emailId)) {
     verdicts.delete(emailId);
@@ -864,7 +879,7 @@ async function clearVerifyStatus(emailId) {
   try {
     const stored = await host.storage.get(key);
     if (!stored) return;
-    if (Object.keys(stored).some((k) => k !== 'at' && k !== 'accountId')) await persistVerifyStatus(emailId, {});
+    if (Object.keys(stored).some((k) => !['at', 'accountId', 'part'].includes(k))) await persistVerifyStatus(ctx, {});
     else await host.storage.remove(key);
   } catch { /* ignore */ }
 }
@@ -922,7 +937,7 @@ async function shareRender(key, ctx, run) {
   if (existing) {
     const result = await existing.promise;
     // Stamped again, so a banner mounted for this opening counts it as this opening's.
-    if (result?.verification) await persistVerifyStatus(ctx.id, result.verification);
+    if (result?.verification) await persistVerifyStatus(ctx, result.verification);
     return result;
   }
 
@@ -943,9 +958,13 @@ function forgetRenders() {
 }
 
 /** Gives the Date the server received a message, or null where the host doesn't say. */
-const arrivalOf = (emailId) => async () => {
+const arrivalOf = (ctx) => async () => {
   try {
-    const at = new Date((await host.email.get(emailId, accounts.get(emailId) || undefined))?.receivedAt);
+    const email = await host.email.get(ctx.id, accounts.get(ctx.id) || undefined);
+    // Another account's message with this id says nothing about this one.
+    const part = partOf(ctx.attachments);
+    if (part && partOf(email?.attachments) !== part) return null;
+    const at = new Date(email?.receivedAt);
     return Number.isNaN(at.getTime()) ? null : at;
   } catch {
     return null;
@@ -977,11 +996,11 @@ async function verifyInner(bytes, type, fromEmail, receivedAt) {
 async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
   const failed = (decryptionError) => {
     const status = { isEncrypted: true, decryptionSuccess: false, decryptionError };
-    return persistVerifyStatus(ctx.id, status).then(() => ({ ...body, handledBy: 'smime', html: '', text: '', attachments: [], verification: status }));
+    return persistVerifyStatus(ctx, status).then(() => ({ ...body, handledBy: 'smime', html: '', text: '', attachments: [], verification: status }));
   };
 
   // Before anything can ask the user: a banner must not show the last opening's verdict meanwhile.
-  await persistVerifyStatus(ctx.id, { isEncrypted: true, inProgress: true });
+  await persistVerifyStatus(ctx, { isEncrypted: true, inProgress: true });
 
   let der;
   try {
@@ -991,7 +1010,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     // A message whose structure can't be relied on is not opened, and the banner says it is
     // damaged rather than sending the reader to look for a key that fits.
     const decryptionError = err instanceof MalformedMessageError ? 'damaged' : err && err.message ? err.message : String(err);
-    await persistVerifyStatus(ctx.id, { isEncrypted: true, decryptionSuccess: false, decryptionError });
+    await persistVerifyStatus(ctx, { isEncrypted: true, decryptionSuccess: false, decryptionError });
     return { result: undefined, keep: false }; // fall back to host rendering on unexpected failure
   }
 
@@ -1027,7 +1046,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     const innerType = innerSmimeType(innerBytes);
     if (innerType === 'detached-sig' || innerType === 'signed-data' || innerBytes[0] === 0x30) {
       try {
-        const v = await verifyInner(innerBytes, innerType, fromEmail, arrivalOf(ctx.id));
+        const v = await verifyInner(innerBytes, innerType, fromEmail, arrivalOf(ctx));
         innerBytes = v.mimeBytes;
         Object.assign(verification, v.status, { isEncrypted: true, decryptionSuccess: true });
         await maybeAutoImportSigner(v.status, v.chain);
@@ -1051,7 +1070,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     if (unprotected && host.host?.features?.blockExternalContent === true) verification.noIntegrity = true;
 
     const parsed = parseMime(innerBytes);
-    await persistVerifyStatus(ctx.id, verification);
+    await persistVerifyStatus(ctx, verification);
     return {
       result: {
         ...body,
@@ -1066,7 +1085,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     };
   } catch (err) {
     host.log.error('onRenderEmailBody failed', err);
-    await persistVerifyStatus(ctx.id, { isEncrypted: true, decryptionSuccess: false, decryptionError: err && err.message ? err.message : String(err) });
+    await persistVerifyStatus(ctx, { isEncrypted: true, decryptionSuccess: false, decryptionError: err && err.message ? err.message : String(err) });
     return { result: undefined, keep: false }; // fall back to host rendering on unexpected failure
   }
 }
@@ -1074,23 +1093,26 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
 async function onRenderEmailBody(body, ctx) {
   if (!ctx) return undefined;
   const started = Date.now();
+  rendered.delete(ctx.id);
+  rendered.set(ctx.id, ctx.blobId);
+  if (rendered.size > REMEMBERED_VERDICTS) rendered.delete(rendered.keys().next().value);
   if (!(await isCapable())) return undefined; // can't decrypt/verify without the privileged tier
 
   const detection = detectSmime(ctx.contentType, ctx.bodyStructure);
   if (!detection.type) {
-    await clearVerifyStatus(ctx.id);
+    await clearVerifyStatus(ctx);
     return undefined;
   }
 
   if (detection.type === 'partly-signed') {
     // A signed part below the top level covers only itself: the message is shown as
     // it is, with a note, and nothing from that part is verified or kept.
-    await persistVerifyStatus(ctx.id, { partlySigned: true });
+    await persistVerifyStatus(ctx, { partlySigned: true });
     return undefined;
   }
 
   if (detection.type === 'malformed-signed') {
-    await persistVerifyStatus(ctx.id, { isSigned: true, isEncrypted: false, signatureValid: false, signatureError: MALFORMED_SIGNED });
+    await persistVerifyStatus(ctx, { isSigned: true, isEncrypted: false, signatureValid: false, signatureError: MALFORMED_SIGNED });
     return undefined;
   }
 
@@ -1100,7 +1122,7 @@ async function onRenderEmailBody(body, ctx) {
       isEncrypted: false,
       unsupportedReason: `Unsupported S/MIME type (${detection.type})`,
     };
-    await persistVerifyStatus(ctx.id, status);
+    await persistVerifyStatus(ctx, status);
     return undefined; // let the host render the original body
   }
 
@@ -1110,7 +1132,7 @@ async function onRenderEmailBody(body, ctx) {
     // Verify against the raw message — the host's decoded parts are not byte-exact.
     if (!ctx.blobId) return undefined;
     // A broken signature must read as invalid, not as a neutral "Signed message".
-    const invalid = (signatureError) => persistVerifyStatus(ctx.id, {
+    const invalid = (signatureError) => persistVerifyStatus(ctx, {
       isSigned: true,
       isEncrypted: false,
       signatureValid: false,
@@ -1135,11 +1157,11 @@ async function onRenderEmailBody(body, ctx) {
         await invalid(MALFORMED_SIGNED);
         return undefined;
       }
-      const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, await loadTrust(), arrivalOf(ctx.id));
+      const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, await loadTrust(), arrivalOf(ctx));
       v.status.format = 'detached';
       await maybeAutoImportSigner(v.status, v.chain);
       const parsed = parseMime(v.mimeBytes);
-      await persistVerifyStatus(ctx.id, v.status);
+      await persistVerifyStatus(ctx, v.status);
       return {
         ...body,
         handledBy: 'smime',
@@ -1187,11 +1209,11 @@ async function onRenderEmailBody(body, ctx) {
     const der = await loadCms();
 
     if (type === 'signed-data') {
-      const v = await smimeVerify(der, fromEmail, await loadTrust(), arrivalOf(ctx.id));
+      const v = await smimeVerify(der, fromEmail, await loadTrust(), arrivalOf(ctx));
       v.status.format = 'opaque';
       await maybeAutoImportSigner(v.status, v.chain);
       const parsed = parseMime(v.mimeBytes);
-      await persistVerifyStatus(ctx.id, v.status);
+      await persistVerifyStatus(ctx, v.status);
       return {
         ...body,
         handledBy: 'smime',
@@ -1207,7 +1229,7 @@ async function onRenderEmailBody(body, ctx) {
     // neutral "Signed message" the banner guesses from the header. A failed fetch says
     // nothing about the message, so it leaves no verdict.
     if (!(err instanceof FetchFailedError)) {
-      await persistVerifyStatus(ctx.id, {
+      await persistVerifyStatus(ctx, {
         isSigned: true, isEncrypted: false, signatureValid: false, signatureError: err && err.message ? err.message : String(err),
       });
     }
@@ -1249,16 +1271,17 @@ async function unlockLockedKeys() {
 
 /**
  * The last verdict for a message: this page's, else the stored one. None when it belongs to
- * another account's message with the same id; a stored one that names no account counts for
- * the login's own.
+ * another account's message with the same id (`part`, partOf the reader's message, tells them
+ * apart where no account does); a stored one that names no account counts for the login's own.
  */
-async function verdictFor(emailId, accountId) {
+async function verdictFor(emailId, accountId, part) {
   const wanted = accountId || '';
+  const fits = (verdict, account) => account === wanted && (!part || verdict.part === part);
   const known = verdicts.get(emailId);
-  if (known) return (known.accountId ?? wanted) === wanted ? known : null;
+  if (known) return fits(known, known.accountId ?? wanted) ? known : null;
   try {
     const stored = await host.storage.get(VERIFY_PREFIX + emailId);
-    return stored && (stored.accountId ?? '') === wanted ? stored : null;
+    return stored && fits(stored, stored.accountId ?? '') ? stored : null;
   } catch { return null; }
 }
 
@@ -1358,7 +1381,7 @@ export const hooks = {
     if (!email?.id || !(await isCapable())) return [];
     accounts.set(email.id, email.accountId);
     if (accounts.size > REMEMBERED_VERDICTS) accounts.delete(accounts.keys().next().value);
-    const status = (await verdictFor(email.id, email.accountId)) ?? guessFromHeaders(email, detectSmime);
+    const status = (await verdictFor(email.id, email.accountId, partOf(email.attachments))) ?? guessFromHeaders(email, detectSmime);
     return noticesFor(status, t);
   },
   // Removed by the user or the administrator: the keys and the trust store go too.

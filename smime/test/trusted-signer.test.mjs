@@ -197,6 +197,12 @@ describe('a signer under a trusted issuer', () => {
     for (const receivedAt of [daysAgo(5).toISOString(), undefined]) {
       expect((await open(signed, BOB, { receivedAt })).rows.map((r) => r.tone)).toEqual(['destructive']);
     }
+    // The host gives another account's message with this id: its parts are not this one's.
+    const { hooks } = plugin({ raw: opaqueMessage(signed, BOB), receivedAt: daysAgo(20).toISOString() });
+    const other = await hooks.onRenderEmailBody({ html: '', text: '' }, {
+      id: 'mail-1', contentType: OPAQUE_SIGNED, blobId: 'raw', from: [{ email: BOB }], attachments: [{ type: 'application/pkcs7-mime', name: 'smime.p7m', blobId: 'here' }],
+    });
+    expect(other.verification).toMatchObject({ signatureValid: false, certExpired: true });
   });
 
   it('shows a short message whole, whatever its first bytes read as', async () => {

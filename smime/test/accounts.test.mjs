@@ -145,6 +145,27 @@ describe('the verdict above a message', () => {
     expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('success');
   });
 
+  it('is told apart by the parts of the message where the host names no account', async () => {
+    const parts = (blobId) => [{ type: 'application/pkcs7-mime', name: 'smime.p7m', blobId }];
+    const view = (blobId) => ({ email: { ...opened().email, attachments: parts(blobId) } });
+    const { hooks } = await openedByFirst();
+    await hooks.onRenderEmailBody({ html: '', text: '' }, { ...signed, attachments: parts('own') });
+    expect((await hooks.onReaderNotices([], view('own')))[0].tone).toBe('success');
+    expect((await hooks.onReaderNotices([], view('shared')))[0].tone).toBe('info');
+  });
+
+  it('is dropped when another message with that id was opened before it was ready', async () => {
+    active = FIRST;
+    let arrive;
+    const { api, hooks } = plugin(FIRST, new Promise((resolve) => { arrive = resolve; }));
+    const first = hooks.onRenderEmailBody({ html: '', text: '' }, signed);
+    await hooks.onRenderEmailBody({ html: '', text: '' }, { id: 'm1', contentType: 'text/plain', blobId: 'other' });
+    arrive(opaqueMessage(signedByBob, BOB));
+    await first;
+    expect(await api.storage.get('verify:m1')).toBeNull();
+    expect(api.calls('ui.setReaderNotices')).toEqual([]);
+  });
+
   it('is gone after a switch to another login', async () => {
     const { api, hooks } = await openedByFirst();
     await hooks.onAccountSwitch();
