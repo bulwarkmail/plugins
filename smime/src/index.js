@@ -47,7 +47,7 @@ import { makeUi, fmtDate } from './ui.js';
 import { guessFromHeaders, noticesFor } from './notices.js';
 import { errorMessage, localeOf, translator } from './i18n.js';
 import {
-  INTENT_KEY, publishComposeActions, handleComposeAction, intentFor, forgetComposer,
+  INTENT_KEY, publishComposeActions, handleComposeAction, intentFor, forgetComposer, hasChoice, tickEncrypt,
 } from './compose-actions.js';
 import {
   saveKeyRecord, listKeyRecords, deleteKeyRecord,
@@ -1254,11 +1254,12 @@ async function onRenderEmailBody(body, ctx) {
 
 // ─── Drafts ────────────────────────────────────────────────────────────
 
-// With the setting encryptDrafts on (off by default), a draft is saved encrypted to the
-// user's own certificate (drafts.js), so the server never keeps what the user writes.
-// Saving needs only the certificate, also with the key locked; opening the draft again
-// needs the key unlocked. Only this webmail opens such a draft: other mail programs show
-// the note and the CMS. Drafts saved while the setting was on still open after it is off.
+// With the setting encryptDrafts on (the default) and Encrypt ticked in the composer, a
+// draft is saved encrypted to the user's own certificate (drafts.js), so the server never
+// keeps what the user writes. Saving needs only the certificate, also with the key locked;
+// opening the draft again needs the key unlocked. Only Bulwark opens such a draft: other
+// mail programs show the note and the CMS. Drafts saved while the setting was on still
+// open after it is off.
 //
 // The webmail gives onBeforeDraftAutoSave 5 seconds. When the hook throws or runs out of
 // time, or returns false on a save other than the autosave while typing (on close, before
@@ -1302,11 +1303,19 @@ async function attachmentBytes(att) {
   }
 }
 
+// The encrypted drafts opened in this page, by id: whom they are to and their subject. The
+// next composer that saves over one, or sends that message, gets Encrypt ticked: the
+// webmail doesn't say which composer a draft was opened in.
+const openedDrafts = new Map();
+const REMEMBERED_DRAFTS = 50;
+// A save asks what the system store has, within this time and without a dialog.
+const DRAFT_OS_LIST_MS = 1500;
+
 function draftToast(composerId, key) {
   const about = `${composerId || ''} ${key}`;
   if (Date.now() - (draftToasts.get(about) ?? -Infinity) <= DRAFT_TOAST_MS) return;
   draftToasts.set(about, Date.now());
-  host.toast.error(t(key));
+  host.toast.error(t(key, { option: t('compose.encrypt') }));
 }
 
 /**
@@ -1318,7 +1327,8 @@ const refusedDraft = (draft, note) => ({ ...sealedDraft(draft, note, null, []), 
 
 async function isOtherAccountAddress(email) {
   if (typeof host.user?.getAccounts !== 'function') return false;
-  const accounts = await host.user.getAccounts().catch(() => null);
+  let accounts = null;
+  try { accounts = await host.user.getAccounts(); } catch { /* not known: this account's */ }
   return Array.isArray(accounts) && accounts.some((a) => a && !a.isActive
     && [a.email, a.username].some((v) => typeof v === 'string' && v.toLowerCase() === email));
 }
@@ -1328,15 +1338,51 @@ async function isOtherAccountAddress(email) {
 // drafts go to its own server, which this account's uploads don't reach. The newest
 // certificate first: after a renewal the next save goes to the new one, and the old key,
 // while it stays imported, opens the drafts saved before. A key that can only sign is no
-// candidate: nobody could open the draft again.
+// candidate: nobody could open the draft again. A key of the system store only without an
+// imported one: it can ask for every part it opens.
 async function draftKey(fromEmail) {
-  const openers = (await listKeyRecords())
-    .filter((r) => r.capabilities?.canEncrypt !== false)
-    .sort((a, b) => (Date.parse(b.notBefore) || 0) - (Date.parse(a.notBefore) || 0));
+  const newestFirst = (a, b) => (Date.parse(b.notBefore) || 0) - (Date.parse(a.notBefore) || 0);
+  const openers = (await listKeyRecords()).filter((r) => r.capabilities?.canEncrypt !== false).sort(newestFirst);
   const own = senderKeys(fromEmail, openers, []).encrypting;
   if (own) return own;
-  if (openers.length === 0 || await isOtherAccountAddress(fromEmail)) return null;
-  return openers.find(certValidNow) ?? openers[0];
+  const elsewhere = await isOtherAccountAddress(fromEmail);
+  if (openers.length > 0 && !elsewhere) return openers.find(certValidNow) ?? openers[0];
+  if (!osKeys.available()) return null;
+  const { records } = await within(DRAFT_OS_LIST_MS, osKeys.loadQuietly()).catch(() => ({ records: [] }));
+  // The message key is wrapped with RSAES-PKCS1-v1_5 (smime-encrypt.js).
+  const system = records
+    .filter((r) => r.capabilities.canEncrypt && (r.keyType === 'ec' || r.decryptSchemes.includes('rsa-pkcs1')))
+    .sort(newestFirst);
+  const ownSystem = senderKeys(fromEmail, [], system).encrypting;
+  if (ownSystem || elsewhere) return ownSystem ?? null;
+  return system.find(certValidNow) ?? system[0] ?? null;
+}
+
+/** What a draft and the message sent from it have in common. */
+function messageFor(email) {
+  const recipients = new Set([...emailsOf(email.to), ...emailsOf(email.cc), ...emailsOf(email.bcc)]);
+  return JSON.stringify([[...recipients].sort(), String(email.subject || '').trim()]);
+}
+
+function rememberOpenedDraft(email) {
+  openedDrafts.delete(email.id);
+  openedDrafts.set(email.id, messageFor(email));
+  if (openedDrafts.size > REMEMBERED_DRAFTS) openedDrafts.delete(openedDrafts.keys().next().value);
+}
+
+/** Tick Encrypt in the composer that has the opened encrypted draft `draftId`. */
+async function tickForDraft(composerId, draftId) {
+  if (!composerId || !openedDrafts.has(draftId)) return;
+  await tickEncrypt(host, composeDeps, composerId);
+  openedDrafts.delete(draftId);
+}
+
+/** Whether Encrypt is ticked in the composer a draft comes from. */
+async function encryptTicked({ composerId, draftId }) {
+  if (openedDrafts.has(draftId)) return true;
+  if (!(await intentFor(composerId, composeDeps)).encrypt) return false;
+  // Without a key the menu shows the entry unticked, whatever the default is.
+  return hasChoice(composerId) || osKeys.known().length > 0 || osKeys.unasked() || (await listKeyRecords()).length > 0;
 }
 
 // An attachment's encrypted part, uploaded once and taken again by the saves after.
@@ -1365,6 +1411,7 @@ function forgetDrafts() {
   openedParts.clear();
   draftFiles.clear();
   draftToasts.clear();
+  openedDrafts.clear();
 }
 
 function within(ms, promise) {
@@ -1374,6 +1421,9 @@ function within(ms, promise) {
   });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
+
+// No key here could open the draft again.
+class NoDraftKeyError extends Error {}
 
 async function onBeforeDraftAutoSave(draft) {
   if (!draft || typeof draft !== 'object' || !(await isCapable())) return undefined;
@@ -1398,9 +1448,10 @@ async function draftToSave(draft, note) {
     draftToast(draft.composerId, problem);
     return refusedDraft(draft, note);
   }
-  if (settings().encryptDrafts !== true) return undefined;
+  await tickForDraft(draft.composerId, draft.draftId);
+  if (settings().encryptDrafts === false || !(await encryptTicked(draft))) return undefined;
   const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
-  if (!record) return undefined; // no key of the user's: saved as before
+  if (!record) throw new NoDraftKeyError();
   const parts = (draft.attachments || []).map((att) => draftPart(att, record));
   const content = draftContent(draft, parts.map((p) => p.name));
   const cms = await blobToBytes(await smimeAuthEncrypt(content, [record.certificate], useAes128()));
@@ -1410,6 +1461,8 @@ async function draftToSave(draft, note) {
 // Not the draft this plugin saved: AuthEnvelopedData's tag shows that nobody changed it
 // (see smimeAuthEncrypt).
 class DamagedDraftError extends Error {}
+// The system's question about its keys is still open.
+class SystemListPendingError extends Error {}
 
 async function decryptDraftPart(cmsBytes, keys) {
   const result = await smimeDecrypt({ cmsBytes: normalizeCmsBytes(cmsBytes), ...keys });
@@ -1423,7 +1476,17 @@ const DRAFT_OPEN_ERRORS = [
   [SmimeNoKeyError, 'banner.undecryptable'],
   [DamagedDraftError, 'banner.encryptedDamaged'],
   [OutOfTimeError, 'draft.slow'],
+  [SystemListPendingError, 'banner.osPending'],
 ];
+const DRAFT_SYSTEM_ERRORS = { cancelled: 'banner.osCancelled', locked: 'banner.osBusy' };
+
+/** The keys to open a draft with. The user is opening it, so this may ask for the system's. */
+async function draftOpeningKeys(cms, deadline) {
+  const keys = await unlockedDecryptMaps();
+  if (!osKeys.available() || findDecryptionCandidates(normalizeCmsBytes(cms), keys.keyRecords).length > 0) return keys;
+  const { records } = await within(deadline - Date.now(), osKeys.load()).catch(() => { throw new SystemListPendingError(); });
+  return osKeys.addDecryptKeys(keys, records);
+}
 
 // An attachment of an opened draft, decrypted and uploaded for the composer to send. Kept
 // for a while, so a draft whose attachments took too long opens on the next try.
@@ -1463,7 +1526,7 @@ async function onBeforeEditDraft(email) {
   let deadline = Date.now() + DRAFT_SAVE_MS;
   try {
     const cms = bytesArrayBuffer(new TextEncoder().encode(pem));
-    let keys = await unlockedDecryptMaps();
+    let keys = await draftOpeningKeys(cms, deadline);
     let opened;
     try {
       opened = await decryptDraftPart(cms, keys);
@@ -1490,11 +1553,13 @@ async function onBeforeEditDraft(email) {
         ...(att.disposition ? { disposition: att.disposition } : {}),
       };
     })));
+    rememberOpenedDraft(email);
     return openedDraft(email, content, attachments);
   } catch (err) {
     const known = DRAFT_OPEN_ERRORS.find(([type]) => err instanceof type);
     if (!known) host.log.warn('S/MIME: opening an encrypted draft failed', err);
-    host.toast.error(known ? t(known[1]) : t('draft.openFailed', { error: errorMessage(t, err) }));
+    const text = known?.[1] ?? DRAFT_SYSTEM_ERRORS[keystoreCode(err)];
+    host.toast.error(text ? t(text) : t('draft.openFailed', { error: errorMessage(t, err) }));
     return undefined;
   }
 }
@@ -1506,9 +1571,8 @@ async function onBeforeEditDraft(email) {
 async function unopenedDraft(text) {
   const pem = armoredCms(text);
   if (!pem) return null;
-  const { keyRecords } = await unlockedDecryptMaps();
   const der = normalizeCmsBytes(bytesArrayBuffer(new TextEncoder().encode(pem)));
-  if (findDecryptionCandidates(der, keyRecords).length > 0) return 'banner.locked';
+  if (findDecryptionCandidates(der, [...await listKeyRecords(), ...osKeys.known()]).length > 0) return 'banner.locked';
   return holdsSealedDraft(text) ? 'banner.undecryptable' : null;
 }
 
@@ -1600,6 +1664,11 @@ async function onBeforeEmailSend(email) {
       host.toast.error(t(problem));
       return false;
     }
+    // Opened from an encrypted draft and sent without a change: no save has ticked Encrypt.
+    const message = messageFor(email);
+    for (const [draftId, opened] of openedDrafts) {
+      if (opened === message) await tickForDraft(email.composerId, draftId);
+    }
     // The sign intent as onComposeSend reads it: this composer's choice, else
     // the defaults. (Encrypt needs no private key.)
     const { sign } = await intentFor(email.composerId, composeDeps);
@@ -1655,6 +1724,10 @@ export const hooks = {
       return;
     }
     await handleComposeAction(host, composeDeps, click || {});
+    // Drafts need the certificate: with keys in the system store only, this is the click to
+    // ask for them after.
+    if (click?.actionId === 'encrypt' && osKeys.unasked() && settings().encryptDrafts !== false
+      && (await intentFor(click.context?.composerId, composeDeps)).encrypt && (await listKeyRecords()).length === 0) void osKeys.loadPatiently();
   },
   // Each message the reader shows: its last verdict at once, else a guess from the
   // header until the render hook has this opening's.
