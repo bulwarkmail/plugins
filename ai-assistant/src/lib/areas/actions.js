@@ -21,7 +21,7 @@ import { areaAllowed, batchLimit, settingsChangesAllowed } from '../config.js';
 import { validZone, wallIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { contactParts } from '../widgets.js';
-import { foldersOf, otherAccountOf, parseMessageRef } from '../accounts.js';
+import { foldersOf, messageRef, otherAccountOf, parseMessageRef } from '../accounts.js';
 import { LEFT_OUT_ROLES, hasMailQuery } from './context-search.js';
 import EN from '../../locales/actions/en.json';
 
@@ -304,9 +304,11 @@ const answerInvitation = {
   async describe(api, args, ctx) {
     const status = text(args.status, 20);
     if (!INVITE_STATUS.includes(status)) throw new Error(`status must be one of ${INVITE_STATUS.join(', ')}`);
-    const id = text(args.emailId, 200) || ctx?.openEmailId;
+    const id = text(args.emailId, 200) || (ctx?.openEmailId ? messageRef(ctx.openEmailId, ctx.openEmailAccountId) : '');
     if (!id) throw new Error('no invitation: give emailId, or open the invitation');
     const email = await messageFor(api, id);
+    // calendar.respond answers the user's own mail only.
+    if (await otherAccountFor(api, email)) throw new Error('an invitation in a team or shared mailbox can be answered only in the message itself. Tell the user to open it and answer there.');
     const t = api.i18n.t;
     // Where the answer goes: the organiser the invitation names, which need
     // not be the sender shown on the message.
