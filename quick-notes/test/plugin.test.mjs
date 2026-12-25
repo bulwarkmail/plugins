@@ -54,6 +54,16 @@ describe('the note above the message', () => {
     expect(call.args[1][0].text).toBe('Ask Dana');
   });
 
+  it('is the note of the account that is active after a switch', async () => {
+    const api = apiWith();
+    await api.storage.set('notes', { m1: { text: 'First account', updatedAt: '2026-10-14T09:00:00.000Z' } });
+    const p = await plugin(api);
+    await p.activate(api);
+    // The other account's storage: no change is reported for it.
+    api.storage.get = async () => ({ m1: { text: 'Second account', updatedAt: '2026-10-14T09:00:00.000Z' } });
+    expect((await p.hooks.onReaderNotices([], { email: { id: 'm1' } }))[0].text).toBe('Second account');
+  });
+
   it('shows nothing while the user turned it off', async () => {
     const api = apiWith({}, { showBanner: false });
     await api.storage.set('notes', { m1: { text: 'x', updatedAt: '2026-10-14T09:00:00.000Z' } });

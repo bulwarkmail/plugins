@@ -90,6 +90,8 @@ export const hooks = {
   async onReaderNotices(_notices, { email } = {}) {
     if (!email?.id) return [];
     await whenReady();
+    // Read anew: after a switch to another account the storage is that account's.
+    if (api) notes = notesOf(await api.storage.get(NOTES_KEY));
     seen.set(email.id, email.accountId);
     if (seen.size > 300) seen.delete(seen.keys().next().value);
     return noticesFor(email.id);
