@@ -150,6 +150,14 @@ describe('carrying out and taking back', () => {
     expect(api.calls('contacts.remove')[0].args).toEqual(['card1']);
   });
 
+  it('fails when the webmail created no event or task', async () => {
+    const api = apiWith({ 'calendar.createEvent': async () => null, 'tasks.create': async () => null });
+    for (const [name, args] of [['create_event', { title: 'Call', start: '2026-11-03T15:00' }], ['create_task', { title: 'Pay' }]]) {
+      const { plan } = await describeAction(api, name, args);
+      await expect(performAction(api, plan), name).rejects.toThrow(/nothing was added/);
+    }
+  });
+
   it('opens a reply or a new message in the composer and sends nothing', async () => {
     const api = apiWith({ 'compose.reply': async () => true, 'compose.open': async () => 'opened' });
     const reply = await describeAction(api, 'draft_reply', { text: 'Thanks, paid.', all: true }, { openEmailId: 'M1' });

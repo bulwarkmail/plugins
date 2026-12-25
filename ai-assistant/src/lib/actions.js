@@ -512,11 +512,14 @@ export async function performAction(api, plan) {
     }
     case 'create_event': {
       const event = await api.calendar.createEvent(plan.input);
-      return { text: `Done: the event "${plan.input.title}" is in the calendar.`, undo: event?.id ? { kind: 'event', id: event.id } : null };
+      // No event back: the server refused it, or another plugin stopped it.
+      if (!event?.id) throw new Error('the event was refused; nothing was added to the calendar');
+      return { text: `Done: the event "${plan.input.title}" is in the calendar.`, undo: { kind: 'event', id: event.id } };
     }
     case 'create_task': {
       const task = await api.tasks.create(plan.input);
-      return { text: `Done: the task "${plan.input.title}" is added.`, undo: task?.id ? { kind: 'task', id: task.id } : null };
+      if (!task?.id) throw new Error('the task was stopped; nothing was added to the task list');
+      return { text: `Done: the task "${plan.input.title}" is added.`, undo: { kind: 'task', id: task.id } };
     }
     case 'create_contact': {
       const card = await api.contacts.create(plan.card);
