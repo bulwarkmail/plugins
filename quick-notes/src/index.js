@@ -13,7 +13,7 @@
 const React = require('react');
 const slotApi = require('@plugin-host');
 
-import { makeNoteEditor, notesOf, NOTES_KEY } from './lib/notes.js';
+import { accountOf, makeNoteEditor, messageIdOf, noteOf, notesOf, NOTES_KEY } from './lib/notes.js';
 
 const NoteEditor = makeNoteEditor(React, slotApi);
 
@@ -28,15 +28,23 @@ let markReady;
 const ready = new Promise((resolve) => { markReady = resolve; });
 const whenReady = () => Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 4000))]);
 let notes = {};
-/** emailId -> accountId of messages the reader asked about, to update their notice. */
+/**
+ * Messages the reader asked about, to update their notice: `accountId` as the
+ * reader names them (absent unless several accounts are listed together),
+ * `owner` the account they are in, once it was needed.
+ */
 const seen = new Map();
 
 const t = (key, vars) => api.i18n.t(key, vars);
 
-/** The notice for a message, or none. */
-export function noticesFor(emailId) {
-  if (!api || !emailId || api.plugin.settings?.showBanner === false) return [];
-  const note = notes[emailId];
+/** The notice for one of the `seen` messages, or none. */
+async function noticesFor(message) {
+  if (!api || api.plugin.settings?.showBanner === false) return [];
+  // The host is only asked for the account when there is a note for this id.
+  if (!Object.keys(notes).some((key) => messageIdOf(key) === message.id)) return [];
+  message.owner ??= accountOf(api, message.id, message.accountId);
+  const accountId = await message.owner;
+  const note = noteOf(notes, message.id, accountId);
   if (!note?.text?.trim()) return [];
   return [{
     id: 'note',
@@ -68,8 +76,11 @@ export async function openEditor(context) {
 }
 
 /** Show the note of a message the reader has open as it is now. */
-function update(id, accountId) {
-  Promise.resolve(api.ui.setReaderNotices({ id, ...(accountId ? { accountId } : {}) }, noticesFor(id))).catch(() => {});
+async function update(message) {
+  const { id, accountId } = message;
+  try {
+    await api.ui.setReaderNotices({ id, ...(accountId ? { accountId } : {}) }, await noticesFor(message));
+  } catch { /* the reader has moved on */ }
 }
 
 async function setActions() {
@@ -92,9 +103,10 @@ export const hooks = {
     await whenReady();
     // Read anew: after a switch to another account the storage is that account's.
     if (api) notes = notesOf(await api.storage.get(NOTES_KEY));
-    seen.set(email.id, email.accountId);
+    const message = { id: email.id, accountId: email.accountId };
+    seen.set(`${email.accountId ?? ''}/${email.id}`, message);
     if (seen.size > 300) seen.delete(seen.keys().next().value);
-    return noticesFor(email.id);
+    return noticesFor(message);
   },
   async onAction({ surface, actionId, context } = {}) {
     if ((surface === 'reader-actions' && actionId === 'note') || (surface === 'reader-notices' && actionId === 'edit')) {
@@ -111,14 +123,13 @@ export async function activate(pluginApi) {
     const before = notes;
     notes = notesOf(value);
     // Messages whose note changed show the new one at once.
-    for (const id of new Set([...Object.keys(before), ...Object.keys(notes)])) {
-      if (before[id]?.text === notes[id]?.text || !seen.has(id)) continue;
-      const accountId = seen.get(id);
-      update(id, accountId);
-    }
+    const changed = new Set([...Object.keys(before), ...Object.keys(notes)]
+      .filter((key) => before[key]?.text !== notes[key]?.text)
+      .map(messageIdOf));
+    for (const message of seen.values()) if (changed.has(message.id)) void update(message);
   });
   api.plugin.onSettingsChange(() => {
-    for (const [id, accountId] of seen) update(id, accountId);
+    for (const message of seen.values()) void update(message);
   });
   await setActions();
 }

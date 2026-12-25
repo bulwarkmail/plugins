@@ -48,10 +48,20 @@ describe('the note above the message', () => {
     const p = await plugin(api);
     await p.activate(api);
     expect(await p.hooks.onReaderNotices([], { email: { id: 'm1', accountId: 'team' } })).toEqual([]);
-    await api.storage.set('notes', withNote({}, 'm1', 'Ask Dana', 100));
+    await api.storage.set('notes', withNote({}, 'team/m1', 'Ask Dana', 100));
+    await new Promise((r) => setTimeout(r, 0));
     const [call] = api.calls('ui.setReaderNotices');
     expect(call.args[0]).toEqual({ id: 'm1', accountId: 'team' });
     expect(call.args[1][0].text).toBe('Ask Dana');
+  });
+
+  it('is the note of the message in this account, not of one with the same id in another', async () => {
+    const api = apiWith({ 'email.get': async (id) => ({ id, accountId: 'team' }) });
+    await api.storage.set('notes', { 'own/m1': { text: 'Mine', updatedAt: '2026-10-14T09:00:00.000Z' } });
+    const p = await plugin(api);
+    await p.activate(api);
+    expect(await p.hooks.onReaderNotices([], { email: { id: 'm1' } })).toEqual([]);
+    expect((await p.hooks.onReaderNotices([], { email: { id: 'm1', accountId: 'own' } }))[0].text).toBe('Mine');
   });
 
   it('is the note of the account that is active after a switch', async () => {
