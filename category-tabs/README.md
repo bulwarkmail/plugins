@@ -19,7 +19,11 @@ The Sieve section sits between `# BEGIN category-tabs` and `# END category-tabs`
 through the `onSieveScriptGenerate` hook whenever the filters are saved, so your own filter rules stay as
 they are. Switching back to sorting when the inbox opens takes the section out and the keywords off the
 mail. Removing the plugin does the same. A browser that has no settings for the account yet leaves the
-section alone. The section is only written while the webmail has the account's filters loaded; otherwise
+section alone. It goes into your own filter script only: a shared mailbox's script gets none, as it would
+show your senders to everyone who manages it and sort their mail. A section an older version put there is
+taken out the next time that mailbox's filters are saved. A shared inbox is sorted by the searches in both
+modes. The webmail doesn't say which inbox is open when the plugin starts, so one opened then follows
+from the first click on a tab or folder. The section is only written while the webmail has the account's filters loaded; otherwise
 the plugin tries again later.
 
 ## Settings

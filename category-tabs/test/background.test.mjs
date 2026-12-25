@@ -9,7 +9,7 @@ import { SIEVE_BEGIN, buildSieveSection, defaultConfig, spliceSieveSection } fro
  * over the user's own rules, as the host's filter store does, and keeps the
  * result as the active script. Mail is a map of id to keywords.
  */
-function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs } = {}) {
+function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs, accountOf = () => 'me' } = {}) {
   const state = { script: 'require ["fileinto"];\nif true { keep; }\n', mail: structuredClone(mail) };
   let bg;
   const api = fakeApi({
@@ -27,7 +27,7 @@ function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs } = {}) {
         const out = await bg.hooks.onSieveScriptGenerate(own);
         state.script = typeof out === 'string' && out.trim() ? out : own;
       },
-      'email.list': async () => [{ id: 'x', accountId: 'me' }],
+      'email.list': async ({ mailboxId }) => (accountOf(mailboxId) ? [{ id: 'x', accountId: accountOf(mailboxId) }] : []),
       'email.query': async ({ keyword, limit }) => {
         const ids = Object.keys(state.mail).filter((id) => state.mail[id][keyword]);
         return { emails: ids.slice(0, limit).map((id) => ({ id })), total: ids.length, position: 0, hasMore: ids.length > limit };
@@ -169,7 +169,7 @@ describe('category-tabs background', () => {
 
   it.each([
     ['keeps a script without readable rules when the webmail hands over an emptied one', 'me'],
-    ["does not put the user's own script into a team mailbox", 'team'],
+    ["puts neither the user's own script nor the section into a team mailbox", 'team'],
   ])('%s', async (_name, accountId) => {
     const { api, bg, state } = setup();
     const config = { ...defaultConfig(), mode: 'sieve' };
@@ -186,7 +186,76 @@ describe('category-tabs background', () => {
     };
     Object.defineProperty(api, 'sieve', { value: sieve });
     await bg.activate();
-    expect(state.script).toBe(spliceSieveSection(accountId === 'me' ? before : emptied, buildSieveSection(config, {})));
+    if (accountId === 'me') expect(state.script).toBe(spliceSieveSection(before, buildSieveSection(config, {})));
+    else expect(state.script ?? emptied).toBe(emptied);
+  });
+
+  describe('with a shared mailbox', () => {
+    const own = 'require ["fileinto"];\nif true { keep; }\n';
+    const sieveMode = { ...defaultConfig(), mode: 'sieve' };
+    const accountOf = (mailboxId) => (mailboxId === 'team-inbox' ? 'team' : 'me');
+
+    it("keeps the user's section out of its filters, and takes one out that is there", async () => {
+      const { api, bg } = setup();
+      await api.storage.set('config', sieveMode);
+      await bg.activate();
+      const section = buildSieveSection(sieveMode, {});
+      expect(await bg.hooks.onSieveScriptGenerate(own, { accountId: 'me' })).toBe(spliceSieveSection(own, section));
+      expect(await bg.hooks.onSieveScriptGenerate(own, { accountId: 'team' })).toBeUndefined();
+      expect(await bg.hooks.onSieveScriptGenerate(spliceSieveSection(own, section), { accountId: 'team' })).not.toContain(SIEVE_BEGIN);
+    });
+
+    it('puts the section nowhere while the own account is not known', async () => {
+      const { api, bg, state } = setup({ accountOf: () => '' });
+      await api.storage.set('config', sieveMode);
+      await bg.activate();
+      expect(api.calls('sieve.regenerate')).toHaveLength(0);
+      expect(state.script).not.toContain(SIEVE_BEGIN);
+      // The webmail then saves the script with the section it had.
+      await expect(bg.hooks.onSieveScriptGenerate(own, { accountId: 'team' })).rejects.toThrow();
+      await api.storage.set('config', defaultConfig());
+      expect(await bg.hooks.onSieveScriptGenerate(own, { accountId: 'team' })).toBeUndefined();
+    });
+
+    it('writes again later when the webmail wrote a shared script instead', async () => {
+      const { api, bg, state } = setup({ retryMs: [5] });
+      await api.storage.set('config', sieveMode);
+      const accounts = ['team', 'me'];
+      const scripts = {};
+      const sieve = { isSupported: api.sieve.isSupported, getActiveScript: api.sieve.getActiveScript };
+      sieve.regenerate = async () => {
+        const accountId = accounts.shift();
+        bg.hooks.onFiltersLoaded([{ id: 'r1' }]);
+        bg.hooks.onBeforeFiltersSave({ rules: [{ id: 'r1' }] });
+        scripts[accountId] = (await bg.hooks.onSieveScriptGenerate(own, { accountId })) ?? own;
+        if (accountId === 'me') state.script = scripts.me;
+      };
+      Object.defineProperty(api, 'sieve', { value: sieve });
+      await bg.activate();
+      await vi.waitFor(() => expect(state.script).toContain(SIEVE_BEGIN));
+      expect(scripts.team).toBe(own);
+    });
+
+    it('sorts its inbox with the search filters, and the own one by keyword again', async () => {
+      const { api, bg } = setup({ accountOf });
+      await api.storage.set('config', sieveMode);
+      await bg.activate();
+      const social = () => api.calls('tabs.set').at(-1).args[0].tabs.find((x) => x.id === 'social');
+      expect(social()).toMatchObject({ keyword: '$category-social' });
+      await bg.hooks.onMailboxChange({ mailboxId: 'team-inbox', role: 'inbox', previousMailboxId: 'inbox' });
+      expect(social().keyword).toBeUndefined();
+      expect(social().query).toBeTruthy();
+      await bg.hooks.onMailboxChange({ mailboxId: 'inbox', role: 'inbox', previousMailboxId: 'team-inbox' });
+      expect(social()).toMatchObject({ keyword: '$category-social' });
+    });
+
+    it('does not hand over the same tabs again when it sorts by search anyway', async () => {
+      const { api, bg } = setup({ accountOf });
+      await bg.activate();
+      const before = api.calls('tabs.set').length;
+      await bg.hooks.onMailboxChange({ mailboxId: 'team-inbox', role: 'inbox', previousMailboxId: 'inbox' });
+      expect(api.calls('tabs.set')).toHaveLength(before);
+    });
   });
 
   it('leaves the script alone right after the start', async () => {
