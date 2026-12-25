@@ -13,6 +13,7 @@
 //   calendar   { from, to, days: [{ date, events: [{ title, start?, end?, allDay? }] }] }  busy and free days
 //   table      { columns: [string], rows: [[string]] }
 
+import { messageRef } from './accounts.js';
 import { dateIn } from './clock.js';
 
 export const WIDGET_KINDS = ['choices', 'checklist', 'tasks', 'times', 'contacts', 'emails', 'calendar', 'table'];
@@ -152,8 +153,8 @@ export function contactsWidget(contacts) {
   });
 }
 
-/** Messages found, the newest of each subject and sender (newsletters arrive twice), at most 6. */
-export function emailsWidget(messages) {
+/** Messages found, the newest of each subject and sender (newsletters arrive twice), at most 6. `accountId`: the account they are in when that is another one. */
+export function emailsWidget(messages, accountId) {
   const seen = new Set();
   const items = [];
   for (const m of messages) {
@@ -161,7 +162,7 @@ export function emailsWidget(messages) {
     const key = `${(m.subject || '').trim().toLowerCase()}|${from.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    items.push({ id: m.id, subject: m.subject || '', from, date: m.receivedAt || '' });
+    items.push({ id: messageRef(m.id, accountId), subject: m.subject || '', from, date: m.receivedAt || '' });
     if (items.length === 6) break;
   }
   return normalizeWidget({ type: 'emails', items });

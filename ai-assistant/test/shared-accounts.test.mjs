@@ -58,10 +58,12 @@ describe('message references', () => {
 describe('searching a team mailbox', () => {
   it('searches the named account\'s inbox and lists its messages with the account', async () => {
     const api = apiWith();
-    const { text } = await runTool(api, 'search_mail', { text: 'request', account: 'info@example.org' });
+    const { text, widget } = await runTool(api, 'search_mail', { text: 'request', account: 'info@example.org' });
     expect(api.calls('email.search').map((c) => c.args[0])).toEqual([{ text: 'request', mailboxId: 'g:inbox', limit: 5 }]);
     expect(text).toContain('Messages in info@example.org, folder Inbox matching');
     expect(text).toContain('- id g:1 |');
+    // The card's read button asks for it by the same id.
+    expect(widget.items.map((m) => m.id)).toEqual(['g:1']);
   });
 
   it('searches another folder of it by name', async () => {

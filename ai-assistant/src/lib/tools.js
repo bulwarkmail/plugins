@@ -312,7 +312,7 @@ export async function runTool(api, name, args = {}, ctx = {}) {
       const listed = where.accountId ? messages.map((m) => ({ ...m, id: messageRef(m.id, where.accountId) })) : messages;
       // What this answer was given: only these can be named as spam (lib/spam.js).
       noteMail(ctx, messages, where.accountId);
-      return { text: clip(formatMessages(listed, query, zoneOf(api, ctx), where.label), MAX_TOOL_RESULT), widget: emailsWidget(messages) };
+      return { text: clip(formatMessages(listed, query, zoneOf(api, ctx), where.label), MAX_TOOL_RESULT), widget: emailsWidget(messages, where.accountId) };
     }
     case 'find_setting': {
       const query = String(args.query ?? '').trim().slice(0, 200);
