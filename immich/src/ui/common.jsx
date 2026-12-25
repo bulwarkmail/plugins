@@ -15,6 +15,8 @@ export function useConnection(initial = null) {
   const refresh = useCallback(async () => {
     try {
       setConnection(await resolveConnection(getApi()));
+    } catch {
+      // No answer: the connection seen last stays, its requests say what is wrong.
     } finally {
       setChecked(true);
     }

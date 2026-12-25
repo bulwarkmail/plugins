@@ -31,8 +31,8 @@ export function createBackground(api) {
     return Promise.resolve(api.ui.setOfferedSlots?.(slots)).catch(() => {});
   }
 
-  async function refresh() {
-    await offerSlots(await resolveConnection(api));
+  async function refresh({ gone = false } = {}) {
+    await offerSlots(await resolveConnection(api, { gone }));
     return connection;
   }
 
@@ -104,7 +104,7 @@ export function createBackground(api) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
     void forgetRecent(api);
-    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh().catch(() => {}); }, ms);
+    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true }).catch(() => {}); }, ms);
   }
 
   /** The menu entries, in the current language. */
