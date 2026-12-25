@@ -143,8 +143,8 @@ the dialog names it ("The pattern “Name” is set up wrongly"):
   `\s*\s*x` or `\w+\d+`;
 - back references (`\1`, `\k<name>`).
 
-At most 50 pattern lines are used. Lines starting with `# ` or `//` are
-comments.
+Lines starting with `# ` or `//` are comments. Every other line runs, all
+of them within the 250 ms for the message.
 
 ### File types by content
 

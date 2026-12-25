@@ -149,6 +149,16 @@ describe('lists', () => {
   });
 });
 
+describe('long lists', () => {
+  it('keep every keyword and every pattern', () => {
+    const last = parseKeywords(Array.from({ length: 500 }, (_, i) => `word${i}`).join('\n'));
+    expect(findKeywords('about word499', last)).toEqual(['word499']);
+    const { rules, skipped } = parsePatterns(Array.from({ length: 80 }, (_, i) => `Rule ${i}: KD${i}-\\d{6}`).join('\n'));
+    expect(rules.length + skipped.length).toBe(80);
+    expect(rules[79].name).toBe('Rule 79');
+  });
+});
+
 describe('card numbers, review findings', () => {
   const nbsp = String.fromCharCode(0xa0);
   const thin = String.fromCharCode(0x2009);
