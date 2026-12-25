@@ -56,6 +56,23 @@ describe('the place setting', () => {
     expect(api.calls('calendar.getEvents')).toHaveLength(2);
   });
 
+  it('reads once more when the settings change during a read', async () => {
+    let answer;
+    let mine = new Promise((resolve) => { answer = resolve; });
+    const api = fakeApi({
+      translations: manifest.locales, settings: { daysAhead: 7, maxEvents: 1 }, timeZone: 'UTC',
+      handlers: { 'calendar.getEvents': () => mine, 'calendar.listCalendars': async () => [] },
+    });
+    const plugin = await loadPlugin('calendar-agenda', api);
+    await plugin.activate();
+    api.changeSettings({ maxEvents: 50 });
+    mine = Promise.resolve(events);
+    answer([events[0]]);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(api.calls('ui.setSidebarSection').at(-1).args[0].rows).toHaveLength(2);
+    expect(api.calls('calendar.getEvents')).toHaveLength(2);
+  });
+
   it('shows the events of the account switched to, and drops a read begun before', async () => {
     let answer;
     let mine = new Promise((resolve) => { answer = resolve; });
