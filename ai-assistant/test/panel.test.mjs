@@ -209,6 +209,20 @@ describe('the composer panel', () => {
     expect(button('Insert at cursor')).toBeTruthy();
   });
 
+  it('replaces nothing when the message can\'t be read for the comparison', async () => {
+    let away = false;
+    const api = makeApi({ answers: ['Could we meet on Tuesday?'], handlers: {
+      'composer.getBody': async () => { if (away) throw new Error('timed out'); return { text: 'can we meet tuesday?' }; },
+    } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Shorten');
+    await settled();
+    away = true;
+    await click(button('Replace message'));
+    await waitFor(() => expect(screen.getByText(allStrings().en['assistant.apply_failed'])).toBeTruthy());
+    expect(api.calls('composer.replaceBody')).toEqual([]);
+  });
+
   it('inserts a text written for an empty message at the cursor once the message has text', async () => {
     let body = '';
     const api = makeApi({ answers: ['<text>Dear Anna.</text>'], handlers: {

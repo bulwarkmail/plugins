@@ -616,12 +616,18 @@ export function useAssistantChat(props) {
   }, [api, email]);
 
   // ─── Applying a proposal ───
+  /** The draft's text now; throws when it can't be read, so that nothing goes over text nobody compared. */
+  const readDraft = useCallback(async () => {
+    const text = await refreshBody();
+    if (text === null) throw new Error('the message could not be read');
+    return text;
+  }, [refreshBody]);
   /** Whether the text an answer worked on is still what a replacement would go over. */
   const stillThere = useCallback(async (turn) => {
     if (turn.scope !== 'selection' && turn.scope !== 'body') return true;
-    const now = turn.scope === 'selection' ? (await api.composer.getSelection(props.composerId))?.text : await refreshBody();
+    const now = turn.scope === 'selection' ? (await api.composer.getSelection(props.composerId))?.text : await readDraft();
     return typeof now !== 'string' || sameText(now, turn.source);
-  }, [api, props.composerId, refreshBody]);
+  }, [api, props.composerId, readDraft]);
 
   const apply = useCallback(async (turn, how, text, headers = {}) => {
     patchTurn(turn.id, { applying: how, applyFailed: false, textChanged: false });
@@ -643,7 +649,7 @@ export function useAssistantChat(props) {
         ok = await api.composer.replaceSelection(props.composerId, { text: text.trim() });
       } else if (turn.scope === 'selection') {
         ok = await api.composer.replaceSelection(props.composerId, { text });
-      } else if (turn.scope === 'empty' && (await refreshBody())?.trim()) {
+      } else if (turn.scope === 'empty' && (await readDraft()).trim()) {
         // Written for an empty message that has text by now: that stays, and what is highlighted in it too.
         const selected = (await api.composer.getSelection(props.composerId))?.empty === false;
         ok = await api.composer.replaceSelection(props.composerId, { text: text.trim() }, ...(selected ? [{ below: true }] : []));
@@ -658,7 +664,7 @@ export function useAssistantChat(props) {
       api.log?.warn?.('could not change the message', err?.message ?? err);
       patchTurn(turn.id, { applying: null, applyFailed: true });
     }
-  }, [api, mode, props.composerId, patchTurn, refreshBody, replyFor, stillThere]);
+  }, [api, mode, props.composerId, patchTurn, refreshBody, readDraft, replyFor, stillThere]);
 
   /** A widget's request: into the chat, on the current text. */
   const sendText = useCallback(async (text) => {
