@@ -3,9 +3,9 @@
 // up. No lookups or actions of its own: what a view shows goes into the
 // prompt, and Catch me up gathers its data before it asks the model.
 
-import { clock, dateIn, addDays, whenIn } from '../clock.js';
+import { clock, addDays, whenIn } from '../clock.js';
 import { clip } from '../prompts.js';
-import { allDayText, normalizeWidget } from '../widgets.js';
+import { allDayText, daySpan, normalizeWidget } from '../widgets.js';
 import { foldersOf } from '../accounts.js';
 import { mailOfTask } from './tasks.js';
 import { markedSpam } from '../spam.js';
@@ -208,10 +208,11 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
   }
   try {
     const events = (await api.calendar.getEvents({ from: today, to: addDays(today, 1) })) ?? [];
-    // Timed events by their start in the user's zone; all-day ones that cover today.
-    brief.events = events.filter((e) => (e.isAllDay
-      ? String(e.start ?? '').slice(0, 10) <= today
-      : (e.utcStart ? dateIn(zone, e.utcStart) : String(e.start ?? '').slice(0, 10)) === today));
+    // Those that cover today in the user's zone, also when they began earlier.
+    brief.events = events.filter((e) => {
+      const { first, last } = daySpan(e, zone);
+      return first <= today && (e.isAllDay || today <= last);
+    });
   } catch {
     skipped.push('events');
   }
@@ -313,6 +314,18 @@ function shortTime(locale, zone, iso) {
   }
 }
 
+/** An event as today's card shows it: of one longer than a day only the start or end that is today; between them it takes the whole day. */
+function todaysEvent(e, today, zone) {
+  const { first, last } = daySpan(e, zone);
+  const long = !e.isAllDay && Date.parse(e.utcEnd ?? '') - Date.parse(e.utcStart ?? '') >= 86_400_000;
+  return {
+    title: e.title || '',
+    start: long && first < today ? '' : (e.utcStart ?? e.start ?? ''),
+    end: long && last > today ? '' : (e.utcEnd ?? ''),
+    allDay: e.isAllDay === true || (first < today && last > today),
+  };
+}
+
 /**
  * What the panel adds under the model's answer, with the chat's cards:
  * unread messages the model left out of its groups, today's events, the
@@ -339,7 +352,7 @@ export function briefParts(brief, text, { t, zone, locale = 'en', spam = [] }) {
   out.push(brief.events.length
     ? widgetBlock(normalizeWidget({
       type: 'calendar', from: brief.today, to: brief.today,
-      days: [{ date: brief.today, events: brief.events.map((e) => ({ title: e.title || '', start: e.utcStart ?? e.start ?? '', end: e.utcEnd ?? '', allDay: e.isAllDay === true })) }],
+      days: [{ date: brief.today, events: brief.events.map((e) => todaysEvent(e, brief.today, zone)) }],
     }))
     : `\n${t('brief.no_events')}\n`);
   if (brief.tasks.length) {

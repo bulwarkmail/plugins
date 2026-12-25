@@ -105,6 +105,20 @@ describe('Catch me up', () => {
     expect(api.calls('email.getThread')).toHaveLength(0);
   });
 
+  it('counts an event that began earlier and still runs as one of today', async () => {
+    const trip = { id: 'e9', title: 'Trade fair', start: '2026-11-01T09:00:00', utcStart: '2026-11-01T08:00:00Z', isAllDay: false };
+    const cards = async (utcEnd) => {
+      const api = briefApi({ handlers: { 'calendar.getEvents': async () => [{ ...trip, utcEnd }] } });
+      const brief = await gatherBrief(api, { zone: ZONE, now: NOW });
+      const parts = parseAnswer(briefParts(brief, '', { t: api.i18n.t, zone: ZONE }));
+      return parts.find((p) => p.widget?.type === 'calendar')?.widget.days[0].events;
+    };
+    expect(await cards('2026-11-03T16:00:00Z')).toEqual([{ title: 'Trade fair', start: '', end: '', allDay: true }]);
+    expect(await cards('2026-11-02T16:00:00Z')).toEqual([{ title: 'Trade fair', start: '', end: '2026-11-02T16:00:00Z', allDay: false }]);
+    // Over at midnight: not today any more.
+    expect(await cards('2026-11-01T23:00:00Z')).toBeUndefined();
+  });
+
   it('starts a day back without a last visit, and keeps going when a part fails', async () => {
     const api = briefApi({ handlers: { 'tasks.list': async () => { throw new Error('no tasks:read'); } } });
     const brief = await gatherBrief(api, { zone: ZONE, now: NOW });
