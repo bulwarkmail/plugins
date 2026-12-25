@@ -62,7 +62,7 @@ async function post(api, body) {
   }
   if (!response?.ok || !response.data?.url) {
     api.log.warn('jitsi sidecar answered', response?.status, response?.data?.error);
-    return { error: response?.ok ? api.i18n.t('error.failed') : errorText(response, api.i18n.t) };
+    return { status: Number(response?.status) || 0, error: response?.ok ? api.i18n.t('error.failed') : errorText(response, api.i18n.t) };
   }
   const url = response.data.url;
   await remember(api, url);
@@ -107,6 +107,12 @@ export async function onFormAction(api, actionId, eventData = {}) {
   return undefined;
 }
 
+/** Whether the link is on the Jitsi server the sidecar makes links for. */
+async function isOnServer(api, url) {
+  const server = await Promise.resolve(api.storage.get(SERVER_KEY)).catch(() => null);
+  return !!server && serverOf(url) === server;
+}
+
 /** A click on Join in the event's details: opens the room as moderator in a new tab. */
 export async function onDetailAction(api, actionId, event = {}) {
   if (actionId !== JOIN) return;
@@ -115,11 +121,17 @@ export async function onDetailAction(api, actionId, event = {}) {
   // An event made with the plugin before 1.4.0 carries the organizer's token
   // in its link; the sidecar gets the room without it.
   const room = stripPluginToken(link) ?? link;
-  if (!isHostedRoom(room)) {
-    await api.ui.alert({ title: t('join.noRoomTitle'), message: t('join.noRoom') });
+  const noRoom = () => api.ui.alert({ title: t('join.noRoomTitle'), message: t('join.noRoom') });
+  // Without a JWT secret the sidecar makes rooms without a host tag, and
+  // anyone may join them: it says itself which link it takes.
+  const hosted = isHostedRoom(room);
+  if (!hosted && !(await isOnServer(api, room))) {
+    await noRoom();
     return;
   }
-  const { url, error } = await post(api, { action: 'join', url: withoutJwt(room) });
-  if (error) api.toast.error(error);
+  const { url, status, error } = await post(api, { action: 'join', url: withoutJwt(room) });
+  // Not a room of the server, or (with a secret) one nobody can host.
+  if (status === 400 || (status === 403 && !hosted)) await noRoom();
+  else if (error) api.toast.error(error);
   else await api.ui.openExternalUrl(url);
 }

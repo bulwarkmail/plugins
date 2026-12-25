@@ -107,6 +107,23 @@ describe('event buttons', () => {
     expect(api.calls('http.post')).toHaveLength(0);
   });
 
+  it('joins a room without a host tag on the Jitsi server, as the sidecar makes them without a secret', async () => {
+    const plain = 'https://meet.example/planning-1a2b3c4d';
+    const { api, clickDetail } = await setup({ 'http.post': async () => ({ ok: true, status: 200, data: { url: plain } }) }, {}, { server: 'https://meet.example' });
+    await clickDetail('join', { virtualLocation: plain });
+    expect(api.calls('ui.openExternalUrl')[0].args).toEqual([plain]);
+    expect(api.calls('ui.alert')).toHaveLength(0);
+  });
+
+  it('explains Join when the sidecar does not take the link, or nobody can host the room', async () => {
+    for (const status of [400, 403]) {
+      const { api, clickDetail } = await setup({ 'http.post': async () => ({ ok: false, status, data: {} }) }, {}, { server: 'https://meet.example' });
+      await clickDetail('join', { virtualLocation: 'https://meet.example/old-room' });
+      expect(api.calls('ui.alert')[0].args[0].title).toBe('No Jitsi meeting yet');
+      expect(api.calls('toast.error')).toHaveLength(0);
+    }
+  });
+
   it('joins a room whose link still has the token an earlier version put in, without that token', async () => {
     const token = fakeToken({ iss: 'bulwark-webmail', aud: 'jitsi' });
     const { api, clickDetail } = await setup({ 'http.post': async () => ({ ok: true, status: 200, data: { url: `${ROOM}?jwt=t` } }) });
