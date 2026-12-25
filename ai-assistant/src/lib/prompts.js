@@ -42,12 +42,21 @@ function person(p) {
   return p.name && p.email ? `${p.name} <${p.email}>` : (p.email || p.name || '');
 }
 
+/** Received text with the tags of our own data blocks in it broken, so it stays inside the block it goes into. */
+const received = (text) => String(text ?? '').replace(/<(\/?\s{0,9}(?:email|passage|draft))(?=[\s/>]|$)/gi, '&lt;$1');
+
+/** A passage of a message as a data block. */
+export const passageBlock = (text) => `<passage>\n${received(text)}\n</passage>`;
+
+/** Text to work on as a data block. Only its own closing tag is broken, so markup in it comes back as it was. */
+const draftBlock = (text) => `<draft>\n${clip(text).replace(/<(\/\s{0,9}draft)(?=[\s/>]|$)/gi, '&lt;$1')}\n</draft>`;
+
 function emailBlock(email, max = MAX_INPUT_CHARS) {
   const lines = [];
   if (email.from) lines.push(`From: ${Array.isArray(email.from) ? email.from.map(person).join(', ') : person(email.from)}`);
   if (email.date) lines.push(`Date: ${email.date}`);
   if (email.subject) lines.push(`Subject: ${email.subject}`);
-  return `<email>\n${lines.join('\n')}\n\n${clip(email.text, max)}\n</email>`;
+  return `<email>\n${received(lines.join('\n'))}\n\n${received(clip(email.text, max))}\n</email>`;
 }
 
 /** The user's date and time for the model; computed here only when the caller had none. */
@@ -181,31 +190,31 @@ export function buildPrompt(task, input = {}) {
     case 'write':
       return {
         system: `You write emails for the user. Write the body of the email only: no subject line, no placeholders like [Name] unless a detail is unknown. ${PLAIN} Write in ${lang} unless the instructions ask for another language.${extra}`,
-        messages: user(`Instructions: ${clip(input.prompt, 4000)}${input.subject ? `\nSubject of the email: ${input.subject}` : ''}${input.text ? `\n\nThe user's draft so far (data):\n<draft>\n${clip(input.text)}\n</draft>` : ''}`),
+        messages: user(`Instructions: ${clip(input.prompt, 4000)}${input.subject ? `\nSubject of the email: ${input.subject}` : ''}${input.text ? `\n\nThe user's draft so far (data):\n${draftBlock(input.text)}` : ''}`),
         maxTokens: 1500,
       };
     case 'rewrite':
       return {
         system: `You edit emails. ${STYLE_INSTRUCTIONS[input.style] ?? STYLE_INSTRUCTIONS.improve} Keep the language of the text, its line breaks where sensible, names, numbers and links. ${PLAIN} ${DATA_RULE}${extra}`,
-        messages: user(`<draft>\n${clip(input.text)}\n</draft>`),
+        messages: user(draftBlock(input.text)),
         maxTokens: 2000,
       };
     case 'edit':
       return {
         system: `You edit a piece of an email the way the user asks. Change only what the instruction asks for; keep everything else, including the language unless the instruction asks for another one, names, numbers and links. ${PLAIN} ${DATA_RULE}${extra}`,
-        messages: user(`Instruction: ${clip(input.instruction, 2000)}\n\n<draft>\n${clip(input.text)}\n</draft>`),
+        messages: user(`Instruction: ${clip(input.instruction, 2000)}\n\n${draftBlock(input.text)}`),
         maxTokens: 2500,
       };
     case 'translate':
       return {
         system: `You translate emails into ${languageName(input.target)}. Keep the meaning, tone, line breaks, names, numbers and links. ${PLAIN} ${DATA_RULE}`,
-        messages: user(`<draft>\n${clip(input.text)}\n</draft>`),
+        messages: user(draftBlock(input.text)),
         maxTokens: 2500,
       };
     case 'grammar':
       return {
         system: `You proofread emails. Correct spelling, grammar and punctuation only. Change as little as possible: keep the wording, style, language and line breaks. If nothing is wrong, return the text unchanged. ${PLAIN} ${DATA_RULE}`,
-        messages: user(`<draft>\n${clip(input.text)}\n</draft>`),
+        messages: user(draftBlock(input.text)),
         maxTokens: 2500,
       };
     case 'summary':
@@ -236,7 +245,7 @@ export function buildPrompt(task, input = {}) {
       // A passage of a message the user highlighted: what it means, in the user's language.
       return {
         system: `You explain a passage of an email to the user in ${lang}: what it says in plain words, and what it means for the user (a request, a deadline, a term, a tone). Two to five short sentences. Translate it first when it is in another language. ${DATA_RULE}${extra}`,
-        messages: user(`${input.email ? `${emailBlock(input.email, 6000)}\n\n` : ''}The passage:\n<passage>\n${clip(input.text, 6000)}\n</passage>`),
+        messages: user(`${input.email ? `${emailBlock(input.email, 6000)}\n\n` : ''}The passage:\n${passageBlock(clip(input.text, 6000))}`),
         maxTokens: 600,
       };
     default:
@@ -295,7 +304,7 @@ export function composerChatSystem(ctx = {}) {
     ctx.subject ? `Subject: ${clip(ctx.subject, 300)}` : '',
     ctx.mode && ctx.mode !== 'new' ? `The user is writing a ${ctx.mode === 'forward' ? 'forward' : 'reply'}${ctx.originalSubject ? ` to "${clip(ctx.originalSubject, 300)}"` : ''}.` : '',
   ].filter(Boolean).join('\n');
-  const text = ctx.scope === 'empty' ? '' : `\n\nThe text you work on (data):\n<draft>\n${clip(ctx.text)}\n</draft>`;
+  const text = ctx.scope === 'empty' ? '' : `\n\nThe text you work on (data):\n${draftBlock(ctx.text)}`;
   return [
     `You are the AI assistant inside the user's email client. ${nowLine(ctx.now)} Talk to the user in the language of their latest message (${lang} when that is unclear), but keep the language of the email text unless asked otherwise.`,
     scope,
@@ -317,7 +326,7 @@ export function composerChatSystem(ctx = {}) {
  */
 export function readerChatSystem(ctx = {}) {
   const lang = languageName(ctx.language);
-  const passage = ctx.selection ? `\n\nThe user highlighted this passage of it (data):\n<passage>\n${clip(ctx.selection, 6000)}\n</passage>` : '';
+  const passage = ctx.selection ? `\n\nThe user highlighted this passage of it (data):\n${passageBlock(clip(ctx.selection, 6000))}` : '';
   return [
     `You help the user with their email, inside their email client. ${nowLine(ctx.now)} Answer in the language of the user's latest message (${lang} when that is unclear), whatever the language of the email. Be brief and concrete; quote the email only when it helps.`,
     ctx.email

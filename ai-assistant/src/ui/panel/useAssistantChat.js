@@ -11,7 +11,7 @@ import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
 import { keepEdges } from '../../lib/draft.js';
 import { PREFS_KEY, ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
-import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix } from '../../lib/prompts.js';
+import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix, passageBlock } from '../../lib/prompts.js';
 import { loadPerson } from '../../lib/person.js';
 import { clock, userZone } from '../../lib/clock.js';
 import { historyMessages, runChat } from '../../lib/chat.js';
@@ -396,7 +396,7 @@ export function useAssistantChat(props) {
     if (action === 'reply') {
       void send({
         label: named(t('panel.quick.reply')),
-        sent: src.scope === 'passage' ? `Draft a reply to this email that answers the passage I highlighted:\n<passage>\n${src.text}\n</passage>` : 'Draft a reply to this email.',
+        sent: src.scope === 'passage' ? `Draft a reply to this email that answers the passage I highlighted:\n${passageBlock(src.text)}` : 'Draft a reply to this email.',
         scope: src.scope, src: src.text,
       });
       return;
