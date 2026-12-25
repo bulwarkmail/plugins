@@ -210,6 +210,32 @@ describe('names in the team mailbox (Stalwart 1.0 metadata)', () => {
   });
 });
 
+describe('another login', () => {
+  const BOB = { accountId: 'cj', email: 'org-bob@example.org', name: 'Org Bob' };
+
+  it('takes over the filter, the badges and the team names when the mail accounts change', async () => {
+    let self = SELF;
+    const { api, wiring } = setup({ handlers: { 'user.getSelf': async () => self }, data: { supported: true, value: null } });
+    await wiring.activate(api);
+    await flush();
+    self = BOB;
+    wiring.hooks.onMailAccountsChange([{ ...OWN, accountId: 'cj', name: BOB.email }, GROUP]);
+    await flush();
+    expect(wiring.self).toEqual(BOB);
+    expect(api.calls('ui.setListFilters').at(-1).args[0][0].hasKeyword).toBe('$assigned:cj');
+    expect(api.calls('accountData.get').filter((c) => c.args[0] === 'ch').length).toBeGreaterThan(2);
+  });
+
+  it('assigns to the login that is active at the click', async () => {
+    let self = SELF;
+    const { api, wiring } = setup({ handlers: { 'user.getSelf': async () => self } });
+    await wiring.activate(api);
+    self = BOB;
+    await click(wiring, ACTION.assignMe);
+    expect(api.calls('email.updateKeywords')[0].args).toEqual(['m1', { '$assigned:cj': true }, 'ch']);
+  });
+});
+
 describe('row badges', () => {
   it('shows the assignee by name; Done comes from the keyword badge', async () => {
     const { api, wiring } = setup({ data: { supported: true, value: { people: { cj: { n: 'Org Bob', e: 'org-bob@example.org' } } } } });

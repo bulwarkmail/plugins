@@ -233,6 +233,15 @@ export function createWiring(initialApi) {
     return started;
   }
 
+  /** Start again when another login is the active one now. */
+  async function followLogin() {
+    let now;
+    try { now = await api.user.getSelf(); } catch { return; }
+    if (self && now.accountId === self.accountId && now.email === self.email) return;
+    started = null;
+    await ensureStarted();
+  }
+
   async function keywordsOf(emailId, accountId) {
     const view = await api.email.get(emailId, accountId);
     if (!view) throw new Error('The message is gone');
@@ -308,6 +317,7 @@ export function createWiring(initialApi) {
 
   async function run(actionId, emailId, accountId) {
     await ensureStarted();
+    await followLogin();
     if (!self) return;
     switch (actionId) {
       case ACTION.assignMe: {
@@ -393,13 +403,9 @@ export function createWiring(initialApi) {
       return out.length === before ? undefined : out;
     },
 
+    // Also heard when another login becomes the active one.
     onMailAccountsChange(accounts) {
-      void ensureStarted().then(() => loadGroups(accounts)).then((learned) => { if (learned) refreshBadges(); });
-    },
-
-    onAccountSwitch() {
-      started = null;
-      void ensureStarted();
+      void ensureStarted().then(followLogin).then(() => loadGroups(accounts)).then((learned) => { if (learned) refreshBadges(); });
     },
   };
 
