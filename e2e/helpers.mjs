@@ -70,8 +70,12 @@ export async function setPluginConfig(api, pluginId, key, value) {
   if (!res.ok()) throw new Error(`Config ${pluginId}.${key} failed: HTTP ${res.status()} ${await res.text()}`);
 }
 
+// The theme each page asked for: signIn sets it in the app.
+const themes = new WeakMap();
+
 /** Skip tours and banners and pin the language, before the first page load. */
 export async function preparePage(page, { theme = 'light' } = {}) {
+  themes.set(page, theme);
   await page.addInitScript((t) => {
     try {
       localStorage.setItem('theme', t);
@@ -82,10 +86,6 @@ export async function preparePage(page, { theme = 'light' } = {}) {
     } catch { /* storage blocked */ }
   }, theme);
   await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
-  // Settings synced through the mailbox win over localStorage too, and the
-  // webmail offers to go back to this browser's: take that offer.
-  const keepOwn = page.getByRole('button', { name: "Use this browser's" });
-  await page.addLocatorHandler(keepOwn, () => keepOwn.click());
   // The account's settings are synced from the server and win over
   // localStorage after load, so a run that switched the theme leaves it for
   // the next. Answer this page's settings reads with the theme it asked for;
@@ -111,6 +111,23 @@ export async function signIn(page, { user = USER, password = PASSWORD } = {}) {
   await page.locator('input[type="password"]').first().fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 90_000 });
+  if (themes.has(page)) await chooseTheme(page, themes.get(page));
+}
+
+/**
+ * Choose the theme in Settings, so the account has it too: its settings also
+ * come through the mailbox and win over what this browser starts with, and a
+ * run in the other theme leaves its own behind.
+ */
+async function chooseTheme(page, theme) {
+  await page.goto(`${BASE}/settings/appearance`, { waitUntil: 'domcontentloaded' });
+  // Settings from the account can still arrive and switch it back.
+  await page.waitForTimeout(1500);
+  await page.locator(`button[data-option-value="${theme}"]`).first().click({ timeout: 20_000 });
+  await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /(^| )dark( |$)/ : /(^| )light( |$)/);
+  // Until it is saved to the account.
+  await page.waitForTimeout(2000);
+  await page.goto(`${BASE}/mail/folder/inbox`, { waitUntil: 'domcontentloaded' });
 }
 
 /** Wait until a plugin's background sandbox is running. */
@@ -122,6 +139,8 @@ export async function waitForPlugin(page, pluginId, timeout = 60_000) {
 export async function shoot(page, pluginId, name, theme = 'light') {
   await page.addStyleTag({ content: 'nextjs-portal{display:none!important}' }).catch(() => {});
   await page.waitForTimeout(500);
+  // A light picture under a dark name would go into the README unseen.
+  await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /(^| )dark( |$)/ : /(^| )light( |$)/);
   const dir = path.join(REPO, pluginId, 'screenshots');
   fs.mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${name}-${theme}.png`) });
