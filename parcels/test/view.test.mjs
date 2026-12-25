@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { detectParcels } from '../src/lib/detect.js';
-import { errorText, formatTime, notificationFor, shortNumber, statusLabel, trackLabel } from '../src/lib/view.js';
+import { errorText, formatDate, formatTime, notificationFor, shortNumber, statusLabel, trackLabel } from '../src/lib/view.js';
 
 const api = fakeApi({ translations: manifest.locales });
 const t = api.i18n.t;
@@ -37,6 +37,13 @@ describe('view text', () => {
     const long = label(`https://www.dhl.com.${'a'.repeat(50)}.shop.example/`);
     expect(long).toHaveLength(40);
     expect(long).toMatch(/^Track at ….*\.shop\.example$/);
+  });
+
+  it('gives the delivery day as the carrier says it, whatever the time zones', () => {
+    for (const value of ['2026-10-13', '2026-10-13T00:00:00Z', '2026-10-13T00:00:00+14:00', '2026-10-13T00:00:00-11:00', '2026-10-13T00:00']) {
+      expect(formatDate(value, 'en')).toBe('Tue, Oct 13');
+    }
+    expect(formatDate('2026-10-13T12:00:00', 'en')).toBe('Tue, Oct 13');
   });
 
   it('formats numbers and times', () => {

@@ -114,12 +114,16 @@ export function formatTime(value, locale) {
   }
 }
 
+/** A date alone or at midnight ("2026-10-13T00:00:00+02:00"): a day, whatever the zone. */
+const PLAIN_DAY = /^(\d{4}-\d{2}-\d{2})(?:[T ]00:00(?::00(?:\.0+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
+
 export function formatDate(value, locale) {
   if (!value) return '';
-  const d = new Date(value);
+  const day = PLAIN_DAY.exec(String(value).trim())?.[1];
+  const d = new Date(day ?? value);
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(locale || 'en', { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+    return new Intl.DateTimeFormat(locale || 'en', { weekday: 'short', day: 'numeric', month: 'short', ...(day ? { timeZone: 'UTC' } : {}) }).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }
