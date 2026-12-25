@@ -90,4 +90,18 @@ describe('offloading a file', () => {
     expect(res.text).toContain('password: pw');
     expect(api.calls('proxy.fetch')[0].args[1]).toBe('https://c.example/remote.php/dav/files/alice/Up/a.bin');
   });
+
+  it('only shares a file that an earlier try already uploaded', async () => {
+    const api = fakeApi({ translations: manifest.locales, settings: { uploadFolder: 'Up', folderLayout: 'flat' }, handlers: { 'proxy.fetch': async () => ({ status: 201, ok: true, headers: {} }) } });
+    const client = fakeClient();
+    const makeLink = client.share;
+    client.share = async () => { throw new Error('refused'); };
+    const file = Object.assign(new Blob([new Uint8Array(3)]), { name: 'a.bin' });
+    let uploaded;
+    const again = () => offloadFile(api, client, file, { share: { usePassword: false, expireDate: '' }, uploaded, onUploaded: (path) => { uploaded = path; } });
+    await expect(again()).rejects.toThrow('refused');
+    client.share = makeLink;
+    expect((await again()).path).toBe('/Up/a.bin');
+    expect(api.calls('proxy.fetch')).toHaveLength(1);
+  });
 });
