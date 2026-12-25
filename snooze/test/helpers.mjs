@@ -33,6 +33,8 @@ export function mailApi({ emails = {}, mailboxes = MAILBOXES, fail = () => {}, d
       const e = state.get(id);
       return e ? structuredClone(e) : null;
     }),
+    'email.list': guarded('email.list', async ({ mailboxId, limit, position }) => (
+      [...state.values()].filter((e) => e.mailboxIds.includes(mailboxId)).slice(position, position + limit).map((e) => structuredClone(e)))),
     'email.updateKeywords': guarded('email.updateKeywords', async (id, change) => {
       const e = state.get(id);
       if (!e) throw new Error(`no message ${id}`);

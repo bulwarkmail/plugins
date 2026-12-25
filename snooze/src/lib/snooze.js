@@ -67,6 +67,24 @@ async function moveTo(api, ids, mailboxId, accountId) {
   return stayed;
 }
 
+const LIST_PAGE = 100;
+const LIST_PAGES = 20;
+
+/** The ids of the messages in a folder as the server has them; null when they can't all be read. */
+async function idsIn(api, mailboxId) {
+  const ids = new Set();
+  try {
+    for (let page = 0; page < LIST_PAGES; page++) {
+      const emails = await api.email.list({ mailboxId, limit: LIST_PAGE, position: page * LIST_PAGE });
+      for (const email of emails) ids.add(email.id);
+      if (emails.length < LIST_PAGE) return ids;
+    }
+  } catch (error) {
+    api.log.warn('could not read the snooze folder', error?.message ?? error);
+  }
+  return null;
+}
+
 /**
  * Snoozes messages until `at`: each gets the due keyword (an older snooze
  * keyword is taken off) and goes into the snooze folder, unless it is there
@@ -111,8 +129,14 @@ export async function schedule(api, cfg, { emailIds, accountId, at }) {
     } catch (error) {
       api.log.warn('moving into the snooze folder failed', error?.message ?? error);
     }
+    // A move can go through although its answer was lost, and Bulwark gives the open message
+    // as it was before. In the folder without its due time a message would never come back, so
+    // the folder itself is asked, and where it can't be, the due time stays: outside it does nothing.
+    const inFolder = stayed.length ? await idsIn(api, folder.id) : null;
+    if (inFolder) stayed = stayed.filter((m) => !inFolder.has(m.id));
     done += part.length - stayed.length;
     failed += stayed.length;
+    if (!inFolder) continue;
     // Not moved, so not snoozed: the keywords go back to what they were.
     for (const m of stayed) {
       const restore = m.hadKeyword ? { ...m.before } : { ...m.before, [keyword]: false };

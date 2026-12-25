@@ -46,6 +46,7 @@ function load(api) {
 const METHOD_PERMISSION = {
   'mailboxes.list': 'email:read',
   'email.get': 'email:read',
+  'email.list': 'email:read',
   'email.updateKeywords': 'email:write',
   'email.move': 'email:write',
   'config.get': null,
