@@ -13,6 +13,7 @@ export function parseMime(bytes) {
   const node = parseEntity(text);
   const out = { html: '', text: '', attachments: [] };
   collect(node, out);
+  keepShownCids(out);
   // Fallback for non-MIME inner content (e.g. messages signed/encrypted by
   // OpenSSL or older clients where the protected payload is raw text with no
   // Content-Type). If structured parsing produced no renderable body, surface
@@ -564,12 +565,24 @@ function collect(node, out) {
 
   // Leaf attachment
   const bytes = decodeBody(node);
+  const cid = (node.headers['content-id'] || '').replace(/^<|>$/g, '');
   out.attachments.push({
+    ...(cid ? { cid } : {}),
     name: filenameFor(node),
     type: type || 'application/octet-stream',
     size: bytes.length,
     dataUrl: bytesToDataUrl(bytes, type || 'application/octet-stream'),
   });
+}
+
+/**
+ * Leaves the cid only on the parts the HTML shows by it, as written there (the webmail looks
+ * it up the same way): the webmail takes a picture with a cid for one in the text and doesn't
+ * list it, and some mail programs write a Content-ID on ordinary attachments too.
+ */
+function keepShownCids(out) {
+  const shown = new Set(Array.from(out.html.matchAll(/\bcid:([^"'\s)<>]+)/gi), (m) => m[1]));
+  for (const att of out.attachments) if (!shown.has(att.cid)) delete att.cid;
 }
 
 // One body part after another, each starting on a line of its own.
