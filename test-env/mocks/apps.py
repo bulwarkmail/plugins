@@ -156,6 +156,7 @@ IMMICH_FIXTURES = [
     (8, 'Product_box.png', '2026-09-29T09:45:00.000Z', 'solid', '#2e6b3f', '#2e6b3f', 'product box packaging'),
 ]
 
+# The last field: someone else's album, shared with the user.
 IMMICH_ALBUMS = [
     ('c1000000-0000-4000-8000-000000000001', 'Team offsite 2026', 'Two days at the lake.', [3, 4, 5, 1], False),
     ('c1000000-0000-4000-8000-000000000002', 'Product shots', 'For the October catalogue.', [6, 7, 8], True),
@@ -831,7 +832,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/users/me' and m == 'GET':
             return self.send(200, IMMICH_USER)
         if path == '/albums' and m == 'GET':
-            return self.send(200, [self.album_dto(a, with_assets=False) for a in IMMICH_ALBUMS])
+            shared = self.query.get('shared') == 'true'
+            return self.send(200, [self.album_dto(a, with_assets=False) for a in IMMICH_ALBUMS if a[4] == shared])
         am = re.fullmatch(r'/albums/([^/]+)', path)
         if am and m == 'GET':
             album = next((a for a in IMMICH_ALBUMS if a[0] == unquote(am.group(1))), None)
@@ -864,6 +866,7 @@ class Handler(BaseHTTPRequestHandler):
         aid, name, description, numbers, shared = album
         assets = [a for a in IMMICH_BASE_ASSETS if a.n in numbers]
         dates = sorted(a.taken for a in assets)
+        owner = {**IMMICH_USER, 'id': 'b1000000-0000-4000-8000-000000000002', 'email': 'bob@example.org', 'name': 'Bob Example'} if shared else IMMICH_USER
         return {
             'id': aid,
             'albumName': name,
@@ -871,8 +874,8 @@ class Handler(BaseHTTPRequestHandler):
             'albumThumbnailAssetId': asset_id(numbers[0]),
             'createdAt': '2026-10-01T10:00:00.000Z',
             'updatedAt': '2026-10-12T18:00:00.000Z',
-            'ownerId': IMMICH_USER['id'],
-            'owner': {k: IMMICH_USER[k] for k in ('id', 'email', 'name', 'profileImagePath', 'avatarColor', 'profileChangedAt')},
+            'ownerId': owner['id'],
+            'owner': {k: owner[k] for k in ('id', 'email', 'name', 'profileImagePath', 'avatarColor', 'profileChangedAt')},
             'albumUsers': [],
             'shared': shared,
             'hasSharedLink': False,

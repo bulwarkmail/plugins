@@ -95,6 +95,15 @@ describe('albums', () => {
     const { client } = clientWith(() => proxyResponse(JSON.stringify([{ id: 'b', albumName: 'Zoo', assetCount: 2 }, { id: 'a', albumName: 'Alps', assetCount: 5 }])));
     expect(await client.albums()).toEqual([{ id: 'a', name: 'Alps', count: 5 }, { id: 'b', name: 'Zoo', count: 2 }]);
   });
+
+  it('adds the albums others shared, and does without them where Immich refuses to list them', async () => {
+    const own = { id: 'a', albumName: 'Alps', assetCount: 5 };
+    const answer = (shared) => (url) => (url.endsWith('?shared=true') ? shared : proxyResponse(JSON.stringify([own])));
+    const { client } = clientWith(answer(proxyResponse(JSON.stringify([own, { id: 'c', albumName: 'Wedding', assetCount: 9 }]))));
+    expect((await client.albums()).map((a) => a.name)).toEqual(['Alps', 'Wedding']);
+    const { client: older } = clientWith(answer(proxyResponse('{"message":"bad"}', { status: 400 })));
+    expect((await older.albums()).map((a) => a.name)).toEqual(['Alps']);
+  });
 });
 
 describe('upload', () => {
