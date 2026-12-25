@@ -39,23 +39,77 @@ export function outgoingRecipients(email, exclude) {
   return collect([email.to, email.cc, email.bcc], exclude, (a) => String(a).trim());
 }
 
-export function replyAllRecipients(original, exclude) {
-  return collect([original.from, original.to, original.cc], exclude, (e) => (e?.name ? `${e.name} <${e.email}>` : String(e?.email || '')));
+/** The people in a raw address header: `"Bob, Jr." <bob@x.org>, Team: a@x.org, b@x.org;` */
+export function parseAddresses(value) {
+  const text = String(value ?? '').replace(/\r?\n[ \t]+/g, ' ');
+  const out = [];
+  let part = '';
+  let quoted = false;
+  let angle = false;
+  let comment = 0;
+  const take = () => {
+    const email = normaliseEmail(part);
+    if (email.includes('@')) {
+      const name = part.includes('<') ? part.slice(0, part.lastIndexOf('<')).trim().replace(/^"(.*)"$/, '$1').replace(/\\(["\\])/g, '$1') : '';
+      // An encoded name (=?utf-8?...?=) says less than the address alone.
+      out.push({ name: name.includes('=?') ? '' : name, email });
+    }
+    part = '';
+    angle = false;
+  };
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (quoted) {
+      part += c;
+      if (c === '\\') { i += 1; part += text[i] ?? ''; } else if (c === '"') quoted = false;
+    } else if (c === '(') comment += 1;
+    else if (comment) { if (c === ')') comment -= 1; }
+    else if (c === ',' || c === ';') take();
+    else if (c === ':' && !angle) part = ''; // the name of a group
+    else {
+      if (c === '"') quoted = true;
+      else if (c === '<') angle = true;
+      else if (c === '>') angle = false;
+      part += c;
+    }
+  }
+  take();
+  return out;
 }
 
-/** A header's first value from the read view's header map (`{ Name: value | [values] }`). */
-export function headerValue(email, name) {
-  const headers = email?.headers;
-  if (!headers || typeof headers !== 'object') return '';
-  const wanted = name.toLowerCase();
-  if (Array.isArray(headers)) {
-    const h = headers.find((x) => x && String(x.name || '').toLowerCase() === wanted);
-    return h ? String(h.value || '').trim() : '';
-  }
-  const key = Object.keys(headers).find((k) => k.toLowerCase() === wanted);
-  const value = key ? headers[key] : '';
-  return String(Array.isArray(value) ? value[0] ?? '' : value ?? '').trim();
+const withoutTag = (address) => address.replace(/\+[^@]*(?=@)/, '');
+
+/**
+ * Who the reply goes to besides To and Cc, as the webmail addresses it: the
+ * Reply-To addresses when the message has any, else its sender. A message
+ * the user sent with a Reply-To of their own keeps the sender: the webmail
+ * goes by its To and Cc then. Without loaded headers it is the sender.
+ */
+function replyTargets(original, exclude) {
+  const replyTo = headerValues(original, 'Reply-To').flatMap(parseAddresses);
+  if (!replyTo.length) return original.from;
+  const ownBase = new Set([...exclude].map(withoutTag));
+  const own = (entry) => ownBase.has(withoutTag(normaliseEmail(entry?.email)));
+  return own(original.from?.[0]) && replyTo.every(own) ? original.from : replyTo;
 }
+
+export function replyAllRecipients(original, exclude) {
+  return collect([replyTargets(original, exclude), original.to, original.cc], exclude, (e) => (e?.name ? `${e.name} <${e.email}>` : String(e?.email || '')));
+}
+
+/** A header's values from the read view's header map (`{ Name: value | [values] }`). */
+function headerValues(email, name) {
+  const headers = email?.headers;
+  if (!headers || typeof headers !== 'object') return [];
+  const wanted = name.toLowerCase();
+  const values = Array.isArray(headers)
+    ? headers.filter((x) => String(x?.name || '').toLowerCase() === wanted).map((x) => x.value)
+    : Object.keys(headers).filter((k) => k.toLowerCase() === wanted).flatMap((k) => headers[k]);
+  return values.map((v) => String(v ?? '').trim());
+}
+
+/** A header's first value. */
+export const headerValue = (email, name) => headerValues(email, name)[0] ?? '';
 
 const stripAngles = (id) => String(id || '').trim().replace(/^<|>$/g, '');
 
