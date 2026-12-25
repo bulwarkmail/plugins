@@ -7,7 +7,8 @@ Finds tracking numbers in your mail and shows where each parcel is.
   carrier and number, the latest scan ("The shipment has been processed in
   the parcel center, Hannover, DE"), when it happened and the expected
   delivery day when the carrier gives one, then *Track at <carrier>* (the
-  carrier's own tracking page) and *Mark received*. The notice shows what is
+  carrier's own tracking page, or *Track at <site>* when the mail brings its
+  own tracking link) and *Mark received*. The notice shows what is
   stored at once and updates itself when a fresh lookup comes back.
 - **Deliveries** section in the mail sidebar, below the folders and tags,
   drawn by Bulwark like the folder rows: every parcel you follow that you
@@ -76,7 +77,8 @@ check digit) next to real-format numbers that must be.
 Many shops mark up the shipment in the HTML of the mail as a schema.org
 `ParcelDelivery` (JSON-LD or microdata). The plugin reads `trackingNumber`,
 the carrier (`carrier` or `provider`) and `trackingUrl` from there first;
-those numbers need no guessing and keep the shop's own tracking link.
+those numbers need no guessing and keep the shop's own tracking link. The
+*Track* button then names the site the link leads to.
 
 ## Live status
 

@@ -249,7 +249,7 @@ describe('dialogs', () => {
 
   it('parcel: says Track online when the carrier is unknown', async () => {
     const api = makeApi();
-    await api.storage.set('parcel:5571562836', parcel('5571562836', { carrier: 'other', carrierName: '' }));
+    await api.storage.set('parcel:5571562836', parcel('5571562836', { carrier: 'other', carrierName: '', trackingUrl: 'https://t.17track.net/en#nums=5571562836' }));
     const Dialog = load(api).slots['plugin-dialog'].component;
     await show(React.createElement(Dialog, { mode: 'parcel', number: '5571562836', onResult: vi.fn() }));
     await screen.findByText('Waiting for the first update');
@@ -265,9 +265,9 @@ describe('dialogs', () => {
     expect((await screen.findByText('In transit')).closest('[data-status]').getAttribute('data-status')).toBe('in_transit');
     expect(screen.getByText('DHL 00340434161094042557')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/busy/);
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mark received', 'Track at DHL']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mark received', 'Track at track.example']);
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('data-variant'))).toEqual(['secondary', 'primary']);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Track at DHL' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Track at track.example' })); });
     expect(api.calls('ui.openExternalUrl')[0].args).toEqual(['https://track.example/00340434161094042557']);
     expect(onResult).not.toHaveBeenCalled();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark received' })); });

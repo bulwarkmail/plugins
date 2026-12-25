@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
-import { errorText, formatTime, notificationFor, shortNumber, statusLabel } from '../src/lib/view.js';
+import { detectParcels } from '../src/lib/detect.js';
+import { errorText, formatTime, notificationFor, shortNumber, statusLabel, trackLabel } from '../src/lib/view.js';
 
 const api = fakeApi({ translations: manifest.locales });
 const t = api.i18n.t;
@@ -25,6 +26,17 @@ describe('view text', () => {
     expect(n.body.startsWith('DHL JJD000390007878901234, xxx')).toBe(true);
     expect(n.tag).toBe('parcel-JJD000390007878901234');
     expect(notificationFor(t, { number: 'A B/C', status: 'failed' }).tag).toBe('parcel-ABC');
+  });
+
+  it('names the site a tracking link from the message leads to', () => {
+    const label = (trackingUrl) => trackLabel(t, detectParcels({
+      html: `<script type="application/ld+json">${JSON.stringify({ '@type': 'ParcelDelivery', trackingNumber: '00340434161094042557', carrier: 'DHL', ...(trackingUrl ? { trackingUrl } : {}) })}</script>`,
+    })[0]);
+    expect(label()).toBe('Track at DHL');
+    expect(label('https://shop.example/track/1')).toBe('Track at shop.example');
+    const long = label(`https://www.dhl.com.${'a'.repeat(50)}.shop.example/`);
+    expect(long).toHaveLength(40);
+    expect(long).toMatch(/^Track at ….*\.shop\.example$/);
   });
 
   it('formats numbers and times', () => {

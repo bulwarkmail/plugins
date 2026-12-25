@@ -1,6 +1,7 @@
 // Text the UI and the notifications show, built from a parcel. `t` is
 // api.i18n.t.
 
+import { carrierById } from './carriers/index.js';
 import { STATUSES } from './status.js';
 
 const ERROR_CODES = new Set([
@@ -61,8 +62,37 @@ export function carrierLabel(t, parcel) {
   return parcel.carrierName || t('carrier.other');
 }
 
-/** "Track at DHL"; "Track online" when we don't know the carrier. */
+/** The host cuts button labels at this length. */
+const MAX_LABEL = 40;
+
+/** 17TRACK's public page: where parcels without a known carrier are tracked. */
+export const publicTrackingUrl = (number) => `https://t.17track.net/en#nums=${encodeURIComponent(number)}`;
+
+/**
+ * The site a parcel's link leads to when it is the message's own link and
+ * not the carrier's tracking page, else ''.
+ */
+function linkedSite(parcel) {
+  const carrier = carrierById(parcel.carrier);
+  if (!parcel.trackingUrl || parcel.trackingUrl === (carrier ? carrier.trackingUrl(parcel.number) : publicTrackingUrl(parcel.number))) return '';
+  try {
+    return new URL(parcel.trackingUrl).host;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * "Track at DHL"; "Track online" when we don't know the carrier. A link
+ * from the message is named by its site ("Track at shop.example"); a long
+ * site name keeps its end, which says whose it is.
+ */
 export function trackLabel(t, parcel) {
+  const site = linkedSite(parcel);
+  if (site) {
+    const room = MAX_LABEL - t('card.track', { carrier: '' }).length;
+    return t('card.track', { carrier: site.length > room ? `…${site.slice(1 - room)}` : site });
+  }
   return parcel.carrierName ? t('card.track', { carrier: parcel.carrierName }) : t('card.trackOnline');
 }
 
