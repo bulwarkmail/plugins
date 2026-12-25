@@ -100,6 +100,25 @@ describe('translating', () => {
     expect(translator.readerNotices(SWEDISH)[0].title).toBe('Translated from Swedish');
   });
 
+  it('keeps a translation to its own message when another account has one with the same id', async () => {
+    const { translator } = await setup();
+    translator.readerNotices(SWEDISH);
+    await translator.action('translate', { emailId: 'm1' });
+    const own = { id: 'm1', blobId: 'own' };
+    expect(translator.renderBody({ html: '<p>x</p>' }, own).handledBy).toBe('translate');
+    // By its blob before the reader asked about it, by its account after.
+    const other = { html: '<p>other</p>' };
+    expect(translator.renderBody(other, { id: 'm1', blobId: 'team' })).toBe(other);
+    translator.readerNotices({ ...SWEDISH, accountId: 'team' });
+    expect(translator.renderBody(other, { id: 'm1' })).toBe(other);
+    translator.readerNotices(SWEDISH);
+    expect(translator.renderBody({ html: '<p>x</p>' }, own).handledBy).toBe('translate');
+    // Another login has ids of its own.
+    translator.forget();
+    expect(translator.renderBody(other, { id: 'm1' })).toBe(other);
+    expect(translator.readerNotices(SWEDISH)[0].title).toBe('This message is in Swedish');
+  });
+
   it('sends a long message in pieces and says only its start was translated', async () => {
     const paragraph = 'Lorem ipsum dolor sit amet. '.repeat(100).trim();
     const long = Array.from({ length: 12 }, () => paragraph).join('\n\n');

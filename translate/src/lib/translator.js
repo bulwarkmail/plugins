@@ -52,8 +52,12 @@ export function createTranslator(api) {
   const shown = new Set();
   /** key -> 'busy' | { error } */
   const states = new Map();
-  /** message id -> key, for the render hook (it gets the id only) */
+  /** message id -> key of the message the reader showed or the user clicked last, for the render hook (it gets the id only) */
   const keyById = new Map();
+  /** key -> blob id of the message the translation was first shown for: ids repeat across accounts */
+  const blobs = new Map();
+  /** Goes up when another login opens, so a translation still under way isn't kept for it. */
+  let login = 0;
 
   /** The language to translate into: the setting, or the app's. */
   function target() {
@@ -162,11 +166,11 @@ export function createTranslator(api) {
     if (!view || states.get(key) === 'busy') return;
     if (translations.has(key)) {
       shown.add(key);
-      keyById.set(view.id, key);
       await update(key);
       await rerender();
       return;
     }
+    const startedIn = login;
     states.set(key, 'busy');
     await update(key);
     try {
@@ -178,6 +182,7 @@ export function createTranslator(api) {
       let from = null;
       for (const chunk of chunks) {
         const answer = await api.translate.text({ text: chunk, to, from: sourceLanguage(view) || 'auto' });
+        if (login !== startedIn) return;
         parts.push(answer?.text || '');
         from = from || answer?.from || null;
       }
@@ -191,10 +196,10 @@ export function createTranslator(api) {
       remember(translations, key, { text: joinChunks(parts), from, truncated });
       states.delete(key);
       shown.add(key);
-      keyById.set(view.id, key);
       await update(key);
       await rerender();
     } catch (err) {
+      if (login !== startedIn) return;
       const code = err && typeof err.code === 'string' ? err.code : 'failed';
       if (code === 'not_configured') service = { ...service, available: false };
       api.log?.warn?.(`Translation failed (${code})`);
@@ -241,6 +246,7 @@ export function createTranslator(api) {
         detectedLanguage: email.detectedLanguage || known.detectedLanguage || null,
       };
       remember(views, key, view, 300);
+      remember(keyById, email.id, key, 300);
       const from = sourceLanguage(view);
       if (settings().autoTranslateForeign === true && service.available !== false
         && !translations.has(key) && !states.has(key)
@@ -258,6 +264,7 @@ export function createTranslator(api) {
         if (!context?.emailId) return;
         remember(views, key, { id: context.emailId, ...(context.accountId ? { accountId: context.accountId } : {}) }, 300);
       }
+      remember(keyById, context?.emailId, key, 300);
       if (actionId === 'translate' || actionId === 'show') {
         states.delete(key);
         await translate(key);
@@ -279,7 +286,17 @@ export function createTranslator(api) {
       if (!key || !shown.has(key)) return body;
       const done = translations.get(key);
       if (!done) return body;
+      if (ctx.blobId) {
+        if (!blobs.has(key)) remember(blobs, key, ctx.blobId);
+        if (blobs.get(key) !== ctx.blobId) return body;
+      }
       return { ...body, html: '', text: done.text, handledBy: 'translate' };
+    },
+
+    /** Another login: its messages can have the ids of the last one's. */
+    forget() {
+      login += 1;
+      for (const kept of [views, translations, shown, states, keyById, blobs]) kept.clear();
     },
 
     /** For tests. */

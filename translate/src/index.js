@@ -9,6 +9,7 @@
  * - onAction: Translate, Show original, Show translation, Try again.
  * - onRenderEmailBody: the translation in place of the message body while
  *   the user wants to see it.
+ * - onAccountSwitch, onAfterLogout: the kept translations go.
  *
  * The plugin never names the route or the provider; the host does.
  */
@@ -27,6 +28,12 @@ export const hooks = {
   },
   onRenderEmailBody(body, ctx) {
     return translator ? translator.renderBody(body, ctx) : body;
+  },
+  onAccountSwitch() {
+    translator?.forget();
+  },
+  onAfterLogout() {
+    translator?.forget();
   },
 };
 
