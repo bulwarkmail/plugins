@@ -128,9 +128,18 @@ async function trustedList(cfg) {
   return [...new Set([...cfg.trustedDomains, ...userDomains, ...localTrusted])];
 }
 
+const domainList = (stored) => (Array.isArray(stored) ? stored.slice() : []);
+
+async function readLocalTrust() {
+  return domainList(await pluginApi.storage.get('localTrusted'));
+}
+
 async function addLocalTrust(domain) {
-  if (!domain || localTrusted.includes(domain)) return;
-  localTrusted.push(domain);
+  if (!domain) return;
+  // Another tab or device may have added one since.
+  const stored = await readLocalTrust();
+  localTrusted = stored.includes(domain) ? stored : [...stored, domain];
+  if (localTrusted === stored) return;
   // Kept with the account's settings, so it follows the user to other devices.
   await pluginApi.storage.set('localTrusted', localTrusted, { sync: true });
 }
@@ -197,8 +206,8 @@ export async function activate(api) {
   };
   google = createSafeBrowsing({ request: proxyRequest(CREDENTIALS.google, 'json') });
 
-  const stored = await api.storage.get('localTrusted');
-  localTrusted = Array.isArray(stored) ? stored.slice() : [];
+  localTrusted = await readLocalTrust();
+  api.storage.onChange('localTrusted', ({ value }) => { localTrusted = domainList(value); });
   api.config.onChange((raw) => { config = readConfig(raw); configRead = true; });
   // Turning "Offer to always trust" off forgets the domains chosen with it.
   api.plugin.onSettingsChange((settings) => {
@@ -218,7 +227,19 @@ export async function activate(api) {
 
 // ─── Hooks ────────────────────────────────────────────────────
 
+/** Counts the account switches; only the last one's list is taken. */
+let switches = 0;
+
 export const hooks = {
+  /** Each account has its own list. */
+  async onAccountSwitch() {
+    if (!pluginApi) return;
+    const current = ++switches;
+    localTrusted = [];
+    const stored = await readLocalTrust();
+    if (current === switches) localTrusted = stored;
+  },
+
   async onBeforeExternalLink(raw) {
     if (!pluginApi || !raw?.href) return undefined;
     // One address end to end: the one the browser opens (WHATWG URL) is
