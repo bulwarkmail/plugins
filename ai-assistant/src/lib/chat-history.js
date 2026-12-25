@@ -215,14 +215,17 @@ export function filterIndex(index, query, texts = new Map()) {
 
 // ─── The running chat ───
 
-/** Start a new running chat (empty, or with the turns of an old chat to go on with). */
+/**
+ * Start a new running chat (empty, or with the turns of an old chat to go on
+ * with). When it can't be stored the frame's chat stays the running one.
+ */
 export async function startChat(api, key, turns = [], { id = newChatId(), now = Date.now() } = {}) {
+  await api.storage.set(key, { id, started: now, turns, at: now });
   const state = chatState(api, key);
   state.chatId = id;
   state.started = now;
   state.touched = now;
   for (const turn of turns) state.known.add(turn.id);
-  await api.storage.set(key, { id, started: now, turns, at: now });
 }
 
 /**

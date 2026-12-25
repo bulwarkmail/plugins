@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import {
   IDLE_MS, INDEX_KEY, MAX_HISTORY, MAX_HISTORY_CHARS, archiveChat, archiveRunning, chatState, chatTitle, deleteHistoryChat,
-  filterIndex, historyKey, isIdle, loadHistoryChat, loadIndex, mergeRunning, openRunning, renameHistoryChat, saveRunning, withForeign,
+  filterIndex, historyKey, isIdle, loadHistoryChat, loadIndex, mergeRunning, openRunning, renameHistoryChat, saveRunning, startChat, withForeign,
 } from '../src/lib/chat-history.js';
 
 const KEY = 'chat:reader';
@@ -274,5 +274,22 @@ describe('fixes after the review', () => {
     await expect(archiveRunning(api, KEY, exchange('r', 'Running', 5), 7)).rejects.toThrow(/full/);
     expect((await api.storage.get(KEY)).turns.map((t) => t.id)).toEqual(['ru', 'ra']);
     expect(chatState(api, KEY).chatId).toBe('c1');
+  });
+
+  it('an old chat that could not be started stays in the history as it was, whatever the running one does next', async () => {
+    const api = fakeApi();
+    const set = api.storage.set;
+    const old = exchange('h', 'Old', 1);
+    await archiveChat(api, old, { id: 'h1', at: 1 });
+    await api.storage.set(KEY, { id: 'c1', started: 2, turns: exchange('r', 'Running', 5), at: 5 });
+    await openRunning(api, KEY, { now: 6 });
+    api.storage.set = async () => { throw new Error('Plugin storage is full'); };
+    await expect(startChat(api, KEY, old, { id: 'h1', now: 7 })).rejects.toThrow(/full/);
+    api.storage.set = set;
+    const running = [...exchange('r', 'Running', 5), ...exchange('s', 'More', 8)];
+    await saveRunning(api, KEY, running, 8);
+    await archiveRunning(api, KEY, running, 9);
+    expect((await loadHistoryChat(api, 'h1')).map((t) => t.id)).toEqual(['hu', 'ha']);
+    expect((await loadHistoryChat(api, 'c1')).map((t) => t.id)).toEqual(['ru', 'ra', 'su', 'sa']);
   });
 });
