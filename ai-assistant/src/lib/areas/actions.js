@@ -1092,6 +1092,14 @@ function keyedList(old, values, field, prefix) {
   return out;
 }
 
+/** A JSContact map with `value` under `key`, or without that entry (null when none is left); the others stay. */
+function withEntry(old, key, value) {
+  const { [key]: replaced, ...rest } = old ?? {};
+  void replaced;
+  if (value) return { ...(old ?? {}), [key]: value };
+  return Object.keys(rest).length ? rest : null;
+}
+
 const listOf = (value, max) => (value === undefined ? undefined : (Array.isArray(value) ? value : String(value).split(/[,;]/)))
   ?.map((v) => text(v, 200)).filter(Boolean).slice(0, max);
 
@@ -1116,7 +1124,7 @@ export function typedByUser(ctx, value) {
 
 const updateContact = {
   name: 'update_contact',
-  description: 'Change a contact in the user\'s address book: name, email addresses, phone numbers, company or postal address. emails and phones are the full new lists. Find the contact by id or by a name or address (query).',
+  description: 'Change a contact in the user\'s address book: name, email addresses, phone numbers, company or postal address. emails and phones are the full new lists; company and address change the first one, the others stay. Find the contact by id or by a name or address (query).',
   parameters: {
     type: 'object',
     properties: {
@@ -1183,10 +1191,12 @@ const updateContact = {
     }
     if (args.company !== undefined) {
       const company = text(args.company, 200);
-      if (company !== old.company) {
-        const [key, org] = Object.entries(card.organizations ?? {})[0] ?? ['o1', {}];
-        patch.organizations = company ? { [key]: { ...org, name: company } } : null;
-        lines.push(changeLine(t, t('do.field.company'), old.company, company));
+      const orgs = Object.entries(card.organizations ?? {});
+      const [key, org] = orgs.find(([, o]) => o?.name) ?? orgs[0] ?? ['o1', {}];
+      const before = org?.name ?? '';
+      if (company !== before && company !== old.company) {
+        patch.organizations = withEntry(card.organizations, key, company ? { ...org, name: company } : null);
+        lines.push(changeLine(t, t('do.field.company'), before, company));
       }
     }
     if (args.address !== undefined) {
@@ -1194,7 +1204,9 @@ const updateContact = {
       const [key, first] = Object.entries(card.addresses ?? {})[0] ?? ['a1', null];
       const before = first?.full || first?.fullAddress || [first?.street, first?.postcode, first?.locality, first?.country].filter(Boolean).join(', ') || '';
       if (address !== before) {
-        patch.addresses = address ? { [key]: { full: address } } : null;
+        // The new text takes the place of the old one's parts; what the address is for (home, work) stays.
+        const kept = Object.fromEntries(['contexts', 'pref', 'label'].filter((k) => first?.[k] != null).map((k) => [k, first[k]]));
+        patch.addresses = withEntry(card.addresses, key, address ? { ...kept, full: address } : null);
         lines.push(changeLine(t, t('do.field.address'), before, address));
       }
     }

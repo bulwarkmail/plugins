@@ -461,6 +461,25 @@ describe('contacts', () => {
     expect(api.calls('contacts.update').at(-1).args).toEqual(['C1', { emails: CARD.emails, organizations: null }]);
   });
 
+  it('changes the first postal address and company, and keeps the others', async () => {
+    const more = {
+      ...CARD,
+      addresses: { home: { street: 'Main St 1', locality: 'Berlin', contexts: { private: true } }, work: { full: 'Office Rd 2', contexts: { work: true } } },
+      organizations: { o1: { name: 'Shop GmbH' }, o2: { name: 'Club e.V.' } },
+    };
+    const api = apiWith({ 'contacts.get': async () => more });
+    const { summary, done } = await run(api, 'update_contact', { id: 'C1', address: 'New St 3, Berlin', company: 'Store AG' });
+    expect(summary.split('\n').slice(1)).toEqual(['Company: Shop GmbH → Store AG', 'Address: Main St 1, Berlin → New St 3, Berlin']);
+    expect(api.calls('contacts.update')[0].args[1]).toEqual({
+      organizations: { o1: { name: 'Store AG' }, o2: { name: 'Club e.V.' } },
+      addresses: { home: { full: 'New St 3, Berlin', contexts: { private: true } }, work: more.addresses.work },
+    });
+    await undoAction(api, done.undo);
+    expect(api.calls('contacts.update').at(-1).args[1]).toEqual({ organizations: more.organizations, addresses: more.addresses });
+    await run(api, 'update_contact', { id: 'C1', address: '' });
+    expect(api.calls('contacts.update').at(-1).args[1]).toEqual({ addresses: { work: more.addresses.work } });
+  });
+
   it('asks for the id when a query finds several', async () => {
     const api = apiWith({ 'contacts.search': async () => [{ ...CARD }, { ...CARD, id: 'C2' }] });
     await expect(describeAction(api, 'update_contact', { query: 'Anna', company: 'X' }, ctxFor(api))).rejects.toThrow(/2 contacts match "Anna"; give the id of one/);
