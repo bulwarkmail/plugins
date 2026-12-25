@@ -38,6 +38,7 @@ describe('a correspondent with a regular expression', () => {
     '^.*@(?:mail\\.)?example\\.(com|de)$',
     'bill(ing)?.*@[a-z.+*]+',
     'billing@example\\.com{0}m|(?:exa)mple',
+    '(shop|news|billing|info)@(example|sample)\\.(com|net|org|de|at|ch)$',
   ])('uses %s', (match) => {
     expect(fits(match, { name: '', email: 'billing@example.com' })).toBe(true);
   });
@@ -49,6 +50,8 @@ describe('a correspondent with a regular expression', () => {
     '^(?:a{1,9}){2,}$',
     '.*.*.*=',
     `${'a?'.repeat(40)}${'a'.repeat(40)}!`,
+    `^${'(a|a)'.repeat(38)}!`,
+    `^${'(?:a|(a|a))'.repeat(17)}!`,
     `a${'.'.repeat(200)}`,
   ])('does not try %s, which could take minutes', (match) => {
     expect(fits(match, { name: 'a'.repeat(600), email: 'a@example.com' })).toBe(false);

@@ -43,19 +43,24 @@ export function senderKeys(email) {
 const MAX_PATTERN = 200;
 const MAX_SENDER = 200;
 
+/** Most ways through a pattern's choices and optional parts, by how many repeats it has. */
+const MAX_WAYS = [1000, 64, 8];
+
 /**
  * Whether a regular expression may take very long on a short text. It runs
  * on the page and can't be stopped, so one that repeats a group holding a
- * choice or another repeat, or that repeats many times, isn't tried.
+ * choice or another repeat, that repeats many times, or whose choices and
+ * optional parts combine in many ways isn't tried.
  */
 function mayRunLong(pattern) {
   if (pattern.length > MAX_PATTERN) return true;
-  // For each open group: does it hold a choice or a repeat?
-  const groups = [];
-  const mark = () => { if (groups.length) groups[groups.length - 1] = true; };
+  // `branches`: the group holds a choice, a repeat or an optional part.
+  // `ways`: through the alternative being read; `before`: through those before it.
+  const newGroup = () => ({ branches: false, before: 0, ways: 1 });
+  const outer = [];
+  let group = newGroup();
   let repeats = 0;
-  let optional = 0;
-  // Did the item just read close such a group?
+  // Did the item just read close a group that branches?
   let branching = false;
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i];
@@ -66,25 +71,32 @@ function mayRunLong(pattern) {
     } else if (c === '[') {
       for (i++; i < pattern.length && pattern[i] !== ']'; i++) if (pattern[i] === '\\') i++;
     } else if (c === '(') {
-      groups.push(false);
+      outer.push(group);
+      group = newGroup();
       if (pattern[i + 1] === '?') i++;
     } else if (c === ')') {
-      branching = groups.pop() === true;
-      if (branching) mark();
+      if (!outer.length) return true; // not a valid pattern
+      const closed = group;
+      group = outer.pop();
+      branching = closed.branches;
+      if (branching) group.branches = true;
+      group.ways *= closed.before + closed.ways;
     } else if (c === '|') {
-      mark();
+      group.branches = true;
+      group.before += group.ways;
+      group.ways = 1;
     } else if (c === '?') {
-      optional++;
-      mark();
+      group.branches = true;
+      group.ways *= 2;
     } else if (c === '*' || c === '+' || (c === '{' && /^\{\d+(?:,\d*)?\}/.test(pattern.slice(i)))) {
       if (wasBranching) return true;
       repeats++;
-      mark();
+      group.branches = true;
       if (c === '{') i = pattern.indexOf('}', i);
       if (pattern[i + 1] === '?') i++;
     }
   }
-  return repeats > 2 || optional > 4;
+  return repeats >= MAX_WAYS.length || group.before + group.ways > MAX_WAYS[repeats];
 }
 
 /** Does a Paperless match pattern (any/all/literal/regex/fuzzy) name this sender? */
