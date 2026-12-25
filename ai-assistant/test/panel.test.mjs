@@ -152,6 +152,47 @@ describe('the composer panel', () => {
     expect(messages[1].content).toContain('<text>');
   });
 
+  it('works on the draft as it is when the request is made, also when it is asked again', async () => {
+    let body = 'Hello Bob.';
+    let failing = true;
+    const api = makeApi({ handlers: {
+      'composer.getBody': async () => ({ text: body }),
+      'proxy.fetch': async () => (failing ? { status: 500, ok: false, headers: {}, body: '' } : streamResponse(anthropicSse(['Better.']))),
+    } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    body = 'Hello Bob. See you on Friday.';
+    await quickAction('Improve');
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toBe('<draft>\nHello Bob. See you on Friday.\n</draft>');
+    failing = false;
+    body = 'Hello Bob. See you on Monday.';
+    await click(button('Try again'));
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toBe('<draft>\nHello Bob. See you on Monday.\n</draft>');
+    body = 'Hello Bob. See you on Tuesday.';
+    await type('is this polite?');
+    await pressEnter();
+    await settled();
+    expect(sentPrompt(api).system).toContain('See you on Tuesday.');
+  });
+
+  it('inserts a text written for an empty message at the cursor once the message has text', async () => {
+    let body = '';
+    const api = makeApi({ answers: ['<text>Dear Anna.</text>'], handlers: {
+      'composer.getBody': async () => ({ text: body }),
+      'composer.getSelection': async () => ({ text: '', html: '', empty: true }),
+    } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await type('thank Anna');
+    await pressEnter();
+    await settled();
+    body = 'My own words';
+    await click(button('Insert'));
+    await waitFor(() => expect(screen.getByText('Inserted')).toBeTruthy());
+    expect(api.calls('composer.replaceSelection').map((c) => c.args)).toEqual([['c1', { text: 'Dear Anna.' }]]);
+    expect(api.calls('composer.replaceBody')).toEqual([]);
+  });
+
   it('runs a request handed over from the right-click menu on the text it carries', async () => {
     const api = makeApi({ answers: ['Could we meet on Tuesday?'] });
     await api.storage.set(pendingKey('composer', 'c1'), { action: 'improve', text: 'can we meet tuesday?', at: Date.now() });

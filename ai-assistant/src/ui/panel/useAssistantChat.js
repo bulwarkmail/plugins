@@ -29,7 +29,7 @@ import { areaAllowed, toolRounds } from '../../lib/config.js';
 import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
 import { mailSeen, takeSpam } from '../../lib/spam.js';
 import {
-  MAX_TURNS, PENDING_TTL_MS, appLabels, storedTurns, contextKey, effectiveSource, lastTopic, loadTurns, taskForAction, topicSubject, uid,
+  MAX_TURNS, PENDING_TTL_MS, appLabels, storedTurns, contextKey, effectiveSource, lastTopic, loadTurns, sourceFor, taskForAction, topicSubject, uid,
 } from './model.js';
 
 /** Scopes that are part of the text; a quick action on them says so in its bubble. */
@@ -104,13 +104,23 @@ export function useAssistantChat(props) {
   const approvals = useRef(new Map());
 
   // ─── Loading: the service, the user's choices, the saved transcript ───
+  /** The draft's text as it is now, or null when it can't be read (the composer is gone). */
   const refreshBody = useCallback(async () => {
-    if (mode !== 'composer' || !props.composerId) return;
+    if (mode !== 'composer' || !props.composerId) return null;
     try {
-      const read = await api.composer.getBody(props.composerId);
-      setBody(read?.text ?? '');
-    } catch { /* the composer is gone */ }
+      const text = (await api.composer.getBody(props.composerId))?.text ?? '';
+      setBody(text);
+      return text;
+    } catch {
+      return null;
+    }
   }, [api, mode, props.composerId]);
+  /** What a request works on: the draft is read anew, since the panel doesn't hear the user type. */
+  const currentSource = useCallback(async () => {
+    if (mode !== 'composer' || source.scope === 'selection') return source;
+    const text = await refreshBody();
+    return text === null ? source : sourceFor(mode, { selection: null, body: text });
+  }, [mode, source, refreshBody]);
 
   useEffect(() => {
     let live = true;
@@ -153,6 +163,12 @@ export function useAssistantChat(props) {
   // The message the user wrote changes while they type; look again when
   // they pick text or come back to the panel.
   useEffect(() => { void refreshBody(); }, [refreshBody, selection?.text, props.focusRequest]);
+  useEffect(() => {
+    if (mode !== 'composer') return undefined;
+    const onFocus = () => { void refreshBody(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [mode, refreshBody]);
 
   // Save the transcript as it changes (not while an answer streams). When
   // the plugin's storage is full the user hears it once, not on every turn.
@@ -405,8 +421,10 @@ export function useAssistantChat(props) {
   }, [api, setup, askConsent, patchTurn, locale, mode, context, lookups, contextEmail, extraContext, person, t, props.composerId]);
 
   /** A quick action on the current source (or on `text` from a right-click). */
-  const quick = useCallback((action, { text, targetTag } = {}) => {
-    const src = text ? { scope: mode === 'composer' ? 'selection' : 'passage', text } : source;
+  const quick = useCallback(async (action, { text, targetTag } = {}) => {
+    const src = text ? { scope: mode === 'composer' ? 'selection' : 'passage', text } : await currentSource();
+    // The draft was emptied meanwhile: there is nothing to work on.
+    if (src.scope === 'empty') return;
     // The bubble names the action; the scope only when it is part of the text.
     const named = (name) => (PART_SCOPES.has(src.scope) ? `${name} · ${t(`panel.scope.${src.scope}`)}` : name);
     if (action === 'reply') {
@@ -423,7 +441,7 @@ export function useAssistantChat(props) {
       : actionLabel(t, mode, action);
     if (action !== 'translate' && mode === 'composer') void savePrefs(api, { lastAction: action });
     void send({ label: named(name), task, input: taskInput, show, scope: src.scope, src: src.text });
-  }, [api, mode, source, target, email, languages, send, person, t]);
+  }, [api, mode, currentSource, target, email, languages, send, person, t]);
 
   /**
    * For a request whose data was not in its text (Catch me up puts the mail
@@ -438,7 +456,7 @@ export function useAssistantChat(props) {
   }, []);
 
   /** The typed request. While the user edits their last message, it replaces that exchange. */
-  const submit = useCallback(() => {
+  const submit = useCallback(async () => {
     const text = input.trim();
     if (!text || running || !setup?.endpoint) return;
     setInput('');
@@ -461,8 +479,9 @@ export function useAssistantChat(props) {
         }
       }
     }
-    void send({ label: text, typed: true, scope: source.scope, src: source.text });
-  }, [input, running, setup, send, source, editing, askAgain]);
+    const src = await currentSource();
+    void send({ label: text, typed: true, scope: src.scope, src: src.text });
+  }, [input, running, setup, send, currentSource, editing, askAgain]);
 
   // Edit and Answer again (chat tools): the last typed request and the last
   // answer, while nothing runs. Not after an answer that did something (or
@@ -577,6 +596,7 @@ export function useAssistantChat(props) {
     patchTurn(turn.id, { applying: how });
     try {
       let ok;
+      let done = how;
       if (how === 'new') {
         const opened = await api.compose.open({ to: headers.to ?? [], subject: headers.subject ?? '', body: text.trim() });
         ok = opened !== false;
@@ -588,11 +608,16 @@ export function useAssistantChat(props) {
         ok = await api.composer.replaceSelection(props.composerId, { text: text.trim() });
       } else if (turn.scope === 'selection') {
         ok = await api.composer.replaceSelection(props.composerId, { text });
+      } else if (turn.scope === 'empty' && (await refreshBody())?.trim()) {
+        // Written for an empty message that has text by now: that stays, and what is highlighted in it too.
+        const selected = (await api.composer.getSelection(props.composerId))?.empty === false;
+        ok = await api.composer.replaceSelection(props.composerId, { text: text.trim() }, ...(selected ? [{ below: true }] : []));
+        done = 'cursor';
       } else {
         ok = await api.composer.replaceBody(props.composerId, { text: text.trim() });
       }
       if (ok === false) throw new Error('refused');
-      patchTurn(turn.id, { applying: null, applied: how });
+      patchTurn(turn.id, { applying: null, applied: done });
       void refreshBody();
     } catch (err) {
       api.log?.warn?.('could not change the message', err?.message ?? err);
@@ -601,11 +626,12 @@ export function useAssistantChat(props) {
   }, [api, mode, props.composerId, patchTurn, refreshBody, replyFor]);
 
   /** A widget's request: into the chat, on the current text. */
-  const sendText = useCallback((text) => {
+  const sendText = useCallback(async (text) => {
     const value = String(text ?? '').trim();
     if (!value || running || !setup?.endpoint) return;
-    void send({ label: value, scope: source.scope, src: source.text });
-  }, [running, setup, send, source]);
+    const src = await currentSource();
+    void send({ label: value, scope: src.scope, src: src.text });
+  }, [running, setup, send, currentSource]);
 
   /** A widget's text into the message, where the cursor is. */
   const insertText = useCallback(async (text) => {
@@ -664,6 +690,9 @@ export function useAssistantChat(props) {
       // Nothing is set up any more: the panel says so.
       if (!fresh.endpoint) return;
     }
+    // About the whole draft: as it is now, not as it was at the first try.
+    const draft = mode === 'composer' && (turn.scope === 'body' || turn.scope === 'empty') ? await refreshBody() : null;
+    const asked = draft === null ? { scope: turn.scope, text: turn.source } : sourceFor(mode, { selection: null, body: draft });
     // Gone meanwhile (a second click, a cleared chat): nothing to ask again.
     const userTurn = find();
     if (!userTurn) return;
@@ -676,7 +705,7 @@ export function useAssistantChat(props) {
     const redo = askAgain(userTurn);
     if (redo) {
       if (redo.run) redo.run({});
-      else void send({ label: userTurn.label ?? userTurn.content, scope: turn.scope, src: turn.source });
+      else void send({ label: userTurn.label ?? userTurn.content, scope: asked.scope, src: asked.text });
       return;
     }
     if (turn.task && turn.task !== 'chat' && turn.input) {
@@ -685,6 +714,10 @@ export function useAssistantChat(props) {
       // while that message is the one open, its whole text goes again.
       let taskInput = turn.input;
       let src = turn.source;
+      if (asked.scope === 'body' && typeof taskInput.text === 'string') {
+        taskInput = { ...taskInput, text: asked.text };
+        src = asked.text;
+      }
       if (mode === 'reader' && contextEmail && turn.replyTo?.id === contextEmail.id) {
         const whole = contextEmail.text ?? '';
         const kept = (text) => typeof text === 'string' && text.length < whole.length && whole.startsWith(text);
@@ -694,9 +727,9 @@ export function useAssistantChat(props) {
       }
       void send({ label: userTurn.label ?? userTurn.content, task: turn.task, input: taskInput, show: turn.show, scope: turn.scope, src });
     } else {
-      void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: turn.scope, src: turn.source });
+      void send({ label: userTurn.label ?? userTurn.content, sent: userTurn.content, typed: userTurn.typed === true, scope: asked.scope, src: asked.text });
     }
-  }, [send, askAgain, api, mode, contextEmail, person, applySetup]);
+  }, [send, askAgain, api, mode, contextEmail, person, applySetup, refreshBody]);
 
   // "Change key" on the card of an answer the service refused the key for.
   const keyHelp = useKeyHelp({ api, t, setup, turns, applySetup, retry, inDialog: typeof props.onResult === 'function' });
