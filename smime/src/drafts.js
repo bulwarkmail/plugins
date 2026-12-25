@@ -49,6 +49,12 @@ export function armoredCms(text) {
   return found ? found[0] : null;
 }
 
+// The note names Bulwark in every language, in the mobile app's drafts too.
+const NOTED = /Bulwark[^\r\n]*\s+-----BEGIN CMS-----/;
+
+/** Whether `text` holds an encrypted draft as it is stored: the note, then the CMS. */
+export const holdsSealedDraft = (text) => typeof text === 'string' && NOTED.test(text);
+
 /** The PEM text of the CMS in a draft's text body, or null for a draft the plugin didn't encrypt. */
 export function draftCms(email) {
   for (const part of (email && email.textBody) || []) {
