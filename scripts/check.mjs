@@ -256,7 +256,7 @@ function main() {
   const warnings = [];
   let tagVersion = null;
   const tagAt = args.indexOf('--tag');
-  let wanted = args.filter((a, i) => !a.startsWith('--') && i !== tagAt + 1);
+  let wanted = args.filter((a, i) => !a.startsWith('--') && (tagAt === -1 || i !== tagAt + 1));
 
   if (tagAt !== -1) {
     const tag = args[tagAt + 1] ?? '';
