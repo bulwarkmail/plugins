@@ -65,7 +65,7 @@ async function redraw() {
   }
 }
 
-/** Draw again when the store holds other parcels than the section, as after a switch to another account. */
+/** Draw again when the store holds other parcels than the section, as when a drawing ran into an account switch. */
 async function redrawIfOther() {
   try {
     if (drawn !== null && parcelSet(await listParcels(host.storage)) !== drawn) await redraw();
@@ -168,6 +168,8 @@ export default {
       await redrawIfOther();
       return bg().tick();
     },
+    // The storage is the new account's now.
+    onAccountSwitch: () => { void redraw(); },
     onNewEmailReceived: (summary) => bg().onNewEmail(summary).then(() => undefined),
     // Back at the window: one check, at most every five minutes.
     onWindowFocus: () => { void redrawIfOther(); void bg().visit(); },

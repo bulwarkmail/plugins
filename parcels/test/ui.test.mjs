@@ -221,8 +221,8 @@ describe('deliveries section', () => {
     const other = { 'parcel:00340434161094042557': parcel('00340434161094042557', { subject: 'Second account', status: 'delivered' }) };
     api.storage.keys = async () => Object.keys(other);
     api.storage.get = async (key) => other[key] ?? null;
-    await plugin.hooks.onInterval({});
-    expect(lastSection(api).rows.map((r) => r.label)).toEqual(['Second account']);
+    plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    await waitFor(() => expect(lastSection(api).rows.map((r) => r.label)).toEqual(['Second account']));
   });
 
   it('adds a number through the dialog and looks it up right away', async () => {
