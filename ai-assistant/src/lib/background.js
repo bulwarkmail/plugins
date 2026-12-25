@@ -19,9 +19,10 @@ import { areaAllowed } from './config.js';
 import { has } from './caps.js';
 import { APP_PANEL, LAST_ACTIVE_EVERY_MS, LAST_ACTIVE_KEY, LAST_VISIT_KEY } from './areas/everywhere.js';
 
-export const DRAFT_KEY = 'draft';
-/** What the open composer is: { mode, inReplyToId, originalSubject, at } (onComposerOpen). */
-export const COMPOSER_CONTEXT_KEY = 'composer:context';
+/** What a composer is about: { mode, inReplyToId, originalSubject, at } (onComposerOpen), by the composer's id. */
+export const composerContextKey = (id) => `composer:context:${id}`;
+/** Keys of versions that kept one draft and one composer for every tab. */
+const OLD_DRAFT_KEYS = ['draft', 'composer:context'];
 export const COMPOSER_SURFACE = 'composer-toolbar-actions';
 export const READER_SURFACE = 'reader-actions';
 export const COMPOSER_MENU_SURFACE = 'composer-selection-menu';
@@ -33,6 +34,9 @@ export const ACTION_ID = 'assistant';
 export const SHORTCUT = 'Alt+A';
 /** Closed (or hidden) for longer than this, the webmail's next start is a new visit (Catch me up's "since"). */
 const VISIT_GAP_MS = 2 * LAST_ACTIVE_EVERY_MS;
+
+/** What is kept of a composer that has not closed (its tab went away) is dropped after this long. */
+export const COMPOSER_KEPT_MS = 24 * 60 * 60_000;
 
 /** The saved transcript of a chat. */
 export const chatKey = (mode, id) => `chat:${mode === 'composer' ? 'composer' : 'email'}:${id}`;
@@ -52,6 +56,12 @@ const MENU_ICONS = { improve: 'sparkles', grammar: 'text-spellcheck', shorter: '
 export function createBackground(api, { now = () => Date.now() } = {}) {
   withStrings(api);
   const state = { configured: false, showInReader: true, everywhere: false, composerOpen: false };
+  // This tab's composers: id → what it is about (null when that isn't known).
+  const composers = new Map();
+  // What composers that opened are about, until their ids are known; `mixed`
+  // while several wait, since nothing says which id is whose.
+  let opened = [];
+  let mixed = false;
   let shownActions = null;
   let loading = null;
   const t = (key, vars) => api.i18n.t(key, vars);
@@ -152,15 +162,50 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
     await togglePanel(READER_PANEL);
   }
 
-  const forgetDraft = async () => {
-    await api.storage.remove(DRAFT_KEY);
+  /** Drop what is kept of a composer: its chat, a request for it and what it is about. */
+  const forgetComposer = (id) => Promise.all([chatKey('composer', id), pendingKey('composer', id), composerContextKey(id)]
+    .map((key) => Promise.resolve(api.storage.remove(key)).catch(() => {})));
+
+  /** What a composer whose id is new here is about. */
+  function contextOfNew() {
+    if (!opened.length) {
+      // The webmail moved a composer (a pop-out, another layout): it has a new id and is still the same one.
+      const known = new Set(composers.values());
+      return known.size === 1 ? [...known][0] : null;
+    }
+    if (opened.length > 1) mixed = true;
+    const context = opened.shift();
+    const sure = !mixed;
+    if (!opened.length) mixed = false;
+    return sure ? context : null;
+  }
+
+  /**
+   * The webmail asks for each composer whether the panel shows, with the
+   * composer's id, which onComposerOpen doesn't have. Storage is shared by
+   * all tabs, so what a composer is about is kept under its id.
+   */
+  function noteComposer(id) {
+    if (typeof id !== 'string' || !id || composers.has(id)) return;
+    const context = contextOfNew();
+    composers.set(id, context);
+    if (context) void Promise.resolve(api.storage.set(composerContextKey(id), context)).catch(() => {});
+  }
+
+  /** Whether a composer of this tab is still open. */
+  const isOpen = async (id) => {
+    try { return !!(await api.composer.getBody(id)); } catch { return false; }
   };
 
-  /** Chats and requests of closed composers are not kept. */
-  async function forgetComposerChats() {
+  /** What closed tabs left of their composers; other tabs' open composers keep theirs. */
+  async function forgetOldComposers() {
+    await Promise.all(OLD_DRAFT_KEYS.map((key) => Promise.resolve(api.storage.remove(key)).catch(() => {})));
     try {
-      const keys = await api.storage.keys();
-      await Promise.all(keys.filter((k) => k.startsWith('chat:composer:') || k.startsWith('pending:composer:')).map((k) => api.storage.remove(k)));
+      const keys = (await api.storage.keys()).filter((k) => ['chat:composer:', 'pending:composer:', 'composer:context:'].some((prefix) => k.startsWith(prefix)));
+      await Promise.all(keys.map(async (key) => {
+        const at = (await api.storage.get(key))?.at;
+        if (!(now() - at < COMPOSER_KEPT_MS)) await api.storage.remove(key);
+      }));
     } catch { /* nothing to forget */ }
   }
 
@@ -195,11 +240,8 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
     openPanel,
     shortcutToggle,
     async activate() {
-      // Drafts and chats left over from a closed tab are not kept.
-      await forgetDraft();
-      await forgetComposerChats();
+      await forgetOldComposers();
       await forgetOldReaderChats();
-      await api.storage.remove(COMPOSER_CONTEXT_KEY).catch(() => {});
       await syncChoices(api);
       await markVisit();
       await refresh();
@@ -236,28 +278,29 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
           dismissible: true,
         }];
       },
-      // Only the subject: the panel reads the text itself from the composer.
-      async onDraftChange(draft) {
-        await api.storage.set(DRAFT_KEY, {
-          subject: typeof draft?.subject === 'string' ? draft.subject : '',
-          at: now(),
-        });
-      },
       // What the composer is about, for the chat (a reply knows its original).
-      async onComposerOpen(ctx) {
+      onComposerOpen(ctx) {
         state.composerOpen = true;
-        await api.storage.set(COMPOSER_CONTEXT_KEY, {
+        opened.push({
           mode: typeof ctx?.mode === 'string' ? ctx.mode : 'new',
           ...(typeof ctx?.inReplyToId === 'string' ? { inReplyToId: ctx.inReplyToId } : {}),
           ...(typeof ctx?.originalSubject === 'string' ? { originalSubject: ctx.originalSubject } : {}),
           at: now(),
-        }).catch(() => {});
+        });
       },
+      // Chats and requests of closed composers are not kept.
       async onComposerClose() {
         state.composerOpen = false;
-        await forgetDraft();
-        await forgetComposerChats();
-        await api.storage.remove(COMPOSER_CONTEXT_KEY).catch(() => {});
+        // It closed before its id was known.
+        if (!composers.size) opened.shift();
+        await Promise.all([...composers.keys()].map(async (id) => {
+          if (await isOpen(id)) {
+            state.composerOpen = true;
+            return;
+          }
+          composers.delete(id);
+          await forgetComposer(id);
+        }));
       },
       onVisibilityChange({ visible } = {}) {
         if (visible === false) noteActive();
@@ -269,7 +312,10 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
     shouldShow: {
       reader: () => state.configured && state.showInReader,
       thread: (ctx) => state.configured && state.showInReader && Array.isArray(ctx?.emailIds) && ctx.emailIds.length > 1,
-      composer: () => state.configured,
+      composer: (ctx) => {
+        noteComposer(ctx?.composerId);
+        return state.configured;
+      },
       view: () => state.configured && state.everywhere,
     },
   };

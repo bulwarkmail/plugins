@@ -609,9 +609,9 @@ in the account's synced settings on the webmail server, encrypted, so your
 other browsers get them), the chats of the open composer and
 of the messages you talked about, the earlier chats, your saved prompts
 and the notes you asked it to remember, when the webmail was last open and
-your last Catch me up (for "unread since"), and, while a composer is open, the
-draft's subject and what the composer is a reply to (removed when the
-composer closes).
+your last Catch me up (for "unread since"), and, while a composer is open,
+what it is a reply to (removed with its chat when the composer closes; what a
+closed tab left goes after a day).
 
 ## Permissions
 

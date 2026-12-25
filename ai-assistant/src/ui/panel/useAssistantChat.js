@@ -22,7 +22,7 @@ import { AiError } from '../../lib/errors.js';
 import { defaultTarget, languageOptions } from '../../lib/languages.js';
 import { diffSuggestions } from '../../lib/grammar.js';
 import { checkText, showUnderlines } from '../../lib/underlines.js';
-import { COMPOSER_CONTEXT_KEY, DRAFT_KEY, READER_CHAT_KEY, chatKey, pendingKey } from '../../lib/background.js';
+import { READER_CHAT_KEY, chatKey, composerContextKey, pendingKey } from '../../lib/background.js';
 import { viewOf } from '../../lib/areas/everywhere.js';
 import { newRound } from '../../lib/areas/context.js';
 import { areaAllowed, toolRounds } from '../../lib/config.js';
@@ -57,7 +57,8 @@ export function useAssistantChat(props) {
   const [loaded, setLoaded] = useState(false);
   const [body, setBody] = useState('');
   const [context, setContext] = useState(null);
-  const [subject, setSubject] = useState('');
+  // The draft's subject, as the composer hands it to its panels.
+  const subject = typeof props.draft?.subject === 'string' ? props.draft.subject : '';
   const [input, setInput] = useState('');
   const [consent, setConsent] = useState(null);
   const [target, setTarget] = useState(defaultTarget(locale));
@@ -117,14 +118,14 @@ export function useAssistantChat(props) {
     // under the new key while its own transcript loads.
     setLoaded(false);
     setTurns([]);
+    setContext(null);
     void (async () => {
       const setupLoad = loadSetup(api).catch(() => ({ endpoint: null, prefs: {} }));
-      const [next, saved, ctx, draft, who] = await Promise.all([
+      const [next, saved, ctx, who] = await Promise.all([
         setupLoad,
         // The reader's chat moves into the history after 8 hours without use (chat tools).
         key ? (mode === 'reader' ? setupLoad.then((s) => openRunning(api, key, { allowed: areaAllowed(s.config ?? {}, 'chat') })).catch(() => false) : Promise.resolve()).then(() => loadTurns(api, key)) : [],
-        api.storage.get(COMPOSER_CONTEXT_KEY).catch(() => null),
-        api.storage.get(DRAFT_KEY).catch(() => null),
+        mode === 'composer' && id ? api.storage.get(composerContextKey(id)).catch(() => null) : null,
         loadPerson(api, locale).catch(() => null),
       ]);
       if (!live) return;
@@ -133,14 +134,20 @@ export function useAssistantChat(props) {
       setPrefs(next.prefs ?? {});
       setTarget(defaultTarget(locale, next.prefs?.translateTo));
       setTurns(saved);
-      setContext(ctx && typeof ctx === 'object' ? ctx : null);
-      if (typeof draft?.subject === 'string') setSubject(draft.subject);
+      if (ctx && typeof ctx === 'object') setContext(ctx);
       setLoaded(true);
     })();
     void refreshBody();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // The panel may be there before the background part has written down what the composer is about.
+  useEffect(() => {
+    if (mode !== 'composer' || !id) return undefined;
+    const off = api.storage.onChange?.(composerContextKey(id), ({ value, removed }) => { if (!removed && value && typeof value === 'object') setContext(value); });
+    return () => off?.();
+  }, [api, mode, id]);
 
   // The message the user wrote changes while they type; look again when
   // they pick text or come back to the panel.

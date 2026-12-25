@@ -34,7 +34,6 @@ export default {
   hooks: {
     onAction: (event) => bg().hooks.onAction?.(event),
     onReaderNotices: (notices, ctx) => bg().hooks.onReaderNotices?.(notices, ctx) ?? [],
-    onDraftChange: (draft) => bg().hooks.onDraftChange?.(draft),
     onComposerOpen: (ctx) => bg().hooks.onComposerOpen?.(ctx),
     onComposerClose: () => bg().hooks.onComposerClose?.(),
     onVisibilityChange: (event) => bg().hooks.onVisibilityChange?.(event),
@@ -57,7 +56,7 @@ export default {
     // folded: the Assistant buttons, Alt+A, the right-click entries and the
     // phone's reader notice open them. On a phone the host shows them as a
     // full-screen view under its own title.
-    'composer-sidebar-right': { component: AssistantPanel, fill: true, startFolded: true, shouldShow: () => bg().shouldShow.composer() },
+    'composer-sidebar-right': { component: AssistantPanel, fill: true, startFolded: true, shouldShow: (ctx) => bg().shouldShow.composer(ctx) },
     'email-detail-sidebar': { component: AssistantPanel, fill: true, startFolded: true, shouldShow: () => bg().shouldShow.reader() },
     'app-side-panel': { component: AssistantPanel, fill: true, startFolded: true, shouldShow: () => bg().shouldShow.view() },
     'thread-summary': { component: ThreadSummary, shouldShow: (ctx) => bg().shouldShow.thread(ctx), placeholderHeight: 48 },

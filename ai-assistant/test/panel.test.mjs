@@ -7,7 +7,7 @@ import { anthropicSse, streamResponse } from './helpers.mjs';
 import { fullNotice } from './notice.mjs';
 import { AssistantPanel, sourceFor, taskForAction } from '../src/ui/Panel.jsx';
 import { undoHint } from '../src/ui/panel/Turns.jsx';
-import { chatKey, pendingKey, COMPOSER_CONTEXT_KEY } from '../src/lib/background.js';
+import { chatKey, composerContextKey, pendingKey } from '../src/lib/background.js';
 import { allStrings } from '../src/lib/i18n.js';
 import { DEFAULT_MODELS } from '../src/lib/config.js';
 import { MAX_INPUT_CHARS } from '../src/lib/prompts.js';
@@ -104,7 +104,7 @@ describe('the composer panel', () => {
 
   it('answers a typed request as a chat, with the message in the system prompt and the tools offered, and inserts a tagged proposal', async () => {
     const api = makeApi({ answers: ['Here it is:\n<text>\nHello Bob, can we meet on Tuesday? I am away on Friday.\n</text>'] });
-    await api.storage.set(COMPOSER_CONTEXT_KEY, { mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch', at: Date.now() });
+    await api.storage.set(composerContextKey('c1'), { mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch', at: Date.now() });
     await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
     expect(screen.getByText('Your message')).toBeTruthy();
 
