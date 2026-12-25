@@ -579,7 +579,7 @@ export function useAssistantChat(props) {
     const target = turn.replyTo !== undefined ? turn.replyTo?.id : email?.id;
     if (!target) throw new Error('no message to reply to');
     if (target === email?.id || typeof api.ui?.openEmail !== 'function') return api.compose.reply(target, { text });
-    await api.ui.openEmail(target);
+    await api.ui.openEmail({ id: target });
     // The reader needs a moment to show it.
     for (let i = 0; ; i += 1) {
       try {

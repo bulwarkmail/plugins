@@ -694,7 +694,7 @@ describe('the reader panel', () => {
     await click(button('Open as reply'));
     // The host replies only to the open message: the panel opens M1 first.
     await waitFor(() => expect(api.calls('compose.reply').map((c) => c.args)).toEqual([['M1', { text: 'Hi Carol, Thursday works.' }]]));
-    expect(api.calls('ui.openEmail').map((c) => c.args[0])).toEqual(['M1']);
+    expect(api.calls('ui.openEmail').map((c) => c.args)).toEqual([[{ id: 'M1' }]]);
   });
 
   it('shows the model\'s lookups as steps', async () => {
