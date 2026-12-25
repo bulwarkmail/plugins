@@ -208,7 +208,7 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
       return sendFlow(() => collectAttachment(api, ctx));
     }
     if (actionId === ACTION_MESSAGE && ctx.emailId) {
-      return sendFlow(async () => [await collectMessage(api, ctx.emailId)]);
+      return sendFlow(async () => [await collectMessage(api, ctx.emailId, ctx.accountId)]);
     }
     if (actionId === ACTION_BULK && Array.isArray(ctx.emailIds) && ctx.emailIds.length) {
       if (ctx.emailIds.length > 25) api.toast.warning(t('send.bulk_limit', { count: 25 }));

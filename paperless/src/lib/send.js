@@ -70,19 +70,26 @@ function itemFor({ key, kind, name, type, data, emailId, subject, hasFiles }) {
 const senderOf = (view) => ({ name: view?.from?.[0]?.name || '', email: view?.from?.[0]?.email || '' });
 
 /** One attachment from the attachment menu. */
-export async function collectAttachment(api, { emailId, blobId, name, type }) {
+export async function collectAttachment(api, { emailId, accountId, blobId, name, type }) {
+  // A message in a team or shared mailbox is read from that account.
+  const account = accountId ? [accountId] : [];
   const [view, file] = await Promise.all([
-    api.email.get(emailId).catch(() => null),
-    api.email.getAttachment(emailId, blobId),
+    api.email.get(emailId, ...account).catch(() => null),
+    api.email.getAttachment(emailId, blobId, ...account),
   ]);
   const item = itemFor({ key: `a:${blobId}`, kind: 'file', name: file.name || name, type: file.type || type, data: file.data, emailId, subject: view?.subject, hasFiles: true });
   item.selected = true;
   return [{ emailId, subject: view?.subject || '', sender: senderOf(view), receivedAt: view?.receivedAt || '', items: [item] }];
 }
 
-/** A message: its attachments and the message as .eml. */
-export async function collectMessage(api, emailId) {
-  const [view, raw] = await Promise.all([api.email.get(emailId).catch(() => null), api.email.getRaw(emailId)]);
+/**
+ * A message: its attachments and the message as .eml. Without `accountId`
+ * (a selection in the list names none) the view says which account it is in.
+ */
+export async function collectMessage(api, emailId, accountId) {
+  const view = await api.email.get(emailId, ...(accountId ? [accountId] : [])).catch(() => null);
+  const account = accountId || view?.accountId;
+  const raw = await api.email.getRaw(emailId, ...(account ? [account] : []));
   const parsed = parseMessage(raw);
   const subject = view?.subject || parsed.subject || '';
   const files = parsed.attachments.map((a, i) => itemFor({ key: `${emailId}:${i}`, kind: 'file', name: a.name, type: a.type, data: a.data, emailId, subject, hasFiles: true }));
