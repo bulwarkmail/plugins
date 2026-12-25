@@ -5,20 +5,18 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import {
   Alert, DialogButtons, Heading, ProgressBar, Stack, Text,
 } from '@plugin-host/ui';
-import { uploadFile } from '../lib/chunked.js';
 import { NcError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
 import { linkBlock } from '../lib/links.js';
 import { uploadFolder } from '../lib/paths.js';
-import { planUpload } from '../lib/save.js';
+import { uploadInto } from '../lib/save.js';
 import { ShareOptions, defaultShareOptions, passwordMissing } from './share-options.js';
 
 /** Upload, share and build the link block. Exported for tests. */
 export async function offloadFile(api, client, file, { share, onProgress, signal, folder }) {
   const settings = api.plugin.settings ?? {};
   const target = folder ?? uploadFolder(settings.uploadFolder, settings.folderLayout);
-  const path = await planUpload(client, target, file.name);
-  await uploadFile(api, client, file, path, { onProgress, signal });
+  const path = await uploadInto(api, client, file, target, file.name, { onProgress, signal });
   const password = share.usePassword ? share.password.trim() : '';
   const created = await client.share(path, { password, expireDate: share.expireDate });
   const link = {

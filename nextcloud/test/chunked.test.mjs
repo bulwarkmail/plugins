@@ -41,11 +41,16 @@ function server({ failOn } = {}) {
         expect(part).toBe('.file');
         const total = [...uploads.get(id).values()].reduce((a, b) => a + b, 0);
         expect(String(total)).toBe(init.headers['OC-Total-Length']);
+        if (init.headers.Overwrite === 'F' && files.has(init.headers.Destination)) return proxyResponse('', { status: 412 });
         files.set(init.headers.Destination, total);
         uploads.delete(id);
         return proxyResponse('', { status: 201 });
       }
       if (method === 'DELETE') { uploads.delete(id); return proxyResponse('', { status: 204 }); }
+    }
+    if (method === 'PUT' && init.headers['If-None-Match'] === '*' && files.has(url)) return proxyResponse('', { status: 412 });
+    if (method === 'PROPFIND' && files.has(url)) {
+      return proxyResponse(`<d:multistatus xmlns:d="DAV:"><d:response><d:href>${new URL(url).pathname}</d:href><d:propstat><d:prop><d:getcontentlength>${files.get(url)}</d:getcontentlength><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`, { status: 207 });
     }
     if (method === 'PUT') { files.set(url, init.body.size); return proxyResponse('', { status: 201 }); }
     return proxyResponse('', { status: 500 });
@@ -138,6 +143,33 @@ describe('uploading to Nextcloud', () => {
     await expect(uploadFile(api, conn, file(25), '/Up/big.bin', { chunkSize: 10, signal: ctrl.signal, onProgress })).rejects.toMatchObject({ code: 'cancelled' });
     expect(s.log.some((l) => l.includes('/00002'))).toBe(false);
     expect([...s.uploads.values()][0].get('00001')).toBe(10);
+  });
+
+  it('keeps a file that took the name meanwhile and saves under the next one', async () => {
+    const other = DEST.replace('big.bin', 'big%20(2).bin');
+    for (const size of [5, 25]) {
+      const s = server();
+      s.files.set(DEST, 3);
+      const api = fakeApi({ handlers: { 'proxy.fetch': s.handler } });
+      const res = await uploadFile(api, conn, file(size), '/Up/big.bin', { chunkSize: 10, nextPath: async () => '/Up/big (2).bin' });
+      expect(res.path).toBe('/Up/big (2).bin');
+      expect([...s.files]).toEqual([[DEST, 3], [other, size]]);
+      expect(await api.storage.get(UPLOADS_KEY) ?? {}).toEqual({});
+      await expect(uploadFile(api, conn, file(size), '/Up/big.bin', { chunkSize: 10 })).rejects.toMatchObject({ code: 'exists' });
+    }
+  });
+
+  it('counts a file as uploaded when only the answer got lost', async () => {
+    const s = server();
+    let lost = 1;
+    const api = fakeApi({ handlers: { 'proxy.fetch': async (...args) => {
+      const res = await s.handler(...args);
+      return args[2].method === 'PUT' && lost-- > 0 ? proxyResponse('', { status: 502, proxyError: 'unreachable' }) : res;
+    } } });
+    const nextPath = async () => '/Up/big (2).bin';
+    const res = await uploadFile(api, conn, file(5), '/Up/big.bin', { chunkSize: 10, wait: async () => {}, nextPath });
+    expect(res.path).toBe('/Up/big.bin');
+    expect([...s.files]).toEqual([[DEST, 5]]);
   });
 
   it('can throw an unfinished upload away', async () => {
