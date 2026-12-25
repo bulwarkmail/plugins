@@ -15,6 +15,10 @@ import { PaperlessError, errorFromResponse, toPaperlessError } from './errors.js
 export const SHARED = 'shared';
 export const PERSONAL = 'personal';
 export const CONNECTION_KEY = 'connection';
+/** The newest documents as the list showed them last (no text, no files). */
+export const RECENT_KEY = 'recent';
+/** The taxonomies seen last (names and matching rules, no documents). */
+export const TAXONOMIES_KEY = 'taxonomies';
 
 /** The admin's server URL (a non-secret config field), or ''. */
 export async function adminServer(api) {

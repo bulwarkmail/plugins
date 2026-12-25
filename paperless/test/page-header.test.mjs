@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DocumentBrowser, RECENT_KEY } from '../src/ui/DocumentBrowser.jsx';
+import { RECENT_KEY } from '../src/lib/connection.js';
+import { DocumentBrowser } from '../src/ui/DocumentBrowser.jsx';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { setApi } from '../src/ui/host.js';
 import manifest from '../manifest.json' with { type: 'json' };

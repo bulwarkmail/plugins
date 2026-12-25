@@ -129,6 +129,7 @@ describe('connection state', () => {
     let connected = true;
     const { api: a } = api({ extra: { 'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []) } });
     const bg = createBackground(a);
+    await a.storage.set('recent:o1', [{ id: 'd1', name: 'Lease.pdf' }]);
     await bg.refresh();
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
     vi.useFakeTimers();
@@ -139,6 +140,7 @@ describe('connection state', () => {
     } finally {
       vi.useRealTimers();
     }
+    expect(Object.keys(a.storageSnapshot())).toEqual(['connection']);
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
     expect(a.calls('toast.info').map((c) => c.args[0])).toEqual([
       'Papra is disconnected. The API key is still in Papra: delete it under Settings > API keys if nothing else uses it.',

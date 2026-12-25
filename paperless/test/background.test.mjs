@@ -147,6 +147,14 @@ describe('Disconnect in Settings', () => {
     expect(a.calls('toast.info').map((c) => c.args[0])).toEqual(['disconnect.token_kept']);
     expect(a.calls('proxy.fetch')).toHaveLength(0);
   });
+
+  it('forgets what was kept of the account, but not the rules', async () => {
+    const { api: a } = api();
+    for (const key of ['recent', 'taxonomies', LINKS_KEY, REMEMBERED_KEY, TASKS_KEY, RETRY_KEY, RULES_KEY]) await a.storage.set(key, [{ id: 'x' }]);
+    createBackground(a, { setTimer: noTimer }).onDisconnect({ credentialId: 'personal' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(Object.keys(a.storageSnapshot())).toEqual([RULES_KEY]);
+  });
 });
 
 describe('when a task finishes', () => {

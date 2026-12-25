@@ -9,6 +9,7 @@
 
 import { createClient, normalizeBase } from './client.js';
 import { PapraError, toPapraError } from './errors.js';
+import { forgetRecent } from './recent.js';
 
 export const PERSONAL = 'personal';
 export const CONNECTION_KEY = 'connection';
@@ -92,6 +93,7 @@ export async function connectPersonal(api, suggestedServer) {
     // A wrong key is not worth keeping: the next try starts clean.
     if (e.key === 'error.token' || e.key === 'error.not_papra') {
       await api.proxy.disconnect(PERSONAL).catch(() => {});
+      await forgetAccount(api);
       await rememberConnection(api, { state: 'disconnected', suggestedServer });
       // Just typed: not deleted, most likely copied wrong.
       if (e.key === 'error.token') e = new PapraError('error.token_new', {}, e.status);
@@ -131,6 +133,12 @@ export async function rememberedOrganizations(api) {
   } catch {
     return [];
   }
+}
+
+/** Forget the organizations and documents seen last: the account was disconnected. */
+export async function forgetAccount(api) {
+  try { await api.storage.remove(ORGANIZATIONS_KEY); } catch { /* storage blocked: nothing was kept */ }
+  await forgetRecent(api);
 }
 
 export async function rememberOrganizations(api, organizations) {

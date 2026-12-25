@@ -2,7 +2,7 @@
 // task follow-up and the rules on new mail. index.js wires it to the host.
 
 import { createClient } from './client.js';
-import { PERSONAL, clientFor, connectPersonal, resolveConnection } from './connection.js';
+import { PERSONAL, RECENT_KEY, SHARED, TAXONOMIES_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from './connection.js';
 import { errorText, mayPass, toPaperlessError } from './errors.js';
 import { documentLink, titleSearchLink } from './links.js';
 import {
@@ -10,10 +10,12 @@ import {
 } from './rules.js';
 import { collectAttachment, collectMessage, collectMessages, forDialog, plannedUploads } from './send.js';
 import { rememberChoice } from './suggest.js';
-import { createPoller, createTaskTracker } from './tasks.js';
+import { TASKS_KEY, createPoller, createTaskTracker } from './tasks.js';
 
 export const REMEMBERED_KEY = 'remembered';
 export const LINKS_KEY = 'links';
+/** What belongs to the connected account: names and ids of its server, and what is on its way there. */
+const ACCOUNT_KEYS = [RECENT_KEY, TAXONOMIES_KEY, LINKS_KEY, REMEMBERED_KEY, TASKS_KEY, RETRY_KEY];
 
 export const ACTION_ATTACHMENT = 'send-attachment';
 export const ACTION_MESSAGE = 'send-message';
@@ -351,11 +353,19 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   /**
    * The user pressed Disconnect in Settings. The token is the user's own
    * Paperless token, which other apps may use too: it stays valid, and we
-   * say so. The app deletes the credential once this returns.
+   * say so. The app deletes the credential once this returns. What was kept
+   * of the account goes too; the rules are the user's and stay.
    */
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.token_kept'));
+    void forgetAccount().catch(() => {});
+  }
+
+  async function forgetAccount() {
+    // With the administrator's token in use, what is kept is of that account.
+    if ((await rememberedConnection(api))?.mode === SHARED) return;
+    for (const key of ACCOUNT_KEYS) await api.storage.remove(key);
   }
 
   async function onNotificationClick({ tag } = {}) {

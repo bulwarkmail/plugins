@@ -5,14 +5,13 @@ import {
 } from '@plugin-host/ui';
 import { getApi, t, formatDate } from './host.js';
 import { Failed, NotConnected, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
+import { RECENT_KEY } from '../lib/connection.js';
 import { attachDocuments, attachToComposer, downloadDocument } from '../lib/documents.js';
 
 const nameOf = (list, id) => list?.find((x) => x.id === id)?.name || '';
 const EMPTY_FILTERS = { text: '', tags: [], correspondent: null, documentType: null, from: '', to: '' };
 /** Wait this long after the last key press before searching. */
 const SEARCH_DELAY_MS = 300;
-/** The newest documents as the list showed them last (no text, no files). */
-export const RECENT_KEY = 'recent';
 const RECENT_FIELDS = ['id', 'title', 'correspondent', 'document_type', 'tags', 'created', 'original_file_name', 'mime_type', 'page_count'];
 
 const isDefault = (f) => !f.text.trim() && !f.tags.length && f.correspondent == null && f.documentType == null && !f.from && !f.to;

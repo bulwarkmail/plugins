@@ -3,7 +3,7 @@
 // to the host.
 
 import {
-  CONNECTION_KEY, ORGANIZATIONS_KEY, PERSONAL, chooseOrganization, clientFor, connectPersonal, rememberOrganization,
+  CONNECTION_KEY, ORGANIZATIONS_KEY, PERSONAL, chooseOrganization, clientFor, connectPersonal, forgetAccount, rememberOrganization,
   rememberOrganizations, rememberedConnection, rememberedOrganizations, resolveConnection, storedOrganization,
 } from './connection.js';
 import { PapraError, errorText } from './errors.js';
@@ -152,6 +152,7 @@ export function createBackground(api) {
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
+    void forgetAccount(api);
     for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh().catch(() => {}); }, ms);
   }
 

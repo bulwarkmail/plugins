@@ -48,6 +48,6 @@ Credential: `personal` (user), sent as `Authorization: Bearer <key>`.
 
 ## Privacy
 
-Nothing goes to Papra without a user action. Saving sends the one attachment, or the whole message, to the organization picked. Browsing sends the search text to the user's own Papra server. The plugin stores the organization picked last, and in this browser the names, dates, tags and ids of the newest documents and the organizations it showed last (no files), so the list draws at once; they go with the plugin and with sign-out.
+Nothing goes to Papra without a user action. Saving sends the one attachment, or the whole message, to the organization picked. Browsing sends the search text to the user's own Papra server. The plugin stores the organization picked last, and in this browser the names, dates, tags and ids of the newest documents and the organizations it showed last (no files), so the list draws at once; they go with Disconnect, with the plugin and with sign-out.
 
 Needs Bulwark 1.24.0 or later.
