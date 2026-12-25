@@ -103,11 +103,8 @@ export async function loadIndex(api) {
   }
 }
 
-/**
- * Keep the newest chats that fit: at most MAX_HISTORY, and MAX_HISTORY_CHARS
- * together. Removes the stored turns of the ones dropped.
- */
-async function prune(api, list) {
+/** The newest chats that fit (at most MAX_HISTORY, and MAX_HISTORY_CHARS together), and the ones to drop. */
+function split(list) {
   const kept = [];
   let total = 0;
   const dropped = [];
@@ -120,8 +117,7 @@ async function prune(api, list) {
       dropped.push(entry);
     }
   }
-  for (const entry of dropped) await api.storage.remove(historyKey(entry.id)).catch(() => {});
-  return kept;
+  return { kept, dropped };
 }
 
 /**
@@ -143,7 +139,8 @@ function fitting(turns) {
  * Put a chat into the history (under `id`; saving the same chat twice keeps
  * one entry). Chats without a question aren't kept. When the plugin's
  * storage is full, the oldest chats go until it fits. Resolves to the
- * entry, or null; throws when even without older chats it can't be kept.
+ * entry, or null; throws when even without older chats it can't be kept,
+ * and the older ones stay then.
  */
 export async function archiveChat(api, turns, { id = newChatId(), at = Date.now(), title } = {}) {
   if (!(Array.isArray(turns) && turns.some((turn) => turn?.role === 'user'))) return null;
@@ -151,21 +148,39 @@ export async function archiveChat(api, turns, { id = newChatId(), at = Date.now(
   const index = await loadIndex(api);
   const old = index.find((e) => e.id === id);
   const entry = { id, title: old?.renamed ? old.title : (title ?? chatTitle(kept)), at, count: messageCount(kept), size, ...(old?.renamed ? { renamed: true } : {}) };
-  let others = index.filter((e) => e.id !== id);
-  for (;;) {
-    // The new one first, so it is never the one dropped for an older chat.
-    const next = await prune(api, [entry, ...others]);
-    try {
-      await api.storage.set(historyKey(id), { turns: kept });
-      await api.storage.set(INDEX_KEY, next.sort((a, b) => b.at - a.at));
-      return entry;
-    } catch (err) {
-      // Storage full: make room by dropping the oldest chat, as long as there is one.
-      others = next.filter((e) => e.id !== id);
-      const oldest = others.pop();
-      if (!oldest) throw err;
-      await api.storage.remove(historyKey(oldest.id)).catch(() => {});
+  // The new one first, so it is never the one dropped for an older chat.
+  const { kept: list, dropped } = split([entry, ...index.filter((e) => e.id !== id)]);
+  const before = await api.storage.get(historyKey(id));
+  const removed = [];
+  const drop = async (e) => {
+    const key = historyKey(e.id);
+    const saved = await api.storage.get(key);
+    if (saved === null || saved === undefined) return;
+    removed.push([key, saved]);
+    // A full storage still takes a shorter value. One that takes none gains nothing from
+    // dropped chats: this throws before the chat is gone.
+    await api.storage.set(key, { turns: [] });
+    await api.storage.remove(key);
+  };
+  try {
+    for (const e of dropped) await drop(e);
+    for (;;) {
+      try {
+        await api.storage.set(historyKey(id), { turns: kept });
+        await api.storage.set(INDEX_KEY, [...list].sort((a, b) => b.at - a.at));
+        return entry;
+      } catch (err) {
+        // Storage full: make room by dropping the oldest chat, as long as there is one.
+        if (list.length < 2) throw err;
+        await drop(list.pop());
+      }
     }
+  } catch (err) {
+    // The index still names the chats dropped on the way: their turns go back, once the new ones are out.
+    const back = before ? [[historyKey(id), before], ...removed] : removed;
+    if (!before) await Promise.resolve(api.storage.remove(historyKey(id))).catch(() => {});
+    for (const [key, saved] of back) await Promise.resolve(api.storage.set(key, saved)).catch(() => {});
+    throw err;
   }
 }
 
