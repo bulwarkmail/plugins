@@ -1108,10 +1108,23 @@ const digits = (value) => String(value ?? '').replace(/\D/g, '');
 /** Addresses in a text, whole (the same pattern as knownRecipient in ../actions.js). */
 const ADDRESS_IN_TEXT = /[^\s@<>"',;()]+@[^\s@<>"',;()]+\.[^\s@<>"',;().]+/g;
 
+/** Whether `number` (digits only) stands in a text: one or more whole groups of digits in a row, written as phone numbers are. */
+function numberIn(typed, number) {
+  for (const run of typed.match(/\d+(?:[\s().\/+-]{1,3}\d+)*/g) ?? []) {
+    const groups = run.match(/\d+/g);
+    for (let i = 0; i < groups.length; i += 1) {
+      let joined = '';
+      for (let j = i; j < groups.length && joined.length < number.length; j += 1) joined += groups[j];
+      if (joined === number) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether the user typed this address or number in the chat themselves
- * (ctx.userText). An address counts only whole: "ann@example.org" is not in
- * "joann@example.org". One the model took from a message could send the
+ * (ctx.userText). Both count only whole: "ann@example.org" is not in
+ * "joann@example.org", nor 6081 in "2026 0815". One the model took from a message could send the
  * user's future mail to someone else, so the card points it out.
  */
 export function typedByUser(ctx, value) {
@@ -1119,7 +1132,7 @@ export function typedByUser(ctx, value) {
   if (!typed) return false;
   if (value.includes('@')) return (typed.match(ADDRESS_IN_TEXT) ?? []).some((a) => a.toLowerCase() === value.toLowerCase());
   const d = digits(value);
-  return d.length > 0 && digits(typed).includes(d);
+  return d.length > 0 && numberIn(typed, d);
 }
 
 const updateContact = {
