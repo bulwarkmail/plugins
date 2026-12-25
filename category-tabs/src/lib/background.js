@@ -34,11 +34,14 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   /**
    * The plugin's own write while it runs: the section it puts in, the rules
    * the webmail loaded since it began (null before that), and whether the
-   * save was let through or held back.
+   * save was let through or held back. `stale` once the account changed.
    */
   let write = null;
-  /** The script is not touched before the wait after the start is over. */
+  /** The script is not touched before the wait after the start or an account switch is over. */
   let waiting = false;
+  let waitTimer = null;
+  /** Counts the account switches: work begun before the last one stops. */
+  let turn = 0;
   let retryTimer = null;
   let retries = 0;
 
@@ -55,7 +58,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
    * save when that load didn't finish. Returns whether it was saved.
    */
   async function writeSection(section) {
-    const own = { section, loaded: null, allowed: false, held: false };
+    const own = { section, loaded: null, allowed: false, held: false, stale: false };
     write = own;
     try {
       await api.sieve.regenerate();
@@ -87,10 +90,11 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
    * without any here the section stays as it is.
    */
   async function lookForSection() {
+    const started = turn;
     try {
       if (!(await api.sieve.isSupported())) return;
       const active = await api.sieve.getActiveScript();
-      foundSection = sieveSectionOf(active?.content ?? active);
+      if (started === turn) foundSection = sieveSectionOf(active?.content ?? active);
     } catch (err) {
       api.log.warn('The Sieve script could not be read:', err && err.message);
     }
@@ -121,6 +125,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
       await lookForSection();
       return false;
     }
+    const started = turn;
     const sieve = config.mode === 'sieve';
     if (!sieve && lastMode === 'search') return true;
     try {
@@ -134,12 +139,14 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
         syncLater();
         return false;
       }
+      if (started !== turn) return false;
       // Noted before the write, so a switch cut short is finished later.
       if (!sieve && lastMode === 'sieve') await api.storage.set('cleanupKeywords', true);
       if (sieveSectionOf(active?.content ?? active) !== section && !(await writeSection(section))) {
         syncLater();
         return false;
       }
+      if (started !== turn) return false;
       lastMode = config.mode;
       retries = 0;
       return true;
@@ -213,6 +220,24 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     return running;
   }
 
+  /** The signed-in account's tabs, and its script once the wait is over. */
+  async function start() {
+    if (startWaitMs > 0) {
+      waiting = true;
+      clearTimeout(waitTimer);
+      waitTimer = setTimeout(() => {
+        waiting = false;
+        void scheduleRefresh();
+      }, startWaitMs);
+    }
+    try {
+      await shareSettings(api);
+    } catch (err) {
+      api.log.warn('The settings stay in this browser:', err && err.message);
+    }
+    await scheduleRefresh();
+  }
+
   const hooks = {
     /** The webmail finished loading the filters. */
     onFiltersLoaded(rules) {
@@ -227,7 +252,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     onBeforeFiltersSave(save) {
       if (!write || write.allowed) return undefined;
       const count = Array.isArray(save?.rules) ? save.rules.length : 0;
-      if (!write.loaded || (count === 0 && write.loaded.length > 0)) {
+      if (write.stale || !write.loaded || (count === 0 && write.loaded.length > 0)) {
         write.held = true;
         return false;
       }
@@ -250,6 +275,18 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
       return spliceSieveSection(String(script ?? ''), buildSieveSection(config, await loadOverrides(api)));
     },
 
+    /** Another account: its own tabs right away, its script after the wait. */
+    async onAccountSwitch() {
+      turn += 1;
+      if (write) write.stale = true;
+      lastMode = null;
+      foundSection = null;
+      clearTimeout(retryTimer);
+      retryTimer = null;
+      retries = 0;
+      await start();
+    },
+
     /** The user moved mail to a tab: future mail from those senders goes there too. */
     async onEmailCategorize(ctx) {
       if (!ctx || !Array.isArray(ctx.senders) || ctx.senders.length === 0) return;
@@ -265,6 +302,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     async onUninstall() {
       uninstalling = true;
       clearTimeout(retryTimer);
+      clearTimeout(waitTimer);
       const deadline = Date.now() + UNINSTALL_BUDGET_MS;
       const config = await loadConfig(api);
       try {
@@ -287,19 +325,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     watch(api, 'config', () => void scheduleRefresh());
     watch(api, 'senderOverrides', () => void scheduleRefresh());
     api.i18n.onLocaleChange?.(() => void applyTabs());
-    try {
-      await shareSettings(api);
-    } catch (err) {
-      api.log.warn('The settings stay in this browser:', err && err.message);
-    }
-    if (startWaitMs > 0) {
-      waiting = true;
-      setTimeout(() => {
-        waiting = false;
-        void scheduleRefresh();
-      }, startWaitMs);
-    }
-    await scheduleRefresh();
+    await start();
   }
 
   return { activate, hooks, applyTabs, syncSieve, removeKeywords, scheduleRefresh };

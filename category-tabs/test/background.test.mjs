@@ -163,6 +163,20 @@ describe('category-tabs background', () => {
     expect(state.script).not.toContain(SIEVE_BEGIN);
   });
 
+  it('shows the tabs of the account switched to, and leaves its script alone at first', async () => {
+    const { api, bg, state } = setup({ startWaitMs: 60_000 });
+    await bg.activate();
+    // The same storage stands in for the other account's.
+    const config = { ...defaultConfig(), mode: 'sieve' };
+    config.tabs[1].enabled = false;
+    const get = api.storage.get;
+    api.storage.get = async (key) => (key === 'config' ? config : get(key));
+    await bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    expect(api.calls('tabs.set').at(-1).args[0].tabs.map((x) => x.id)).toEqual(['primary', 'promotions', 'updates']);
+    expect(api.calls('sieve.regenerate')).toHaveLength(0);
+    expect(state.script).not.toContain(SIEVE_BEGIN);
+  });
+
   it('on uninstall drops the Sieve section and the keywords on mail', async () => {
     const { api, bg, state } = setup({ mail: { m1: { '$category-updates': true } } });
     await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
