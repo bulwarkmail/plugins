@@ -119,6 +119,17 @@ describe('translating', () => {
     expect(translator.readerNotices(SWEDISH)[0].title).toBe('This message is in Swedish');
   });
 
+  it('translates again once the user picked another language', async () => {
+    const { api, translator } = await setup({ text: async ({ text, to }) => ({ text: `${to}(${text})`, from: 'sv' }) });
+    translator.readerNotices(SWEDISH);
+    await translator.action('translate', { emailId: 'm1' });
+    api.changeSettings({ targetLanguage: 'de' });
+    expect(translator.readerNotices(SWEDISH)[0].actions[0].id).toBe('translate');
+    expect(translator.renderBody({ html: '<p>x</p>' }, { id: 'm1' })).toEqual({ html: '<p>x</p>' });
+    await translator.action('translate', { emailId: 'm1' });
+    expect(translator.renderBody({ html: '<p>x</p>' }, { id: 'm1' }).text).toBe(`de(${SWEDISH.text})`);
+  });
+
   it('sends a long message in pieces and says only its start was translated', async () => {
     const paragraph = 'Lorem ipsum dolor sit amet. '.repeat(100).trim();
     const long = Array.from({ length: 12 }, () => paragraph).join('\n\n');

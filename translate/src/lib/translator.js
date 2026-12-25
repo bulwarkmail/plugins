@@ -46,7 +46,7 @@ export function createTranslator(api) {
   let hideNotConfigured = false;
   /** key -> the message view the reader last gave (for its text). */
   const views = new Map();
-  /** key -> { text, from, truncated } */
+  /** key -> { text, from, to, truncated }; read through kept() */
   const translations = new Map();
   /** keys whose translation is in place of the body */
   const shown = new Set();
@@ -63,6 +63,12 @@ export function createTranslator(api) {
   function target() {
     const chosen = settings().targetLanguage;
     return chosen && chosen !== 'app' ? chosen : locale();
+  }
+
+  /** The kept translation of a message, when it is in the language to translate into now. */
+  function kept(key) {
+    const done = translations.get(key);
+    return done && done.to === target() ? done : null;
   }
 
   /** The message's language: what it declares, else the host's local guess. */
@@ -99,7 +105,7 @@ export function createTranslator(api) {
       return [{ id: NOTICE, icon: 'language', busy: true, title: t('notice.translating') }];
     }
     if (state && state.error) return [errorNotice(state.error, from)];
-    const done = translations.get(key);
+    const done = kept(key);
     if (done && shown.has(key)) {
       return [{
         id: NOTICE,
@@ -164,7 +170,7 @@ export function createTranslator(api) {
   async function translate(key) {
     const view = views.get(key);
     if (!view || states.get(key) === 'busy') return;
-    if (translations.has(key)) {
+    if (kept(key)) {
       shown.add(key);
       await update(key);
       await rerender();
@@ -193,7 +199,7 @@ export function createTranslator(api) {
         await update(key);
         return;
       }
-      remember(translations, key, { text: joinChunks(parts), from, truncated });
+      remember(translations, key, { text: joinChunks(parts), from, to, truncated });
       states.delete(key);
       shown.add(key);
       await update(key);
@@ -249,7 +255,7 @@ export function createTranslator(api) {
       remember(keyById, email.id, key, 300);
       const from = sourceLanguage(view);
       if (settings().autoTranslateForeign === true && service.available !== false
-        && !translations.has(key) && !states.has(key)
+        && !kept(key) && !states.has(key)
         && from && !sameLanguage(from, target()) && serviceTakes(from)) {
         void translate(key);
         return [{ id: NOTICE, icon: 'language', busy: true, title: t('notice.translating') }];
@@ -284,7 +290,7 @@ export function createTranslator(api) {
     renderBody(body, ctx) {
       const key = ctx && keyById.get(ctx.id);
       if (!key || !shown.has(key)) return body;
-      const done = translations.get(key);
+      const done = kept(key);
       if (!done) return body;
       if (ctx.blobId) {
         if (!blobs.has(key)) remember(blobs, key, ctx.blobId);
@@ -296,7 +302,7 @@ export function createTranslator(api) {
     /** Another login: its messages can have the ids of the last one's. */
     forget() {
       login += 1;
-      for (const kept of [views, translations, shown, states, keyById, blobs]) kept.clear();
+      for (const store of [views, translations, shown, states, keyById, blobs]) store.clear();
     },
 
     /** For tests. */
