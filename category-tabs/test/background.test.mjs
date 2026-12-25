@@ -10,7 +10,6 @@ import { SIEVE_BEGIN, buildSieveSection, defaultConfig, spliceSieveSection } fro
  * result as the active script. Mail is a map of id to keywords.
  */
 function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs } = {}) {
-  const listeners = [];
   const state = { script: 'require ["fileinto"];\nif true { keep; }\n', mail: structuredClone(mail) };
   let bg;
   const api = fakeApi({
@@ -36,13 +35,6 @@ function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs } = {}) {
       'email.removeKeyword': async (id, keyword) => { delete state.mail[id][keyword]; },
     },
   });
-  // storage.onChange as the host has it: every set reaches the listeners.
-  const set = api.storage.set;
-  api.storage.set = async (key, value) => {
-    await set(key, value);
-    for (const l of listeners) if (l.key === key) l.fn({ key, value, removed: false });
-  };
-  api.storage.onChange = (key, fn) => { listeners.push({ key, fn }); return () => {}; };
   bg = createBackground(api, { startWaitMs, retryMs });
   return { api, bg, state };
 }

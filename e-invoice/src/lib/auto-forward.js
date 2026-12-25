@@ -107,6 +107,8 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     const result = await findInvoice(first);
     if (!result) return 'done';
     entry.invoice = true;
+    // What the user is told when it can't be forwarded.
+    entry.subject = first.subject || result.invoice.number || result.source.name;
     if (switched()) return 'switched';
     onInvoice(first);
     if (await forwardedInfo(api.storage, first)) return 'done';
@@ -164,7 +166,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
   function giveUp(entry) {
     // Never known to be an invoice: nothing the user waits for.
-    if (entry.invoice) api.toast.error(t('forward.failed', { error: entry.subject || entry.id }));
+    if (entry.invoice) api.toast.error(t('forward.failed', { error: entry.subject }));
   }
 
   /** Take one message and deal with it. Resolves to 'limit' when the host sends no more for now. */

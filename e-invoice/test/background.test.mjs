@@ -203,14 +203,18 @@ describe('background', () => {
       expect(api.calls('toast.error')).toEqual([]);
     });
 
-    it('tells the user when it cannot know whether the forward went out', async () => {
+    it.each([
+      ['Rechnung RE-2026-117', 'The invoice could not be forwarded: Rechnung RE-2026-117'],
+      // Without a subject by the invoice's number, not the message's id.
+      ['', 'The invoice could not be forwarded: RE-2026-117'],
+    ])('tells the user when it cannot know whether the forward went out (subject "%s")', async (subject, told) => {
       const api = await start({
         settings: { autoForward: true },
-        handlers: { 'email.forward': forwards(new Error('Failed to fetch')), 'mailboxes.list': async () => [] },
+        handlers: { 'email.get': async () => ({ ...message, subject }), 'email.forward': forwards(new Error('Failed to fetch')), 'mailboxes.list': async () => [] },
       });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
       await vi.waitFor(() => expect(api.calls('toast.error')).toHaveLength(1));
-      expect(api.calls('toast.error')[0].args[0]).toContain('Rechnung RE-2026-117');
+      expect(api.calls('toast.error')[0].args[0]).toBe(told);
       expect(api.calls('email.forward')).toHaveLength(1);
       expect(waiting(api)).toEqual([]);
     });
