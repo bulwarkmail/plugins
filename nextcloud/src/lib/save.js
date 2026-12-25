@@ -33,16 +33,19 @@ export function emlName(subject) {
   return `${base}.eml`;
 }
 
+/** A message in a team or shared mailbox is read from that account. */
+const account = (accountId) => (accountId ? [accountId] : []);
+
 /** Save one attachment of a message. Resolves to the path in Nextcloud. */
-export async function saveAttachment(api, client, { emailId, blobId, name }, folder, { onProgress, signal } = {}) {
-  const data = await api.email.getAttachment(emailId, blobId);
+export async function saveAttachment(api, client, { emailId, accountId, blobId, name }, folder, { onProgress, signal } = {}) {
+  const data = await api.email.getAttachment(emailId, blobId, ...account(accountId));
   const blob = new Blob([data.data], { type: data.type || 'application/octet-stream' });
   return uploadInto(api, client, Object.assign(blob, { name: data.name }), folder, name || data.name || 'attachment', { onProgress, signal });
 }
 
 /** Save the message's source as an .eml file. Resolves to the path in Nextcloud. */
-export async function saveMessage(api, client, { emailId, name }, folder, { onProgress, signal } = {}) {
-  const raw = await api.email.getRaw(emailId);
+export async function saveMessage(api, client, { emailId, accountId, name }, folder, { onProgress, signal } = {}) {
+  const raw = await api.email.getRaw(emailId, ...account(accountId));
   const blob = new Blob([raw], { type: 'message/rfc822' });
   return uploadInto(api, client, blob, folder, name || 'message.eml', { onProgress, signal });
 }
