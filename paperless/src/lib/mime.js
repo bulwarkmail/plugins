@@ -44,15 +44,47 @@ function qpToBytes(text, header = false) {
   return new Uint8Array(out);
 }
 
-/** RFC 2047 encoded words: =?utf-8?B?...?= and =?iso-8859-1?Q?...?=. */
+/** Header text as read (one character a byte) with raw UTF-8 in it decoded; other text as it is. */
+function rawUtf8(text) {
+  if (!/[\u0080-\u00ff]/.test(text) || /[^\u0000-\u00ff]/.test(text)) return text;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(text, (c) => c.charCodeAt(0)));
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * RFC 2047 encoded words: =?utf-8?B?...?= and =?iso-8859-1?Q?...?=.
+ * Neighbours in the same charset are decoded together: some mailers split
+ * them inside a letter.
+ */
 export function decodeWords(value) {
-  if (typeof value !== 'string' || !value.includes('=?')) return value || '';
-  return value
-    .replace(/(=\?[^?]+\?[bq]\?[^?]*\?=)\s+(?==\?)/gi, '$1')
-    .replace(/=\?([^?*]+)(?:\*[^?]*)?\?([bq])\?([^?]*)\?=/gi, (_m, charset, enc, text) => {
-      const bytes = enc.toLowerCase() === 'b' ? base64ToBytes(text) : qpToBytes(text, true);
-      return decodeCharset(bytes, charset);
-    });
+  if (typeof value !== 'string') return '';
+  let out = '';
+  let last = 0;
+  let run = null; // the encoded words being collected: { charset, bytes }
+  const flush = () => {
+    if (run) out += decodeCharset(new Uint8Array(run.bytes), run.charset);
+    run = null;
+  };
+  for (const m of value.matchAll(/=\?([^?*]+)(?:\*[^?]*)?\?([bq])\?([^?]*)\?=/gi)) {
+    const between = value.slice(last, m.index);
+    // Space between two encoded words is not part of the text.
+    if (!run || between.trim()) {
+      flush();
+      out += rawUtf8(between);
+    }
+    const charset = m[1].toLowerCase();
+    if (run?.charset !== charset) {
+      flush();
+      run = { charset, bytes: [] };
+    }
+    for (const b of m[2].toLowerCase() === 'b' ? base64ToBytes(m[3]) : qpToBytes(m[3], true)) run.bytes.push(b);
+    last = m.index + m[0].length;
+  }
+  flush();
+  return out + rawUtf8(value.slice(last));
 }
 
 /** Header block → map of lower-case name to values (unfolded, raw). */
@@ -95,7 +127,7 @@ export function parseParams(header) {
   const continued = Object.create(null);
   for (const [key, v] of Object.entries(raw)) {
     const m = /^([^*]+)\*(\d+)?(\*)?$/.exec(key);
-    if (!m) { params[key] = v; continue; }
+    if (!m) { params[key] = rawUtf8(v); continue; }
     const [, name, index, encoded] = m;
     (continued[name] ||= []).push({ index: Number(index ?? 0), v, encoded: !!encoded || (index === undefined) });
   }
@@ -115,7 +147,7 @@ export function parseParams(header) {
           else bytes.push(text.charCodeAt(i) & 0xff);
         }
       } else {
-        for (const b of new TextEncoder().encode(text)) bytes.push(b);
+        for (const b of new TextEncoder().encode(rawUtf8(text))) bytes.push(b);
       }
     });
     params[name] = decodeCharset(new Uint8Array(bytes), charset);

@@ -110,6 +110,20 @@ describe('header helpers', () => {
     expect(params.filename).toBe('sehr langer Name.pdf');
   });
 
+  it('reads names in raw UTF-8 and in raw Latin-1', () => {
+    const bytes = (s, encoding) => Buffer.from(message([
+      '--outer', 'Content-Type: application/pdf', `Content-Disposition: attachment; filename="${s}"`, '', '%PDF',
+    ]), encoding);
+    expect(parseMessage(bytes('Müller.pdf', 'utf8')).attachments[0].name).toBe('Müller.pdf');
+    expect(parseMessage(bytes('Müller.pdf', 'latin1')).attachments[0].name).toBe('Müller.pdf');
+  });
+
+  it('decodes a letter split over two encoded words', () => {
+    const [a, b] = [Buffer.from('Mü').subarray(0, 2), Buffer.from('Müller').subarray(2)].map((x) => `=?utf-8?B?${x.toString('base64')}?=`);
+    expect(decodeWords(`${a} ${b}`)).toBe('Müller');
+    expect(decodeWords(`Re: ${a}\t${b} (2)`)).toBe('Re: Müller (2)');
+  });
+
   it('decodes adjacent encoded words without the space between them', () => {
     expect(decodeWords('=?utf-8?Q?a?= =?utf-8?Q?b?=')).toBe('ab');
     expect(decodeWords('plain')).toBe('plain');
