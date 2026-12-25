@@ -70,7 +70,7 @@ describe('what a view shows, for the model', () => {
   it('names the open event, contact, files or settings page as data', () => {
     const event = viewBlock('calendar', { event: EVENT }, ZONE);
     expect(event).toContain('next to Calendar, not next to a message');
-    expect(event).toMatch(/<view>\nTitle: Team offsite\nWhen: Monday, 2026-11-02 14:00 to Monday, 2026-11-02 16:00\nWhere: Room 4\nParticipants: Aa Bob <aa-bob@example.org> \(accepted\)\nDescription:\nBring slides\n<\/view>$/);
+    expect(event).toMatch(/<view>\nTitle: Team offsite\nId: e1\nWhen: Monday, 2026-11-02 14:00 to Monday, 2026-11-02 16:00\nWhere: Room 4\nParticipants: Aa Bob <aa-bob@example.org> \(accepted\)\nDescription:\nBring slides\n<\/view>$/);
     const contact = viewBlock('contacts', { contact: { fullName: 'Aa Bob', emails: ['aa-bob@example.org'], phones: [], company: 'ACME' }, selectedCount: 2 }, ZONE);
     expect(contact).toContain('2 contacts are ticked');
     expect(contact).toContain('Name: Aa Bob\nEmail addresses: aa-bob@example.org\nCompany: ACME');

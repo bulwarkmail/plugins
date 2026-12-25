@@ -66,6 +66,7 @@ export function viewBlock(view, context = {}, zone) {
       : `${whenIn(zone, e.utcStart ?? e.start) || e.start}${e.utcEnd ? ` to ${whenIn(zone, e.utcEnd)}` : (e.duration ? `, ${e.duration}` : '')}`;
     data.push([
       `Title: ${cleanText(e.title, 200) || '(no title)'}`,
+      e.id ? `Id: ${cleanText(e.id)}` : '',
       `When: ${when}${e.isRecurring ? ', repeats' : ''}`,
       e.location ? `Where: ${cleanText(e.location, 200)}` : '',
       e.participants?.length ? `Participants: ${e.participants.slice(0, 30).map((p) => `${person(p)}${p.status ? ` (${p.status})` : ''}`).join(', ')}` : '',

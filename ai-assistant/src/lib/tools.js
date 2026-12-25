@@ -30,7 +30,7 @@ const DEFINITIONS = {
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   check_calendar: {
-    description: 'List the user\'s calendar events between two dates (inclusive, at most 31 days), to find free or busy times. Dates are YYYY-MM-DD.',
+    description: 'List the user\'s calendar events between two dates (inclusive, at most 31 days), each with its id, to find free or busy times or an event to change. Dates are YYYY-MM-DD.',
     parameters: {
       type: 'object',
       properties: {
@@ -119,7 +119,7 @@ function addDays(date, days) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Events as lines the model reads: one per event, day first, with its calendar where there are several. */
+/** Events as lines the model reads: one per event, its id and day first, with its calendar where there are several. */
 export function formatEvents(events, { from, to, locale = 'en', zone, calendars = {} } = {}) {
   if (!events.length) return `No events between ${from} and ${to}.`;
   const fmt = (value) => {
@@ -134,7 +134,7 @@ export function formatEvents(events, { from, to, locale = 'en', zone, calendars 
     const when = e.isAllDay ? `${String(e.start ?? '').slice(0, 10)} (all day)` : `${fmt(e.utcStart ?? e.start)}${e.utcEnd ? ` to ${fmt(e.utcEnd)}` : (e.duration ? `, ${e.duration}` : '')}`;
     const where = e.location ? ` at ${e.location}` : '';
     const calendar = calendars[e.calendarId] ? ` [${calendars[e.calendarId]}]` : '';
-    return `- ${when}: ${e.title || '(no title)'}${where}${calendar}`;
+    return `- ${e.id ? `id ${e.id} | ` : ''}${when}: ${e.title || '(no title)'}${where}${calendar}`;
   });
   if (events.length > 60) lines.push(`(${events.length - 60} more events not listed)`);
   return `Events between ${from} and ${to}, in the user's time zone:\n${lines.join('\n')}`;

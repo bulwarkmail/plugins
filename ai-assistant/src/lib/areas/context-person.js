@@ -150,7 +150,7 @@ const startOf = (e) => String(e.utcStart ?? e.start ?? '');
 
 function eventLine(e, zone) {
   const when = e.isAllDay ? `${String(e.start ?? '').slice(0, 10)} (all day)` : whenIn(zone, e.utcStart ?? e.start);
-  return `- ${when}: ${plain(e.title, 120) || '(no title)'}${e.location ? ` at ${plain(e.location, 80)}` : ''}`;
+  return `- ${e.id ? `id ${e.id} | ` : ''}${when}: ${plain(e.title, 120) || '(no title)'}${e.location ? ` at ${plain(e.location, 80)}` : ''}`;
 }
 
 const mailLine = (m, zone, state) => `- id ${m.id} | ${whenIn(zone, m.receivedAt)}${state ? ` | ${isUnread(m) ? 'unread' : 'read'}` : ''} | ${plain(m.subject, 140) || '(no subject)'}`;
