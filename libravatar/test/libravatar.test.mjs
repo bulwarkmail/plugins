@@ -27,6 +27,13 @@ describe('libravatar', () => {
     expect(await plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' })).toContain('d=robohash');
   });
 
+  it('keeps no addresses in plugin storage and removes those of earlier versions', async () => {
+    const { api, plugin } = await setup();
+    await api.storage.set('cache.v1', { 'a@x.org': { url: null, expires: Date.now() + 1e6 } });
+    await plugin.activate(api);
+    expect(api.storageSnapshot()).toEqual({});
+  });
+
   it('names its options in every language, the silhouette as Gravatar\'s', () => {
     const { defaultStyle } = manifest.settingsSchema;
     expect(defaultStyle.options.find((o) => o.value === 'mm').label).toBe('style.mp');
