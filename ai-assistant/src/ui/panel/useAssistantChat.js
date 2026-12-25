@@ -9,7 +9,7 @@ import { actionLabel } from './ActionsMenu.jsx';
 import { useAreas } from './areas/index.js';
 import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
-import { keepEdges } from '../../lib/draft.js';
+import { keepEdges, subjectOf } from '../../lib/draft.js';
 import { PREFS_KEY, ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
 import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix, passageBlock, MAX_INPUT_CHARS } from '../../lib/prompts.js';
 import { loadPerson } from '../../lib/person.js';
@@ -57,8 +57,6 @@ export function useAssistantChat(props) {
   const [loaded, setLoaded] = useState(false);
   const [body, setBody] = useState('');
   const [context, setContext] = useState(null);
-  // The draft's subject, as the composer hands it to its panels.
-  const subject = typeof props.draft?.subject === 'string' ? props.draft.subject : '';
   const [input, setInput] = useState('');
   const [consent, setConsent] = useState(null);
   const [target, setTarget] = useState(defaultTarget(locale));
@@ -291,6 +289,8 @@ export function useAssistantChat(props) {
       // What the areas read for this one question of the chat (the mailbox overview): read now, and
       // the same text in every round of the answer.
       const prepared = task ? [] : (await Promise.all(areasRef.current.prepare.map((read) => Promise.resolve().then(read).catch(() => '')))).filter(Boolean);
+      // The draft's subject as it is now.
+      const subject = mode === 'composer' && !task ? await subjectOf(api, props.composerId) : '';
       if (abort.signal.aborted) throw new AiError('cancelled');
       const extra = [extraContext(), ...prepared, ...(data ? [data] : [])].join('\n\n');
       const now = clock(userZone(api, person?.timeZone));
@@ -402,7 +402,7 @@ export function useAssistantChat(props) {
     } finally {
       if (controller.current === abort) controller.current = null;
     }
-  }, [api, setup, askConsent, patchTurn, locale, mode, context, lookups, subject, contextEmail, extraContext, person, t, props.composerId]);
+  }, [api, setup, askConsent, patchTurn, locale, mode, context, lookups, contextEmail, extraContext, person, t, props.composerId]);
 
   /** A quick action on the current source (or on `text` from a right-click). */
   const quick = useCallback((action, { text, targetTag } = {}) => {
