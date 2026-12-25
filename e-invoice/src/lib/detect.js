@@ -81,6 +81,8 @@ export function invoiceFromBytes(kind, bytes) {
 /** The host doesn't hand out an attachment this large, however often it is asked. */
 const isTooLarge = (err) => /larger than \d+ bytes/.test(String(err?.message ?? err));
 
+const sourceOf = (att, found) => ({ blobId: att.blobId, name: att.name || '', kind: att.kind, embeddedName: found.embeddedName || '' });
+
 /**
  * The e-invoice of a message, or null. `read(blobId)` resolves to the
  * attachment's bytes (api.email.getAttachment(...).data). Without an invoice
@@ -98,12 +100,42 @@ export async function findInvoice(attachments, read) {
     }
     const found = invoiceFromBytes(att.kind, data);
     if (found) {
-      return {
-        ...found,
-        source: { blobId: att.blobId, name: att.name || '', kind: att.kind, embeddedName: found.embeddedName || '' },
-      };
+      return { ...found, source: sourceOf(att, found) };
     }
   }
   if (failed) throw failed;
   return null;
+}
+
+/** The same for an XML file and the PDF of the same invoice; '' when the invoice has no number. */
+function invoiceKey(invoice) {
+  const number = String(invoice.number || '').trim();
+  return number && JSON.stringify([String(invoice.seller?.name || '').trim().toLowerCase(), number, invoice.totals?.grandTotal ?? null]);
+}
+
+/**
+ * Every e-invoice of a message, each once: `first` (from findInvoice), then
+ * the others. Reads all candidates; a failed read is thrown, since that file
+ * may be an invoice too.
+ */
+export async function findInvoices(attachments, read, first) {
+  const out = [first];
+  const seen = new Set([invoiceKey(first.invoice)]);
+  for (const att of candidates(attachments)) {
+    if (att.blobId === first.source.blobId) continue;
+    let data;
+    try {
+      data = await read(att.blobId);
+    } catch (err) {
+      if (isTooLarge(err)) continue;
+      throw err;
+    }
+    const found = invoiceFromBytes(att.kind, data);
+    if (!found) continue;
+    const key = invoiceKey(found.invoice);
+    if (key && seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...found, source: sourceOf(att, found) });
+  }
+  return out;
 }

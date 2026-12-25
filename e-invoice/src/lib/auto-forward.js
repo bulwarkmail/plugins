@@ -8,7 +8,7 @@
 // have gone out: its copy is looked for before another try, and when that
 // can't be told the user is, instead of accounting getting it twice.
 
-import { currentAddress, forwardToAccounting, forwardedInfo, recordForward } from './forward.js';
+import { currentAddress, forwardToAccounting, forwardedInfo, invoicesToSend, recordForward } from './forward.js';
 
 export const AUTO_KEYWORD = '$einvoice-auto';
 export const PENDING_PREFIX = 'auto:';
@@ -119,6 +119,9 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     // Forwarded already, or another browser has it.
     if (keywords.has('$forwarded') || (!entry.marked && keywords.has(AUTO_KEYWORD))) return 'done';
     if (await isUnwanted(email)) return 'done';
+    // Before the send is noted: a file that can't be read is no failed send.
+    const invoices = await invoicesToSend(api, { email, invoice: result.invoice, source: result.source });
+    if (switched()) return 'switched';
 
     if (entry.since) {
       const copy = await findCopy(email, result.source, entry.since);
@@ -148,7 +151,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
     let error = null;
     const outcome = await forwardToAccounting(api, {
-      email, invoice: result.invoice, source: result.source, quiet: true, onError: (err) => { error = err; },
+      email, invoice: result.invoice, source: result.source, invoices, quiet: true, onError: (err) => { error = err; },
     });
     if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
     if (outcome !== 'failed') return 'done';

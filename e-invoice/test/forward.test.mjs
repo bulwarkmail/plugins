@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { parseInvoice } from '../src/lib/parse.js';
 import { ADDRESS_KEY, forwardToAccounting, forwardedInfo, resolveAddress } from '../src/lib/forward.js';
-import { fixture, manifest } from './helpers.mjs';
+import { fixture, makePdf, manifest } from './helpers.mjs';
 
 const invoice = parseInvoice(fixture('xrechnung-ubl.xml'));
 const email = { id: 'm1', subject: 'Rechnung RE-2026-117' };
@@ -52,6 +52,43 @@ describe('forwardToAccounting', () => {
     const a = api({ settings: { accountingAddress: 'books@example.com', forwardWhat: 'forward.invoice_only' } });
     await forwardToAccounting(a, { email, invoice, source });
     expect(a.calls('email.forward')[0].args[1].attachments).toEqual(['x1']);
+  });
+
+  describe('only the invoice files of a message with several invoices', () => {
+    const ubl = fixture('xrechnung-ubl.xml');
+    const second = ubl.replaceAll('RE-2026-117', 'RE-2026-118');
+    const files = {
+      x1: new TextEncoder().encode(ubl),
+      p1: makePdf([{ name: 'xrechnung.xml', content: ubl }]),
+      p2: makePdf([{ name: 'xrechnung.xml', content: second }]),
+      p3: makePdf([]),
+    };
+    const attachments = Object.entries(files).map(([blobId, data]) => ({ blobId, name: `${blobId}.${blobId[0] === 'x' ? 'xml' : 'pdf'}`, type: '', size: data.length }));
+    const settings = { accountingAddress: 'books@example.com', forwardWhat: 'forward.invoice_only' };
+    const withFiles = (getAttachment) => {
+      const a = api({ settings });
+      Object.defineProperty(a, 'email', { value: { forward: a.email.forward, get: async () => ({ ...email, attachments }), getAttachment } });
+      return a;
+    };
+
+    it('sends each invoice once and names them all in the note', async () => {
+      // With the attachments (reader), and without (the dialog).
+      for (const message of [{ ...email, attachments }, email]) {
+        const a = withFiles(async (_id, blobId) => ({ data: files[blobId] }));
+        expect(await forwardToAccounting(a, { email: message, invoice, source })).toBe('sent');
+        const [, input] = a.calls('email.forward')[0].args;
+        expect(input.attachments).toEqual(['x1', 'p2']);
+        expect(input.text).toContain('Invoice RE-2026-117 from');
+        expect(input.text).toContain('Invoice RE-2026-118 from');
+      }
+    });
+
+    it('sends nothing when one of the files can not be read', async () => {
+      const a = withFiles(async (_id, blobId) => { if (blobId === 'p2') throw new Error('Failed to fetch'); return { data: files[blobId] }; });
+      expect(await forwardToAccounting(a, { email, invoice, source })).toBe('failed');
+      expect(a.calls('email.forward')).toEqual([]);
+      expect(await forwardedInfo(a.storage, email)).toBeNull();
+    });
   });
 
   it('asks for the address once and keeps the answer', async () => {
