@@ -198,21 +198,9 @@ function extractInnerContent(signedData) {
     throw new Error('No encapsulated content in SignedData (detached signature not supported)');
   }
 
-  if (eContent instanceof asn1js.OctetString) {
-    const children = eContent.valueBlock.value;
-    if (children?.length) {
-      const chunks = children.map((c) => new Uint8Array(c.valueBlock.valueHexView));
-      const total = chunks.reduce((sum, c) => sum + c.length, 0);
-      const result = new Uint8Array(total);
-      let offset = 0;
-      for (const chunk of chunks) {
-        result.set(chunk, offset);
-        offset += chunk.length;
-      }
-      return result;
-    }
-    return new Uint8Array(eContent.valueBlock.valueHexView);
-  }
+  // getValue() is what pkijs verifies: the chunks of a constructed string joined, else the
+  // bytes as they are, also where they happen to parse as ASN.1 themselves.
+  if (eContent instanceof asn1js.OctetString) return new Uint8Array(eContent.getValue());
 
   throw new Error('Unable to extract content from SignedData');
 }

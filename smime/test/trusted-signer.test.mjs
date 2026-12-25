@@ -184,6 +184,15 @@ describe('a signer under a trusted issuer', () => {
     expect(again.status.trustReasons).toEqual(['issuer']);
   });
 
+  it('shows a short message whole, whatever its first bytes read as', async () => {
+    await trustIssuer(ca);
+    const header = 'Content-Type: text/html\r\n\r\n';
+    const html = 'x'.repeat(113 - header.length);
+    const o = await open(await signedCms(new TextEncoder().encode(header + html), leaf), BOB);
+    expect(o.result.html).toBe(html);
+    expect(o.rows.map((r) => r.tone)).toEqual(['success']);
+  });
+
   it('is not verified when the mail comes from another address than the certificate names', async () => {
     await trustIssuer(ca);
     const o = await open(cms, 'someone@example.org');
