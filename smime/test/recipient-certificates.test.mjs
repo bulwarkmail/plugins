@@ -24,7 +24,7 @@ import { sortedIndexedDB } from './helpers/sorted-indexeddb.mjs';
 import { makeCa, makeLeaf, rsaKey, signedCms, opaqueMessage, OPAQUE_SIGNED } from './helpers/test-certificates.mjs';
 import { computeFingerprint } from '../src/certificate-utils.js';
 import { importPkcs12, unlockPrivateKey } from '../src/pkcs12.js';
-import { savePublicCert, listPublicCerts, listKeyRecords, saveTrusted, saveCertificateAnswer } from '../src/key-storage.js';
+import { savePublicCert, listPublicCerts, listKeyRecords, saveTrusted, saveCertificateAnswer, forgetCertificateAnswers } from '../src/key-storage.js';
 import { toHex } from '../src/util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -135,6 +135,16 @@ describe('a certificate the user imported', () => {
       expect(confirms).toEqual([]);
     }
   }, 120_000);
+
+  it('is used for every address it names, without a question, also when it was imported twice', async () => {
+    const both = await makeLeaf(null, { cn: 'Bob', emails: [BOB, CAROL] });
+    await store(both, BOB, 'manual');
+    await store(both, BOB, 'manual');
+    const { hooks, sent, confirms } = plugin();
+    await expect(encryptTo(hooks, CAROL)).resolves.toBe(false);
+    expect(confirms).toEqual([]);
+    expect(recipientsOf(sent[0])).toEqual([serialOf(both)]);
+  });
 
   it('makes the user choose when there are two, shows what tells them apart, and keeps the answer', async () => {
     await store(imported, BOB, 'manual');
@@ -357,6 +367,19 @@ describe('a stored certificate that does not name the recipient', () => {
     await expect(encryptTo(again.hooks, BOB)).resolves.toEqual(ABORT);
     expect(again.confirms).toEqual([]);
     expect(again.api.calls('toast.error').map((c) => c.args[0])).toEqual([declined]);
+  });
+
+  it('is asked about again once the answers for that certificate are forgotten, and only for that one', async () => {
+    await store(carols, BOB, 'manual');
+    const fingerprint = await computeFingerprint(carols.der);
+    await saveCertificateAnswer(BOB, fingerprint, false, ['address']);
+    await forgetCertificateAnswers(await computeFingerprint(imported.der));
+    await expect(encryptTo(plugin({ answers: [true] }).hooks, BOB)).resolves.toEqual(ABORT);
+    await forgetCertificateAnswers(fingerprint);
+    const { hooks, sent, confirms } = plugin({ answers: [true] });
+    await expect(encryptTo(hooks, BOB)).resolves.toBe(false);
+    expect(confirms).toHaveLength(1);
+    expect(recipientsOf(sent[0])).toEqual([serialOf(carols)]);
   });
 
   it('declined for one address, unusable for another: both are named, each with its reason', async () => {

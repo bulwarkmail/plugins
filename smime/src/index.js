@@ -51,7 +51,7 @@ import {
   saveKeyRecord, listKeyRecords, deleteKeyRecord,
   savePublicCert, listPublicCerts, deletePublicCert,
   saveSessionKeys, getSessionKeys, deleteSessionKeys, clearSessionKeys, markSessionKeysUsed, lockIdleSessionKeys,
-  saveTrusted, listTrusted, deleteTrusted, getChoice, saveChoice, setAccountResolver, getCertificateAnswer, saveCertificateAnswer,
+  saveTrusted, listTrusted, deleteTrusted, getChoice, saveChoice, setAccountResolver, getCertificateAnswer, saveCertificateAnswer, forgetCertificateAnswers,
 } from './key-storage.js';
 import { unlockedDecryptMaps, forgetRebuiltKeys } from './session-keys.js';
 import { certValidNow, createOsKeys, keystoreCode, keystoreStops, senderKeys } from './os-keys.js';
@@ -350,14 +350,14 @@ async function withSigningKey(records, sign) {
 
 /**
  * A stored recipient certificate as the send path needs it: parsed, with its
- * fingerprint, and whether it may be used today: in its dates, may encrypt, names the
- * record's address among all its addresses, has a key at or above the floor (trust.js
- * weakKey), and, when it came from a signed message, a trusted issuer or a certificate the
- * user trusts vouches for it now. A certificate the user imported that names other
+ * fingerprint, and whether it may be used today: in its dates, may encrypt, names
+ * `email` (the record's address unless given) among all its addresses, has a key at or
+ * above the floor (trust.js weakKey), and, when it came from a signed message, a trusted
+ * issuer or a certificate the user trusts vouches for it now. A certificate the user imported that names other
  * addresses only, or has a short key, is usable after the user agreed for this address
  * (`concerns`: 'address', 'key'). Null when it doesn't parse.
  */
-async function describeRecipientCert(record, trust) {
+async function describeRecipientCert(record, trust, email = record.email) {
   try {
     const cert = parseCertificateDer(record.certificate);
     const fingerprint = await computeFingerprint(record.certificate);
@@ -369,7 +369,7 @@ async function describeRecipientCert(record, trust) {
       vouched = !!(await vouchedFor(cert, { fingerprint, pool, trust, now })).via;
     }
     const addresses = certificateAddresses(cert);
-    const named = addresses.includes(String(record.email || '').toLowerCase());
+    const named = addresses.includes(String(email || '').toLowerCase());
     const shortKey = weakKey(cert);
     const handImported = !fromSignedMail(record);
     return {
@@ -387,6 +387,18 @@ async function describeRecipientCert(record, trust) {
   } catch {
     return null;
   }
+}
+
+/**
+ * The addresses a stored certificate is for: the one it was stored for, and for one the
+ * user imported every other address it names.
+ */
+function recipientAddresses(record) {
+  let named = [];
+  if (!fromSignedMail(record)) {
+    try { named = certificateAddresses(parseCertificateDer(record.certificate)); } catch { /* the stored address alone */ }
+  }
+  return [...new Set([String(record.email || '').toLowerCase(), ...named])].filter(Boolean);
 }
 
 /** The ids of certificates from signed messages that nobody the user trusts vouches for now. */
@@ -449,7 +461,7 @@ async function pickRecipientCert(email, candidates) {
  * certificate goes into every encrypted message for their own copy.
  */
 async function recipientCertsFor(emails, ownAddresses) {
-  const certs = await listPublicCerts();
+  const certs = (await listPublicCerts()).map((record) => ({ record, addresses: recipientAddresses(record) }));
   const trust = await loadTrust();
   const missing = [];
   const unusable = [];
@@ -459,12 +471,18 @@ async function recipientCertsFor(emails, ownAddresses) {
   const pending = [];
   for (const email of [...new Set(emails.map((e) => e.toLowerCase()))]) {
     if (ownAddresses.has(email)) continue;
-    const stored = certs.filter((c) => String(c.email || '').toLowerCase() === email);
+    const stored = certs.filter((c) => c.addresses.includes(email)).map((c) => c.record);
     if (stored.length === 0) { missing.push(email); continue; }
     const usable = [];
+    // The same certificate imported twice counts once.
+    const imported = new Set();
     let refused = 0;
-    for (const d of await Promise.all(stored.map((c) => describeRecipientCert(c, trust)))) {
+    for (const d of await Promise.all(stored.map((c) => describeRecipientCert(c, trust, email)))) {
       if (!d || !d.usable) continue;
+      if (!fromSignedMail(d.record)) {
+        if (imported.has(d.fingerprint)) continue;
+        imported.add(d.fingerprint);
+      }
       if (d.concerns.length) {
         // The user answered for this address and certificate before, about the same concerns.
         const answer = await getCertificateAnswer(email, d.fingerprint).catch(() => null);
@@ -1154,8 +1172,8 @@ const { DetailsDialog, SettingsSection } = makeUi(host, {
   VERIFY_PREFIX, DEFAULT_PREFS, NOT_PRIVILEGED_MSG,
   settings, isCapable, getPrefs, setPrefs, detectSmime, ensureKeyUnlocked,
   listKeyRecords, saveKeyRecord, deleteKeyRecord, getSessionKeys, saveSessionKeys, deleteSessionKeys,
-  listPublicCerts, savePublicCert, deletePublicCert,
-  listTrusted, saveTrusted, deleteTrusted, adminIssuers, unverifiedFromMail,
+  listPublicCerts, savePublicCert, deletePublicCert, forgetCertificateAnswers,
+  listTrusted, saveTrusted, deleteTrusted, adminIssuers, unverifiedFromMail, recipientAddresses,
   osKeys, FRESH_PREFIX,
   importPkcs12, unlockPrivateKey, parseCertificatePemOrDer, extractCertificateInfo, generateUUID,
   issuerCapabilities, pemCertificates,

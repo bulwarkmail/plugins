@@ -172,6 +172,19 @@ describe('schema.org ParcelDelivery', () => {
     expect(detectParcels({ text: '', html })[0]).toMatchObject({ carrier: 'amazon', source: 'schema' });
   });
 
+  it('reads long markup with many unfinished tags once, not once for each', () => {
+    const marker = '<div itemscope itemtype="http://schema.org/ParcelDelivery">';
+    const number = '<span itemprop="trackingNumber">00340434161094042557</span>';
+    const start = performance.now();
+    expect(structuredParcels((marker + '<a '.repeat(6000)).repeat(100))).toEqual([]);
+    expect(structuredParcels('<script type=application/ld+json>'.repeat(60_000))).toEqual([]);
+    expect(structuredParcels(`application/ld+json${'<script '.repeat(240_000)}`)).toEqual([]);
+    // Takes well under 0.1 s; starting over for each tag takes ten seconds and more.
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(structuredParcels(`${marker}${'<p class="x">text</p>'.repeat(500)}${number}</div>${'<a '.repeat(500_000)}`).map((p) => p.number))
+      .toEqual(['00340434161094042557']);
+  });
+
   it('ignores broken JSON-LD and javascript: links', () => {
     const html = '<script type="application/ld+json">{ not json</script>'
       + '<script type="application/ld+json">{"@type":"ParcelDelivery","trackingNumber":"1Z999AA10123456784","trackingUrl":"javascript:alert(1)"}</script>';

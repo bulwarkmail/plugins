@@ -33,6 +33,7 @@ docker run -d \
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `OIDC_ISSUER_URL` | **Yes** | OIDC issuer URL (e.g. your Zitadel instance). Bearer tokens are verified by calling its userinfo endpoint (found through `/.well-known/openid-configuration`). |
+| `OIDC_AUDIENCE` | No | The client ID Bulwark Mail signs in with at your identity provider. The sidecar then accepts only access tokens issued for it. See [Sign-in requirement](#sign-in-requirement). |
 | `JITSI_URL` | **Yes** | Base URL of your Jitsi Meet instance (e.g. `https://meet.example.com`). |
 | `JITSI_JWT_SECRET` | No | HMAC-SHA256 secret for signing Jitsi room JWTs. Only needed when your Jitsi instance uses JWT authentication. See [Moderator rights](#moderator-rights). |
 | `PORT` | No | Port the sidecar listens on (default: `3001`). |
@@ -79,6 +80,7 @@ services:
     environment:
       - OIDC_ISSUER_URL=https://zitadel.example.com
       - JITSI_URL=https://meet.example.com
+      # - OIDC_AUDIENCE=bulwark-client-id
       # - JITSI_JWT_SECRET=your-secret
 
   nginx:
@@ -97,6 +99,8 @@ The key point is that the browser never contacts the sidecar directly. It only s
 ### Sign-in requirement
 
 The sidecar accepts only `Authorization: Bearer` tokens, which it verifies against `OIDC_ISSUER_URL`. That header is only sent when users sign in to Bulwark Mail with OAuth/OIDC. With password login the webmail sends Basic credentials instead, the sidecar answers 401, and the button shows an error. Use this plugin only on deployments where users sign in through your OIDC provider.
+
+Without `OIDC_AUDIENCE`, the sidecar accepts an access token your identity provider issued to any of its applications, so each of them can ask for meeting links, moderator links included, for the user who signed in there. Set `OIDC_AUDIENCE` to Bulwark Mail's client ID to accept only its tokens. The access token then has to be a JWT whose `aud`, `azp` or `client_id` is that ID. Some providers issue opaque access tokens unless told otherwise (in Zitadel, the application's token settings); with those the sidecar answers 401 to everyone.
 
 ### 3. Install the Plugin
 

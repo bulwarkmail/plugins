@@ -6,6 +6,7 @@ const PORT = parseInt(process.env.PORT || '3001', 10);
 const JITSI_URL = process.env.JITSI_URL;
 const JITSI_JWT_SECRET = process.env.JITSI_JWT_SECRET;
 const OIDC_ISSUER_URL = process.env.OIDC_ISSUER_URL;
+const OIDC_AUDIENCE = (process.env.OIDC_AUDIENCE || '').trim();
 
 if (!JITSI_URL) {
   console.error('JITSI_URL environment variable is required');
@@ -25,7 +26,7 @@ async function authenticate(req) {
   const auth = req.headers['authorization'];
   if (!auth || !auth.startsWith('Bearer ')) return null;
   const token = auth.slice(7);
-  return verifyToken(token, OIDC_ISSUER_URL);
+  return verifyToken(token, OIDC_ISSUER_URL, OIDC_AUDIENCE);
 }
 
 const server = createServer(createHandler({ jitsiUrl: JITSI_URL, jwtSecret: JITSI_JWT_SECRET, authenticate }));
@@ -34,5 +35,6 @@ server.listen(PORT, () => {
   console.log(`Jitsi sidecar listening on :${PORT}`);
   console.log(`JITSI_URL: ${JITSI_URL}`);
   console.log(`OIDC issuer: ${OIDC_ISSUER_URL}`);
+  console.log(`OIDC audience: ${OIDC_AUDIENCE || 'any application of the issuer'}`);
   console.log(`JWT auth: ${JITSI_JWT_SECRET ? 'enabled' : 'disabled'}`);
 });

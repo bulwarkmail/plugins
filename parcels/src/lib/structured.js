@@ -3,7 +3,10 @@
 // Shops that send these mark up the tracking number and carrier
 // themselves, so no guessing is needed.
 
-const MAX_HTML = 2_000_000;
+// This runs on every message, so the HTML is read front to back once, and
+// only as much of it as a shipping mail needs.
+const MAX_HTML = 200_000;
+const MAX_BLOCKS = 50;
 
 const decodeEntities = (s) => s
   .replace(/&quot;/g, '"')
@@ -54,52 +57,77 @@ function collectJsonLd(node, out, depth = 0) {
 }
 
 function fromJsonLd(html, out) {
-  const re = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi;
+  const open = /<script\b/gi;
+  const close = /<\/script>/gi;
+  let blocks = 0;
   let m;
-  while ((m = re.exec(html))) {
+  while (blocks < MAX_BLOCKS && (m = open.exec(html))) {
+    const tagEnd = html.indexOf('>', m.index);
+    if (tagEnd < 0) break;
+    open.lastIndex = tagEnd + 1;
+    if (!/type\s*=\s*["']?application\/ld\+json/i.test(html.slice(m.index, tagEnd))) continue;
+    close.lastIndex = tagEnd + 1;
+    const end = close.exec(html);
+    if (!end) break;
+    open.lastIndex = close.lastIndex;
+    blocks++;
+    const json = html.slice(tagEnd + 1, end.index).trim();
     let data;
     try {
-      data = JSON.parse(m[1].trim().replace(/^<!--|-->$/g, ''));
+      data = JSON.parse(json.replace(/^<!--|-->$/g, ''));
     } catch {
-      try { data = JSON.parse(decodeEntities(m[1].trim())); } catch { continue; }
+      try { data = JSON.parse(decodeEntities(json)); } catch { continue; }
     }
     collectJsonLd(data, out);
   }
 }
 
-/** The value of an element carrying `itemprop="<prop>"`: its content/href attribute or its text. */
-function itemprops(fragment, prop) {
-  const values = [];
-  const re = new RegExp(`<([a-z0-9]+)\\b([^>]*\\bitemprop\\s*=\\s*["']?${prop}["']?[^>]*)>([^<]*)`, 'gi');
+/**
+ * The elements of `fragment` that carry an itemprop, in order, as
+ * { prop, value, content }: `value` is the content/href attribute or the
+ * text, `content` the content attribute alone.
+ */
+function itemprops(fragment) {
+  const found = [];
+  const open = /<[a-z0-9]/gi;
   let m;
-  while ((m = re.exec(fragment))) {
-    const attrs = m[2];
-    const attr = /\b(?:content|href)\s*=\s*"([^"]*)"|\b(?:content|href)\s*=\s*'([^']*)'/i.exec(attrs);
-    const raw = attr ? (attr[1] ?? attr[2]) : m[3];
-    values.push(decodeEntities(raw).trim());
+  while ((m = open.exec(fragment))) {
+    const tagEnd = fragment.indexOf('>', m.index);
+    if (tagEnd < 0) break;
+    open.lastIndex = tagEnd + 1;
+    const attrs = fragment.slice(m.index + 1, tagEnd);
+    const prop = /\bitemprop\s*=\s*["']?([a-z]+)/i.exec(attrs)?.[1].toLowerCase();
+    if (!prop) continue;
+    const attr = /\b(?:content|href)\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+    const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+    const next = fragment.indexOf('<', tagEnd + 1);
+    const raw = attr ? (attr[1] ?? attr[2]) : fragment.slice(tagEnd + 1, next < 0 ? undefined : next);
+    found.push({
+      prop,
+      value: decodeEntities(raw).trim(),
+      content: content ? decodeEntities(content[1] ?? content[2]) : '',
+    });
   }
-  return values;
+  return found;
 }
 
 function fromMicrodata(html, out) {
-  const re = /itemtype\s*=\s*["']?https?:\/\/schema\.org\/ParcelDelivery["']?/gi;
+  const re = /itemtype\s*=\s*["']?https?:\/\/schema\.org\/ParcelDelivery/gi;
+  const starts = [];
   let m;
-  while ((m = re.exec(html))) {
+  while (starts.length <= MAX_BLOCKS && (m = re.exec(html))) starts.push(m.index);
+  for (const [i, start] of starts.slice(0, MAX_BLOCKS).entries()) {
     // The ParcelDelivery's own properties follow its itemtype attribute,
     // up to the next ParcelDelivery (or a sane length).
-    const rest = html.slice(m.index);
-    const next = rest.slice(1).search(/itemtype\s*=\s*["']?https?:\/\/schema\.org\/ParcelDelivery/i);
-    const fragment = rest.slice(0, next < 0 ? 20_000 : next + 1);
-    const numbers = itemprops(fragment, 'trackingNumber').map(cleanNumber).filter(Boolean);
+    const props = itemprops(html.slice(start, starts[i + 1] ?? start + 20_000));
+    const numbers = props.filter((p) => p.prop === 'trackingnumber').map((p) => cleanNumber(p.value)).filter(Boolean);
     if (!numbers.length) continue;
-    let carrierName = '';
-    const carrierAt = fragment.search(/itemprop\s*=\s*["']?(?:carrier|provider)["']?/i);
-    if (carrierAt >= 0) {
-      const tail = fragment.slice(carrierAt);
-      const direct = /itemprop\s*=\s*["']?(?:carrier|provider)["']?[^>]*\bcontent\s*=\s*["']([^"']+)["']/i.exec(tail);
-      carrierName = direct ? decodeEntities(direct[1]) : (itemprops(tail, 'name')[0] ?? '');
-    }
-    const trackingUrl = httpUrl(itemprops(fragment, 'trackingUrl')[0]);
+    const isCarrier = (p) => p.prop === 'carrier' || p.prop === 'provider';
+    const carrierAt = props.findIndex(isCarrier);
+    const carrierName = carrierAt < 0 ? ''
+      : (props.find((p) => isCarrier(p) && p.content)?.content
+        ?? props.slice(carrierAt).find((p) => p.prop === 'name')?.value ?? '');
+    const trackingUrl = httpUrl(props.find((p) => p.prop === 'trackingurl')?.value);
     for (const number of numbers) out.push({ number, carrierName, trackingUrl });
   }
 }

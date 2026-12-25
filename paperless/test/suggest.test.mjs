@@ -30,6 +30,34 @@ describe('correspondents', () => {
   });
 });
 
+describe('a correspondent with a regular expression', () => {
+  const fits = (match, sender) => correspondentScore({ name: 'Stadtwerke', match, matchingAlgorithm: 4 }, sender) === 90;
+
+  it.each([
+    '^billing@|\\bbilling@',
+    '^.*@(?:mail\\.)?example\\.(com|de)$',
+    'bill(ing)?.*@[a-z.+*]+',
+    'billing@example\\.com{0}m|(?:exa)mple',
+    '(shop|news|billing|info)@(example|sample)\\.(com|net|org|de|at|ch)$',
+  ])('uses %s', (match) => {
+    expect(fits(match, { name: '', email: 'billing@example.com' })).toBe(true);
+  });
+
+  it.each([
+    '^(\\w+\\s?)*$',
+    '^((a+)b?)+$',
+    '^(a|aa)+$',
+    '^(?:a{1,9}){2,}$',
+    '.*.*.*=',
+    `${'a?'.repeat(40)}${'a'.repeat(40)}!`,
+    `^${'(a|a)'.repeat(38)}!`,
+    `^${'(?:a|(a|a))'.repeat(17)}!`,
+    `a${'.'.repeat(200)}`,
+  ])('does not try %s, which could take minutes', (match) => {
+    expect(fits(match, { name: 'a'.repeat(600), email: 'a@example.com' })).toBe(false);
+  });
+});
+
 describe('types and tags', () => {
   it('finds the type in the subject, in other languages and compound words too', () => {
     expect(bestDocumentType(tax.documentTypes, 'Your invoice 2026-10')?.id).toBe(1);

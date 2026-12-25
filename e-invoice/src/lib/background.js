@@ -225,6 +225,14 @@ export function createBackground(api, { openDialog, tag }) {
     }
   }
 
+  /** Whether the message is junk, phishing or deleted, by its keywords or folder. */
+  async function isUnwanted(email) {
+    const keywords = new Set((email.keywords || []).map((k) => String(k).toLowerCase()));
+    if (keywords.has('$phishing') || (keywords.has('$junk') && !keywords.has('$notjunk'))) return true;
+    const folders = await Promise.resolve(api.mailboxes.list()).catch(() => null) || [];
+    return folders.some((f) => (f.role === 'junk' || f.role === 'trash') && (email.mailboxIds || []).includes(f.id));
+  }
+
   async function lookAtNewEmail(summary) {
     const settings = api.plugin.settings || {};
     const tagging = settings.tagMessages !== false;
@@ -234,7 +242,7 @@ export function createBackground(api, { openDialog, tag }) {
     const result = await findInvoice(email.attachments, readAttachment(email));
     if (!result) return;
     if (tagging) tag(email);
-    if (settings.autoForward && !(await forwardedInfo(api.storage, email))) {
+    if (settings.autoForward && !(await forwardedInfo(api.storage, email)) && !(await isUnwanted(email))) {
       const outcome = await forwardToAccounting(api, { email, invoice: result.invoice, source: result.source, quiet: true });
       if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
     }

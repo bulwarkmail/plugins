@@ -286,7 +286,9 @@ export function makeUi(host, deps) {
         deps.listKeyRecords(), deps.listPublicCerts(), deps.getPrefs(),
         deps.listTrusted ? deps.listTrusted() : [], describeAdminIssuers(),
       ]);
-      setKeys(k); setCerts(c); setPrefsState(p); setTrusted(tr); setAdminTrusted(admin);
+      setKeys(k); setPrefsState(p);
+      setCerts(c.map((cert) => ({ ...cert, addresses: deps.recipientAddresses?.(cert) || [cert.email].filter(Boolean) })));
+      setTrusted(tr); setAdminTrusted(admin);
       setUnverified(deps.unverifiedFromMail ? await deps.unverifiedFromMail(c) : new Set());
       const u = {};
       for (const rec of k) u[rec.id] = !!(await deps.getSessionKeys(rec.id));
@@ -405,6 +407,7 @@ export function makeUi(host, deps) {
         const info = await deps.extractCertificateInfo(cert, der);
         const email = (info.emailAddresses[0] || '').toLowerCase();
         if (!email) throw new Error(t('certificates.noEmail'));
+        await deps.forgetCertificateAnswers?.(info.fingerprint);
         await deps.savePublicCert({
           id: deps.generateUUID(),
           email,
@@ -416,7 +419,7 @@ export function makeUi(host, deps) {
           fingerprint: info.fingerprint,
           source: 'manual',
         });
-        host.toast.success(t('certificates.imported', { email }));
+        host.toast.success(t('certificates.imported', { email: info.emailAddresses.join(', ') }));
         await refresh();
       } catch (err) {
         host.toast.error(t('certificates.importFailed', { error: errorMessage(t, err) }));
@@ -426,8 +429,10 @@ export function makeUi(host, deps) {
       }
     }
 
+    // An answer about using the certificate goes with it: imported again, it is asked again.
     async function removeCert(c) {
       await deps.deletePublicCert(c.id);
+      await deps.forgetCertificateAnswers?.(c.fingerprint);
       await refresh();
     }
 
@@ -582,7 +587,7 @@ export function makeUi(host, deps) {
             key: c.id,
             icon: h(Icon, { name: 'certificate' }),
             title: h(Row, { gap: 2, wrap: false },
-              h('span', null, c.email || c.subject),
+              h('span', null, c.addresses.join(', ') || c.subject),
               isExpired(c.notAfter) && h(Badge, { tone: 'danger' }, t('badge.expired'))),
             subtitle: [source(c), t('certificates.expires', { date: fmtDate(c.notAfter, locale) })].filter(Boolean).join(' · '),
             actions: h(RowAction, { icon: 'trash', label: t('certificates.remove'), danger: true, onClick: () => removeCert(c) }),
