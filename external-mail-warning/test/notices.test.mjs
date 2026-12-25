@@ -78,6 +78,13 @@ describe('the reader notice', () => {
     });
   });
 
+  it('warns about failed sender checks for the user’s own address too', async () => {
+    const { plugin } = await started();
+    expect(await plugin.hooks.onReaderNotices([], from('alice@example.org', { spf: { result: 'fail' } }))).toMatchObject([{ id: 'unverified' }]);
+    const two = { email: { id: 'm', from: [{ email: 'alice@example.org' }, { email: 'max@partner.example.com' }] } };
+    expect(await plugin.hooks.onReaderNotices([], two)).toMatchObject([{ id: 'external' }]);
+  });
+
   it('follows the administrator’s list when it changes', async () => {
     const { plugin, changeConfig } = await started({ config: { safeDomains: [] } });
     expect(await plugin.hooks.onReaderNotices([], from('max@partner.example.com'))).toHaveLength(1);

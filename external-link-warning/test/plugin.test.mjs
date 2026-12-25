@@ -137,6 +137,20 @@ describe('without a lookup (the default)', () => {
     expect(await click(plugin, 'https://docs.unknown.test/b')).toBe(false);
   });
 
+  it('keeps the domains trusted in another tab, and follows the account switched to', async () => {
+    const { api, plugin } = await started({ confirm: { confirmed: true, checked: true }, settings: { rememberLocalChoices: true } });
+    const get = api.storage.get;
+    await api.storage.set('localTrusted', ['other.test']);
+    expect(await click(plugin, 'https://other.test/a')).toBeUndefined();
+    expect(await click(plugin, 'https://unknown.test/a')).toBe(false);
+    await vi.waitFor(async () => expect(await get('localTrusted')).toEqual(['other.test', 'unknown.test']));
+    // The other account's storage.
+    api.storage.get = async (key) => (key === 'localTrusted' ? ['theirs.test'] : get(key));
+    await plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    expect(await click(plugin, 'https://theirs.test/a')).toBeUndefined();
+    expect(await click(plugin, 'https://unknown.test/b')).toBe(false);
+  });
+
   it('opens without trusting when the box stays unticked', async () => {
     const { api, plugin } = await started({ confirm: { confirmed: true, checked: false }, settings: { rememberLocalChoices: true } });
     expect(await click(plugin, 'https://unknown.test/a')).toBe(false);

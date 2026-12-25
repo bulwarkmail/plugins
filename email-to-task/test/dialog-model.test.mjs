@@ -10,10 +10,11 @@ const EMAILS = {
   M2: { id: 'M2', subject: 'URGENT: contract', from: [{ name: '', email: 'bob@example.org' }], receivedAt: '2026-10-14T09:00:00', text: 'Sign it bis zum 30.10.2026', headers: {} },
 };
 
-function api({ accounts = [{ credentialId: 'vikunja', origin: 'http://localhost:18456', connected: true }], tasks = true, fetch, store } = {}) {
+function api({ emails = EMAILS, own, accounts = [{ credentialId: 'vikunja', origin: 'http://localhost:18456', connected: true }], tasks = true, fetch, store } = {}) {
   const a = fakeApi({
     handlers: {
-      'email.get': async (id) => EMAILS[id] ?? null,
+      'email.get': async (id) => emails[id] ?? null,
+      'email.list': async () => (own ? [{ id: 'X', accountId: own }] : []),
       'proxy.accounts': async () => accounts,
       'admin.getAllConfig': async () => ({ vikunjaUrl: 'http://localhost:18456' }),
       'tasks.list': async () => { if (!tasks) throw new Error('no calendars'); return []; },
@@ -33,6 +34,12 @@ describe('prepareDialog', () => {
     expect(s.items[0]).toMatchObject({ emailId: 'M1', title: 'Invoice 2026-10', due: '2026-10-16', dueMatch: 'by Friday', priority: 'none', link: 'http://localhost:3100/mail/message/M1' });
     expect(s.items[0].description).toContain('description.link');
     expect(s.items[1]).toMatchObject({ title: 'URGENT: contract', due: '2026-10-30', priority: 'high' });
+  });
+
+  it("names the account of a shared mailbox's message in its link, not the user's own", async () => {
+    const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' }, M2: { ...EMAILS.M2, accountId: 'me' } }, own: 'me' });
+    const s = await prepareDialog(a, { emailIds: ['M1', 'M2'], location: LOCATION });
+    expect(s.items.map((i) => i.link)).toEqual(['http://localhost:3100/mail/message/M1?owner=team', 'http://localhost:3100/mail/message/M2']);
   });
 
   it('offers Bulwark tasks only when the server has them', async () => {
@@ -61,6 +68,18 @@ describe('prepareDialog', () => {
     const ref = { target: 'vikunja', taskId: '5', title: 'Old', createdAt: '2026-10-01T00:00:00Z' };
     const s = await prepareDialog(api({ store: { tasks: { M1: [ref] } } }), { emailIds: ['M1'], location: LOCATION });
     expect(s.items[0].existing).toEqual([ref]);
+  });
+
+  it("keeps the tasks of a shared mailbox's message apart from an own message with the same id", async () => {
+    const ref = { target: 'vikunja', taskId: '5', title: 'Old', createdAt: '2026-10-01T00:00:00Z' };
+    const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' } }, own: 'me', store: { tasks: { M1: [ref] } } });
+    const s = await prepareDialog(a, { emailIds: ['M1'], accountId: 'team', location: LOCATION });
+    expect(s.items[0].existing).toEqual([]);
+    await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'none', items: s.items });
+    const stored = await a.storage.get('tasks');
+    expect(stored.M1).toEqual([ref]);
+    expect(stored['team/M1']).toHaveLength(1);
+    expect((await prepareDialog(a, { emailIds: ['M1'], accountId: 'team', location: LOCATION })).items[0].existing).toHaveLength(1);
   });
 });
 
@@ -100,6 +119,13 @@ describe('createTasks', () => {
     expect(a.calls('email.get').map((c) => c.args)).toEqual([['M1', 'team']]);
     await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'keyword', items: s.items });
     expect(a.calls('email.updateKeywords').map((c) => c.args)).toEqual([['M1', { [TASK_KEYWORD]: true }, 'team']]);
+  });
+
+  it('marks messages of a selection in the account each is in', async () => {
+    const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' }, M2: { ...EMAILS.M2, accountId: 'me' } }, own: 'me' });
+    const s = await prepareDialog(a, { emailIds: ['M1', 'M2'], location: LOCATION });
+    await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'keyword', items: s.items });
+    expect(a.calls('email.updateKeywords').map((c) => [c.args[0], c.args[2]])).toEqual([['M1', 'team'], ['M2', 'me']]);
   });
 
   it('leaves the message alone when asked to', async () => {

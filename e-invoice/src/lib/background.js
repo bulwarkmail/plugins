@@ -14,7 +14,8 @@
 import { candidates, findInvoice, invoiceFromBytes, kindOf } from './detect.js';
 import { oneLine } from './present.js';
 import { checkInvoice } from './check.js';
-import { FORWARDED_KEY, forwardToAccounting, forwardedInfo, messageKey } from './forward.js';
+import { FORWARDED_KEY, forwardToAccounting, messageKey } from './forward.js';
+import { createAutoForward } from './auto-forward.js';
 import { EINVOICE_KEYWORD, FOUND_KEY, SCANNED_KEY, remember } from './scan-cache.js';
 
 export const ACTION_SHOW = 'show-invoice';
@@ -58,17 +59,55 @@ export function createBackground(api, { openDialog, tag }) {
   /** key -> the message view the reader gave */
   const views = new Map();
   const scanning = new Set();
+  /** Counts the account switches: what was read before the last one is dropped. */
+  let turn = 0;
+  /** The records above are read; nothing is written over them before. */
+  let stored = Promise.resolve();
+  /** One message at a time, so a burst of new mail doesn't download everything at once. */
+  const enqueue = (work) => {
+    queue = queue.then(work).catch((err) => { api.log.warn('e-invoice: new mail', err); });
+    return queue;
+  };
+  const auto = createAutoForward(api, {
+    findInvoice: (email) => findInvoice(email.attachments, readAttachment(email)),
+    onInvoice: (email) => { if (api.plugin.settings?.tagMessages !== false) tag(email); },
+    isUnwanted,
+    enqueue,
+  });
 
-  async function load() {
+  /** What the signed-in account's storage remembers. */
+  async function readStored() {
+    const started = turn;
     const [f, s, fw] = await Promise.all([FOUND_KEY, SCANNED_KEY, FORWARDED_KEY].map((k) => Promise.resolve(api.storage.get(k)).catch(() => null)));
+    if (started !== turn) return;
     found = f || {};
     scanned = s || {};
     forwarded = fw || {};
+  }
+
+  async function load() {
+    stored = readStored();
+    await stored;
     // The dialog records a forward in its own frame.
     api.storage.onChange(FORWARDED_KEY, ({ value }) => {
       forwarded = value || {};
       for (const key of views.keys()) if (found[key]) void push(key);
     });
+  }
+
+  /** Another account: nothing of the one before stays, in memory or in its storage. */
+  async function accountSwitched() {
+    turn += 1;
+    found = {};
+    scanned = {};
+    forwarded = {};
+    invoices.clear();
+    views.clear();
+    scanning.clear();
+    void auto.start();
+    stored = readStored();
+    await stored;
+    for (const key of views.keys()) if (found[key]) void push(key);
   }
 
   async function registerUi() {
@@ -127,9 +166,13 @@ export function createBackground(api, { openDialog, tag }) {
   async function scan(key, email) {
     if (scanning.has(key)) return;
     scanning.add(key);
+    const started = turn;
     try {
-      const result = await findInvoice(email.attachments, readAttachment(email));
       const attachments = attachmentKey(email);
+      await stored;
+      if (found[key]?.attachments === attachments || scanned[key] === attachments) return;
+      const result = await findInvoice(email.attachments, readAttachment(email));
+      if (started !== turn) return;
       if (!result) {
         scanned = remember(scanned, key, attachments);
         await Promise.resolve(api.storage.set(SCANNED_KEY, scanned)).catch(() => {});
@@ -142,12 +185,13 @@ export function createBackground(api, { openDialog, tag }) {
         warnings: checkInvoice(result.invoice).filter((c) => c.level === 'warning').length,
       });
       await Promise.resolve(api.storage.set(FOUND_KEY, found)).catch(() => {});
+      if (started !== turn) return;
       tag(email);
       await push(key);
     } catch (err) {
       api.log.warn('e-invoice: could not read the attachments', err);
     } finally {
-      scanning.delete(key);
+      if (started === turn) scanning.delete(key);
     }
   }
 
@@ -169,7 +213,9 @@ export function createBackground(api, { openDialog, tag }) {
     if (invoices.has(key)) return invoices.get(key);
     const view = views.get(key);
     if (!view) return null;
+    const started = turn;
     const result = await findInvoice(view.attachments, readAttachment(view));
+    if (started !== turn) return null;
     if (result) keep(key, result);
     return result;
   }
@@ -234,25 +280,28 @@ export function createBackground(api, { openDialog, tag }) {
   }
 
   async function lookAtNewEmail(summary) {
-    const settings = api.plugin.settings || {};
-    const tagging = settings.tagMessages !== false;
-    if (!summary?.hasAttachment || (!tagging && !settings.autoForward)) return;
+    if (api.plugin.settings?.tagMessages === false) return;
+    const started = turn;
     const email = await api.email.get(summary.id, summary.accountId);
-    if (!email) return;
-    const result = await findInvoice(email.attachments, readAttachment(email));
-    if (!result) return;
-    if (tagging) tag(email);
-    if (settings.autoForward && !(await forwardedInfo(api.storage, email)) && !(await isUnwanted(email))) {
-      const outcome = await forwardToAccounting(api, { email, invoice: result.invoice, source: result.source, quiet: true });
-      if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
+    if (email && await findInvoice(email.attachments, readAttachment(email)) && started === turn) tag(email);
+  }
+
+  async function onNewEmail(summary) {
+    if (!summary?.hasAttachment) return undefined;
+    const heard = turn;
+    if (api.plugin.settings?.autoForward) {
+      // Noted at once, not after the messages before it: they can take long,
+      // and the page may close or the account change meanwhile.
+      try {
+        await auto.add(summary);
+      } catch (err) {
+        api.log.warn('e-invoice: new mail', err);
+        return undefined;
+      }
+      return enqueue(auto.run);
     }
+    return enqueue(() => (heard === turn ? lookAtNewEmail(summary) : undefined));
   }
 
-  /** One message at a time, so a burst of new mail doesn't download everything at once. */
-  function onNewEmail(summary) {
-    queue = queue.then(() => lookAtNewEmail(summary)).catch(() => {});
-    return queue;
-  }
-
-  return { load, registerUi, readerNotices, onAction, onNewEmail };
+  return { load, registerUi, readerNotices, onAction, onNewEmail, start: auto.start, accountSwitched };
 }

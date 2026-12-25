@@ -6,7 +6,7 @@ import { findDueDate } from './due-date.js';
 import { detectPriority } from './priority.js';
 import { messageLink, taskDescription, taskTitle, webmailBase } from './message.js';
 import { TARGETS, contextFor, loadAccounts, loadConfig, targetById } from './targets/index.js';
-import { forgetTask, loadPrefs, loadTasks, rememberTasks, savePrefs, tasksFor } from './task-store.js';
+import { forgetTask, loadPrefs, loadTasks, rememberTasks, savePrefs, taskKey, tasksFor } from './task-store.js';
 import { markMessages } from './mark-done.js';
 import { TaskError, toTaskError } from './errors.js';
 
@@ -21,12 +21,23 @@ function formatDate(iso, locale) {
   }
 }
 
-/** One message as a dialog item. */
-export function itemFor(email, { t, base, locale, withExcerpt }) {
-  const link = base ? messageLink(base, email.id) : '';
+/** The id of the user's own account, '' when it has no mail to tell it from. */
+async function ownAccountId(api) {
+  try {
+    return (await api.email.list({ limit: 1 }))?.[0]?.accountId ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** One message as a dialog item. `owner`: the team or shared account it is in, if any. */
+export function itemFor(email, { t, base, locale, withExcerpt, owner }) {
+  const link = base ? messageLink(base, email.id, owner) : '';
   const due = findDueDate(email);
   return {
     emailId: email.id,
+    accountId: email.accountId,
+    owner,
     subject: email.subject ?? '',
     title: taskTitle(email.subject) || t('dialog.no_subject'),
     description: taskDescription(email, { link, t, withExcerpt, formatDate: (iso) => formatDate(iso, locale) }),
@@ -46,8 +57,8 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
   const t = (k, v) => api.i18n.t(k, v);
   const locale = api.i18n.getLocale?.() ?? 'en';
   const ids = [...new Set((emailIds ?? []).filter((id) => typeof id === 'string' && id))];
-  const [config, accounts, prefs, taskMap, bulwarkAvailable] = await Promise.all([
-    loadConfig(api), loadAccounts(api), loadPrefs(api), loadTasks(api), TARGETS[0].available(api),
+  const [config, accounts, prefs, taskMap, bulwarkAvailable, own] = await Promise.all([
+    loadConfig(api), loadAccounts(api), loadPrefs(api), loadTasks(api), TARGETS[0].available(api), ownAccountId(api),
   ]);
   const base = webmailBase(location);
   const items = [];
@@ -63,8 +74,11 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
       missing.push(id);
       continue;
     }
-    const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false });
-    item.existing = tasksFor(taskMap, id);
+    // A click names the account only when it is a team or shared one.
+    const owner = own ? (email.accountId && email.accountId !== own ? email.accountId : undefined) : accountId;
+    const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false, owner });
+    item.accountId ??= accountId;
+    item.existing = tasksFor(taskMap, taskKey(id, owner));
     items.push(item);
   }
   const targets = TARGETS.map((target) => ({
@@ -120,7 +134,7 @@ export async function checkExisting(api, state) {
       const target = targetById(ref.target);
       const ctx = target && contextFor(api, target, { config: state.config, accounts: state.accounts });
       const exists = ctx ? await target.exists(ctx, ref) : null;
-      if (exists === false) await forgetTask(api, item.emailId, ref.taskId);
+      if (exists === false) await forgetTask(api, taskKey(item.emailId, item.owner), ref.taskId);
       else kept.push(ref);
     }
     out.push({ ...item, existing: kept });
@@ -130,7 +144,7 @@ export async function checkExisting(api, state) {
 
 /**
  * Create one task per item, one after the other. `onProgress(done, total)`.
- * Resolves to `{ created: [{ emailId, ref }], failed: [{ emailId, error }] }`;
+ * Resolves to `{ created: [{ emailId, accountId, owner, ref }], failed: [{ emailId, error }] }`;
  * the created ones are remembered and their messages marked.
  */
 export async function createTasks(api, state, form, onProgress = () => {}) {
@@ -161,6 +175,8 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
       });
       created.push({
         emailId: item.emailId,
+        accountId: item.accountId,
+        owner: item.owner,
         ref: { target: target.id, taskId: result.taskId, title, url: result.url ?? null, containerId: form.containerId || null },
       });
     } catch (err) {
@@ -177,7 +193,7 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
   onProgress(form.items.length, form.items.length);
   if (created.length) {
     await rememberTasks(api, created);
-    const markFailed = await markMessages(api, created.map((c) => c.emailId), form.after, state.accountId);
+    const markFailed = await markMessages(api, created, form.after);
     for (const id of markFailed) {
       const c = created.find((x) => x.emailId === id);
       if (c) c.markFailed = true;

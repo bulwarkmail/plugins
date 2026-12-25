@@ -20,6 +20,7 @@ export async function activate(api) {
   });
   await background.load();
   await background.registerUi();
+  void background.start();
   api.i18n.onLocaleChange(() => { void background.registerUi(); });
   api.plugin.onSettingsChange(() => { void background.registerUi(); });
 }
@@ -32,6 +33,9 @@ export const hooks = {
   },
   onNewEmailReceived(email) {
     if (background) void background.onNewEmail(email);
+  },
+  onAccountSwitch() {
+    if (background) void background.accountSwitched();
   },
   onReaderNotices(_notices, { email } = {}) {
     return background ? background.readerNotices(email) : [];

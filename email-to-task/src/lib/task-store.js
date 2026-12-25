@@ -1,5 +1,7 @@
 // Which messages have tasks, kept in the plugin's storage:
-//   tasks: { [emailId]: [{ target, taskId, title, url, createdAt }] }
+//   tasks: { [key]: [{ target, taskId, title, url, createdAt }] }
+// with the message's id as key, and its account before it (`<account>/<id>`)
+// for a message of a team or shared mailbox: ids repeat between accounts.
 // plus the user's last choices in the dialog.
 
 export const TASKS_KEY = 'tasks';
@@ -12,8 +14,11 @@ export async function loadTasks(api) {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
 }
 
-export function tasksFor(map, emailId) {
-  const list = map?.[emailId];
+/** The key of a message; `owner` is the team or shared account it is in. */
+export const taskKey = (emailId, owner) => (owner ? `${owner}/${emailId}` : emailId);
+
+export function tasksFor(map, key) {
+  const list = map?.[key];
   return Array.isArray(list) ? list : [];
 }
 
@@ -24,8 +29,9 @@ function newest(list) {
 /** Add task refs for messages and keep the store within MAX_MESSAGES. */
 export async function rememberTasks(api, entries, now = new Date()) {
   const map = await loadTasks(api);
-  for (const { emailId, ref } of entries) {
-    map[emailId] = [...tasksFor(map, emailId), { ...ref, createdAt: now.toISOString() }];
+  for (const { emailId, owner, ref } of entries) {
+    const key = taskKey(emailId, owner);
+    map[key] = [...tasksFor(map, key), { ...ref, createdAt: now.toISOString() }];
   }
   const ids = Object.keys(map);
   if (ids.length > MAX_MESSAGES) {
@@ -37,11 +43,11 @@ export async function rememberTasks(api, entries, now = new Date()) {
 }
 
 /** Forget one task of a message (it was deleted in the service). */
-export async function forgetTask(api, emailId, taskId) {
+export async function forgetTask(api, key, taskId) {
   const map = await loadTasks(api);
-  const left = tasksFor(map, emailId).filter((r) => r.taskId !== taskId);
-  if (left.length) map[emailId] = left;
-  else delete map[emailId];
+  const left = tasksFor(map, key).filter((r) => r.taskId !== taskId);
+  if (left.length) map[key] = left;
+  else delete map[key];
   await api.storage.set(TASKS_KEY, map);
   return map;
 }

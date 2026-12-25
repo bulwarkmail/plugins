@@ -5,6 +5,8 @@
 
 export const STORAGE_KEY = 'lifetime';
 export const RESET_ACTION = 'reset';
+/** Messages remembered as counted: every open tab hears about each new one. */
+const MAX_SEEN = 50;
 
 export const ROWS = [
   { key: 'opened', icon: 'mail-opened', setting: 'trackOpens' },
@@ -55,6 +57,8 @@ export function sectionFor(stats, settings, i18n) {
 export function createCounter(api, { onChange }) {
   let stats = readStats(null);
   let queue = Promise.resolve();
+  /** Counts the account switches: storage is the new account's from then on. */
+  let turn = 0;
 
   const apply = (next) => {
     stats = readStats(next);
@@ -66,11 +70,24 @@ export function createCounter(api, { onChange }) {
     async load() {
       apply(await api.storage.get(STORAGE_KEY));
     },
-    bump(field) {
+    /** Another account: its own counts. */
+    async switched() {
+      const current = ++turn;
+      const stored = await api.storage.get(STORAGE_KEY);
+      if (current === turn) apply(stored);
+    },
+    /** Add one; a message (`id`) that was counted already, here or in another tab, is left out. */
+    bump(field, id) {
+      const heard = turn;
       queue = queue.then(async () => {
-        const next = readStats(await api.storage.get(STORAGE_KEY));
+        const stored = await api.storage.get(STORAGE_KEY);
+        if (heard !== turn) return;
+        const seen = Array.isArray(stored?.seen) ? stored.seen : [];
+        if (id && seen.includes(id)) return;
+        const next = readStats(stored);
         next[field] += 1;
-        await api.storage.set(STORAGE_KEY, next);
+        const kept = id ? [...seen, id].slice(-MAX_SEEN) : seen;
+        await api.storage.set(STORAGE_KEY, { ...next, ...(kept.length ? { seen: kept } : {}) });
         apply(next);
       }).catch((err) => api.log.warn('email-stats: could not count', err));
       return queue;
