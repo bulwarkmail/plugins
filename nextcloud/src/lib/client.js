@@ -197,13 +197,14 @@ export function createClient(api, conn) {
 
     /**
      * A public Talk conversation for a calendar event; resolves to its link.
-     * Talk caps conversation names at 255 characters.
+     * Talk caps conversation names at 255 characters and descriptions at 2000,
+     * 500 in older versions, and refuses longer ones.
      */
     async createTalkRoom(name, description = '') {
       const data = await ocs(api, origin, '/ocs/v2.php/apps/spreed/api/v4/room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomType: 3, roomName: name.slice(0, 255), ...(description ? { description } : {}) }),
+        body: JSON.stringify({ roomType: 3, roomName: firstChars(name, 255), ...(description ? { description: firstChars(description, 500) } : {}) }),
       });
       if (typeof data?.token !== 'string' || !data.token) throw new NcError('bad_answer');
       return `${origin}/call/${encodeURIComponent(data.token)}`;
@@ -232,6 +233,9 @@ export function createClient(api, conn) {
 
   return client;
 }
+
+/** The first `n` characters, none cut in half. */
+const firstChars = (text, n) => [...text].slice(0, n).join('');
 
 const ALPHABETS = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '-_+!#'];
 
