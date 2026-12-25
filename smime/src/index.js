@@ -1385,6 +1385,10 @@ async function attachmentBytes(att) {
 // message, gets Encrypt ticked: the webmail doesn't say which composer a draft was opened in.
 const openedDrafts = new Map();
 const REMEMBERED_DRAFTS = 50;
+// The drafts an encrypted one is about to replace, by id, and the composers whose saved
+// version is encrypted by now.
+const replacedDrafts = new Map();
+const encryptingComposers = new Set();
 // The composers that saved a draft in this page.
 const savingComposers = new Set();
 // A composer's first save looks at the draft it replaces, for this long.
@@ -1490,6 +1494,26 @@ async function tickForMessage(email) {
   await tickEncrypt(host, composeDeps, email.composerId);
 }
 
+/**
+ * After a save: the version from before Encrypt was ticked has gone, or the user hears of it.
+ * The webmail deletes it once the encrypted one is there, and says nothing when the server
+ * refuses. Asked of the server's list, as api.email.get can answer with the open message.
+ */
+async function onDraftAutoSave({ draftId, subject } = {}) {
+  for (const [replaced, by] of replacedDrafts) {
+    if (by.subject !== (subject || '') || replaced === draftId) continue;
+    replacedDrafts.delete(replaced);
+    encryptingComposers.add(by.composerId);
+    try {
+      const folder = (await host.mailboxes.list()).find((m) => m.role === 'drafts' && !m.isShared);
+      const left = folder && (await host.email.list({ mailboxId: folder.id, limit: 100 })).find((m) => m.id === replaced);
+      if (left && !holdsSealedDraft(left.preview)) host.toast.warning(t('draft.left'));
+    } catch (err) {
+      host.log.warn('S/MIME: could not look for the earlier version of a draft', err);
+    }
+  }
+}
+
 /** Whether Encrypt is ticked in the composer a draft comes from. */
 async function encryptTicked({ composerId, draftId }) {
   if (openedDrafts.has(draftId)) return true;
@@ -1525,6 +1549,7 @@ function forgetDrafts() {
   draftFiles.clear();
   draftToasts.clear();
   openedDrafts.clear();
+  replacedDrafts.clear();
 }
 
 function within(ms, promise) {
@@ -1562,13 +1587,20 @@ async function draftToSave(draft, note) {
     return refusedDraft(draft, note);
   }
   await tickForDraft(draft.composerId, draft.draftId);
-  if (settings().encryptDrafts === false || !(await encryptTicked(draft))) return undefined;
+  if (settings().encryptDrafts === false || !(await encryptTicked(draft))) {
+    encryptingComposers.delete(draft.composerId);
+    return undefined;
+  }
   const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
   if (!record) throw new NoDraftKeyError();
   const parts = (draft.attachments || []).map((att) => draftPart(att, record));
   const content = draftContent(draft, parts.map((p) => p.name));
   const cms = await blobToBytes(await smimeAuthEncrypt(content, [record.certificate], useAes128()));
-  return sealedDraft(draft, note, cms, await Promise.all(parts.map((p) => p.upload)));
+  const uploaded = await Promise.all(parts.map((p) => p.upload));
+  if (draft.draftId && draft.composerId && !encryptingComposers.has(draft.composerId)) {
+    replacedDrafts.set(draft.draftId, { subject: draft.subject || '', composerId: draft.composerId });
+  }
+  return sealedDraft(draft, note, cms, uploaded);
 }
 
 // Not the draft this plugin saved: AuthEnvelopedData's tag shows that nobody changed it
@@ -1804,6 +1836,7 @@ export const hooks = {
   onComposeSend,
   onRenderEmailBody,
   onBeforeDraftAutoSave,
+  onDraftAutoSave,
   onBeforeEditDraft,
   // Wipe unlocked keys from the shared session store on sign-out / account switch.
   async onAfterLogout() {

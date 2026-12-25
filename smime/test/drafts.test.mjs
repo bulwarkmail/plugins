@@ -82,7 +82,7 @@ async function unlock(record = keyRecord) {
 
 // The server's blobs: the composer's upload of the attachment, and whatever the plugin uploads.
 // The setting encryptDrafts is on and Encrypt ticked by default unless a test says otherwise.
-function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: true }, passphrase, slow, ticked = true, keystore, savedDraft } = {}) {
+function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: true }, passphrase, slow, ticked = true, keystore, savedDraft, inDrafts } = {}) {
   const blobs = new Map([['upload-1', FILE]]);
   let uploads = 0;
   const api = fakeApi({
@@ -105,6 +105,8 @@ function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: tru
       },
       ...(accounts ? { 'user.getAccounts': async () => accounts } : {}),
       ...(savedDraft ? { 'email.get': async () => savedDraft() } : {}),
+      'mailboxes.list': async () => [{ id: 'theirs', role: 'drafts', isShared: true }, { id: 'mine', role: 'drafts', isShared: false }],
+      'email.list': async ({ mailboxId }) => (mailboxId === 'mine' ? inDrafts : []),
       'ui.setActions': async () => {},
       'jmap.sendRaw': async () => {},
       // The host shows the dialog until the plugin's check of what was typed passes.
@@ -304,6 +306,24 @@ describe('saving a draft', () => {
     const opened = await hooks.onBeforeEditDraft(fetched(saved));
     expect(opened.bodyValues.text.value).toBe(SECRET);
     expect(opened.attachments).toHaveLength(1);
+  });
+});
+
+describe('the version saved before Encrypt was ticked', () => {
+  async function replaced(left) {
+    const it = plugin({ inDrafts: left });
+    await it.hooks.onBeforeDraftAutoSave(draft({ composerId: 'one', draftId: 'draft-1', attachments: [] }));
+    await it.hooks.onDraftAutoSave({ draftId: 'draft-2', subject: 'Plans' });
+    return it.api.calls('toast.warning').map((c) => c.args[0]);
+  }
+
+  it('is named when the server still has it after the encrypted save', async () => {
+    expect(await replaced([{ id: 'draft-2', preview: 'x' }, { id: 'draft-1', preview: SECRET }])).toEqual([en['draft.left']]);
+  });
+
+  it('is not mentioned when it has gone, or was encrypted too', async () => {
+    expect(await replaced([{ id: 'draft-2', preview: 'x' }])).toEqual([]);
+    expect(await replaced([{ id: 'draft-1', preview: `${en['draft.note']} -----BEGIN CMS----- MIIB` }])).toEqual([]);
   });
 });
 

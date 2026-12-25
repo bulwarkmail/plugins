@@ -134,7 +134,8 @@ material ever leaves the device.
   text: it hands back a draft that can't be saved, the save fails, and the
   composer keeps the text. The same goes for a draft no key of yours could open
   again: untick Encrypt to save it as plain text. A draft saved before you ticked
-  Encrypt stays as it is on the server until the next change is saved. The
+  Encrypt stays as it is on the server until the next change is saved. When the
+  server doesn't delete it then, a message says that it is still in Drafts. The
   webmail doesn't say which composer a draft is opened in, so Encrypt gets ticked
   there with its first save, or when it is sent. The same goes for a composer
   moved to another place or window, whose first save finds the draft encrypted;
