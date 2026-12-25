@@ -20,6 +20,7 @@ export async function activate(api) {
   });
   await background.load();
   await background.registerUi();
+  void background.start();
   api.i18n.onLocaleChange(() => { void background.registerUi(); });
   api.plugin.onSettingsChange(() => { void background.registerUi(); });
 }

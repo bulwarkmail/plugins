@@ -14,7 +14,8 @@
 import { candidates, findInvoice, invoiceFromBytes, kindOf } from './detect.js';
 import { oneLine } from './present.js';
 import { checkInvoice } from './check.js';
-import { FORWARDED_KEY, forwardToAccounting, forwardedInfo, messageKey } from './forward.js';
+import { FORWARDED_KEY, forwardToAccounting, messageKey } from './forward.js';
+import { createAutoForward } from './auto-forward.js';
 import { EINVOICE_KEYWORD, FOUND_KEY, SCANNED_KEY, remember } from './scan-cache.js';
 
 export const ACTION_SHOW = 'show-invoice';
@@ -58,6 +59,17 @@ export function createBackground(api, { openDialog, tag }) {
   /** key -> the message view the reader gave */
   const views = new Map();
   const scanning = new Set();
+  /** One message at a time, so a burst of new mail doesn't download everything at once. */
+  const enqueue = (work) => {
+    queue = queue.then(work).catch((err) => { api.log.warn('e-invoice: new mail', err); });
+    return queue;
+  };
+  const auto = createAutoForward(api, {
+    findInvoice: (email) => findInvoice(email.attachments, readAttachment(email)),
+    onInvoice: (email) => { if (api.plugin.settings?.tagMessages !== false) tag(email); },
+    isUnwanted,
+    enqueue,
+  });
 
   async function load() {
     const [f, s, fw] = await Promise.all([FOUND_KEY, SCANNED_KEY, FORWARDED_KEY].map((k) => Promise.resolve(api.storage.get(k)).catch(() => null)));
@@ -235,24 +247,18 @@ export function createBackground(api, { openDialog, tag }) {
 
   async function lookAtNewEmail(summary) {
     const settings = api.plugin.settings || {};
-    const tagging = settings.tagMessages !== false;
-    if (!summary?.hasAttachment || (!tagging && !settings.autoForward)) return;
-    const email = await api.email.get(summary.id, summary.accountId);
-    if (!email) return;
-    const result = await findInvoice(email.attachments, readAttachment(email));
-    if (!result) return;
-    if (tagging) tag(email);
-    if (settings.autoForward && !(await forwardedInfo(api.storage, email)) && !(await isUnwanted(email))) {
-      const outcome = await forwardToAccounting(api, { email, invoice: result.invoice, source: result.source, quiet: true });
-      if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
+    if (!summary?.hasAttachment) return;
+    if (settings.autoForward) {
+      await auto.add(summary);
+      await auto.run();
+      return;
     }
+    if (settings.tagMessages === false) return;
+    const email = await api.email.get(summary.id, summary.accountId);
+    if (email && await findInvoice(email.attachments, readAttachment(email))) tag(email);
   }
 
-  /** One message at a time, so a burst of new mail doesn't download everything at once. */
-  function onNewEmail(summary) {
-    queue = queue.then(() => lookAtNewEmail(summary)).catch(() => {});
-    return queue;
-  }
+  const onNewEmail = (summary) => enqueue(() => lookAtNewEmail(summary));
 
-  return { load, registerUi, readerNotices, onAction, onNewEmail };
+  return { load, registerUi, readerNotices, onAction, onNewEmail, start: auto.start };
 }

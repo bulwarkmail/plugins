@@ -89,10 +89,11 @@ export async function currentAddress(api) {
 
 /**
  * Forward `email` (an EmailReadView) with its invoice to accounting.
- * `quiet`: no toasts and no address question (automatic forwards).
+ * `quiet`: no toasts and no address question (automatic forwards), which
+ * get the reason for 'failed' through `onError`.
  * Resolves to 'sent', 'declined', 'stopped', 'no-address' or 'failed'.
  */
-export async function forwardToAccounting(api, { email, invoice, source, quiet = false }) {
+export async function forwardToAccounting(api, { email, invoice, source, quiet = false, onError }) {
   const t = (k, v) => api.i18n.t(k, v);
   const i18n = { t, has: (k) => api.i18n.has(k), locale: api.i18n.getLocale() };
   let address = await currentAddress(api);
@@ -113,6 +114,7 @@ export async function forwardToAccounting(api, { email, invoice, source, quiet =
     if (!quiet) api.toast.success(t('forward.done', { address }));
     return 'sent';
   } catch (err) {
+    onError?.(err);
     if (!quiet) api.toast.error(t('forward.failed', { error: err?.message || String(err) }));
     return 'failed';
   }

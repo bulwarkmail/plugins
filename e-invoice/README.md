@@ -13,7 +13,7 @@ Since 2025, businesses in Germany have to be able to receive e-invoices. An e-in
 - **Forward to accounting** sends the message with its attachments (or only the invoice file) to the accounting address, with a line for the bookkeeper: "For accounting: Invoice RE-2026-117 from Musterlieferant GmbH, €846.00, due 11/28/2026". The copy lands in Sent and the message is marked as forwarded. The first time the plugin forwards to an address, Bulwark asks you to allow it.
 - **"Show as invoice"** in the menu of any XML or PDF attachment.
 - **E-invoices in the message list** get a badge and an "E-invoices" filter (Settings: "Mark e-invoices in the message list").
-- **Automatic forwarding** of new e-invoices, if you turn it on. It runs while Bulwark is open and leaves out messages that are in Junk or Trash or marked as junk or phishing.
+- **Automatic forwarding** of new e-invoices, if you turn it on. It runs while Bulwark is open and leaves out messages that are in Junk or Trash or marked as junk or phishing. An invoice goes out once, also with Bulwark open in several tabs or browsers. A forward that fails is tried again; when that doesn't help, or it isn't clear whether it went out, Bulwark says so.
 
 Formats: XRechnung (UBL and CII, any version), ZUGFeRD 1.0, ZUGFeRD 2.x and Factur-X in every profile, Peppol BIS Billing 3.0, and EN 16931 invoices in UBL or CII in general. Credit notes are shown as such.
 
@@ -37,7 +37,7 @@ Bookkeeping services with a receipt inbox, such as DATEV Unternehmen online, lex
 | `email:read` | Sees the open message and its attachment list; reads new mail when tagging or forwarding on its own. |
 | `email:blob-read` | Reads the XML or PDF attachment to find the invoice. |
 | `email:forward` | Forwards the message to the accounting address. Bulwark asks before the first forward to an address and lists allowed addresses in Settings > Add-ons, where you can remove them. |
-| `email:write` | Marks e-invoices with the `$einvoice` keyword for the badge and the filter. |
+| `email:write` | Marks e-invoices with the `$einvoice` keyword for the badge and the filter, and those the automatic forwarding took with `$einvoice-auto`, so no other browser forwards them too. |
 | `ui:email-banner` | The notice above the message. |
 | `ui:message-list` | The "E-invoices" filter in the list header. |
 | `ui:download-file` | Saves documents an XRechnung carries. |

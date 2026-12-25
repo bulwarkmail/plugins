@@ -2,7 +2,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import * as plugin from '../src/index.js';
+import { PENDING_PREFIX, TIMES } from '../src/lib/auto-forward.js';
 import { fixture, makePdf, manifest } from './helpers.mjs';
+
+Object.assign(TIMES, { settle: 5, spread: 0, retry: 5 });
 
 const enc = (s) => new TextEncoder().encode(s);
 const xml = enc(fixture('xrechnung-ubl.xml'));
@@ -88,6 +91,88 @@ describe('background', () => {
     expect(forwarded()).toEqual(['markedNotJunk', 'ordinary']);
     // They still get their tag.
     expect(api.calls('email.setKeyword')).toHaveLength(6);
+  });
+
+  describe('forwarding on its own', () => {
+    const SENT = { id: 's1', to: [{ email: 'books@example.com' }], subject: 'Fwd: Rechnung RE-2026-117', receivedAt: new Date().toISOString() };
+    const mailboxes = async () => [{ id: 'sent', role: 'sent' }, { id: 'drafts', role: 'drafts' }];
+    const waiting = (api) => Object.keys(api.storageSnapshot()).filter((k) => k.startsWith(PENDING_PREFIX));
+    /** Forwards that answer as `answers` says, one after the other. */
+    const forwards = (...answers) => async () => {
+      const next = answers.length > 1 ? answers.shift() : answers[0];
+      if (next instanceof Error) throw next;
+      return next;
+    };
+    const ok = { sent: true, emailId: 's1', to: ['books@example.com'] };
+
+    it('sends a message once when the webmail is open in two tabs', async () => {
+      const { createBackground } = await import('../src/lib/background.js');
+      const settings = { forwardWhat: 'forward.all', tagMessages: false, autoForward: true, accountingAddress: 'books@example.com' };
+      const handlers = {
+        'config.get': async () => ({}),
+        'email.get': async () => message,
+        'email.getAttachment': async () => ({ data: xml.buffer }),
+        'email.forward': async () => ok,
+      };
+      const tabs = [0, 1].map(() => fakeApi({ translations: manifest.locales, settings, handlers }));
+      Object.defineProperty(tabs[1], 'storage', { value: tabs[0].storage });
+      await Promise.all(tabs.map((api) => createBackground(api, { tag() {} }).onNewEmail({ id: 'm1', hasAttachment: true })));
+      expect(tabs.flatMap((api) => api.calls('email.forward'))).toHaveLength(1);
+      expect(waiting(tabs[0])).toEqual([]);
+    });
+
+    it('leaves a message another browser has taken', async () => {
+      const api = await start({ settings: { autoForward: true }, handlers: { 'email.get': async () => ({ ...message, keywords: ['$einvoice-auto'] }) } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.get')).toHaveLength(2));
+      await vi.waitFor(() => expect(waiting(api)).toEqual([]));
+      expect(api.calls('email.forward')).toEqual([]);
+    });
+
+    it('waits when the host sends no more for now, and sends then', async () => {
+      const api = await start({ settings: { autoForward: true }, handlers: { 'email.forward': forwards(new Error('email.forward: at most 10 forwards a minute'), ok) } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('toast.info')).toHaveLength(1));
+      expect(api.calls('email.forward')).toHaveLength(2);
+      expect(waiting(api)).toEqual([]);
+    });
+
+    it('tries a send that failed again when no copy of it is in Sent', async () => {
+      const api = await start({
+        settings: { autoForward: true },
+        handlers: { 'email.forward': forwards(new Error('Failed to fetch'), ok), 'mailboxes.list': mailboxes, 'email.list': async () => [] },
+      });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(2));
+    });
+
+    it('does not send again when the copy is in Sent', async () => {
+      const api = await start({
+        settings: { autoForward: true },
+        handlers: {
+          'email.forward': forwards(new Error('Failed to fetch')),
+          'mailboxes.list': mailboxes,
+          'email.list': async ({ mailboxId }) => (mailboxId === 'sent' ? [SENT] : []),
+          'email.get': async (id) => (id === 'm1' ? message : { ...SENT, keywords: ['$seen'], attachments: message.attachments }),
+        },
+      });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.storageSnapshot().forwarded).toMatchObject({ ':m1': { to: 'books@example.com' } }));
+      expect(api.calls('email.forward')).toHaveLength(1);
+      expect(api.calls('toast.error')).toEqual([]);
+    });
+
+    it('tells the user when it cannot know whether the forward went out', async () => {
+      const api = await start({
+        settings: { autoForward: true },
+        handlers: { 'email.forward': forwards(new Error('Failed to fetch')), 'mailboxes.list': async () => [] },
+      });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('toast.error')).toHaveLength(1));
+      expect(api.calls('toast.error')[0].args[0]).toContain('Rechnung RE-2026-117');
+      expect(api.calls('email.forward')).toHaveLength(1);
+      expect(waiting(api)).toEqual([]);
+    });
   });
 
   it('leaves mail without attachments alone', async () => {
