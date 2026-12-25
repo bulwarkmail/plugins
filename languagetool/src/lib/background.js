@@ -108,6 +108,9 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
   });
 
   async function check(request) {
+    // Another account may be active since: api.storage is per account, and a
+    // switch neither restarts the plugin nor counts as a storage change.
+    await refreshPrefs().catch(() => {});
     const result = await run(request);
     // Not set up, or refused: the admin may have set the server or a token
     // since (a token alone announces no config change). Look once more.
