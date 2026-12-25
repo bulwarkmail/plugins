@@ -29,8 +29,8 @@ export async function uploadInto(api, client, file, folder, name, { path, onPath
 
 /** A file name for a message: its subject, or "message", plus .eml. */
 export function emlName(subject) {
-  const base = sanitizeFileName(String(subject ?? '').replace(/\s+/g, ' ').trim().slice(0, 120), 'message');
-  return `${base}.eml`;
+  const short = [...String(subject ?? '').replace(/\s+/g, ' ').trim()].slice(0, 120).join('');
+  return sanitizeFileName(`${sanitizeFileName(short, 'message')}.eml`);
 }
 
 /** A message in a team or shared mailbox is read from that account. */

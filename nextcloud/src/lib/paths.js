@@ -77,7 +77,26 @@ export function hrefToPath(href, userId) {
   }
 }
 
-/** A file name Nextcloud accepts: no slashes, no control characters, not empty. */
+/** Nextcloud takes names up to 250 bytes; this leaves room for " (2)". */
+const MAX_NAME_BYTES = 240;
+const byteLength = (s) => new TextEncoder().encode(s).length;
+
+/** `name` within MAX_NAME_BYTES, cut before its extension and between whole characters. */
+function shortenName(name) {
+  if (byteLength(name) <= MAX_NAME_BYTES) return name;
+  const dot = name.lastIndexOf('.');
+  const ext = dot > 0 && byteLength(name.slice(dot)) <= 20 ? name.slice(dot) : '';
+  let room = MAX_NAME_BYTES - byteLength(ext);
+  let stem = '';
+  for (const char of name.slice(0, name.length - ext.length)) {
+    room -= byteLength(char);
+    if (room < 0) break;
+    stem += char;
+  }
+  return stem.trimEnd() + ext;
+}
+
+/** A file name Nextcloud accepts: no slashes, no control characters, not empty, not too long. */
 export function sanitizeFileName(name, fallback = 'file') {
   const cleaned = String(name ?? '')
     // eslint-disable-next-line no-control-regex
@@ -86,9 +105,8 @@ export function sanitizeFileName(name, fallback = 'file') {
     .replace(/[:*?"<>|]/g, '_')
     .trim()
     .replace(/^\.+/, '')
-    .slice(0, 200)
     .trim();
-  return cleaned || fallback;
+  return shortenName(cleaned) || fallback;
 }
 
 /** `name`, or "name (2).ext", "name (3).ext", ... if it is already taken. */

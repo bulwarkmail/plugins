@@ -48,6 +48,16 @@ describe('paths', () => {
     expect(sanitizeFileName('line\nbreak.txt')).toBe('linebreak.txt');
   });
 
+  it('keeps long names within what Nextcloud takes, with their extension and whole characters', () => {
+    const bytes = (s) => new TextEncoder().encode(s).length;
+    const long = sanitizeFileName(`${'報'.repeat(150)}.pdf`);
+    expect(long).toBe(`${'報'.repeat(78)}.pdf`);
+    const emoji = sanitizeFileName(`a${'😀'.repeat(100)}.pdf`);
+    expect(emoji).toBe(`a${'😀'.repeat(58)}.pdf`);
+    for (const name of [long, emoji]) expect(bytes(uniqueName(name, [name]))).toBeLessThanOrEqual(250);
+    expect(sanitizeFileName(`${'x'.repeat(230)}.pdf`)).toBe(`${'x'.repeat(230)}.pdf`);
+  });
+
   it('picks a free name, case-insensitively', () => {
     expect(uniqueName('a.pdf', [])).toBe('a.pdf');
     expect(uniqueName('a.pdf', ['A.pdf'])).toBe('a (2).pdf');

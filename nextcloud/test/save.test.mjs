@@ -28,6 +28,8 @@ describe('saving mail to Nextcloud', () => {
     expect(emlName('')).toBe('message.eml');
     expect(emlName(undefined)).toBe('message.eml');
     expect(emlName('x'.repeat(300))).toHaveLength(124);
+    expect(emlName('報'.repeat(100))).toBe(`${'報'.repeat(78)}.eml`);
+    expect(() => encodeURIComponent(emlName(`${'x'.repeat(119)}😀 and more`))).not.toThrow();
   });
 
   it('uploads the attachment bytes under a free name', async () => {
