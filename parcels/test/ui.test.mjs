@@ -117,6 +117,15 @@ describe('reader notices', () => {
     expect(notice12.text).toMatch(/AM|PM/);
   });
 
+  it('come and track even when the storage is full', async () => {
+    const api = makeApi({ settings: { autoLookup: false } });
+    api.storage.set = async () => { throw new Error('Plugin storage is full'); };
+    const plugin = load(api);
+    expect(await plugin.hooks.onReaderNotices([], { email: SHIPPING })).toHaveLength(2);
+    await plugin.hooks.onAction({ surface: 'reader-notices', actionId: 'track:1Z999AA10123456784', context: { emailId: 'm-ship' } });
+    expect(api.calls('ui.openExternalUrl')).toHaveLength(1);
+  });
+
   it('leaves mail without a tracking number alone', async () => {
     const api = makeApi();
     expect(await load(api).hooks.onReaderNotices([], { email: { id: 'n', text: 'Monthly news. Call 0800 1234567.' } })).toEqual([]);

@@ -93,7 +93,10 @@ export function createBackground(api, { tracker = createTracker(api), now = () =
       api.log?.warn?.('parcels: could not read the message', err);
     }
     if (!found.length) return [];
-    return rememberParcels(api.storage, found, { emailId: mail.id, subject: mail.subject, now: now() });
+    return rememberParcels(api.storage, found, {
+      emailId: mail.id, subject: mail.subject, now: now(),
+      onSaveError: (err) => api.log?.warn?.('parcels: could not store a parcel', err),
+    });
   }
 
   return { tick, visit, refresh, onNewEmail, notifyChange };

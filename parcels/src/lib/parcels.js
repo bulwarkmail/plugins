@@ -9,6 +9,8 @@ export const PREFIX = 'parcel:';
 export const POLL_INTERVAL_MS = 30 * 60_000;
 /** Polling stops this long after the parcel was found. */
 export const MAX_AGE_MS = 30 * 24 * 3600_000;
+/** A finished parcel leaves the list this long after it was found. */
+export const KEEP_MS = 180 * 24 * 3600_000;
 /** Parcels asked about per background tick (once a minute). */
 export const MAX_PER_TICK = 20;
 /** A reader card asks again when its stored status is older than this. */
@@ -26,10 +28,6 @@ export async function getParcel(storage, number) {
 
 export async function saveParcel(storage, parcel) {
   await storage.set(PREFIX + parcel.number, parcel);
-}
-
-export async function removeParcel(storage, number) {
-  await storage.remove(PREFIX + number);
 }
 
 export async function listParcels(storage) {
@@ -68,15 +66,21 @@ export function newParcel(found, { emailId = null, subject = '', now = Date.now(
 /**
  * Add parcels found in a message unless they are already followed. A parcel
  * the user marked received stays received. Resolves to the stored parcels,
- * in the order given.
+ * in the order given. With `onSaveError` a parcel that can't be stored is
+ * reported there and still among them.
  */
-export async function rememberParcels(storage, found, meta = {}) {
+export async function rememberParcels(storage, found, { onSaveError, ...meta } = {}) {
   const out = [];
   for (const f of found) {
     let p = await getParcel(storage, f.number);
     if (!p) {
       p = newParcel(f, meta);
-      await saveParcel(storage, p);
+      try {
+        await saveParcel(storage, p);
+      } catch (err) {
+        if (!onSaveError) throw err;
+        onSaveError(err);
+      }
     }
     out.push(p);
   }
@@ -95,6 +99,26 @@ export function isDue(p, now, intervalMs = POLL_INTERVAL_MS) {
 /** Whether polling has run out of time for this parcel (30 days, not delivered). */
 export function isTooOld(p, now) {
   return !p.received && !p.stopped && !FINAL_STATUSES.has(p.status) && now - (p.addedAt || 0) >= MAX_AGE_MS;
+}
+
+/**
+ * A finished parcel (received, delivered, stopped) without what is no longer
+ * needed: its scans at once, all but a short record after KEEP_MS. The record
+ * keeps an old message from starting to follow the parcel again. null when
+ * there is nothing to change.
+ */
+function tidied(p, now) {
+  if (isTooOld(p, now)) return { ...p, stopped: true, events: [] };
+  if (p.archived || !(p.received || p.stopped || FINAL_STATUSES.has(p.status))) return null;
+  if (now - (p.addedAt || 0) >= KEEP_MS) {
+    return { ...newParcel(p, { now: p.addedAt || 0 }), status: p.status, received: !!p.received, stopped: !!p.stopped, archived: true };
+  }
+  return p.events?.length ? { ...p, events: [] } : null;
+}
+
+/** A received parcel back among the followed ones; one that had left the list starts anew. */
+export function followedAgain(p, now) {
+  return p.archived ? newParcel(p, { now }) : { ...p, received: false };
 }
 
 /**
@@ -130,17 +154,18 @@ function claimToken() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** The parcels the widget lists: not marked received, newest activity first. */
+/** The parcels the widget lists: not marked received or long finished, newest activity first. */
 export function visibleParcels(list) {
   return list
-    .filter((p) => !p.received)
+    .filter((p) => !p.received && !p.archived)
     .sort((a, b) => Math.max(b.lastChangeAt || 0, b.addedAt || 0) - Math.max(a.lastChangeAt || 0, a.addedAt || 0));
 }
 
 /**
  * One background round: ask about the parcels that are due (at most
  * MAX_PER_TICK, the longest-waiting first), store the answers and report
- * status changes through `onChange(parcel)`. Parcels past 30 days stop.
+ * status changes through `onChange(parcel)`. Parcels past 30 days stop, and
+ * finished ones are cut down (see `tidied`).
  *
  * Resolves to { polled, changed, retryAfter } (seconds, when a service
  * asked us to slow down).
@@ -148,7 +173,11 @@ export function visibleParcels(list) {
 export async function pollDue(storage, tracker, { now = Date.now(), onChange, claimDelayMs = 50, intervalMs = POLL_INTERVAL_MS } = {}) {
   const all = await listParcels(storage);
   for (const p of all) {
-    if (isTooOld(p, now)) await saveParcel(storage, { ...p, stopped: true });
+    if (!tidied(p, now)) continue;
+    // Read again: the user may have changed it since the list was read.
+    const fresh = await getParcel(storage, p.number);
+    const next = fresh && tidied(fresh, now);
+    if (next) await saveParcel(storage, next);
   }
   const candidates = all.filter((p) => isDue(p, now, intervalMs))
     .sort((a, b) => (a.lastPolledAt || 0) - (b.lastPolledAt || 0))

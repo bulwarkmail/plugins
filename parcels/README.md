@@ -150,7 +150,10 @@ For each user (Settings → Plugins → Package tracking):
   messages whose subject, preview or sender look like a shipping notice, to
   find their tracking numbers. Other mail isn't opened.
 - The parcels you follow are kept in this browser (plugin storage, per
-  account): number, carrier, the subject of the mail, the last status.
+  account): number, carrier, the subject of the mail, the last status. The
+  scans go once a parcel is delivered, received or no longer checked. Half a
+  year after a parcel was found only a short record stays (number, carrier,
+  link and last status), so that opening the old mail doesn't follow it again.
 
 ## Permissions
 
@@ -169,8 +172,8 @@ The tracking service addresses the administrator set are read with
 
 - New shipping mail is followed automatically and statuses are looked up
   when a message is opened; both can be turned off per user.
-- Delivered parcels stay in the sidebar until you mark them received, so a
-  parcel left at a neighbour doesn't vanish.
+- Delivered parcels stay in the sidebar until you mark them received (at most
+  half a year), so a parcel left at a neighbour doesn't vanish.
 - A number added by hand whose format several carriers share (plain
   digits) gets no carrier; the tracking service works it out and the button
   says *Track online*, linking to 17TRACK's public tracking page. A length

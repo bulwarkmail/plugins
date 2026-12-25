@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import {
-  MAX_AGE_MS, MAX_PER_TICK, POLL_INTERVAL_MS, applyOutcome, getParcel, isDue, listParcels, newParcel, pollDue,
+  KEEP_MS, MAX_AGE_MS, MAX_PER_TICK, POLL_INTERVAL_MS, applyOutcome, followedAgain, getParcel, isDue, listParcels, newParcel, pollDue,
   rememberParcels, saveParcel, visibleParcels,
 } from '../src/lib/parcels.js';
 
@@ -175,6 +175,28 @@ describe('pollDue', () => {
     const stored = await getParcel(api.storage, 'JJD000390007878901234');
     expect(stored.status).toBe('info_received');
     expect(stored.pollClaim).toBeUndefined();
+  });
+
+  it('drops the scans of finished parcels and leaves a short record after half a year', async () => {
+    const api = fakeApi();
+    const events = [{ time: '', text: 'Sorted', location: 'Hannover, DE', status: 'in_transit' }];
+    const add = (number, extra) => saveParcel(api.storage, { ...newParcel(dhl(number), { subject: 'Shipped', now: T0 }), events, lastPolledAt: T0, ...extra });
+    await add('DONE000000001', { status: 'delivered' });
+    await add('RECEIVED00001', { status: 'in_transit', received: true });
+    await add('MOVING0000001', { status: 'in_transit' });
+    const tracker = scriptedTracker({});
+    await pollDue(api.storage, tracker, { now: T0 });
+    const eventsOf = async (number) => (await getParcel(api.storage, number)).events.length;
+    expect([await eventsOf('DONE000000001'), await eventsOf('RECEIVED00001'), await eventsOf('MOVING0000001')]).toEqual([0, 0, 1]);
+
+    await pollDue(api.storage, tracker, { now: T0 + KEEP_MS });
+    const done = await getParcel(api.storage, 'DONE000000001');
+    expect(done).toMatchObject({ archived: true, status: 'delivered', subject: '', carrierName: 'DHL' });
+    expect(visibleParcels([done])).toEqual([]);
+    // The old message doesn't follow it again; the user can.
+    expect((await rememberParcels(api.storage, [dhl('DONE000000001')], { now: T0 + KEEP_MS }))[0].archived).toBe(true);
+    expect(visibleParcels([followedAgain(await getParcel(api.storage, 'RECEIVED00001'), T0 + KEEP_MS)])).toHaveLength(1);
+    expect(tracker.asked).toEqual([]);
   });
 
   it('stops parcels after 30 days and reports retry-after', async () => {
