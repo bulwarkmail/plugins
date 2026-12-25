@@ -387,11 +387,12 @@ export function makeUi(host, deps) {
 
     async function removeKey(rec) {
       const message = rec.email ? t('delete.message', { email: rec.email }) : t('delete.messageNoEmail');
-      // Drafts saved with encryptDrafts on are encrypted to this key, and only to it.
-      const drafts = host.plugin?.settings?.encryptDrafts === true ? t('delete.drafts') : '';
+      // Encrypted drafts (drafts.js) are encrypted to this key, and only to it, also when the
+      // setting is off by now.
+      const drafts = t('delete.drafts');
       const ok = await host.ui.confirm({
         title: t('delete.title'),
-        message: drafts ? `${message}${/[。！？]$/.test(message) ? '' : ' '}${drafts}` : message,
+        message: `${message}${/[。！？]$/.test(message) ? '' : ' '}${drafts}`,
         danger: true,
         confirmLabel: t('delete.confirm'),
       });
