@@ -35,6 +35,8 @@ describe('paths', () => {
     expect(hrefToPath('/cloud/remote.php/dav/files/alice/Photos/', 'alice')).toBe('/Photos');
     expect(hrefToPath('https://c.example/remote.php/dav/files/alice%40x/a', 'alice@x')).toBe('/a');
     expect(hrefToPath('/remote.php/dav/files/alice/', 'alice')).toBe('/');
+    expect(hrefToPath('/remote.php/dav/files/o%27brien/Up/a.pdf', "o'brien")).toBe('/Up/a.pdf');
+    expect(hrefToPath("/remote.php/dav/files/o'brien%40x/a.pdf", "o'brien@x")).toBe('/a.pdf');
     expect(hrefToPath('/remote.php/dav/files/bob/a', 'alice')).toBeNull();
     expect(hrefToPath('/remote.php/dav/files/alicex/a', 'alice')).toBeNull();
   });

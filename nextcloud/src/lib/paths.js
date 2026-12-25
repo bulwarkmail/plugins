@@ -65,20 +65,13 @@ export function davUploadsUrl(origin, userId, uploadId, chunk) {
 export function hrefToPath(href, userId) {
   let pathname = String(href ?? '');
   try { pathname = new URL(pathname, 'http://x').pathname; } catch { return null; }
-  const marker = `/remote.php/dav/files/${encodeURIComponent(userId)}`;
-  let i = pathname.indexOf(marker);
-  let rest;
-  if (i >= 0) rest = pathname.slice(i + marker.length);
-  else {
-    // Some servers send the user id unencoded.
-    const plain = `/remote.php/dav/files/${userId}`;
-    i = pathname.indexOf(plain);
-    if (i < 0) return null;
-    rest = pathname.slice(i + plain.length);
-  }
-  if (rest && !rest.startsWith('/')) return null;
+  const marker = '/remote.php/dav/files/';
+  const i = pathname.indexOf(marker);
+  if (i < 0) return null;
   try {
-    return normalizePath(rest.split('/').map((s) => decodeURIComponent(s)).join('/'));
+    // Servers differ in which characters of the user id they encode.
+    const [user, ...rest] = pathname.slice(i + marker.length).split('/').map((s) => decodeURIComponent(s));
+    return user === String(userId) ? normalizePath(rest.join('/')) : null;
   } catch {
     return null;
   }
