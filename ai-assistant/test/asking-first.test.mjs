@@ -66,6 +66,7 @@ function makeApi({ turns = [], prefs = { actions: 'auto' }, folders = FOLDERS } 
       'email.search': async () => [OTHER],
       'mailboxes.list': async () => folders,
       'contacts.create': async (card) => ({ ...card, id: 'card1' }),
+      'calendar.createEvent': async (input) => ({ ...input, id: 'ev1' }),
       'composer.getBody': async () => ({ text: 'Hi Anna,' }),
     },
   });

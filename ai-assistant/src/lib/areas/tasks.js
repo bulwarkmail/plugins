@@ -20,7 +20,7 @@ import { areaAllowed } from '../config.js';
 import { dateIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { normalizeWidget } from '../widgets.js';
-import { parseMessageRef } from '../accounts.js';
+import { isOpenMessage, messageRef, parseMessageRef } from '../accounts.js';
 
 const fn = (api, method) => {
   const [ns, name] = method.split('.');
@@ -492,7 +492,8 @@ const addTasks = {
       lines.push([`• ${title}`, ...bits].join(' · ') + (notes ? `\n  ${notes}` : ''));
     }
     // A to-do from a message other than the open one is shown first, as archiving such a message is.
-    const otherMail = tasks.some((x) => x.mail && String(x.mail.id) !== String(ctx.openEmailId ?? ''));
+    const fromOpen = await Promise.all(tasks.map((x) => !x.mail || isOpenMessage(api, messageRef(x.mail.id, x.mail.accountId), ctx)));
+    const otherMail = fromOpen.includes(false);
     return { summary: [t('todo.act.add'), ...lines].join('\n'), plan: { tasks }, alwaysAsk: otherMail || readOthers(ctx) };
   },
   async perform(api, plan) {

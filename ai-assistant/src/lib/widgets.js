@@ -13,6 +13,7 @@
 //   calendar   { from, to, days: [{ date, events: [{ title, start?, end?, allDay? }] }] }  busy and free days
 //   table      { columns: [string], rows: [[string]] }
 
+import { messageRef } from './accounts.js';
 import { dateIn } from './clock.js';
 
 export const WIDGET_KINDS = ['choices', 'checklist', 'tasks', 'times', 'contacts', 'emails', 'calendar', 'table'];
@@ -86,18 +87,41 @@ function addDays(day, n) {
   return d.toISOString().slice(0, 10);
 }
 
-/** The days of a calendar lookup with their events, busy or free. */
+/** First and last day of an all-day event, from its start and its duration (whole days). */
+export function allDaySpan(event) {
+  const first = String(event?.start ?? '').slice(0, 10);
+  const m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(\d+)H)?/.exec(String(event?.duration ?? ''));
+  const days = m ? Number(m[1] ?? 0) * 7 + Number(m[2] ?? 0) + Math.ceil(Number(m[3] ?? 0) / 24) : 1;
+  return { first, last: first && days > 1 ? addDays(first, days - 1) : first };
+}
+
+/** The days of an all-day event for the model: "2026-05-04 (all day)", "2026-05-04 to 2026-05-08 (all day)". */
+export function allDayText(event) {
+  const { first, last } = allDaySpan(event);
+  return `${first}${last !== first ? ` to ${last}` : ''} (all day)`;
+}
+
+/** First and last day an event covers, in the user's zone. */
+function daySpan(event, zone) {
+  if (event.isAllDay) return allDaySpan(event);
+  const dayOf = (at) => (zone ? dateIn(zone, at) : new Date(at).toISOString().slice(0, 10));
+  const first = event.utcStart ? dayOf(event.utcStart) : String(event.start ?? '').slice(0, 10);
+  // One that ends at midnight doesn't cover the day that begins then.
+  const end = Date.parse(event.utcEnd ?? '');
+  const last = Number.isNaN(end) ? first : dayOf(end - 1);
+  return { first, last: last > first ? last : first };
+}
+
+/** The days of a calendar lookup with their events, busy or free; an event over several days is on each of them. */
 export function calendarWidget(events, { from, to, zone }) {
   const days = [];
+  const spans = events.map((e) => ({ e, ...daySpan(e, zone) }));
   for (let day = from; day && to && day <= to && days.length < 31; day = addDays(day, 1)) {
-    const todays = events.filter((e) => {
-      if (e.isAllDay) return String(e.start ?? '').slice(0, 10) === day;
-      const start = String(e.utcStart ?? e.start ?? '');
-      return (zone && e.utcStart ? dateIn(zone, e.utcStart) : start.slice(0, 10)) === day;
-    });
+    const todays = spans.filter((s) => s.first <= day && day <= s.last);
     days.push({
       date: day,
-      events: todays.slice(0, 20).map((e) => ({ title: e.title || '', start: e.utcStart ?? e.start ?? '', end: e.utcEnd ?? '', allDay: e.isAllDay === true })),
+      // A timed event takes the days between its first and its last whole.
+      events: todays.slice(0, 20).map(({ e, first, last }) => ({ title: e.title || '', start: e.utcStart ?? e.start ?? '', end: e.utcEnd ?? '', allDay: e.isAllDay === true || (first < day && day < last) })),
     });
   }
   return normalizeWidget({ type: 'calendar', from, to, days });
@@ -129,8 +153,8 @@ export function contactsWidget(contacts) {
   });
 }
 
-/** Messages found, the newest of each subject and sender (newsletters arrive twice), at most 6. */
-export function emailsWidget(messages) {
+/** Messages found, the newest of each subject and sender (newsletters arrive twice), at most 6. `accountId`: the account they are in when that is another one. */
+export function emailsWidget(messages, accountId) {
   const seen = new Set();
   const items = [];
   for (const m of messages) {
@@ -138,7 +162,7 @@ export function emailsWidget(messages) {
     const key = `${(m.subject || '').trim().toLowerCase()}|${from.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    items.push({ id: m.id, subject: m.subject || '', from, date: m.receivedAt || '' });
+    items.push({ id: messageRef(m.id, accountId), subject: m.subject || '', from, date: m.receivedAt || '' });
     if (items.length === 6) break;
   }
   return normalizeWidget({ type: 'emails', items });

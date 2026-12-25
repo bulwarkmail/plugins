@@ -182,6 +182,7 @@
   "panel.steps.hide": "Skjul detaljer",
   "panel.steps.title": "Slått opp",
   "panel.limit": "Oppslagene stoppet ved grensen for ett svar. Be om å fortsette hvis noe mangler.",
+  "panel.cut": "Svaret er ufullstendig: Det nådde lengdegrensen.",
   "panel.steps.step": "Trinn {n}",
   "panel.steps.more": "{count} til",
   "panel.step.stopped": "stoppet",

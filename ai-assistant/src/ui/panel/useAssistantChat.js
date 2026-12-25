@@ -9,9 +9,9 @@ import { actionLabel } from './ActionsMenu.jsx';
 import { useAreas } from './areas/index.js';
 import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
-import { keepEdges } from '../../lib/draft.js';
+import { keepEdges, subjectOf } from '../../lib/draft.js';
 import { PREFS_KEY, ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
-import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix } from '../../lib/prompts.js';
+import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix, passageBlock, MAX_INPUT_CHARS } from '../../lib/prompts.js';
 import { loadPerson } from '../../lib/person.js';
 import { clock, userZone } from '../../lib/clock.js';
 import { historyMessages, runChat } from '../../lib/chat.js';
@@ -22,7 +22,7 @@ import { AiError } from '../../lib/errors.js';
 import { defaultTarget, languageOptions } from '../../lib/languages.js';
 import { diffSuggestions } from '../../lib/grammar.js';
 import { checkText, showUnderlines } from '../../lib/underlines.js';
-import { COMPOSER_CONTEXT_KEY, DRAFT_KEY, READER_CHAT_KEY, chatKey, pendingKey } from '../../lib/background.js';
+import { READER_CHAT_KEY, chatKey, composerContextKey, pendingKey } from '../../lib/background.js';
 import { viewOf } from '../../lib/areas/everywhere.js';
 import { newRound } from '../../lib/areas/context.js';
 import { areaAllowed, toolRounds } from '../../lib/config.js';
@@ -57,7 +57,6 @@ export function useAssistantChat(props) {
   const [loaded, setLoaded] = useState(false);
   const [body, setBody] = useState('');
   const [context, setContext] = useState(null);
-  const [subject, setSubject] = useState('');
   const [input, setInput] = useState('');
   const [consent, setConsent] = useState(null);
   const [target, setTarget] = useState(defaultTarget(locale));
@@ -68,6 +67,8 @@ export function useAssistantChat(props) {
   const controller = useRef(null);
   // Grammar checks shown as underlines: turn id → the host's text and the checked text.
   const underlineRequests = useRef(new Map());
+  // The turns as they came from storage: until they change there is nothing to save.
+  const loadedTurns = useRef(null);
   const turnsRef = useRef(turns);
   turnsRef.current = turns;
   // The setup as of the latest load (applySetup), for a request sent before React has rendered with it.
@@ -117,14 +118,14 @@ export function useAssistantChat(props) {
     // under the new key while its own transcript loads.
     setLoaded(false);
     setTurns([]);
+    setContext(null);
     void (async () => {
       const setupLoad = loadSetup(api).catch(() => ({ endpoint: null, prefs: {} }));
-      const [next, saved, ctx, draft, who] = await Promise.all([
+      const [next, saved, ctx, who] = await Promise.all([
         setupLoad,
         // The reader's chat moves into the history after 8 hours without use (chat tools).
         key ? (mode === 'reader' ? setupLoad.then((s) => openRunning(api, key, { allowed: areaAllowed(s.config ?? {}, 'chat') })).catch(() => false) : Promise.resolve()).then(() => loadTurns(api, key)) : [],
-        api.storage.get(COMPOSER_CONTEXT_KEY).catch(() => null),
-        api.storage.get(DRAFT_KEY).catch(() => null),
+        mode === 'composer' && id ? api.storage.get(composerContextKey(id)).catch(() => null) : null,
         loadPerson(api, locale).catch(() => null),
       ]);
       if (!live) return;
@@ -132,15 +133,22 @@ export function useAssistantChat(props) {
       setPerson(who);
       setPrefs(next.prefs ?? {});
       setTarget(defaultTarget(locale, next.prefs?.translateTo));
+      loadedTurns.current = saved;
       setTurns(saved);
-      setContext(ctx && typeof ctx === 'object' ? ctx : null);
-      if (typeof draft?.subject === 'string') setSubject(draft.subject);
+      if (ctx && typeof ctx === 'object') setContext(ctx);
       setLoaded(true);
     })();
     void refreshBody();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // The panel may be there before the background part has written down what the composer is about.
+  useEffect(() => {
+    if (mode !== 'composer' || !id) return undefined;
+    const off = api.storage.onChange?.(composerContextKey(id), ({ value, removed }) => { if (!removed && value && typeof value === 'object') setContext(value); });
+    return () => off?.();
+  }, [api, mode, id]);
 
   // The message the user wrote changes while they type; look again when
   // they pick text or come back to the panel.
@@ -150,7 +158,7 @@ export function useAssistantChat(props) {
   // the plugin's storage is full the user hears it once, not on every turn.
   const storageWarned = useRef(false);
   useEffect(() => {
-    if (!loaded || !key || running) return;
+    if (!loaded || !key || running || turns === loadedTurns.current) return;
     const timer = setTimeout(() => {
       // The reader's chat may be open in two frames: keep the turns the other one added.
       const saving = mode === 'reader' ? saveRunning(api, key, storedTurns(turns, mode)) : api.storage.set(key, { turns: storedTurns(turns, mode), at: Date.now() });
@@ -264,6 +272,8 @@ export function useAssistantChat(props) {
     const turn = { id: uid(), role: 'assistant', at, content: '', status: 'running', task: task ?? 'chat', show: show ?? 'chat', scope, source: src ?? '', steps: [], ...(task ? { input: taskInput ?? {} } : {}), ...(replyTo !== undefined ? { replyTo } : {}) };
     setTurns([...previous, ...marker, userTurn, turn]);
     try {
+      // A draft too long to go whole would come back without its end, and replace the draft.
+      if (mode === 'composer' && task && String(taskInput?.text ?? '').length > MAX_INPUT_CHARS) throw new AiError('too_long');
       if (!(await ensureConsent(api, endpoint, askConsent))) throw new AiError('declined');
       if (abort.signal.aborted) throw new AiError('cancelled');
       const onText = (full) => patchTurn(turn.id, { content: full });
@@ -272,17 +282,21 @@ export function useAssistantChat(props) {
       let spam = null;
       // Set when the answer had to stop looking things up (the round limit).
       let limited;
+      // Set when the answer ended at the length limit, before it was finished.
+      let cut = false;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
       // What the areas read for this one question of the chat (the mailbox overview): read now, and
       // the same text in every round of the answer.
       const prepared = task ? [] : (await Promise.all(areasRef.current.prepare.map((read) => Promise.resolve().then(read).catch(() => '')))).filter(Boolean);
+      // The draft's subject as it is now.
+      const subject = mode === 'composer' && !task ? await subjectOf(api, props.composerId) : '';
       if (abort.signal.aborted) throw new AiError('cancelled');
       const extra = [extraContext(), ...prepared, ...(data ? [data] : [])].join('\n\n');
       const now = clock(userZone(api, person?.timeZone));
       if (task) {
         const prompt = buildPrompt(task, { language: locale, extra, ...taskInput, ...(task === 'actions' ? { now } : {}) });
-        text = await streamCompletion(api, endpoint, prompt, { onText, signal: abort.signal });
+        text = await streamCompletion(api, endpoint, prompt, { onText, signal: abort.signal, onTruncated: () => { cut = true; } });
       } else {
         // What the user typed in this chat, and nothing else: an action can
         // tell an address the user gave from one the model took from a
@@ -290,7 +304,7 @@ export function useAssistantChat(props) {
         // message a question is about, a highlighted passage), quick actions,
         // saved prompts and cards' texts never count.
         const userText = [...previous, userTurn].filter((x) => x.role === 'user' && x.typed === true).map((x) => x.label ?? '').join(' ');
-        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: using?.config ?? {}, prefs,
+        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, openEmailAccountId: mode === 'reader' ? contextEmail?.accountId : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: using?.config ?? {}, prefs,
           // What the user typed and who takes part in the open message: the
           // recipients they chose (draft_email, create_contact). A Reply-To
           // counts only as the sender or a recipient: a reply would go there
@@ -353,10 +367,12 @@ export function useAssistantChat(props) {
           signal: abort.signal,
         });
         limited = out.limited;
+        cut = out.truncated === true;
         // Only mail this answer was given counts: `mail` (Catch me up's data) and what its lookups listed or read.
         ({ text, spam } = takeSpam(out.text, [...(mail?.given ?? []), ...mailSeen(ctx)], { held: mail?.held }));
       }
-      if (task === 'grammar') {
+      // A check that was cut off has no suggestions: the missing rest would look like a deletion.
+      if (task === 'grammar' && !cut) {
         const corrected = keepEdges(src, text) || src;
         const review = { segments: diffSuggestions(src, corrected), states: {} };
         patchTurn(turn.id, { content: text, status: 'done', review });
@@ -371,7 +387,7 @@ export function useAssistantChat(props) {
         }
       } else {
         // `finish`: what a request adds under the answer (Catch me up's cards).
-        patchTurn(turn.id, { content: finish ? finish(text, spam) : text, status: 'done', ...(limited ? { limited } : {}), ...(spam ? { spam } : {}) });
+        patchTurn(turn.id, { content: finish ? finish(text, spam) : text, status: 'done', ...(limited ? { limited } : {}), ...(cut ? { cut } : {}), ...(spam ? { spam } : {}) });
       }
     } catch (err) {
       const error = err instanceof AiError ? err : new AiError('unreachable', { detail: err?.message });
@@ -386,7 +402,7 @@ export function useAssistantChat(props) {
     } finally {
       if (controller.current === abort) controller.current = null;
     }
-  }, [api, setup, askConsent, patchTurn, locale, mode, context, lookups, subject, contextEmail, extraContext, person, t, props.composerId]);
+  }, [api, setup, askConsent, patchTurn, locale, mode, context, lookups, contextEmail, extraContext, person, t, props.composerId]);
 
   /** A quick action on the current source (or on `text` from a right-click). */
   const quick = useCallback((action, { text, targetTag } = {}) => {
@@ -396,7 +412,7 @@ export function useAssistantChat(props) {
     if (action === 'reply') {
       void send({
         label: named(t('panel.quick.reply')),
-        sent: src.scope === 'passage' ? `Draft a reply to this email that answers the passage I highlighted:\n<passage>\n${src.text}\n</passage>` : 'Draft a reply to this email.',
+        sent: src.scope === 'passage' ? `Draft a reply to this email that answers the passage I highlighted:\n${passageBlock(src.text)}` : 'Draft a reply to this email.',
         scope: src.scope, src: src.text,
       });
       return;

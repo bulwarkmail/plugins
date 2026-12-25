@@ -182,6 +182,7 @@
   "panel.steps.hide": "הסתרת פרטים",
   "panel.steps.title": "נבדק",
   "panel.limit": "הבדיקה נעצרה במגבלה של תשובה אחת. בקשו להמשיך אם חסר משהו.",
+  "panel.cut": "התשובה אינה שלמה: היא הגיעה למגבלת האורך.",
   "panel.steps.step": "שלב {n}",
   "panel.steps.more": "עוד {count}",
   "panel.step.stopped": "נעצר",

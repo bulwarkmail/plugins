@@ -182,6 +182,7 @@
   "panel.steps.hide": "詳細を隠す",
   "panel.steps.title": "参照済み",
   "panel.limit": "1 回の回答の上限に達したため、参照を止めました。足りない点があれば、続けるよう依頼してください。",
+  "panel.cut": "長さの上限に達したため、回答は途中で終わっています。",
   "panel.steps.step": "ステップ {n}",
   "panel.steps.more": "ほか {count} 件",
   "panel.step.stopped": "停止",

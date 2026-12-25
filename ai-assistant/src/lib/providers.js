@@ -310,6 +310,9 @@ function parseArgs(value) {
   }
 }
 
+/** Why an answer ended (Anthropic's stop_reason, chat completions' finish_reason) when it ended before it was finished. */
+const CUT_OFF = new Set(['max_tokens', 'model_context_window_exceeded', 'length']);
+
 /** The error a Responses API body or event carries, as { type, message }. */
 function responsesError(err) {
   if (err && typeof err === 'object') return { type: String(err.code ?? err.type ?? 'api_error'), message: String(err.message ?? '') };
@@ -345,7 +348,8 @@ function turnFromResponses(json) {
 }
 
 /**
- * The answer of a non-streamed response body: { text, toolCalls }.
+ * The answer of a non-streamed response body: { text, toolCalls }, and
+ * `truncated: true` when it ended at the length limit.
  * provider: formatOf(endpoint). A Responses API body also gives `raw`, and
  * `incomplete` or `error` (see turnFromResponses).
  */
@@ -357,6 +361,7 @@ export function turnFromResponse(provider, json) {
     return {
       text: blocks.filter((b) => b && b.type === 'text').map((b) => b.text ?? '').join(''),
       toolCalls: blocks.filter((b) => b && b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, args: parseArgs(b.input) })),
+      ...(CUT_OFF.has(json.stop_reason) ? { truncated: true } : {}),
     };
   }
   const choice = Array.isArray(json.choices) ? json.choices[0] : null;
@@ -364,6 +369,7 @@ export function turnFromResponse(provider, json) {
   return {
     text: choice?.message?.content ?? '',
     toolCalls: calls.map((c) => ({ id: c.id, name: c.function?.name ?? '', args: parseArgs(c.function?.arguments) })),
+    ...(CUT_OFF.has(choice?.finish_reason) ? { truncated: true } : {}),
   };
 }
 
@@ -385,7 +391,8 @@ function parse(data) {
  * { done: true } at the end, { error: { type, message } } when the service
  * failed mid-answer, { toolCalls: [{ index, id?, name?, argsDelta? }] } for
  * pieces of tool calls (gathered by index), { usage } for Anthropic's token
- * counts of the request, or {} for events that carry nothing for us.
+ * counts of the request, { truncated: true } when the answer ended at the
+ * length limit, or {} for events that carry nothing for us.
  */
 export function deltaFromEvent(provider, { event, data }) {
   if (provider === 'responses') return deltaFromResponsesEvent({ event, data });
@@ -402,7 +409,12 @@ export function deltaFromEvent(provider, { event, data }) {
     }
     // What the request cost: new input, and what was read from and written to the cache.
     if (type === 'message_start' && json?.message?.usage && typeof json.message.usage === 'object') return { usage: json.message.usage };
-    if (type === 'message_delta' && json?.usage && typeof json.usage === 'object') return { usage: json.usage };
+    if (type === 'message_delta') {
+      return {
+        ...(json?.usage && typeof json.usage === 'object' ? { usage: json.usage } : {}),
+        ...(CUT_OFF.has(json?.delta?.stop_reason) ? { truncated: true } : {}),
+      };
+    }
     if (type === 'message_stop') return { done: true };
     if (type === 'error') {
       return { error: { type: json?.error?.type ?? 'api_error', message: json?.error?.message ?? '' } };
@@ -420,6 +432,7 @@ export function deltaFromEvent(provider, { event, data }) {
   const out = {};
   const text = choice?.delta?.content;
   if (typeof text === 'string' && text) out.text = text;
+  if (CUT_OFF.has(choice?.finish_reason)) out.truncated = true;
   if (Array.isArray(choice?.delta?.tool_calls)) {
     out.toolCalls = choice.delta.tool_calls.map((c, i) => ({
       index: typeof c.index === 'number' ? c.index : i,

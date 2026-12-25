@@ -18,9 +18,11 @@
 
 import { has } from '../caps.js';
 import { areaAllowed, batchLimit, settingsChangesAllowed } from '../config.js';
+import { validZone, wallIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { contactParts } from '../widgets.js';
 import { foldersOf, otherAccountOf, parseMessageRef } from '../accounts.js';
+import { LEFT_OUT_ROLES, hasMailQuery } from './context-search.js';
 import EN from '../../locales/actions/en.json';
 
 // ─── What the user may switch ─────────────────────────────────
@@ -186,6 +188,12 @@ export function zonedInstant(local, zone) {
   let at = wall - offset(wall);
   at = wall - offset(at);
   return new Date(at).toISOString();
+}
+
+/** A wall-clock time of zone `from` as the clock in zone `to` shows it; a date alone, or without both zones, as it is. */
+function inZone(local, from, to) {
+  if (local.length <= 10 || from === to || !validZone(from) || !validZone(to)) return local;
+  return wallIn(to, zonedInstant(local, from));
 }
 
 /** The folder a name or role means: the role first, then the name, then a unique partial match (as in ../actions.js). */
@@ -394,7 +402,7 @@ const updateEvent = {
   },
   icon: 'calendar-event',
   available: (ctx) => actionOn(ctx, 'events') && capOf(ctx, 'updateEvent'),
-  async describe(api, args) {
+  async describe(api, args, ctx) {
     const t = api.i18n.t;
     const event = await eventFor(api, args.id);
     const patch = {};
@@ -416,6 +424,10 @@ const updateEvent = {
     }
     const wasAllDay = !!event.isAllDay;
     const oldStart = wasAllDay ? String(event.start ?? '').slice(0, 10) : String(event.start ?? '').slice(0, 16);
+    // The event keeps its own time zone. The card and the model's times are in
+    // the user's: `shownStart` is the old start there, `stored` the way back.
+    const shownStart = inZone(oldStart, event.timeZone, ctx?.zone);
+    const stored = (local) => inZone(local, ctx?.zone, event.timeZone);
     const isAllDay = typeof args.isAllDay === 'boolean' ? args.isAllDay : undefined;
     const start = args.start !== undefined ? text(args.start, 30) : undefined;
     const end = args.end !== undefined ? text(args.end, 30) : undefined;
@@ -424,16 +436,16 @@ const updateEvent = {
       const form = allDay ? DATE_RE : DATE_TIME_RE;
       if (start !== undefined && !form.test(start)) throw new Error(`start must look like ${allDay ? '2026-05-04' : '2026-05-04T10:00'}`);
       if (end !== undefined && !form.test(end)) throw new Error(`end must have the same form as start (${allDay ? 'YYYY-MM-DD' : 'YYYY-MM-DDTHH:MM'})`);
-      const newStart = start !== undefined ? (allDay ? start : start.slice(0, 16)) : (allDay ? oldStart.slice(0, 10) : `${oldStart.slice(0, 10)}T${oldStart.slice(11, 16) || '09:00'}`);
+      const newStart = start !== undefined ? (allDay ? start : start.slice(0, 16)) : (allDay ? shownStart.slice(0, 10) : `${shownStart.slice(0, 10)}T${shownStart.slice(11, 16) || '09:00'}`);
       // An all-day event's end is the day after its last day.
       const newEnd = end !== undefined ? (allDay ? plusSeconds(end, 86400) : end.slice(0, 16)) : undefined;
       if (newEnd !== undefined && wallMs(newEnd) <= wallMs(newStart)) throw new Error('end is before start');
       if (allDay !== wasAllDay) patch.isAllDay = allDay;
-      if (start !== undefined || patch.isAllDay !== undefined) patch.start = newStart;
-      if (newEnd !== undefined) patch.end = newEnd;
+      if (start !== undefined || patch.isAllDay !== undefined) patch.start = stored(newStart);
+      if (newEnd !== undefined) patch.end = stored(newEnd);
       const oldSecs = durationSeconds(event.duration);
       const newSecs = newEnd !== undefined ? (wallMs(newEnd) - wallMs(newStart)) / 1000 : (allDay === wasAllDay ? oldSecs : (allDay ? 86400 : 3600));
-      lines.push(changeLine(t, t('do.field.time'), eventWhen(api, oldStart, oldSecs, wasAllDay), eventWhen(api, newStart, newSecs, allDay)));
+      lines.push(changeLine(t, t('do.field.time'), eventWhen(api, shownStart, oldSecs, wasAllDay), eventWhen(api, newStart, newSecs, allDay)));
     }
     if (!Object.keys(patch).length) throw new Error('nothing to change: give a field with a new value');
     const summary = [t('do.event.update', { title: event.title || '…' }), ...lines].join('\n');
@@ -478,12 +490,12 @@ const deleteEvent = {
   icon: 'calendar-x',
   alwaysAsk: true,
   available: (ctx) => actionOn(ctx, 'events') && capOf(ctx, 'deleteEvent'),
-  async describe(api, args) {
+  async describe(api, args, ctx) {
     const event = await eventFor(api, args.id);
     if (isRepeating(event)) throw refusal('do.refuse.repeating', 'refused: the event repeats or is one occurrence of a series; the user deletes repeating events in the calendar');
     if (!(await ownsEvent(api, event))) throw refusal('do.refuse.not_own_event', 'refused: someone else organises this event; the user can decline it or delete it in the calendar');
     const start = String(event.start ?? '');
-    const when = event.isAllDay ? wallClock(api, start.slice(0, 10)) : wallClock(api, start.slice(0, 16));
+    const when = event.isAllDay ? wallClock(api, start.slice(0, 10)) : wallClock(api, inZone(start.slice(0, 16), event.timeZone, ctx?.zone));
     return { summary: api.i18n.t('do.event.delete', { title: event.title || '…', when }), plan: { id: event.id, title: event.title ?? '' } };
   },
   async perform(api, plan) {
@@ -862,6 +874,29 @@ const listFilters = {
 
 export const BATCH_ACTIONS = ['archive', 'move', 'read', 'unread', 'tag', 'untag'];
 
+/**
+ * The messages a batch's search finds, as search_mail finds them: one folder
+ * when it names one, else every folder of the user but Junk and Trash.
+ * `limit`: how many to ask for. Resolves to { found, more }: more when others
+ * may match.
+ */
+async function batchMatches(api, query, limit) {
+  if (query.mailboxId) {
+    const found = (await api.email.search({ ...query, limit })) ?? [];
+    return { found, more: found.length >= 50 };
+  }
+  const out = foldersOf((await api.mailboxes.list()) ?? []).filter((m) => LEFT_OUT_ROLES.includes(m.role)).map((m) => m.id);
+  if (hasMailQuery(api)) {
+    const page = await api.email.query({ ...query, ...(out.length ? { excludeMailboxIds: out } : {}), limit });
+    const found = page?.emails ?? [];
+    return { found, more: page?.hasMore === true || found.length >= 50 };
+  }
+  const all = (await api.email.search({ ...query, limit })) ?? [];
+  const found = all.filter((m) => !(m.mailboxIds?.length && m.mailboxIds.every((id) => out.includes(id))));
+  // What was left out took room others may have needed.
+  return { found, more: all.length >= 50 || (found.length < all.length && all.length >= limit) };
+}
+
 const batchMessages = {
   name: 'batch_messages',
   description: 'Do one thing to several messages at once: archive, move to a folder, mark read or unread, tag or untag. Give the ids from search_mail, or a search; the user sees the count and confirms. For one message use the single-message actions.',
@@ -871,7 +906,7 @@ const batchMessages = {
       ids: { type: 'array', items: { type: 'string' }, description: 'Message ids from search_mail' },
       search: {
         type: 'object',
-        description: 'Instead of ids: the messages that match (newest first)',
+        description: 'Instead of ids: the messages that match (newest first), in every folder but Junk and Trash unless folder names one',
         properties: {
           text: { type: 'string' },
           from: { type: 'string' },
@@ -920,10 +955,10 @@ const batchMessages = {
       if (!Object.keys(query).length) throw new Error('search needs at least one of text, from, subject, after, before');
       if (args.search.folder) query.mailboxId = (await folderFor(api, args.search.folder)).id;
       // One more than allowed shows that there are too many; one search returns at most 50.
-      const found = (await api.email.search({ ...query, limit: Math.min(50, limit + 1) })) ?? [];
-      ids = [...new Set(found.map((m) => m.id))];
-      subjects = found.slice(0, 5).map((m) => m.subject || '…');
-      more = found.length >= 50;
+      const matches = await batchMatches(api, query, Math.min(50, limit + 1));
+      ids = [...new Set(matches.found.map((m) => m.id))];
+      subjects = matches.found.slice(0, 5).map((m) => m.subject || '…');
+      more = matches.more;
     } else {
       throw new Error('give ids or a search');
     }
@@ -1057,6 +1092,14 @@ function keyedList(old, values, field, prefix) {
   return out;
 }
 
+/** A JSContact map with `value` under `key`, or without that entry (null when none is left); the others stay. */
+function withEntry(old, key, value) {
+  const { [key]: replaced, ...rest } = old ?? {};
+  void replaced;
+  if (value) return { ...(old ?? {}), [key]: value };
+  return Object.keys(rest).length ? rest : null;
+}
+
 const listOf = (value, max) => (value === undefined ? undefined : (Array.isArray(value) ? value : String(value).split(/[,;]/)))
   ?.map((v) => text(v, 200)).filter(Boolean).slice(0, max);
 
@@ -1065,10 +1108,23 @@ const digits = (value) => String(value ?? '').replace(/\D/g, '');
 /** Addresses in a text, whole (the same pattern as knownRecipient in ../actions.js). */
 const ADDRESS_IN_TEXT = /[^\s@<>"',;()]+@[^\s@<>"',;()]+\.[^\s@<>"',;().]+/g;
 
+/** Whether `number` (digits only) stands in a text: one or more whole groups of digits in a row, written as phone numbers are. */
+function numberIn(typed, number) {
+  for (const run of typed.match(/\d+(?:[\s().\/+-]{1,3}\d+)*/g) ?? []) {
+    const groups = run.match(/\d+/g);
+    for (let i = 0; i < groups.length; i += 1) {
+      let joined = '';
+      for (let j = i; j < groups.length && joined.length < number.length; j += 1) joined += groups[j];
+      if (joined === number) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether the user typed this address or number in the chat themselves
- * (ctx.userText). An address counts only whole: "ann@example.org" is not in
- * "joann@example.org". One the model took from a message could send the
+ * (ctx.userText). Both count only whole: "ann@example.org" is not in
+ * "joann@example.org", nor 6081 in "2026 0815". One the model took from a message could send the
  * user's future mail to someone else, so the card points it out.
  */
 export function typedByUser(ctx, value) {
@@ -1076,12 +1132,12 @@ export function typedByUser(ctx, value) {
   if (!typed) return false;
   if (value.includes('@')) return (typed.match(ADDRESS_IN_TEXT) ?? []).some((a) => a.toLowerCase() === value.toLowerCase());
   const d = digits(value);
-  return d.length > 0 && digits(typed).includes(d);
+  return d.length > 0 && numberIn(typed, d);
 }
 
 const updateContact = {
   name: 'update_contact',
-  description: 'Change a contact in the user\'s address book: name, email addresses, phone numbers, company or postal address. emails and phones are the full new lists. Find the contact by id or by a name or address (query).',
+  description: 'Change a contact in the user\'s address book: name, email addresses, phone numbers, company or postal address. emails and phones are the full new lists; company and address change the first one, the others stay. Find the contact by id or by a name or address (query).',
   parameters: {
     type: 'object',
     properties: {
@@ -1148,10 +1204,12 @@ const updateContact = {
     }
     if (args.company !== undefined) {
       const company = text(args.company, 200);
-      if (company !== old.company) {
-        const [key, org] = Object.entries(card.organizations ?? {})[0] ?? ['o1', {}];
-        patch.organizations = company ? { [key]: { ...org, name: company } } : null;
-        lines.push(changeLine(t, t('do.field.company'), old.company, company));
+      const orgs = Object.entries(card.organizations ?? {});
+      const [key, org] = orgs.find(([, o]) => o?.name) ?? orgs[0] ?? ['o1', {}];
+      const before = org?.name ?? '';
+      if (company !== before && company !== old.company) {
+        patch.organizations = withEntry(card.organizations, key, company ? { ...org, name: company } : null);
+        lines.push(changeLine(t, t('do.field.company'), before, company));
       }
     }
     if (args.address !== undefined) {
@@ -1159,7 +1217,9 @@ const updateContact = {
       const [key, first] = Object.entries(card.addresses ?? {})[0] ?? ['a1', null];
       const before = first?.full || first?.fullAddress || [first?.street, first?.postcode, first?.locality, first?.country].filter(Boolean).join(', ') || '';
       if (address !== before) {
-        patch.addresses = address ? { [key]: { full: address } } : null;
+        // The new text takes the place of the old one's parts; what the address is for (home, work) stays.
+        const kept = Object.fromEntries(['contexts', 'pref', 'label'].filter((k) => first?.[k] != null).map((k) => [k, first[k]]));
+        patch.addresses = withEntry(card.addresses, key, address ? { ...kept, full: address } : null);
         lines.push(changeLine(t, t('do.field.address'), before, address));
       }
     }

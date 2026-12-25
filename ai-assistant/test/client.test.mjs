@@ -76,6 +76,22 @@ describe('streamCompletion', () => {
     await expect(run).rejects.toMatchObject({ code: 'cancelled', partial: 'First' });
   });
 
+  it('says when an answer ended at the length limit, streamed or in one piece', async () => {
+    const whole = (body) => proxyResponse(JSON.stringify(body));
+    for (const [endpoint, answer] of [
+      [ANTHROPIC_EP, () => streamResponse(anthropicSse(['Half'], { stop: 'max_tokens' }))],
+      [ANTHROPIC_EP, () => whole({ content: [{ type: 'text', text: 'Half' }], stop_reason: 'max_tokens' })],
+      [OPENAI_EP, () => streamResponse(openaiSse(['Half'], { stop: 'length' }))],
+      [OPENAI_EP, () => whole({ choices: [{ message: { content: 'Half' }, finish_reason: 'length' }] })],
+      [RESPONSES_EP, () => streamResponse(responsesSse(['Half'], { end: 'incomplete' }))],
+    ]) {
+      const api = fakeApi({ handlers: { 'proxy.fetch': async () => answer() } });
+      expect(await streamTurn(api, endpoint, prompt)).toMatchObject({ text: 'Half', truncated: true });
+    }
+    const api = fakeApi({ handlers: { 'proxy.fetch': async () => streamResponse(anthropicSse(['Whole'])) } });
+    expect(await streamTurn(api, ANTHROPIC_EP, prompt)).not.toHaveProperty('truncated');
+  });
+
   it('treats an empty answer as an error', async () => {
     const api = fakeApi({ handlers: { 'proxy.fetch': async () => streamResponse(anthropicSse([])) } });
     await expect(streamCompletion(api, ANTHROPIC_EP, prompt)).rejects.toMatchObject({ code: 'empty' });
@@ -105,7 +121,7 @@ describe('streamTurn with the Responses API', () => {
 
   it('calls no tools when the response stopped early or the stream broke off before its end', async () => {
     const early = fakeApi({ handlers: { 'proxy.fetch': async () => streamResponse(responsesSse(['Half'], { output: [reasoning, call], end: 'incomplete' })) } });
-    expect(await streamTurn(early, RESPONSES_EP, { ...prompt, tools })).toEqual({ text: 'Half', toolCalls: [] });
+    expect(await streamTurn(early, RESPONSES_EP, { ...prompt, tools })).toEqual({ text: 'Half', toolCalls: [], truncated: true });
     const silent = fakeApi({ handlers: { 'proxy.fetch': async () => streamResponse(responsesSse([], { output: [reasoning, call], end: 'incomplete' })) } });
     await expect(streamTurn(silent, RESPONSES_EP, { ...prompt, tools })).rejects.toMatchObject({ code: 'server', detail: 'incomplete: max_output_tokens' });
     const broken = fakeApi({ handlers: { 'proxy.fetch': async () => streamResponse(responsesSse(['Some'], { end: 'none' })) } });

@@ -182,6 +182,7 @@
   "panel.steps.hide": "Skjul detaljer",
   "panel.steps.title": "Slået op",
   "panel.limit": "Opslagene stoppede ved grænsen for ét svar. Bed om at fortsætte, hvis der mangler noget.",
+  "panel.cut": "Svaret er ufuldstændigt: Det nåede længdegrænsen.",
   "panel.steps.step": "Trin {n}",
   "panel.steps.more": "{count} mere",
   "panel.step.stopped": "stoppet",

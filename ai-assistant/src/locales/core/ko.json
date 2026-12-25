@@ -182,6 +182,7 @@
   "panel.steps.hide": "자세히 숨기기",
   "panel.steps.title": "조회함",
   "panel.limit": "답변 하나의 한도에 도달해 조회를 멈췄어요. 빠진 내용이 있으면 계속하라고 요청하세요.",
+  "panel.cut": "답변이 길이 제한에 도달해 중간에 끝났어요.",
   "panel.steps.step": "{n}단계",
   "panel.steps.more": "{count}개 더",
   "panel.step.stopped": "중지됨",

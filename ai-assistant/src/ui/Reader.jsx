@@ -140,6 +140,7 @@ export function ThreadSummary(props) {
       <Stack gap={3}>
         {running && !task.text && <Spinner label={t('common.thinking')} />}
         {task.text && <Markdown text={task.text} streaming={task.status === 'running'} />}
+        {task.status === 'done' && task.cut && <Text tone="muted">{t('panel.cut')}</Text>}
         {task.status === 'stopped' && <Text tone="muted">{t('common.stopped')}</Text>}
         {task.status === 'error' && <ErrorMessage api={api} error={task.error} onRetry={() => void run()} bar />}
         <Row>

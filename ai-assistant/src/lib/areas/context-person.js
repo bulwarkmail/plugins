@@ -12,7 +12,7 @@
 
 import { addDays, clock, whenIn } from '../clock.js';
 import { foldersOf } from '../accounts.js';
-import { contactParts, contactsWidget, emailsWidget } from '../widgets.js';
+import { allDayText, contactParts, contactsWidget, emailsWidget } from '../widgets.js';
 import { noteMail } from '../spam.js';
 import { LEFT_OUT_ROLES, isUnread, withoutLeftOut } from './context-search.js';
 
@@ -149,8 +149,8 @@ function withPerson(event, who) {
 const startOf = (e) => String(e.utcStart ?? e.start ?? '');
 
 function eventLine(e, zone) {
-  const when = e.isAllDay ? `${String(e.start ?? '').slice(0, 10)} (all day)` : whenIn(zone, e.utcStart ?? e.start);
-  return `- ${when}: ${plain(e.title, 120) || '(no title)'}${e.location ? ` at ${plain(e.location, 80)}` : ''}`;
+  const when = e.isAllDay ? allDayText(e) : whenIn(zone, e.utcStart ?? e.start);
+  return `- ${e.id ? `id ${e.id} | ` : ''}${when}: ${plain(e.title, 120) || '(no title)'}${e.location ? ` at ${plain(e.location, 80)}` : ''}`;
 }
 
 const mailLine = (m, zone, state) => `- id ${m.id} | ${whenIn(zone, m.receivedAt)}${state ? ` | ${isUnread(m) ? 'unread' : 'read'}` : ''} | ${plain(m.subject, 140) || '(no subject)'}`;

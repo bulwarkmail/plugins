@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { createBackground, DRAFT_KEY, COMPOSER_SURFACE, COMPOSER_MENU_SURFACE, READER_MENU_SURFACE, READER_SURFACE, COMPOSER_CONTEXT_KEY, chatKey, pendingKey } from '../src/lib/background.js';
+import { createBackground, COMPOSER_KEPT_MS, COMPOSER_SURFACE, COMPOSER_MENU_SURFACE, READER_MENU_SURFACE, READER_SURFACE, composerContextKey, chatKey, pendingKey } from '../src/lib/background.js';
 import { ownText } from '../src/lib/draft.js';
 import { appBlock, buildPrompt, clip, contextSuffix, composerChatSystem, readerChatSystem, REWRITE_STYLES } from '../src/lib/prompts.js';
 import { defaultTarget, languageOptions } from '../src/lib/languages.js';
@@ -134,17 +134,6 @@ describe('translation languages', () => {
 });
 
 describe('background', () => {
-  it('keeps only the subject of the open draft and forgets it when the composer closes', async () => {
-    const api = fakeApi({ handlers: configured });
-    const bg = createBackground(api);
-    await bg.activate();
-    await bg.hooks.onDraftChange({ subject: 'Hi', textBody: 'Hello there', to: ['a@b.c'] });
-    expect(await api.storage.get(DRAFT_KEY)).toMatchObject({ subject: 'Hi' });
-    expect(Object.keys(await api.storage.get(DRAFT_KEY)).sort()).toEqual(['at', 'subject']);
-    await bg.hooks.onComposerClose({ sent: false });
-    expect(await api.storage.get(DRAFT_KEY)).toBeNull();
-  });
-
   it('forgets the per-message chats of older versions when it starts', async () => {
     const api = fakeApi({ handlers: configured });
     await api.storage.set('chat:email:M1', { turns: [{ role: 'user', content: 'x'.repeat(1000) }] });
@@ -154,11 +143,18 @@ describe('background', () => {
     expect(await api.storage.get('chat:reader')).toEqual({ turns: [] });
   });
 
-  it('forgets a draft left from an earlier session when it starts', async () => {
+  it('forgets what closed tabs left of their composers when it starts, and keeps what another tab uses', async () => {
     const api = fakeApi({ handlers: configured });
-    await api.storage.set(DRAFT_KEY, { text: 'old' });
-    await createBackground(api).activate();
-    expect(await api.storage.get(DRAFT_KEY)).toBeNull();
+    const now = 1_800_000_000_000;
+    await api.storage.set('draft', { subject: 'old' });
+    await api.storage.set('composer:context', { mode: 'reply', at: now });
+    for (const [id, at] of [['gone', now - COMPOSER_KEPT_MS], ['open', now - 60_000]]) {
+      await api.storage.set(chatKey('composer', id), { turns: [], at });
+      await api.storage.set(composerContextKey(id), { mode: 'reply', at });
+    }
+    await createBackground(api, { now: () => now }).activate();
+    const left = (await api.storage.keys()).filter((k) => /composer|draft/.test(k));
+    expect(left.sort()).toEqual([chatKey('composer', 'open'), composerContextKey('open')]);
   });
 
   const actionsBySurface = (api) => Object.fromEntries(api.calls('ui.setActions').map((c) => [c.args[0], c.args[1]]));
@@ -257,18 +253,92 @@ describe('background', () => {
     expect(api.calls('ui.openDialog')).toHaveLength(0);
   });
 
-  it('remembers what the composer is about and forgets it, the chats and the draft when it closes', async () => {
-    const api = fakeApi({ handlers: configured });
-    const bg = createBackground(api);
-    await bg.activate();
-    await bg.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch' });
-    expect(await api.storage.get(COMPOSER_CONTEXT_KEY)).toMatchObject({ mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch' });
-    await api.storage.set(chatKey('composer', 'c1'), { turns: [{ role: 'user', content: 'x' }] });
+  it('remembers what each composer is about, and forgets it and its chat when it closes', async () => {
+    const open = new Set(['c1', 'c2']);
+    // Two tabs on the same storage: a tab knows only its own composers.
+    const api = fakeApi({ handlers: { ...configured, 'composer.getBody': async (id) => { if (!open.has(id)) throw new Error('not open'); return { text: '' }; } } });
+    const [one, two] = [createBackground(api), createBackground(api)];
+    await one.activate();
+    one.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch' });
+    one.shouldShow.composer({ composerId: null });
+    one.shouldShow.composer({ composerId: 'c1' });
+    await two.activate();
+    two.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M5', originalSubject: 'Offer' });
+    two.shouldShow.composer({ composerId: 'c2' });
+    // The webmail asks again whenever the draft changes.
+    one.shouldShow.composer({ composerId: 'c1' });
+    expect(await api.storage.get(composerContextKey('c1'))).toMatchObject({ mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch' });
+    expect(await api.storage.get(composerContextKey('c2'))).toMatchObject({ inReplyToId: 'M5' });
+    await api.storage.set(chatKey('composer', 'c1'), { turns: [{ role: 'user', content: 'x' }], at: Date.now() });
+    await api.storage.set(chatKey('composer', 'c2'), { turns: [{ role: 'user', content: 'y' }], at: Date.now() });
     await api.storage.set(chatKey('reader', 'M1'), { turns: [] });
-    await bg.hooks.onComposerClose({ sent: true });
-    expect(await api.storage.get(COMPOSER_CONTEXT_KEY)).toBeNull();
-    expect(await api.storage.get(chatKey('composer', 'c1'))).toBeNull();
+    open.delete('c2');
+    await two.hooks.onComposerClose({ sent: true });
+    expect(await api.storage.get(composerContextKey('c2'))).toBeNull();
+    expect(await api.storage.get(chatKey('composer', 'c2'))).toBeNull();
+    expect(await api.storage.get(composerContextKey('c1'))).not.toBeNull();
+    expect(await api.storage.get(chatKey('composer', 'c1'))).not.toBeNull();
     expect(await api.storage.get(chatKey('reader', 'M1'))).toEqual({ turns: [] });
+  });
+
+  /** A tab whose open composers are `subjects` (id → subject). */
+  const tabWith = (subjects) => {
+    const reads = (key) => async (id) => { if (!(id in subjects)) throw new Error('not open'); return { [key]: subjects[id] }; };
+    const api = fakeApi({ handlers: { ...configured, 'composer.getBody': reads('text'), 'composer.getSnapshot': reads('subject') } });
+    const bg = createBackground(api);
+    const opens = (inReplyToId, originalSubject) => bg.hooks.onComposerOpen({ mode: 'reply', inReplyToId, ...(originalSubject ? { originalSubject } : {}) });
+    const about = async (id) => { await new Promise((r) => setTimeout(r, 0)); return (await api.storage.get(composerContextKey(id)))?.inReplyToId ?? null; };
+    return { bg, opens, asks: (id) => bg.shouldShow.composer({ composerId: id }), about };
+  };
+
+  it('tells several waiting composers apart by their subject, and says nothing when that is not clear', async () => {
+    const { opens, asks, about } = tabWith({ a: 'Re: Lunch', b: 'AW: Offer', c: 'Re: Plan', d: 'Re: Plan' });
+    opens('M1', 'Lunch');
+    opens('M2', 'Offer');
+    asks('b');
+    expect(await about('b')).toBe('M2');
+    asks('a');
+    expect(await about('a')).toBe('M1');
+    opens('M3', 'Plan');
+    opens('M4', 'Plan');
+    asks('c');
+    asks('d');
+    expect([await about('c'), await about('d')]).toEqual([null, null]);
+  });
+
+  it('knows a composer that opens beside another one, also when its id comes first', async () => {
+    const { opens, asks, about } = tabWith({ a: 'Re: Lunch', b: 'Re: Offer' });
+    opens('M1', 'Lunch');
+    asks('a');
+    asks('b');
+    expect(await about('b')).toBeNull();
+    opens('M2', 'Offer');
+    expect([await about('a'), await about('b')]).toEqual(['M1', 'M2']);
+  });
+
+  it('drops a composer that closed with its panel folded', async () => {
+    const open = { a: 'Re: Lunch' };
+    const { bg, opens, asks, about } = tabWith(open);
+    opens('M1', 'Lunch');
+    asks('a');
+    opens('M2', 'Offer');
+    await bg.hooks.onComposerClose({ sent: true });
+    open.c = 'Something else';
+    opens('M3', 'Plan');
+    asks('c');
+    expect([await about('a'), await about('c')]).toEqual(['M1', 'M3']);
+  });
+
+  it('follows a composer the webmail moved', async () => {
+    const open = { c: 'Re: Trip' };
+    const { opens, asks, about } = tabWith(open);
+    opens('M3', 'Trip');
+    asks('c');
+    delete open.c;
+    open['c-moved'] = 'Re: Trip';
+    asks('c-moved');
+    expect(await about('c-moved')).toBe('M3');
+    expect(await about('c')).toBeNull();
   });
 
   it('follows the administrator\'s setup and the user\'s choices as they change, without reading them on its own', async () => {
@@ -306,7 +376,7 @@ describe('plugin wiring', () => {
     // The chat panels fill their panel, so the input stays at the bottom.
     expect(plugin.slots['composer-sidebar-right']).toMatchObject({ fill: true, startFolded: true });
     expect(plugin.slots['email-detail-sidebar']).toMatchObject({ fill: true, startFolded: true });
-    expect(Object.keys(plugin.hooks)).toEqual(expect.arrayContaining(['onAction', 'onReaderNotices', 'onDraftChange', 'onComposerOpen', 'onComposerClose', 'onVisibilityChange', 'onBeforeUnload']));
+    expect(Object.keys(plugin.hooks)).toEqual(expect.arrayContaining(['onAction', 'onReaderNotices', 'onComposerOpen', 'onComposerClose', 'onVisibilityChange', 'onBeforeUnload']));
     // No bar above the message and no chat dialog of its own: a reader notice and the host's full-screen panel on phones.
     expect(Object.keys(plugin.slots)).not.toContain('email-banner');
     expect(manifest.permissions).toEqual(expect.arrayContaining(['email:read', 'ui:composer-toolbar', 'ui:composer-sidebar', 'ui:email-details', 'ui:context-menu', 'ui:toolbar', 'compose:read', 'compose:write', 'compose:open', 'calendar:read', 'contacts:read']));
@@ -317,8 +387,9 @@ describe('plugin wiring', () => {
   it('routes the hooks to the background after activate', async () => {
     const api = fakeApi({ handlers: configured });
     await plugin.activate(api);
-    await plugin.hooks.onDraftChange({ subject: 'S', textBody: 'T' });
-    expect(await api.storage.get(DRAFT_KEY)).toMatchObject({ subject: 'S' });
+    plugin.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M9' });
+    plugin.slots['composer-sidebar-right'].shouldShow({ composerId: 'c1' });
+    expect(await api.storage.get(composerContextKey('c1'))).toMatchObject({ inReplyToId: 'M9' });
     plugin.hooks.onAction({ surface: COMPOSER_SURFACE, actionId: 'assistant', context: { composerId: 'c1' } });
     await new Promise((r) => setTimeout(r, 0));
     expect(api.calls('ui.togglePanel')[0].args).toEqual(['composer-sidebar-right', { composerId: 'c1' }]);

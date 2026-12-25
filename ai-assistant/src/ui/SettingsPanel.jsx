@@ -11,7 +11,7 @@ import { AREA_SECTIONS } from './settings/index.js';
 import { connectOwnKey } from '../lib/key-help.js';
 import {
   DEFAULT_MODELS, OFFICIAL_BASE_URLS, OWN_CREDENTIALS, PROVIDERS,
-  adminProviders, areaAllowed, hostOf, normalizeBaseUrl, userKeysAllowed,
+  adminProviders, areaAllowed, chosenModel, hostOf, normalizeBaseUrl, userKeysAllowed,
 } from '../lib/config.js';
 
 export function SettingsPanel(props) {
@@ -29,7 +29,7 @@ export function SettingsPanel(props) {
   const reload = useCallback(async () => {
     const next = await loadSetup(api);
     setSetup(next);
-    setModel(next.prefs.model ?? '');
+    setModel(chosenModel(next.prefs, next.endpoint?.provider));
     setInstructions(next.prefs.instructions ?? '');
     const own = next.prefs.own ?? {};
     if (PROVIDERS.includes(own.provider)) setOwnProvider(own.provider);
@@ -107,7 +107,8 @@ export function SettingsPanel(props) {
                 id="ai-provider"
                 value={endpoint?.provider ?? admin[0].provider}
                 options={admin.map((p) => ({ value: p.provider, label: `${PROVIDER_LABELS[p.provider]} (${hostOf(p.baseUrl)})` }))}
-                onChange={(value) => void save({ provider: value })}
+                // The model typed so far stays with the service it was typed for.
+                onChange={(value) => void save({ provider: value, ...(prefs.model && !prefs.modelFor ? { modelFor: endpoint?.provider } : {}) })}
               />
             </SettingRow>
           )}
@@ -115,7 +116,7 @@ export function SettingsPanel(props) {
             <SettingRow label={t('settings.model')} description={t('settings.model_hint')} htmlFor="ai-model">
               <Row wrap={false}>
                 <Input id="ai-model" value={model} placeholder={adminModel} onChange={(e) => setModel(e.target.value)} />
-                <Button variant="secondary" onClick={() => void save({ model: model.trim() })}>{t('settings.save')}</Button>
+                <Button variant="secondary" onClick={() => void save({ model: model.trim(), modelFor: endpoint?.provider })}>{t('settings.save')}</Button>
               </Row>
             </SettingRow>
           )}

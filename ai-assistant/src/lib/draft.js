@@ -31,3 +31,13 @@ export function keepEdges(original, answer) {
   const core = String(answer ?? '').trim();
   return core ? lead + core + trail : '';
 }
+
+/** The subject of the open draft as it is now; '' when it can't be read. */
+export async function subjectOf(api, composerId) {
+  try {
+    const subject = (await api.composer.getSnapshot(composerId))?.subject;
+    return typeof subject === 'string' ? subject : '';
+  } catch {
+    return '';
+  }
+}

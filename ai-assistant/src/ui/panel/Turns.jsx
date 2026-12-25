@@ -12,6 +12,7 @@ import { isActionTool } from '../../lib/actions.js';
 import { AiError } from '../../lib/errors.js';
 import { acceptAll, applySuggestions, pendingSuggestions, reviewParts, reviewStep } from '../../lib/grammar.js';
 import { diffWords, plainParts } from '../../lib/diff.js';
+import { MAX_INPUT_CHARS } from '../../lib/prompts.js';
 import { partsOf } from './model.js';
 import { ActionCard, StepsGroup } from './Steps.jsx';
 import { SpamLine } from './SpamLine.jsx';
@@ -110,6 +111,7 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
       {turn.status === 'done' && turn.spam && onSpam && <SpamLine api={api} spam={turn.spam} config={config} onChange={onSpam} />}
       {/* The answer came from what was found until the limit of lookups: the panel says so, not the model. */}
       {turn.limited && turn.status === 'done' && <div data-limit><Text tone="muted" size="xs">{t('panel.limit')}</Text></div>}
+      {turn.cut && turn.status === 'done' && <div data-cut><Text tone="muted" size="xs">{t('panel.cut')}</Text></div>}
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}
       {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} keyHelp={keyHelp?.forTurn(turn) ?? null} />}
       {turn.applyFailed && <Text tone="danger" size="sm">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Text>}
@@ -123,7 +125,7 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
 /** What the model says. In the composer it can still go into the message when the model left the tags out. */
 function SayPart({ api, mode, turn, text, onApply }) {
   const t = api.i18n.t;
-  const offer = mode === 'composer' && turn.status === 'done' && turn.show === 'chat' && !turn.applied
+  const offer = mode === 'composer' && turn.status === 'done' && turn.show === 'chat' && !turn.applied && !turn.cut
     && !(turn.content ?? '').includes('<text') && text.split(/\s+/).length >= 12;
   return (
     <Stack gap={1}>
@@ -145,7 +147,11 @@ function ProposalCard({ api, mode, turn, text, headers = {}, replying = true, st
   const composerEdit = mode === 'composer' && (scope === 'selection' || scope === 'body');
   const shown = streaming && composerEdit ? (/^\s*/.exec(source)[0] + text.replace(/^\s+/, '')) : (composerEdit ? (keepEdges(source, text) || text) : text);
   const parts = composerEdit ? diffWords(source, shown, { partial: streaming }) : plainParts(text.trim());
-  const ready = !streaming && !!text.trim() && !turn.applying;
+  const whole = !streaming && !!text.trim() && !turn.applying;
+  // A quick action's text that was cut off can be copied, not taken. In the chat a finished <text> block is whole.
+  const ready = whole && !(turn.cut && turn.show === 'proposal');
+  // The model saw only the start of a text this long: its version can't replace all of it.
+  const tooLong = composerEdit && source.length > MAX_INPUT_CHARS;
   const applied = turn.applied;
   const final = composerEdit ? (keepEdges(source, text) || text) : text;
   return (
@@ -171,20 +177,21 @@ function ProposalCard({ api, mode, turn, text, headers = {}, replying = true, st
             <Button size="sm" icon="arrow-back-up" disabled={!ready} busy={turn.applying === 'reply'} onClick={() => onApply(turn, 'reply', final)}>{t('panel.open_reply')}</Button>
           ) : scope === 'selection' ? (
             <>
-              <Button size="sm" disabled={!ready} busy={turn.applying === 'replace'} onClick={() => onApply(turn, 'replace', final)}>{t('assistant.replace')}</Button>
+              <Button size="sm" disabled={!ready || tooLong} busy={turn.applying === 'replace'} onClick={() => onApply(turn, 'replace', final)}>{t('assistant.replace')}</Button>
               <Button size="sm" variant="secondary" disabled={!ready} busy={turn.applying === 'below'} onClick={() => onApply(turn, 'below', final)}>{t('assistant.insert_below')}</Button>
             </>
           ) : scope === 'body' ? (
             <>
-              <Button size="sm" disabled={!ready} busy={turn.applying === 'replace'} onClick={() => onApply(turn, 'replace', final)}>{t('panel.replace_message')}</Button>
+              <Button size="sm" disabled={!ready || tooLong} busy={turn.applying === 'replace'} onClick={() => onApply(turn, 'replace', final)}>{t('panel.replace_message')}</Button>
               <Button size="sm" variant="secondary" disabled={!ready} busy={turn.applying === 'cursor'} onClick={() => onApply(turn, 'cursor', final)}>{t('panel.insert_cursor')}</Button>
             </>
           ) : (
             <Button size="sm" disabled={!ready} busy={turn.applying === 'replace'} onClick={() => onApply(turn, 'replace', final)}>{t('assistant.insert')}</Button>
           )}
-          <Button size="sm" variant="ghost" icon="copy" disabled={!ready} aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copyWithToast(api, final.trim())} />
+          <Button size="sm" variant="ghost" icon="copy" disabled={!whole} aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copyWithToast(api, final.trim())} />
         </Row>
       )}
+      {tooLong && !applied && <Text tone="muted" size="xs">{t('error.too_long')}</Text>}
     </Stack>
     </div>
   );

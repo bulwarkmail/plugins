@@ -5,7 +5,7 @@
 
 import { clock, dateIn, addDays, whenIn } from '../clock.js';
 import { clip } from '../prompts.js';
-import { normalizeWidget } from '../widgets.js';
+import { allDayText, normalizeWidget } from '../widgets.js';
 import { foldersOf } from '../accounts.js';
 import { mailOfTask } from './tasks.js';
 import { markedSpam } from '../spam.js';
@@ -62,10 +62,11 @@ export function viewBlock(view, context = {}, zone) {
   if (view === 'calendar' && c.event) {
     const e = c.event;
     const when = e.isAllDay
-      ? `${String(e.start ?? '').slice(0, 10)} (all day)`
+      ? allDayText(e)
       : `${whenIn(zone, e.utcStart ?? e.start) || e.start}${e.utcEnd ? ` to ${whenIn(zone, e.utcEnd)}` : (e.duration ? `, ${e.duration}` : '')}`;
     data.push([
       `Title: ${cleanText(e.title, 200) || '(no title)'}`,
+      e.id ? `Id: ${cleanText(e.id)}` : '',
       `When: ${when}${e.isRecurring ? ', repeats' : ''}`,
       e.location ? `Where: ${cleanText(e.location, 200)}` : '',
       e.participants?.length ? `Participants: ${e.participants.slice(0, 30).map((p) => `${person(p)}${p.status ? ` (${p.status})` : ''}`).join(', ')}` : '',

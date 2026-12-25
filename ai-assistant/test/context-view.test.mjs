@@ -259,7 +259,6 @@ describe('by default, a typed question carries', () => {
     const api = panelApi();
     await mount(api, { composerId: 'c1' });
     const whole = await ask(api, 'make it friendlier');
-    expect(api.calls('composer.getSnapshot').map((c) => c.args)).toEqual([['c1']]);
     expect(whole).toContain('<draft_message>');
     expect(whole).toContain('To: Ada <ada@example.org>');
     expect(whole).not.toContain('The whole draft, of which the user selected');
@@ -320,8 +319,11 @@ describe('switched off', () => {
     cleanup();
     const composer = panelApi({ prefs: { ctxView: false } });
     await mount(composer, { composerId: 'c1' });
-    expect(await ask(composer, 'shorter')).not.toContain('<draft_message>');
-    expect(composer.calls('composer.getSnapshot')).toEqual([]);
+    const draft = await ask(composer, 'shorter');
+    expect(draft).not.toContain('<draft_message>');
+    expect(draft).not.toContain('ada@example.org');
+    // The subject goes along with every request in the composer.
+    expect(draft).toContain('Subject: Offer');
   });
 
   it('by the admin, whatever the user chose', async () => {

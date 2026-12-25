@@ -39,6 +39,23 @@ export function parseMessageRef(ref) {
 }
 
 /**
+ * Whether a message reference names the message open next to the panel: the
+ * same id in the same account (ctx.openEmailId, ctx.openEmailAccountId; the
+ * composer has no open message). The webmail leaves out the account of an
+ * open message when the list shows one account only; the bare id is read
+ * from that account then, as the open message is.
+ */
+export async function isOpenMessage(api, ref, ctx = {}) {
+  const { id, accountId: named } = parseMessageRef(ref);
+  if (!ctx.openEmailId || id !== String(ctx.openEmailId)) return false;
+  const open = ctx.openEmailAccountId;
+  if (!named && !open) return true;
+  const accountOf = async (account) => (await api.email.get(id, ...(account ? [account] : [])))?.accountId ?? account;
+  const [wanted, shown] = await Promise.all([accountOf(named), open ?? accountOf()]);
+  return !wanted || wanted === shown;
+}
+
+/**
  * The login's mail accounts ([{ accountId, name, kind, isOpen }]), or []
  * where the webmail can't list them (before Bulwark 1.19).
  */

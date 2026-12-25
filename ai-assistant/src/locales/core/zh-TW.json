@@ -182,6 +182,7 @@
   "panel.steps.hide": "隱藏詳細資料",
   "panel.steps.title": "已查閱",
   "panel.limit": "已達單次回答的上限，因此停止查閱。若有缺漏，請要求繼續。",
+  "panel.cut": "回答不完整：已達長度上限。",
   "panel.steps.step": "步驟 {n}",
   "panel.steps.more": "還有 {count} 項",
   "panel.step.stopped": "已停止",

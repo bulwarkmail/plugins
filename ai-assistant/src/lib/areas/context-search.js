@@ -282,7 +282,7 @@ export const searchTools = [
       // Never a total below what the page shows; an empty page past the end proves nothing.
       const counted = Number(found?.total) || 0;
       const page = { emails, total: emails.length ? Math.max(counted, position + emails.length) : counted, position, hasMore: found?.hasMore === true };
-      return { text: formatPage(page, { scope, shown, zone, oldestFirst }), widget: emailsWidget(emails) };
+      return { text: formatPage(page, { scope, shown, zone, oldestFirst }), widget: emailsWidget(emails, scope.accountId) };
     },
     kind: 'panel.steps.kind.search_mail',
     icon: 'search',

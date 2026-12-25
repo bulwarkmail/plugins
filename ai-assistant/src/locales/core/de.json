@@ -182,6 +182,7 @@
   "panel.steps.hide": "Details ausblenden",
   "panel.steps.title": "Nachgeschlagen",
   "panel.limit": "Das Nachschlagen endete am Limit für eine Antwort. Bitten Sie um Fortsetzung, falls etwas fehlt.",
+  "panel.cut": "Die Antwort ist unvollständig: Sie hat die maximale Länge erreicht.",
   "panel.steps.step": "Schritt {n}",
   "panel.steps.more": "{count} weitere",
   "panel.step.stopped": "gestoppt",

@@ -158,13 +158,14 @@ export async function syncChoices(api) {
 
 /**
  * Run one task after a user action. Resolves to the answer; streams it to
- * onText. Rejects with AiError (not_configured, declined, cancelled, ...).
+ * onText; onTruncated() when it ended at the length limit. Rejects with
+ * AiError (not_configured, declined, cancelled, ...).
  */
-export async function runTask(api, task, input, { onText, signal, setup, askConsent, timeouts = {} } = {}) {
+export async function runTask(api, task, input, { onText, onTruncated, signal, setup, askConsent, timeouts = {} } = {}) {
   const { endpoint } = setup ?? await loadSetup(api);
   if (!endpoint) throw new AiError('not_configured');
   if (!(await ensureConsent(api, endpoint, askConsent))) throw new AiError('declined');
   if (signal?.aborted) throw new AiError('cancelled');
   const prompt = buildPrompt(task, { language: api.i18n.getLocale?.() ?? 'en', ...input });
-  return streamCompletion(api, endpoint, prompt, { onText, signal, ...timeouts });
+  return streamCompletion(api, endpoint, prompt, { onText, onTruncated, signal, ...timeouts });
 }

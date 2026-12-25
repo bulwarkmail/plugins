@@ -190,7 +190,8 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * shortened, and once more when the service says the request is too long.
  * Resolves to { text, steps }, with
  * `limited: 'rounds'` (or 'time', after `answerTimeoutMs`) when it had to
- * stop looking. The same lookup with the same arguments runs once per
+ * stop looking, and `truncated: true` when the answer ended at the length
+ * limit. The same lookup with the same arguments runs once per
  * answer (until an action ran), and one that failed twice the same way
  * isn't tried a third time; the model hears so, and no step is shown.
  * When `signal` aborts, lookups still running end as 'stopped' and the
@@ -294,7 +295,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       const text = turn.text.trim() ? turn.text : lastSaid;
       if (!text.trim()) throw new AiError('empty');
       onText(text);
-      return { text, steps, ...(limited ? { limited: outOfTime ? 'time' : 'rounds' } : {}) };
+      return { text, steps, ...(limited ? { limited: outOfTime ? 'time' : 'rounds' } : {}), ...(turn.truncated ? { truncated: true } : {}) };
     }
     if (turn.text.trim()) lastSaid = turn.text;
     onText('');
