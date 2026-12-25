@@ -124,6 +124,13 @@ describe('event buttons', () => {
     }
   });
 
+  it('tells an attendee that only the organizer can join as moderator', async () => {
+    const { api, clickDetail } = await setup({ 'http.post': async () => ({ ok: false, status: 403, data: {} }) });
+    await clickDetail('join', { virtualLocation: ROOM });
+    expect(api.calls('toast.error').map((c) => c.args[0])).toEqual(['Only the person who added this meeting can join it as moderator.']);
+    for (const [locale, table] of Object.entries(manifest.locales)) expect(table['join.notOrganizer'], locale).toBeTruthy();
+  });
+
   it('joins a room whose link still has the token an earlier version put in, without that token', async () => {
     const token = fakeToken({ iss: 'bulwark-webmail', aud: 'jitsi' });
     const { api, clickDetail } = await setup({ 'http.post': async () => ({ ok: true, status: 200, data: { url: `${ROOM}?jwt=t` } }) });

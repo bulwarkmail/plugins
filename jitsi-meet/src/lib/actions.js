@@ -132,6 +132,6 @@ export async function onDetailAction(api, actionId, event = {}) {
   const { url, status, error } = await post(api, { action: 'join', url: withoutJwt(room) });
   // Not a room of the server, or (with a secret) one nobody can host.
   if (status === 400 || (status === 403 && !hosted)) await noRoom();
-  else if (error) api.toast.error(error);
+  else if (error) api.toast.error(status === 403 ? t('join.notOrganizer') : error);
   else await api.ui.openExternalUrl(url);
 }
