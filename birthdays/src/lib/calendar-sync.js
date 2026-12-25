@@ -118,12 +118,13 @@ export async function ownCalendarId(api) {
   return (own.find((c) => c.isDefault) ?? own[0])?.id ?? null;
 }
 
-/** The plugin's events in the user's own calendars, from a year back to a year ahead. */
-export async function loadManagedEvents(api, today) {
+/** The plugin's events in the user's own calendars, from a year back to a year ahead. `stopped`: see syncCalendar. */
+export async function loadManagedEvents(api, today, stopped = () => false) {
   const found = new Map();
   for (let from = -LOOK_BACK_DAYS; from < LOOK_AHEAD_DAYS; from += SLICE_DAYS) {
     const to = Math.min(from + SLICE_DAYS, LOOK_AHEAD_DAYS);
     const events = await api.calendar.getEvents({ from: addDays(today, from), to: addDays(today, to) });
+    if (stopped()) return [];
     if (events.length >= 1000) api.log.warn('more than 1000 events in a slice; some birthdays may be missed');
     for (const e of events) {
       const key = keyFromDescription(e.description);
@@ -147,14 +148,19 @@ export function calendarErrorText(err, i18n) {
  * Bring the calendar in line with the birthdays. Resolves to
  * `{ created, updated, removed, failed, error }`; one failed change doesn't
  * stop the others. `beat` is called before each change (to renew a lock).
+ * Once `stopped()` is true nothing more is changed: the calendar is another
+ * account's then.
  */
-export async function syncCalendar(api, { birthdays, today, enabled, beat = null }) {
-  const events = await loadManagedEvents(api, today);
-  const plan = planSync({ birthdays, events, today, enabled, i18n: api.i18n });
+export async function syncCalendar(api, { birthdays, today, enabled, beat = null, stopped = () => false }) {
   const result = { created: 0, updated: 0, removed: 0, failed: 0, error: null };
+  const events = await loadManagedEvents(api, today, stopped);
+  if (stopped()) return result;
+  const plan = planSync({ birthdays, events, today, enabled, i18n: api.i18n });
   const attempt = async (fn, field) => {
+    if (stopped()) return;
     try {
       if (beat) await beat();
+      if (stopped()) return;
       const ok = await fn();
       if (ok === null) throw new Error('the calendar refused the change');
       result[field] += 1;
@@ -166,8 +172,9 @@ export async function syncCalendar(api, { birthdays, today, enabled, beat = null
   };
   for (const id of plan.remove) await attempt(() => api.calendar.deleteEvent(id), 'removed');
   for (const { id, patch } of plan.update) await attempt(() => api.calendar.updateEvent(id, patch), 'updated');
-  if (plan.create.length) {
+  if (plan.create.length && !stopped()) {
     const calendarId = await ownCalendarId(api);
+    if (stopped()) return result;
     if (!calendarId) throw new Error('the user has no calendar of their own');
     for (const { event } of plan.create) await attempt(() => api.calendar.createEvent({ ...event, calendarId }), 'created');
   }

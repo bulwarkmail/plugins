@@ -4,7 +4,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import {
   calendarErrorText, keyFromDescription, loadManagedEvents, markerFor, planSync, syncCalendar,
 } from '../src/lib/calendar-sync.js';
-import { CALENDAR_KEY, LOCK_KEY, createBackground } from '../src/lib/background.js';
+import { CALENDAR_KEY, LOCK_KEY, SWITCH_WAIT_MS, createBackground } from '../src/lib/background.js';
 import { daysBetween } from '../src/lib/dates.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
@@ -238,6 +238,33 @@ describe('background calendar sync', () => {
     state.contacts = [];
     await bg.run();
     expect(starts(cal)).toEqual([]);
+  });
+
+  it('stops at an account switch and then works with the other account\'s contacts and calendar', async () => {
+    const other = fakeCalendar([{ id: 'zoe1', title: 'Zoe’s birthday', description: desc({ key: 'zoe' }), start: '2026-11-02' }]);
+    const own = fakeCalendar();
+    let active = own;
+    let switched = null;
+    const { api, bg, state, clock } = setup({ calendar: own, extra: Object.fromEntries(Object.keys(own.handlers).map((method) => [method, async (...args) => {
+      const answer = await active.handlers[method](...args);
+      // The user switches while the first event is being added.
+      if (method === 'calendar.createEvent' && !switched) {
+        active = other;
+        // The other account has a storage of its own.
+        await api.storage.remove(LOCK_KEY);
+        state.contacts = [card('zoe', 'Zoe', '--11-02')];
+        switched = bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+      }
+      return answer;
+    }])) });
+    await bg.run();
+    await switched;
+    expect(starts(own)).toEqual(['Ada’s birthday@2026-10-20']);
+    expect(other.events.size).toBe(1);
+    clock.now = new Date(clock.now.getTime() + SWITCH_WAIT_MS + 1000);
+    await vi.advanceTimersByTimeAsync(SWITCH_WAIT_MS + 1000);
+    await flush();
+    expect(starts(other)).toEqual(['Zoe’s birthday@2026-11-02']);
   });
 
   it('leaves the calendar alone when the setting was never on', async () => {
