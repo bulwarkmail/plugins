@@ -116,8 +116,8 @@ async function resolveFor(email) {
       const hash = await sha256Hex(email);
       const url = buildAvatarUrl(hash, settings);
       const exists = settings.defaultStyle === '404' ? await libravatarExists(hash) : true;
-      // Not remembered without an answer: the next question asks again.
-      if (exists === null) return null;
+      // Not "no picture", which the webmail keeps for a day: it asks again after a few minutes.
+      if (exists === null) throw new Error('Libravatar did not answer');
       const resolved = exists ? url : null;
       remember(email, resolved);
       return resolved;

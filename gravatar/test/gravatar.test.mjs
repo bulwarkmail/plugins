@@ -41,7 +41,12 @@ describe('gravatar', () => {
       if (answer instanceof Error) throw answer;
       return answer;
     });
-    for (let i = 0; i < 4; i++) expect(await plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' })).toBeUndefined();
+    const ask = () => plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' });
+    // An error tells the webmail that nobody knows yet.
+    await expect(ask()).rejects.toThrow('Gravatar did not answer');
+    await expect(ask()).rejects.toThrow('Gravatar did not answer');
+    expect(await ask()).toBeUndefined();
+    expect(await ask()).toBeUndefined();
     expect(api.calls('http.fetch')).toHaveLength(3);
   });
 
@@ -53,6 +58,6 @@ describe('gravatar', () => {
     for (const [locale, table] of Object.entries(manifest.locales)) {
       for (const o of [...rating.options, ...defaultStyle.options]) expect(table[o.label], `${locale} ${o.label}`).toBeTruthy();
     }
-    expect(manifest.minAppVersion).toBe('1.24.0');
+    expect(manifest.minAppVersion).toBe('1.26.0');
   });
 });
