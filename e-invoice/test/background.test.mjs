@@ -65,6 +65,31 @@ describe('background', () => {
     expect(auto.calls('email.forward')).toHaveLength(1);
   });
 
+  it('does not forward junk, phishing or deleted messages on its own', async () => {
+    const mail = {
+      junkFolder: { mailboxIds: ['junk'] },
+      trashFolder: { mailboxIds: ['trash'] },
+      markedJunk: { keywords: ['$Junk'] },
+      markedPhishing: { keywords: ['$phishing', '$notjunk'] },
+      markedNotJunk: { keywords: ['$junk', '$notjunk'] },
+      ordinary: {},
+    };
+    const api = await start({
+      settings: { autoForward: true },
+      handlers: {
+        'email.get': async (id) => ({ ...message, id, mailboxIds: ['inbox'], ...mail[id] }),
+        'mailboxes.list': async () => ['inbox', 'junk', 'trash'].map((role) => ({ id: role, name: role, role })),
+      },
+    });
+    for (const id of Object.keys(mail)) void plugin.hooks.onNewEmailReceived({ id, hasAttachment: true });
+    // New mail is handled in order, so once the last one went out all were looked at.
+    const forwarded = () => api.calls('email.forward').map((c) => c.args[0]);
+    await vi.waitFor(() => expect(forwarded()).toContain('ordinary'));
+    expect(forwarded()).toEqual(['markedNotJunk', 'ordinary']);
+    // They still get their tag.
+    expect(api.calls('email.setKeyword')).toHaveLength(6);
+  });
+
   it('leaves mail without attachments alone', async () => {
     const api = await start({ settings: { autoForward: true } });
     await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: false });
