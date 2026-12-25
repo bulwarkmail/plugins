@@ -3,7 +3,10 @@
 ## Unreleased
 
 ### Added
-- Encrypt drafts, a setting that is off by default. With it on and a key imported, drafts are saved encrypted to your own certificate, the newest one after a renewal. The server keeps the subject and the recipients, and the text and the attachments only as AuthEnvelopedData with AES-GCM. Bulwark opens such a draft again with your key, and doesn't open one that was changed on the server. Other mail programs and apps show a note instead of the text, and sending the draft from them sends the encrypted text; `openssl cms -decrypt` opens it with your key. What is sent is the message as you wrote it. The plugin now asks for `email:blob-write`, to upload a draft's encrypted attachments. Deleting a key says that drafts encrypted to it won't open any more
+- While Encrypt is ticked, drafts are saved encrypted to your own certificate, the newest one after a renewal. The new setting Encrypt drafts turns that off. The server keeps the subject and the recipients, and the text and the attachments only as AuthEnvelopedData with AES-GCM. Bulwark opens such a draft again with your key, and doesn't open one that was changed on the server. Other mail programs and apps show a note instead of the text, and sending the draft from them sends the encrypted text; `openssl cms -decrypt` opens it with your key. What is sent is the message as you wrote it. The plugin now asks for `email:blob-write`, to upload a draft's encrypted attachments. Deleting a key says that drafts encrypted to it won't open any more
+
+### Changed
+- An encrypted message with Bcc recipients goes out as separate copies: one for To and Cc, and one for each Bcc recipient. Sent keeps the first, without the Bcc list. It can't be scheduled, and Undo isn't available for it
 
 ### Fixed
 - The SHA-256 fingerprint in the certificate details wraps instead of running past the panel #87

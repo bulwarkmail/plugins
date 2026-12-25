@@ -13,7 +13,7 @@ material ever leaves the device.
 | **Encrypt** outgoing mail | `onComposeSend` builds CMS `EnvelopedData` to every recipient (AES-256-CBC by default, AES-128-CBC optional; the content key wrapped with RSAES-PKCS1-v1_5 for an RSA certificate, ECDH-ES for an EC one) plus the sender, then submits raw. Sign + Encrypt does proper sign-then-encrypt. Which certificate a recipient gets: see *Recipient certificates* below. |
 | **Verify** incoming signatures | `onRenderEmailBody` fetches the raw message (`api.jmap.fetchBlob`), so the signed part is checked byte-for-byte, checks the signature and the certificate's validity dates, and renders the inner body. The notice names the signer as verified (green, "Valid signature by …") only when the certificate chains to a trusted issuer or is a certificate the user trusts, may sign mail, the digest is not SHA-1 or MD5, and the From address is one of the certificate's addresses (see *Trust* below). Any other intact signature reads "Signature matches, signer not verified", with the reason in the details. Only a message signed as a whole counts: its own top-level type is `multipart/signed` (with exactly the signed part and the signature) or `application/pkcs7-mime`, in a header every parser reads the same way (one Content-Type field, each parameter once), with the boundary only on its delimiter lines, and the mail server has to read the parts the plugin verifies: the same tree of parts with the same names and sizes, and no attachment outside the signed part. Anything else reads as a damaged signed message. A signed part inside another message is not verified; the notice says that part of the message is signed. |
 | **Decrypt** incoming mail | `onRenderEmailBody` decrypts with your unlocked key: `EnvelopedData` with AES-CBC (128/192/256), 3DES or DES (and AES-GCM, as this plugin sent it up to 1.5.0), and `AuthEnvelopedData` with AES-GCM (128/256) or ChaCha20-Poly1305. That covers Thunderbird, Outlook and all four modes of Stalwart's encryption at rest. The content key can be wrapped with RSAES-PKCS1-v1_5, RSA-OAEP (SHA-256 in `EnvelopedData`, or any of these with an OS key; SHA-1, SHA-256, SHA-384 or SHA-512 in `AuthEnvelopedData`), or ECDH-ES on P-256, P-384 or P-521 with AES key wrap. Mail in anything else, such as RC2, gets a notice that names the algorithm. |
-| **Encrypt** drafts | Off by default. With the *Encrypt drafts* setting on and a key imported for your account, `onBeforeDraftAutoSave` saves each draft encrypted to your own certificate (`AuthEnvelopedData`, AES-GCM, so a draft changed on the server doesn't open): the text, the HTML and the list of attachments as PEM in the text body, below a note, and each attachment in a part of its own with a random name. The server keeps the subject and the recipients. `onBeforeEditDraft` decrypts the draft when you open it again, asking for the passphrase when your key is locked, and uploads its attachments again for sending (`api.jmap.uploadBlob`, permission `email:blob-write`). What is sent is the message as you wrote it, not the draft. Other mail programs and apps show the note and the encrypted parts, and sending the draft from one of them sends those; `openssl cms -decrypt -inform PEM` opens the text body with your key. The newest certificate of yours is the one a draft is encrypted to, so after a renewal keep the old key imported to open the drafts saved before. Drafts saved while the setting was on still open after it is turned off. |
+| **Encrypt** drafts | While Encrypt is ticked in the composer, `onBeforeDraftAutoSave` saves the draft encrypted to your own certificate (`AuthEnvelopedData`, AES-GCM, so a draft changed on the server doesn't open): the text, the HTML and the list of attachments as PEM in the text body, below a note, and each attachment in a part of its own with a random name. The server keeps the subject and the recipients. `onBeforeEditDraft` decrypts the draft when you open it again, asking for the passphrase when your key is locked, and uploads its attachments again for sending (`api.jmap.uploadBlob`, permission `email:blob-write`). What is sent is the message as you wrote it, not the draft. The setting *Encrypt drafts* turns this off; without it, and while Encrypt isn't ticked, drafts are saved as plain text. Other mail programs and apps show the note ("Encrypted draft. Open it in Bulwark …"), a block of encrypted text below it and attachments with random names, and sending the draft from one of them sends those; `openssl cms -decrypt -inform PEM` opens the text body with your key. The newest certificate of yours is the one a draft is encrypted to, so after a renewal keep the old key imported to open the drafts saved before. Drafts saved while the setting was on still open after it is turned off. |
 | **Key management** | `settings-section` slot: import PKCS#12 (`.p12`/`.pfx`), unlock/lock, delete, import recipient certificates and trusted issuers, set sign/encrypt defaults. |
 | **Keys in the OS** | In the desktop app, certificates from the Windows store, the macOS keychain and smart cards show up next to imported keys, marked as from the system store. They sign and decrypt without an import, through the optional `keystore` permission. Without it, everything runs on the PKCS#12 import as before. |
 | **Status** | The signature and encryption state are reader notices Bulwark draws above the message (`onReaderNotices`, updated with `api.ui.setReaderNotices` when the render hook has its verdict), with Show certificate details (a dialog), Unlock now or Try again. Sign and Encrypt are check items in the composer's Options menu, per composer (`api.ui.setActionState`), starting from the defaults in Settings. |
@@ -63,6 +63,17 @@ material ever leaves the device.
   signed mail without any check stay in the list, marked "not verified", with
   one button to remove them all. The sender's own address needs no stored
   certificate: the own copy is encrypted to the sender's certificate.
+- **Bcc.** Everyone who gets an encrypted message can read which certificates it
+  is encrypted to. So To and Cc share one copy, and every Bcc recipient gets one
+  of their own (`api.jmap.submitRaw`), encrypted to them and you only. Your own
+  address in Bcc goes with the first copy. Sent keeps the first copy. It has no
+  Bcc field, as not every mail server takes that out of what it delivers. A copy
+  the server refuses is named, with a way to try again. When an answer is lost, a message names who may have it and who doesn't
+  yet, and sending the message again reaches only the latter, until the page is
+  reloaded. Such a message can't be scheduled, and with Undo switched on the
+  plugin asks before it goes out at once: Undo and Cancel in the webmail take
+  back one submission, not the other copies. A message that is only signed goes
+  out in one piece as before.
 - **Accounts.** The stores belong to the webmail's origin, so keys, recipient
   certificates, trusted issuers, trusted certificates and certificate choices
   carry the account they belong to: the host's account id with its server, from
@@ -120,10 +131,17 @@ material ever leaves the device.
   key locked. When a draft can't be encrypted in time (an attachment that can't
   be read or uploaded), the plugin doesn't let the webmail save it in plain
   text: it hands back a draft that can't be saved, the save fails, and the
-  composer keeps the text. Opening a draft with the key locked asks for its
-  passphrase. Without it, or without the key, the composer shows the note, and
-  such a draft is neither saved over nor sent. When the attachments take longer than the
-  webmail waits, a message says so and the next try opens the draft. A key that
+  composer keeps the text. The same goes for a draft no key of yours could open
+  again: untick Encrypt to save it as plain text. A draft saved before you ticked
+  Encrypt stays as it is on the server until the next change is saved. When the
+  server doesn't delete it then, a message says that it is still in Drafts. The
+  webmail doesn't say which composer a draft is opened in, so Encrypt gets ticked
+  there with its first save, or when it is sent. The same goes for a composer
+  moved to another place or window, whose first save finds the draft encrypted;
+  one sent from there without another save goes by the tick you see. Opening a
+  draft with the key locked asks for its passphrase. Without it, or without the
+  key, the composer shows the note, and such a draft is neither saved over nor
+  sent. When the attachments take longer than the webmail waits, a message says so and the next try opens the draft. A key that
   can only sign is never the one a draft is encrypted to. Attachments the
   composer uploads are on the server in plain text until they expire (Stalwart's
   `uploadTtl`, one hour by default), as they have to be for the send. The
@@ -161,6 +179,7 @@ src/
   mime-parse.js       inner-MIME parser for decrypted/verified content
   smime-detect.js     S/MIME or not, from the message's top-level Content-Type
   smime-sign.js       CMS SignedData (opaque or detached)
+  bcc-copies.js       who shares a copy of an encrypted message, and how far a send is
   smime-encrypt.js    CMS EnvelopedData, and AuthEnvelopedData for drafts
   drafts.js           how a draft is kept on the server, encrypted
   smime-decrypt.js    CMS decrypt + blob normalisation + recipient matching

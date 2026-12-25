@@ -41,13 +41,14 @@ import {
   pemCertificates, classifyCapabilities, rdnToString, certificateAddresses,
 } from './certificate-utils.js';
 import { makeTrust, vouchedFor, weakKey } from './trust.js';
-import { generateUUID } from './util.js';
+import { generateUUID, toHex } from './util.js';
 import { rawSendOptions } from './send-options.js';
+import { planCopies, newProgress, nothingSent, sendCopies, stillOpen } from './bcc-copies.js';
 import { makeUi, fmtDate } from './ui.js';
 import { guessFromHeaders, noticesFor } from './notices.js';
 import { errorMessage, localeOf, translator } from './i18n.js';
 import {
-  INTENT_KEY, publishComposeActions, handleComposeAction, intentFor, forgetComposer,
+  INTENT_KEY, publishComposeActions, handleComposeAction, intentFor, forgetComposer, hasChoice, tickEncrypt,
 } from './compose-actions.js';
 import {
   saveKeyRecord, listKeyRecords, deleteKeyRecord,
@@ -468,7 +469,7 @@ async function pickRecipientCert(email, candidates) {
 }
 
 /**
- * The certificates to encrypt to, one per recipient, or null when the send has to stop
+ * The certificates to encrypt to, by recipient, or null when the send has to stop
  * (the user has been told why). The sender's own addresses need none: the sender's
  * certificate goes into every encrypted message for their own copy.
  */
@@ -516,7 +517,7 @@ async function recipientCertsFor(emails, ownAddresses) {
     if (declined.length > 0) host.toast.error(t('send.declinedCertificate', { emails: declined.join(', ') }));
     return null;
   }
-  const found = [];
+  const found = new Map();
   for (const [email, usable] of pending) {
     // A certificate imported for this address that names other addresses only, or whose key
     // is short: the user says once, told which of the two (or both), whether it may be used
@@ -524,10 +525,8 @@ async function recipientCertsFor(emails, ownAddresses) {
     const agreed = [];
     for (const d of usable) {
       if (d.concerns.length) {
-        const both = d.concerns.length === 2;
-        const lead = both ? t('send.addressMismatchShortKey', { email, addresses: d.addresses.join(', ') })
-          : d.concerns[0] === 'address' ? t('send.addressMismatch', { email, addresses: d.addresses.join(', ') })
-            : t('send.shortKey', { email });
+        const lead = d.concerns.map((concern) => (concern === 'address'
+          ? t('send.addressMismatch', { email, addresses: d.addresses.join(', ') }) : t('send.shortKey', { email }))).join('\n\n');
         const yes = await host.ui.confirm({
           title: t('send.chooseTitle', { email }),
           message: `${lead}\n\n${certDetails(d)}`,
@@ -550,7 +549,7 @@ async function recipientCertsFor(emails, ownAddresses) {
       host.toast.error(t('send.notChosen', { email }));
       return null;
     }
-    found.push(picked.record.certificate);
+    found.set(email, picked.record.certificate);
   }
   return found;
 }
@@ -618,18 +617,58 @@ async function fetchAttachments(req) {
 // why before returning ABORT.
 const ABORT = { abort: true };
 
-// Sends whose answer was lost, by composer: { message, messageId }. The host knows a
-// repeat by its Message-ID, so the same message sent again keeps the one it had. A changed
-// message is a new one.
-const unconfirmed = new Map();
+// Sends that didn't end, by message (messageKey): how far each is (bcc-copies.js), the
+// composer it came from and whether it was encrypted. The host knows a repeat by its
+// Message-ID, so the same message sent again keeps the one it had. A changed message is a
+// new one.
+const unfinished = new Map();
+const MAX_UNFINISHED = 50;
 const isUnconfirmed = (err) => err?.name === 'SendUnconfirmedError';
 
-function messageKey(req) {
-  return JSON.stringify([
+// The files by their content: a draft save gives them other blob ids.
+async function messageKey(req, attachments) {
+  const digest = async (bytes) => toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+  const files = [];
+  for (const a of attachments) files.push([a.filename, a.contentType, await digest(a.content)]);
+  return digest(new TextEncoder().encode(JSON.stringify([
     req.identityId || req.identity, req.fromEmail || req.from, req.to, req.cc, req.bcc, req.subject, req.textBody || req.text,
-    req.htmlBody || req.html, req.inReplyTo, req.references, (req.attachments || []).map((a) => a && [a.blobId, a.name, a.type]),
-  ]);
+    req.htmlBody || req.html, req.inReplyTo, req.references, files,
+  ])));
 }
+
+// With copies already out, the message goes on from there also in another composer. Without
+// any, only a repeat in the same composer is one.
+function progressFor(key, { composerId, encrypt, separate, from }) {
+  const known = unfinished.get(key);
+  const repeated = !!known && !!composerId && known.composerId === composerId;
+  if (known && known.encrypt === encrypt && (separate || (repeated && known.main !== 'sent'))) return known;
+  return { ...newProgress(repeated ? known.messageId : newMessageId(from)), composerId, encrypt };
+}
+
+function rememberProgress(key, progress) {
+  unfinished.delete(key);
+  unfinished.set(key, progress);
+  if (unfinished.size > MAX_UNFINISHED) unfinished.delete(unfinished.keys().next().value);
+}
+
+// The longest Undo time the webmail has is a minute. It comes as a scheduled time.
+const UNDO_MS = 61_000;
+
+/**
+ * Whether a message in separate copies may go now although `delayedUntil` asks for later.
+ * It can't wait: Undo, and Cancel for a scheduled message, take back only the copy that is
+ * kept, and the webmail shows none of the others. `asked`: the user agreed before.
+ */
+async function goesAtOnce(delayedUntil, asked) {
+  if (!delayedUntil) return true;
+  if (Date.parse(delayedUntil) - Date.now() > UNDO_MS) {
+    host.toast.error(t('bcc.schedule'));
+    return false;
+  }
+  return asked || !!(await host.ui.confirm({ title: t('compose.encrypt'), message: t('bcc.now'), confirmLabel: t('bcc.sendNow') }));
+}
+
+const refusedText = (refused) => t('bcc.failed', { emails: refused.map(([email]) => email).join(', '), error: errorMessage(t, refused[0][1]) });
 
 async function onComposeSend(req) {
   if (!req || typeof req !== 'object') return undefined;
@@ -642,7 +681,9 @@ async function onComposeSend(req) {
     return ABORT; // refuse rather than send plaintext when sign/encrypt was requested
   }
 
-  let messageId;
+  let key;
+  let progress;
+  let separate = [];
   try {
     const identityId = req.identityId || req.identity || '';
     if (!identityId) throw new Error(t('send.noIdentity'));
@@ -655,7 +696,6 @@ async function onComposeSend(req) {
 
     const to = addrList(req.to);
     const cc = addrList(req.cc);
-    const bcc = addrList(req.bcc);
     const allRecipientEmails = [...emailsOf(req.to), ...emailsOf(req.cc), ...emailsOf(req.bcc)];
 
     const keys = await senderKeyRecords(from.email);
@@ -664,12 +704,20 @@ async function onComposeSend(req) {
       return ABORT;
     }
 
-    // Build the inner MIME message from the draft.
+    // The sender's own address is covered by the own copy when one of their certificates
+    // can decrypt.
+    const own = new Set(encrypt && keys.ownCopyReadable ? [from.email.toLowerCase()] : []);
+    let main = allRecipientEmails;
+    if (encrypt) ({ main, separate } = planCopies({ to: emailsOf(req.to), cc: emailsOf(req.cc), bcc: emailsOf(req.bcc) }, own));
+
     const attachments = await fetchAttachments(req);
-    const earlier = unconfirmed.get(req.composerId);
-    messageId = earlier?.message === messageKey(req) ? earlier.messageId : newMessageId(from);
+    key = await messageKey(req, attachments);
+    progress = progressFor(key, { composerId: req.composerId, encrypt, separate: separate.length > 0, from });
+    if (separate.length > 0 && !(await goesAtOnce(req.delayedUntil, !nothingSent(progress)))) return ABORT;
+
+    // Build the inner MIME message from the draft.
     const mimeInput = {
-      messageId,
+      messageId: progress.messageId,
       from,
       to,
       cc,
@@ -681,7 +729,7 @@ async function onComposeSend(req) {
       attachments,
     };
 
-    let rfc822;
+    let build;
     if (sign && !encrypt && useDetachedSignature()) {
       // multipart/signed stays readable in clients without S/MIME.
       const entityBytes = buildMimeEntity(mimeInput);
@@ -692,48 +740,79 @@ async function onComposeSend(req) {
         record.certificateChain || [],
       ));
       if (!signatureDer) return ABORT;
-      rfc822 = wrapDetachedSignedMessage(entityBytes, signatureDer, mimeInput);
+      build = () => wrapDetachedSignedMessage(entityBytes, signatureDer, mimeInput);
     } else {
-      rfc822 = await buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipientEmails });
-      if (!rfc822) return ABORT; // buildOpaqueMessage already told the user why
+      build = await opaqueMessageBuilder(mimeInput, { sign, encrypt, keys, own, emails: allRecipientEmails });
+      if (!build) return ABORT; // opaqueMessageBuilder already told the user why
     }
-    const rawBytes = await blobToBytes(rfc822);
+    const rawBytes = async (...args) => bytesArrayBuffer(await blobToBytes(await build(...args)));
 
     // A scheduled send's time and the host's label token go back with it.
-    await host.jmap.sendRaw(bytesArrayBuffer(rawBytes), identityId, rawSendOptions(req, allRecipientEmails));
+    const atOnce = separate.length > 0;
+    const send = () => sendCopies(progress, separate, {
+      isUnconfirmed,
+      // Without a Bcc field, also in Sent: the server has to take it out of what it delivers
+      // (RFC 8621 §7.5), older ones don't, and the webmail doesn't say which server this is.
+      sendMain: async () => {
+        const bytes = await rawBytes(main);
+        await host.jmap.sendRaw(bytes, identityId, rawSendOptions(req, main, { atOnce }));
+      },
+      // Its own Message-ID, by which the host tells a repeat from the first copy; the
+      // References keep the answers to it in the conversation.
+      sendCopy: async (email) => {
+        if (!progress.ids.has(email)) progress.ids.set(email, newMessageId(from));
+        const references = [...[mimeInput.references ?? []].flat(), progress.messageId];
+        const bytes = await rawBytes([email], { messageId: progress.ids.get(email), references });
+        await host.jmap.submitRaw(bytes, identityId, rawSendOptions(req, [email], { atOnce }));
+      },
+    });
+    rememberProgress(key, progress);
+    let refused = await send();
+    while (refused.length > 0 && await host.ui.confirm({
+      title: t('compose.encrypt'), message: refusedText(refused), confirmLabel: t('banner.tryAgain'),
+    })) refused = await send();
 
     const how = encrypt && sign ? 'signedEncrypted'
       : encrypt ? 'encrypted'
         : useDetachedSignature() ? 'signedDetached' : 'signedOpaque';
-    host.toast.success(t(`${req.delayedUntil ? 'scheduled' : 'sent'}.${how}`));
+    if (refused.length > 0) host.toast.error(refusedText(refused));
+    if (progress.unknown.size > 0) host.toast.warning(t('bcc.unknown', { emails: [...progress.unknown].join(', ') }));
+    if (refused.length === 0 && progress.unknown.size === 0) {
+      host.toast.success(t(`${req.delayedUntil && !atOnce ? 'scheduled' : 'sent'}.${how}`));
+    }
     // The composer is done; the next one starts from the defaults.
     forgetComposer(req.composerId);
-    unconfirmed.delete(req.composerId);
+    unfinished.delete(key);
     return false; // we handled the send
   } catch (err) {
     host.log.error('onComposeSend failed', err);
-    // It may have gone out: the host says so in the composer.
-    if (isUnconfirmed(err)) {
-      if (req.composerId) unconfirmed.set(req.composerId, { message: messageKey(req), messageId });
-      return ABORT;
+    if (progress && nothingSent(progress)) unfinished.delete(key);
+    else if (progress && separate.length > 0) {
+      const open = stillOpen(progress, separate);
+      if (progress.unknown.size > 0) host.toast.warning(t('bcc.unknown', { emails: [...progress.unknown].join(', ') }));
+      if (open.length > 0) host.toast.error(t('bcc.open', { emails: open.join(', ') }));
     }
+    // It may have gone out: the host says so in the composer.
+    if (isUnconfirmed(err)) return ABORT;
     host.toast.error(t('send.failed', { error: errorMessage(t, err) }));
     return ABORT; // nothing was sent: keep the draft, and never fall back to plaintext
   }
 }
 
-/** Opaque sign and/or encrypt. Returns the message Blob, or null to refuse the send. */
-async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipientEmails }) {
+/**
+ * Opaque sign and/or encrypt. Returns what makes the message Blob for some of the recipients
+ * (each time encrypted anew, to their certificates only) with other header fields, or null to
+ * refuse the send. The signature is made once.
+ */
+async function opaqueMessageBuilder(mimeInput, { sign, encrypt, keys, own, emails }) {
   let payloadBytes = buildMimeMessage(mimeInput);
 
   // 0. Whom to encrypt to, before anything asks for a key: a send that stops here asks
-  // for no signature. The sender's own address is covered by the own copy when one of
-  // their certificates can decrypt.
-  let recipients = [];
+  // for no signature.
+  let certificates = new Map();
   if (encrypt) {
-    const own = new Set(keys.ownCopyReadable ? [String(mimeInput.from.email).toLowerCase()] : []);
-    recipients = await recipientCertsFor(allRecipientEmails, own);
-    if (!recipients) return null;
+    certificates = await recipientCertsFor(emails, own);
+    if (!certificates) return null;
   }
 
   // 1. Sign (opaque). If we'll also encrypt, nest the signed CMS as a MIME entity.
@@ -751,17 +830,15 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
     payloadBytes = encrypt ? cmsInnerEntity(signedBytes, 'signed-data') : signedBytes;
   }
 
-  // 2. Encrypt (envelope). Always includes the sender cert so Sent is readable.
-  let smimeType = sign ? 'signed-data' : null;
-  if (encrypt) {
-    if (!keys.ownCopyReadable) host.toast.warning(t('send.ownCopyUnreadable'));
-    const envBlob = await smimeEncrypt(payloadBytes, recipients, keys.encrypting.certificate, useAes128());
-    payloadBytes = await blobToBytes(envBlob);
-    smimeType = 'enveloped-data';
-  }
+  if (!encrypt) return () => wrapCmsAsSmimeMessage(payloadBytes, { ...mimeInput, smimeType: 'signed-data' });
 
-  // 3. Wrap as RFC822.
-  return wrapCmsAsSmimeMessage(payloadBytes, { ...mimeInput, smimeType });
+  // 2. Encrypt (envelope) and wrap as RFC822. Always includes the sender cert so Sent is readable.
+  if (!keys.ownCopyReadable) host.toast.warning(t('send.ownCopyUnreadable'));
+  return async (to, headers) => {
+    const recipients = to.map((email) => certificates.get(email)).filter(Boolean);
+    const envBlob = await smimeEncrypt(payloadBytes, recipients, keys.encrypting.certificate, useAes128());
+    return wrapCmsAsSmimeMessage(await blobToBytes(envBlob), { ...mimeInput, ...headers, smimeType: 'enveloped-data' });
+  };
 }
 
 // ─── Render-body takeover (verify / decrypt) ───────────────────────────
@@ -1254,11 +1331,12 @@ async function onRenderEmailBody(body, ctx) {
 
 // ─── Drafts ────────────────────────────────────────────────────────────
 
-// With the setting encryptDrafts on (off by default), a draft is saved encrypted to the
-// user's own certificate (drafts.js), so the server never keeps what the user writes.
-// Saving needs only the certificate, also with the key locked; opening the draft again
-// needs the key unlocked. Only this webmail opens such a draft: other mail programs show
-// the note and the CMS. Drafts saved while the setting was on still open after it is off.
+// With the setting encryptDrafts on (the default) and Encrypt ticked in the composer, a
+// draft is saved encrypted to the user's own certificate (drafts.js), so the server never
+// keeps what the user writes. Saving needs only the certificate, also with the key locked;
+// opening the draft again needs the key unlocked. Only Bulwark opens such a draft: other
+// mail programs show the note and the CMS. Drafts saved while the setting was on still
+// open after it is off.
 //
 // The webmail gives onBeforeDraftAutoSave 5 seconds. When the hook throws or runs out of
 // time, or returns false on a save other than the autosave while typing (on close, before
@@ -1302,11 +1380,27 @@ async function attachmentBytes(att) {
   }
 }
 
+// The encrypted drafts opened in this page, by id: whom they are to, their subject, and the
+// composer one was found to be in. The next composer that saves over one, or sends that
+// message, gets Encrypt ticked: the webmail doesn't say which composer a draft was opened in.
+const openedDrafts = new Map();
+const REMEMBERED_DRAFTS = 50;
+// The drafts an encrypted one is about to replace, by id, and the composers whose saved
+// version is encrypted by now.
+const replacedDrafts = new Map();
+const encryptingComposers = new Set();
+// The composers that saved a draft in this page.
+const savingComposers = new Set();
+// A composer's first save looks at the draft it replaces, for this long.
+const REPLACED_DRAFT_MS = 1500;
+// A save asks what the system store has, within this time and without a dialog.
+const DRAFT_OS_LIST_MS = 1500;
+
 function draftToast(composerId, key) {
   const about = `${composerId || ''} ${key}`;
   if (Date.now() - (draftToasts.get(about) ?? -Infinity) <= DRAFT_TOAST_MS) return;
   draftToasts.set(about, Date.now());
-  host.toast.error(t(key));
+  host.toast.error(t(key, { option: t('compose.encrypt') }));
 }
 
 /**
@@ -1318,7 +1412,8 @@ const refusedDraft = (draft, note) => ({ ...sealedDraft(draft, note, null, []), 
 
 async function isOtherAccountAddress(email) {
   if (typeof host.user?.getAccounts !== 'function') return false;
-  const accounts = await host.user.getAccounts().catch(() => null);
+  let accounts = null;
+  try { accounts = await host.user.getAccounts(); } catch { /* not known: this account's */ }
   return Array.isArray(accounts) && accounts.some((a) => a && !a.isActive
     && [a.email, a.username].some((v) => typeof v === 'string' && v.toLowerCase() === email));
 }
@@ -1328,15 +1423,103 @@ async function isOtherAccountAddress(email) {
 // drafts go to its own server, which this account's uploads don't reach. The newest
 // certificate first: after a renewal the next save goes to the new one, and the old key,
 // while it stays imported, opens the drafts saved before. A key that can only sign is no
-// candidate: nobody could open the draft again.
+// candidate: nobody could open the draft again. A key of the system store only without an
+// imported one: it can ask for every part it opens.
 async function draftKey(fromEmail) {
-  const openers = (await listKeyRecords())
-    .filter((r) => r.capabilities?.canEncrypt !== false)
-    .sort((a, b) => (Date.parse(b.notBefore) || 0) - (Date.parse(a.notBefore) || 0));
+  const newestFirst = (a, b) => (Date.parse(b.notBefore) || 0) - (Date.parse(a.notBefore) || 0);
+  const openers = (await listKeyRecords()).filter((r) => r.capabilities?.canEncrypt !== false).sort(newestFirst);
   const own = senderKeys(fromEmail, openers, []).encrypting;
   if (own) return own;
-  if (openers.length === 0 || await isOtherAccountAddress(fromEmail)) return null;
-  return openers.find(certValidNow) ?? openers[0];
+  const elsewhere = await isOtherAccountAddress(fromEmail);
+  if (openers.length > 0 && !elsewhere) return openers.find(certValidNow) ?? openers[0];
+  if (!osKeys.available()) return null;
+  const { records } = await within(DRAFT_OS_LIST_MS, osKeys.loadQuietly()).catch(() => ({ records: [] }));
+  // The message key is wrapped with RSAES-PKCS1-v1_5 (smime-encrypt.js).
+  const system = records
+    .filter((r) => r.capabilities.canEncrypt && (r.keyType === 'ec' || r.decryptSchemes.includes('rsa-pkcs1')))
+    .sort(newestFirst);
+  const ownSystem = senderKeys(fromEmail, [], system).encrypting;
+  if (ownSystem || elsewhere) return ownSystem ?? null;
+  return system.find(certValidNow) ?? system[0] ?? null;
+}
+
+function messageOf(email) {
+  return {
+    visible: JSON.stringify([...new Set([...emailsOf(email.to), ...emailsOf(email.cc)])].sort()),
+    bcc: emailsOf(email.bcc),
+    subject: String(email.subject || '').trim(),
+  };
+}
+
+/** Whether `sent` can be the opened draft: a send also goes to the identity's own Bcc addresses. */
+const sentFrom = (opened, sent) => opened.visible === sent.visible && opened.subject === sent.subject
+  && opened.bcc.every((email) => sent.bcc.includes(email));
+
+function rememberOpenedDraft(email) {
+  openedDrafts.delete(email.id);
+  openedDrafts.set(email.id, messageOf(email));
+  if (openedDrafts.size > REMEMBERED_DRAFTS) openedDrafts.delete(openedDrafts.keys().next().value);
+}
+
+/** Whether the draft `draftId` is saved encrypted. */
+async function savedEncrypted(draftId) {
+  if ((await composeDeps.listKeyRecords()).length === 0) return false;
+  const saved = await within(REPLACED_DRAFT_MS, Promise.resolve(host.email.get(draftId))).catch(() => null);
+  return holdsSealedDraft(saved?.text);
+}
+
+/**
+ * Tick Encrypt in the composer whose save replaces the encrypted draft `draftId`: one opened
+ * from it, or one the webmail moved to another place or window, which has a new id there.
+ */
+async function tickForDraft(composerId, draftId) {
+  if (!composerId) return;
+  const first = !savingComposers.has(composerId);
+  savingComposers.add(composerId);
+  if (!openedDrafts.has(draftId)
+    && !(first && draftId && !(await intentFor(composerId, composeDeps)).encrypt && await savedEncrypted(draftId))) return;
+  await tickEncrypt(host, composeDeps, composerId);
+  openedDrafts.delete(draftId);
+}
+
+/** Tick Encrypt in the composer that sends an opened encrypted draft as it is: no save has done it. */
+async function tickForMessage(email) {
+  if (!email.composerId) return;
+  const sent = messageOf(email);
+  const opened = [...openedDrafts.values()];
+  const draft = opened.find((d) => d.composerId === email.composerId) ?? opened.find((d) => !d.composerId && sentFrom(d, sent));
+  if (!draft) return;
+  // Kept, but for no other composer: two drafts can have the same recipients and subject.
+  draft.composerId = email.composerId;
+  await tickEncrypt(host, composeDeps, email.composerId);
+}
+
+/**
+ * After a save: the version from before Encrypt was ticked has gone, or the user hears of it.
+ * The webmail deletes it once the encrypted one is there, and says nothing when the server
+ * refuses. Asked of the server's list, as api.email.get can answer with the open message.
+ */
+async function onDraftAutoSave({ draftId, subject } = {}) {
+  for (const [replaced, by] of replacedDrafts) {
+    if (by.subject !== (subject || '') || replaced === draftId) continue;
+    replacedDrafts.delete(replaced);
+    encryptingComposers.add(by.composerId);
+    try {
+      const folder = (await host.mailboxes.list()).find((m) => m.role === 'drafts' && !m.isShared);
+      const left = folder && (await host.email.list({ mailboxId: folder.id, limit: 100 })).find((m) => m.id === replaced);
+      if (left && !holdsSealedDraft(left.preview)) host.toast.warning(t('draft.left'));
+    } catch (err) {
+      host.log.warn('S/MIME: could not look for the earlier version of a draft', err);
+    }
+  }
+}
+
+/** Whether Encrypt is ticked in the composer a draft comes from. */
+async function encryptTicked({ composerId, draftId }) {
+  if (openedDrafts.has(draftId)) return true;
+  if (!(await intentFor(composerId, composeDeps)).encrypt) return false;
+  // Without a key the menu shows the entry unticked, whatever the default is.
+  return hasChoice(composerId) || osKeys.known().length > 0 || osKeys.unasked() || (await listKeyRecords()).length > 0;
 }
 
 // An attachment's encrypted part, uploaded once and taken again by the saves after.
@@ -1365,6 +1548,8 @@ function forgetDrafts() {
   openedParts.clear();
   draftFiles.clear();
   draftToasts.clear();
+  openedDrafts.clear();
+  replacedDrafts.clear();
 }
 
 function within(ms, promise) {
@@ -1374,6 +1559,9 @@ function within(ms, promise) {
   });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
+
+// No key here could open the draft again.
+class NoDraftKeyError extends Error {}
 
 async function onBeforeDraftAutoSave(draft) {
   if (!draft || typeof draft !== 'object' || !(await isCapable())) return undefined;
@@ -1398,18 +1586,28 @@ async function draftToSave(draft, note) {
     draftToast(draft.composerId, problem);
     return refusedDraft(draft, note);
   }
-  if (settings().encryptDrafts !== true) return undefined;
+  await tickForDraft(draft.composerId, draft.draftId);
+  if (settings().encryptDrafts === false || !(await encryptTicked(draft))) {
+    encryptingComposers.delete(draft.composerId);
+    return undefined;
+  }
   const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
-  if (!record) return undefined; // no key of the user's: saved as before
+  if (!record) throw new NoDraftKeyError();
   const parts = (draft.attachments || []).map((att) => draftPart(att, record));
   const content = draftContent(draft, parts.map((p) => p.name));
   const cms = await blobToBytes(await smimeAuthEncrypt(content, [record.certificate], useAes128()));
-  return sealedDraft(draft, note, cms, await Promise.all(parts.map((p) => p.upload)));
+  const uploaded = await Promise.all(parts.map((p) => p.upload));
+  if (draft.draftId && draft.composerId && !encryptingComposers.has(draft.composerId)) {
+    replacedDrafts.set(draft.draftId, { subject: draft.subject || '', composerId: draft.composerId });
+  }
+  return sealedDraft(draft, note, cms, uploaded);
 }
 
 // Not the draft this plugin saved: AuthEnvelopedData's tag shows that nobody changed it
 // (see smimeAuthEncrypt).
 class DamagedDraftError extends Error {}
+// The system's question about its keys is still open.
+class SystemListPendingError extends Error {}
 
 async function decryptDraftPart(cmsBytes, keys) {
   const result = await smimeDecrypt({ cmsBytes: normalizeCmsBytes(cmsBytes), ...keys });
@@ -1423,7 +1621,17 @@ const DRAFT_OPEN_ERRORS = [
   [SmimeNoKeyError, 'banner.undecryptable'],
   [DamagedDraftError, 'banner.encryptedDamaged'],
   [OutOfTimeError, 'draft.slow'],
+  [SystemListPendingError, 'banner.osPending'],
 ];
+const DRAFT_SYSTEM_ERRORS = { cancelled: 'banner.osCancelled', locked: 'banner.osBusy' };
+
+/** The keys to open a draft with. The user is opening it, so this may ask for the system's. */
+async function draftOpeningKeys(cms, deadline) {
+  const keys = await unlockedDecryptMaps();
+  if (!osKeys.available() || findDecryptionCandidates(normalizeCmsBytes(cms), keys.keyRecords).length > 0) return keys;
+  const { records } = await within(deadline - Date.now(), osKeys.load()).catch(() => { throw new SystemListPendingError(); });
+  return osKeys.addDecryptKeys(keys, records);
+}
 
 // An attachment of an opened draft, decrypted and uploaded for the composer to send. Kept
 // for a while, so a draft whose attachments took too long opens on the next try.
@@ -1463,7 +1671,7 @@ async function onBeforeEditDraft(email) {
   let deadline = Date.now() + DRAFT_SAVE_MS;
   try {
     const cms = bytesArrayBuffer(new TextEncoder().encode(pem));
-    let keys = await unlockedDecryptMaps();
+    let keys = await draftOpeningKeys(cms, deadline);
     let opened;
     try {
       opened = await decryptDraftPart(cms, keys);
@@ -1490,11 +1698,13 @@ async function onBeforeEditDraft(email) {
         ...(att.disposition ? { disposition: att.disposition } : {}),
       };
     })));
+    rememberOpenedDraft(email);
     return openedDraft(email, content, attachments);
   } catch (err) {
     const known = DRAFT_OPEN_ERRORS.find(([type]) => err instanceof type);
     if (!known) host.log.warn('S/MIME: opening an encrypted draft failed', err);
-    host.toast.error(known ? t(known[1]) : t('draft.openFailed', { error: errorMessage(t, err) }));
+    const text = known?.[1] ?? DRAFT_SYSTEM_ERRORS[keystoreCode(err)];
+    host.toast.error(text ? t(text) : t('draft.openFailed', { error: errorMessage(t, err) }));
     return undefined;
   }
 }
@@ -1506,9 +1716,8 @@ async function onBeforeEditDraft(email) {
 async function unopenedDraft(text) {
   const pem = armoredCms(text);
   if (!pem) return null;
-  const { keyRecords } = await unlockedDecryptMaps();
   const der = normalizeCmsBytes(bytesArrayBuffer(new TextEncoder().encode(pem)));
-  if (findDecryptionCandidates(der, keyRecords).length > 0) return 'banner.locked';
+  if (findDecryptionCandidates(der, [...await listKeyRecords(), ...osKeys.known()]).length > 0) return 'banner.locked';
   return holdsSealedDraft(text) ? 'banner.undecryptable' : null;
 }
 
@@ -1600,6 +1809,7 @@ async function onBeforeEmailSend(email) {
       host.toast.error(t(problem));
       return false;
     }
+    await tickForMessage(email);
     // The sign intent as onComposeSend reads it: this composer's choice, else
     // the defaults. (Encrypt needs no private key.)
     const { sign } = await intentFor(email.composerId, composeDeps);
@@ -1626,6 +1836,7 @@ export const hooks = {
   onComposeSend,
   onRenderEmailBody,
   onBeforeDraftAutoSave,
+  onDraftAutoSave,
   onBeforeEditDraft,
   // Wipe unlocked keys from the shared session store on sign-out / account switch.
   async onAfterLogout() {
@@ -1655,6 +1866,10 @@ export const hooks = {
       return;
     }
     await handleComposeAction(host, composeDeps, click || {});
+    // Drafts need the certificate: with keys in the system store only, this is the click to
+    // ask for them after.
+    if (click?.actionId === 'encrypt' && osKeys.unasked() && settings().encryptDrafts !== false
+      && (await intentFor(click.context?.composerId, composeDeps)).encrypt && (await listKeyRecords()).length === 0) void osKeys.loadPatiently();
   },
   // Each message the reader shows: its last verdict at once, else a guess from the
   // header until the render hook has this opening's.

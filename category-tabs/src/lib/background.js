@@ -45,21 +45,65 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   let turn = 0;
   let retryTimer = null;
   let retries = 0;
+  /** The id of the user's own account, once known. */
+  let ownAccount = '';
+  /** Whether each inbox opened so far is a shared mailbox's, by folder id. */
+  const sharedInboxes = new Map();
+  /** The open inbox is a shared mailbox's. */
+  let sharedOpen = false;
+  /** The tabs the webmail has. */
+  let tabsSet = '';
 
-  async function applyTabs() {
+  /** Hand the webmail the tabs. Each time reloads the open list, so `ifChanged` leaves the same ones out. */
+  async function applyTabs({ ifChanged = false } = {}) {
     const [config, overrides] = await Promise.all([loadConfig(api), loadOverrides(api)]);
-    const tabs = buildTabDefs(config, overrides, t);
+    // Only the user's own filter script sets the keywords (onSieveScriptGenerate), so a
+    // shared inbox is sorted by the search filters in both modes.
+    const tabs = buildTabDefs(sharedOpen ? { ...config, mode: 'search' } : config, overrides, t);
+    const wanted = JSON.stringify(tabs);
+    if (ifChanged && wanted === tabsSet) return;
     if (tabs.length < 2) await api.tabs.clear();
     else await api.tabs.set({ mailboxRoles: ['inbox'], tabs });
+    tabsSet = wanted;
   }
 
-  /** The id of the user's own account, '' when it can't be told. */
+  /** The id of the user's own account, '' when it can't be told (no mail yet, no answer). */
   async function ownAccountId() {
+    if (ownAccount) return ownAccount;
+    const started = turn;
     try {
-      return (await api.email.list({ limit: 1 }))?.[0]?.accountId ?? '';
+      const id = (await api.email.list({ limit: 1 }))?.[0]?.accountId ?? '';
+      if (started === turn) ownAccount = id;
+      return id;
     } catch {
       return '';
     }
+  }
+
+  /** Whether the inbox `mailboxId` is a shared mailbox's. One without mail counts as the user's own. */
+  async function isSharedInbox(mailboxId) {
+    if (sharedInboxes.has(mailboxId)) return sharedInboxes.get(mailboxId);
+    const started = turn;
+    try {
+      const [page, own] = await Promise.all([api.email.list({ mailboxId, limit: 1 }), ownAccountId()]);
+      const account = page?.[0]?.accountId;
+      if (!account || !own) return false;
+      if (started === turn) sharedInboxes.set(mailboxId, account !== own);
+      return account !== own;
+    } catch {
+      return false;
+    }
+  }
+
+  let lastInbox = null;
+  /** The user opened the inbox `mailboxId`: sort it the way its account can. */
+  async function openInbox(mailboxId) {
+    if (!mailboxId) return;
+    lastInbox = mailboxId;
+    const shared = await isSharedInbox(mailboxId);
+    if (lastInbox !== mailboxId || shared === sharedOpen) return;
+    sharedOpen = shared;
+    await applyTabs({ ifChanged: true });
   }
 
   /**
@@ -71,7 +115,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   async function writeSection(section, active, account) {
     // The server's auto-reply script is not the one the filters are in.
     const before = /^(vacation|managed)$/i.test(active?.name ?? '') ? '' : String(active?.content ?? '');
-    const own = { section, before, account, loaded: null, allowed: false, held: false, stale: false };
+    const own = { section, before, account, loaded: null, allowed: false, held: false, stale: false, elsewhere: false };
     write = own;
     try {
       const written = api.sieve.regenerate();
@@ -79,7 +123,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
       // ended before the write began, and the one of the write takes longer.
       Promise.resolve(api.sieve.isSupported()).then(() => { own.loaded = null; }, () => {});
       await written;
-      return true;
+      return !own.elsewhere;
     } catch (err) {
       if (own.held) return false;
       throw err;
@@ -118,12 +162,9 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   }
 
   /** `script` with the section that was in it, which the host takes out before it asks. */
-  async function keepSection(script, accountId) {
+  async function keepSection(script) {
     // Without the capability in the script's `require`, no section was there.
     if (hasSieveSection(script) || !script.includes('"imap4flags"')) return undefined;
-    // The script read here is the user's own, not a team mailbox's.
-    const own = accountId ? await ownAccountId() : '';
-    if (own && accountId !== own) return undefined;
     let section = foundSection;
     try {
       const active = await api.sieve.getActiveScript();
@@ -161,6 +202,11 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
       if (started !== turn) return false;
       const found = sieveSectionOf(active?.content ?? active);
       const account = found === section ? '' : await ownAccountId();
+      if (section && found !== section && !account) {
+        // The section belongs in the user's own script only, and which that is can't be told.
+        syncLater();
+        return false;
+      }
       if (!sieve && (lastMode === 'sieve' || found)) {
         // Noted before the write, so a switch cut short is finished later.
         await api.storage.set('cleanupKeywords', true);
@@ -315,16 +361,30 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     /**
      * Transform: put the section into the account's script whenever the
      * host rebuilds it, or take it out when the mode isn't sieve (or the
-     * plugin is being removed). Without settings it stays as it was.
+     * plugin is being removed). Without settings it stays as it was. A
+     * shared mailbox's script gets none, and loses one it had: the section
+     * holds the user's own senders and would sort everybody's mail.
      */
     async onSieveScriptGenerate(script, context) {
+      const account = context?.accountId;
+      const mine = account ? await ownAccountId() : '';
+      if (mine && account !== mine) {
+        // The plugin's own write went to the wrong script: it is tried again.
+        if (write?.allowed) Object.assign(write, { allowed: false, elsewhere: true });
+        return hasSieveSection(script) ? spliceSieveSection(script, '') : undefined;
+      }
+      // Whose script it is can't be told: no section goes in. The webmail keeps the one that
+      // was there when the hook fails.
+      const checked = (section) => {
+        if (account && !mine && section) throw new Error('The account of the filters is not known yet');
+        return section;
+      };
       // After an account switch only the save let through before it is the plugin's.
       if (write && (write.allowed || !write.stale)) {
-        const { before, section, account, allowed } = write;
+        const { before, section, account: writing, allowed } = write;
         write.allowed = false;
-        // The save can be one of a team mailbox, whose script is another; the
-        // webmail names no account for the user's own right after a switch.
-        const own = allowed && !!account && (context?.accountId ?? account) === account;
+        // The webmail names no account for the user's own right after a switch.
+        const own = allowed && !!writing && (account ?? writing) === writing;
         if (!own || !isEmptied(script, before)) return spliceSieveSection(String(script ?? ''), section);
         // The webmail's filters were emptied after the load. If the server
         // refuses this save, it is tried again like one held back.
@@ -332,16 +392,31 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
         return spliceSieveSection(before, section);
       }
       const config = await savedConfig(api);
-      if (!config && !uninstalling) return keepSection(String(script ?? ''), context?.accountId);
+      if (!config && !uninstalling) return checked(await keepSection(String(script ?? '')));
       if (uninstalling || config.mode !== 'sieve') {
         return hasSieveSection(script) ? spliceSieveSection(script, '') : undefined;
       }
-      return spliceSieveSection(String(script ?? ''), buildSieveSection(config, await loadOverrides(api)));
+      return spliceSieveSection(String(script ?? ''), checked(buildSieveSection(config, await loadOverrides(api))));
+    },
+
+    /** Another folder is open: a shared inbox is sorted in its own way. */
+    async onMailboxChange(ctx) {
+      if (ctx?.role === 'inbox') await openInbox(ctx.mailboxId);
+    },
+
+    /** The first the plugin hears of the folder that was open when it started. */
+    async onTabActivate(ctx) {
+      await openInbox(ctx?.mailboxId);
     },
 
     /** Another account: its own tabs right away, its script after the wait. */
     async onAccountSwitch() {
       turn += 1;
+      // Folder and account ids are another login's from here on.
+      ownAccount = '';
+      sharedInboxes.clear();
+      sharedOpen = false;
+      lastInbox = null;
       if (write) write.stale = true;
       lastMode = null;
       foundSection = null;
