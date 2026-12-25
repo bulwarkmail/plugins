@@ -57,7 +57,8 @@ export function decodeWords(value) {
 
 /** Header block → map of lower-case name to values (unfolded, raw). */
 export function parseHeaders(text) {
-  const headers = {};
+  // Without a prototype, here and below: the names come from the message.
+  const headers = Object.create(null);
   const lines = text.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/);
   for (const line of lines) {
     const i = line.indexOf(':');
@@ -81,7 +82,7 @@ export function parseParams(header) {
   }
   parts.push(cur);
   const value = (parts.shift() || '').trim().toLowerCase();
-  const raw = {};
+  const raw = Object.create(null);
   for (const p of parts) {
     const i = p.indexOf('=');
     if (i <= 0) continue;
@@ -90,8 +91,8 @@ export function parseParams(header) {
     if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1).replace(/\\(.)/g, '$1');
     raw[key] = v;
   }
-  const params = {};
-  const continued = {};
+  const params = Object.create(null);
+  const continued = Object.create(null);
   for (const [key, v] of Object.entries(raw)) {
     const m = /^([^*]+)\*(\d+)?(\*)?$/.exec(key);
     if (!m) { params[key] = v; continue; }

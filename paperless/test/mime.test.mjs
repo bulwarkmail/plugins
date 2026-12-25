@@ -67,6 +67,19 @@ describe('parseMessage', () => {
     expect(new TextDecoder().decode(parsed.attachments[2].data)).toBe('line one continued ä');
   });
 
+  it('reads a message whose header or parameter is named like an object member', () => {
+    const raw = message([
+      '--outer',
+      'Constructor: x',
+      '__proto__: x',
+      'Content-Type: application/pdf; constructor*0=a',
+      'Content-Disposition: attachment; filename="a.pdf"',
+      '',
+      '%PDF',
+    ]);
+    expect(parseMessage(new TextEncoder().encode(`Constructor: x\r\n${raw}`)).attachments.map((a) => a.name)).toEqual(['a.pdf']);
+  });
+
   it('has no attachments for a plain message', () => {
     const raw = 'Subject: hi\r\nContent-Type: text/plain\r\n\r\nJust text\r\n';
     expect(parseMessage(new TextEncoder().encode(raw)).attachments).toEqual([]);
