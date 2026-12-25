@@ -2,7 +2,7 @@
 // certificate: the server keeps the subject and the recipients, and the text, the HTML
 // and the attachments only as CMS. The plugin opens such a draft again for the composer,
 // which sends what it has, not the draft.
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -102,6 +102,7 @@ function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: tru
       },
       ...(accounts ? { 'user.getAccounts': async () => accounts } : {}),
       'ui.setActions': async () => {},
+      'jmap.sendRaw': async () => {},
       // The host shows the dialog until the plugin's check of what was typed passes.
       'ui.prompt': async ({ validate }) => (passphrase && !(await validate({ pass: passphrase })) ? { pass: passphrase } : null),
     },
@@ -204,13 +205,51 @@ describe('saving a draft', () => {
     expect(second.body).not.toBe(first.body);
   });
 
-  it('hands back a draft without the text that the server refuses, when an attachment can\'t be encrypted', async () => {
+  it('hands back a draft without the text that can\'t be saved, when an attachment can\'t be encrypted', async () => {
     const { api, hooks } = plugin({ uploadFails: true });
     const saved = await hooks.onBeforeDraftAutoSave(draft());
     const server = JSON.stringify(saved);
     for (const plain of [SECRET, 'plans.pdf', 'application/pdf']) expect(server).not.toContain(plain);
     expect(saved.attachments).toEqual([{ blobId: 'smime-draft-not-encrypted', name: 'smime-draft.p7m', type: 'application/pkcs7-mime', size: 1 }]);
+    // The webmail reads the recipients before it saves: this one fails also on a device that
+    // is offline, where drafts are kept with any attachment.
+    expect(saved.to).toBeNull();
+    // Said once, not at every autosave.
+    await hooks.onBeforeDraftAutoSave(draft({ body: `${SECRET} and more` }));
     expect(toasts(api)).toEqual([en['draft.notSaved']]);
+  });
+
+  it('gives up before the webmail does, whatever takes too long, and never saves the text', async () => {
+    const { api, hooks } = plugin({ slow: () => new Promise(() => {}) });
+    const attachment = hooks.onBeforeDraftAutoSave(draft());
+    const hanging = plugin();
+    hanging.api.storage.get = () => new Promise(() => {});
+    hanging.api.user = { getAccounts: () => new Promise(() => {}) };
+    const account = hanging.hooks.onBeforeDraftAutoSave(draft());
+    const started = Date.now();
+    for (const saved of await Promise.all([attachment, account])) {
+      expect(JSON.stringify(saved)).not.toContain(SECRET);
+      expect(saved.to).toBeNull();
+    }
+    expect(Date.now() - started).toBeLessThan(4900);
+    // The upload goes on: the next save finds it done.
+    expect(toasts(api)).toEqual([]);
+  }, 15_000);
+
+  it('saves and sends the attachment also once the composer\'s upload is gone from the server', async () => {
+    const { api, blobs, hooks } = plugin();
+    await hooks.onBeforeDraftAutoSave(draft());
+    blobs.delete('upload-1');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 3_600_000);
+    try {
+      const later = await hooks.onBeforeDraftAutoSave(draft());
+      expect(later.attachments).toEqual([expect.objectContaining({ blobId: 'blob-2' })]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(await hooks.onComposeSend({ ...draft(), to: [FROM], cc: [], bcc: [], textBody: SECRET, sign: false, encrypt: true })).toBe(false);
+    expect(api.calls('jmap.sendRaw')).toHaveLength(1);
+    expect(toasts(api)).toEqual([]);
   });
 
   it('never encrypts to a key that can only sign, which could not open the draft', async () => {
@@ -305,6 +344,19 @@ describe('opening a saved draft', () => {
       expect(JSON.stringify(over)).not.toContain('typed below');
       expect(toasts(api)).toEqual([en['banner.locked']]);
     }
+  });
+
+  it('is neither saved over nor sent in a browser without its key', async () => {
+    const { hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    globalThis.indexedDB = fakeIndexedDB();
+    const elsewhere = plugin();
+    expect(await elsewhere.hooks.onBeforeEditDraft(fetched(saved))).toBeUndefined();
+    const over = await elsewhere.hooks.onBeforeDraftAutoSave(draft({ body: `${saved.body}typed below`, attachments: [] }));
+    expect(over.to).toBeNull();
+    expect(JSON.stringify(over)).not.toContain('typed below');
+    expect(await elsewhere.hooks.onBeforeEmailSend({ to: ['bob@example.org'], subject: 'Plans', textBody: saved.body, fromEmail: FROM })).toBe(false);
+    expect(new Set(toasts(elsewhere.api))).toEqual(new Set([en['banner.undecryptable']]));
   });
 
   it('leaves it as it is with the key locked, and says to unlock it', async () => {

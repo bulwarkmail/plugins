@@ -119,16 +119,16 @@ material ever leaves the device.
 - **Drafts.** Saving a draft needs only your certificate, so it works with the
   key locked. When a draft can't be encrypted in time (an attachment that can't
   be read or uploaded), the plugin doesn't let the webmail save it in plain
-  text: it hands back a draft the server refuses, the save fails, and the
+  text: it hands back a draft that can't be saved, the save fails, and the
   composer keeps the text. Opening a draft with the key locked asks for its
-  passphrase. Without it the composer shows the note, and such a draft is
-  neither saved over nor sent. When the attachments take longer than the
+  passphrase. Without it, or without the key, the composer shows the note, and
+  such a draft is neither saved over nor sent. When the attachments take longer than the
   webmail waits, a message says so and the next try opens the draft. A key that
   can only sign is never the one a draft is encrypted to. Attachments the
   composer uploads are on the server in plain text until they expire (Stalwart's
-  `uploadTtl`, one hour by default), as they have to be for the send; a message
-  whose attachments have expired before it is sent fails with `blobNotFound`,
-  and opening the draft again uploads them again.
+  `uploadTtl`, one hour by default), as they have to be for the send. The
+  plugin keeps the files of encrypted drafts in the browser until the page is
+  closed, so a message written for longer can still be saved and sent.
 - **EFAIL.** CBC mail has no integrity protection: an attacker can reshape the
   plaintext into something that loads a URL carrying the rest of the mail away.
   So for decrypted AES-CBC, 3DES or DES mail without a verified signature inside,
