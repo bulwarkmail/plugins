@@ -10,6 +10,7 @@ import { NcError } from './errors.js';
 import { fileLink } from './links.js';
 import { uploadFolder } from './paths.js';
 import { uploadInto } from './save.js';
+import { themeOf } from './theme.js';
 
 const MB = 1024 * 1024;
 
@@ -35,7 +36,7 @@ export async function offloadFile(api, client, file, { share, onProgress, signal
   const password = share.usePassword ? share.password.trim() : '';
   const { url } = await client.share(done.path, { password, expireDate: share.expireDate });
   return fileLink(api.i18n.t, {
-    name: file.name, size: file.size, url, password, includePassword: share.includePassword, expireDate: share.expireDate,
+    name: file.name, type: file.type, size: file.size, url, password, includePassword: share.includePassword, expireDate: share.expireDate,
   }, api.i18n.getLocale());
 }
 
@@ -121,8 +122,9 @@ export async function offerLargeUpload(api, fileId, info) {
       const conn = await getConnection(api);
       if (!conn) throw new NcError('not_connected');
       client = createClient(api, conn);
+      const theme = themeOf(api, conn);
       const link = await offloadFile(api, client, file, { share: choice.share, onProgress, signal: controller.signal, done });
-      return { ...leftOut, links: [link] };
+      return { ...leftOut, links: [link], service: await theme };
     } catch (err) {
       if (controller.signal.aborted) {
         if (client && file) await cleanUp(api, client, file, done);

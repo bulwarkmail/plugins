@@ -19,15 +19,19 @@ function today() {
 test.describe.serial('large attachments', () => {
   let api;
   const stamp = Date.now();
-  const big = { name: `film-${stamp}.bin`, bytes: crypto.randomBytes(60 * MB) };
-  const small = { name: `plans-${stamp}.bin`, bytes: crypto.randomBytes(12 * MB) };
+  const big = { name: 'Product film.mp4', bytes: crypto.randomBytes(60 * MB) };
+  const small = { name: 'Floor plans.pdf', bytes: crypto.randomBytes(12 * MB) };
   const folder = `/Mail attachments/${today()}`;
   const onDisk = ({ name }) => path.join(SCRATCH, name);
 
   test.beforeAll(async () => {
     test.setTimeout(30 * 60_000);
     fs.mkdirSync(SCRATCH, { recursive: true });
-    for (const file of [big, small]) fs.writeFileSync(onDisk(file), file.bytes);
+    for (const file of [big, small]) {
+      fs.writeFileSync(onDisk(file), file.bytes);
+      // Left over from a run that stopped half way.
+      await ncFetch(davPath(`${folder}/${file.name}`), { method: 'DELETE' });
+    }
     api = await admin();
     await installPlugin(api, PLUGIN);
     await setPluginConfig(api, PLUGIN, 'serverUrl', NC_URL);
@@ -66,7 +70,7 @@ test.describe.serial('large attachments', () => {
     await expect(page.getByTestId('composer-attachments')).toContainText(/\d+%/);
     await shoot(page, PLUGIN, 'large-progress', 'light');
     const block = editor.locator('.linked-files');
-    await expect(block.locator('.linked-files-row')).toHaveCount(2, { timeout: 5 * 60_000 });
+    await expect(block.locator('[data-file-link]')).toHaveCount(2, { timeout: 5 * 60_000 });
     await expect(page.getByTestId('composer-attachments')).toHaveCount(0);
     await expect(editor).toContainText('Hi Bob, here are the files.');
     await shoot(page, PLUGIN, 'large-link', 'light');
@@ -77,7 +81,9 @@ test.describe.serial('large attachments', () => {
     await page.getByRole('textbox', { name: 'Subject' }).fill(subject);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     const mail = await findMail(subject);
-    expect(mail.attachments).toEqual([]);
+    // Nothing but the logo and an icon for each file type, inside the text.
+    expect(mail.attachments.map((a) => a.disposition)).toEqual(['inline', 'inline', 'inline']);
+    expect(mail.allText).not.toContain('data:image');
     // What the recipient's buttons download is what was attached.
     const links = [...mail.allText.matchAll(/href="(http[^"]+\/s\/\w+\/download)"/g)].map((m) => m[1]);
     expect(links).toHaveLength(2);

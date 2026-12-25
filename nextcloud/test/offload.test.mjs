@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { hooks, activate } from '../src/index.js';
 import { offerLargeUpload, progressTo } from '../src/lib/offload.js';
+import { FILE_ICONS } from '../src/lib/pictures.js';
 import { planUpload } from '../src/lib/save.js';
+import { NEXTCLOUD } from '../src/lib/theme.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
 const MB = 1024 * 1024;
@@ -58,7 +60,7 @@ describe('the large-file offer', () => {
     expect(api.calls('ui.openDialog')[0].args[0]).toMatchObject({
       slot: 'plugin-dialog', extraProps: { view: 'offload', files: [{ name: 'video.mp4', size: 10 * MB }], limit: null },
     });
-    expect(result).toEqual({ ...leftOut('f1'), links: [{ name: 'f1.mp4', url: `${ORIGIN}/s/abc/download`, details: '3 B' }] });
+    expect(result).toEqual({ ...leftOut('f1'), links: [{ name: 'f1.mp4', url: `${ORIGIN}/s/abc/download`, size: 3, icon: FILE_ICONS.video }], service: NEXTCLOUD });
     expect(requests).toContain('PUT /remote.php/dav/files/alice/Up/f1.mp4');
     expect(api.calls('upfiles.progress').at(-1).args).toEqual(['f1', 3, 3]);
   });

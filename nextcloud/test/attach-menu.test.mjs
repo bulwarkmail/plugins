@@ -7,6 +7,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { onAction, registerActions, slots } from '../src/index.js';
 import { PickerDialog } from '../src/ui/picker-dialog.js';
+import { FILE_ICONS } from '../src/lib/pictures.js';
+import { NEXTCLOUD } from '../src/lib/theme.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -126,7 +128,8 @@ describe('the Attach menu entry', () => {
     await done;
     const [call] = api.calls('composer.addFileLinks');
     expect(call.args[0]).toBe('c1');
-    expect(call.args[1]).toEqual([{ name: 'a.pdf', url: 'https://c.example/s/a.pdf/download', details: expect.stringMatching(/^3 B, available until /) }]);
+    expect(call.args[1]).toEqual([{ name: 'a.pdf', url: 'https://c.example/s/a.pdf/download', size: 3, icon: FILE_ICONS['application-pdf'], until: expect.stringMatching(/^available until /) }]);
+    expect(call.args[2]).toEqual(NEXTCLOUD);
     expect(api.storageSnapshot()).not.toHaveProperty('pendingLinks');
     expect(api.calls('toast.success')[0].args[0]).toBe('Links added to the message: 1');
     expect(api.calls('composer.attach')).toHaveLength(0);

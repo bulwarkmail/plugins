@@ -4,7 +4,7 @@
 
 ### Added
 - Files the mail server is too small for can be attached as well: the plugin offers to upload them to Nextcloud, whatever their size
-- Shared files are a block at the end of the message, each with its size, expiry date and a Download button that starts the download at once
+- Shared files are a list at the end of the message that looks like your Nextcloud, with its name, colour, logo and file icons, and a Download button per file that starts the download at once. Several files share one line with their number, total size and expiry date
 
 ### Changed
 - Large files upload while you go on writing, with the progress on the attachment. Before, the dialog stayed in front of the message until the upload was done

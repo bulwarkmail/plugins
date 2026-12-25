@@ -2032,7 +2032,7 @@ await api.composer.getBody(composerId)        // { html, text } of the user's ow
 await api.composer.getSelection(composerId)   // { html, text, empty }                    compose:read
 await api.composer.replaceSelection(composerId, { text } | { html }, { below })   // true  compose:write
 await api.composer.replaceBody(composerId, { text } | { html })                   // true  compose:write
-await api.composer.addFileLinks(composerId, [{ name, url, details }])             // true  compose:write (1.26)
+await api.composer.addFileLinks(composerId, links, service)                       // true  compose:write (1.26)
 await api.composer.attach(composerId, { blobId, name, type, size })               // true  email:blob-write
 ```
 
@@ -2047,10 +2047,28 @@ await api.composer.attach(composerId, { blobId, name, type, size })             
   as `compose.open` bodies. At most 60 changes a minute.
 - `addFileLinks` is for files on a file service the message links to instead
   of carrying them. The webmail draws them as one block at the end of the
-  message, above a quoted original: a row per file with its name, `details`
-  (one line in the sender's language, such as size and expiry) and a Download
-  button that opens `url`. More calls add rows. The user can take each file
-  out again, and in a plain-text message they are lines of text.
+  message, above a quoted original: a row per file with a Download button that
+  opens `url`, and under several files their number, total size and what they
+  have in common. More calls for the same service add rows. The user can take
+  each file out again, and in a plain-text message they are lines of text.
+
+  ```js
+  links: [{
+    name: 'film.mp4', url: 'https://cloud.example/s/abc/download',
+    size: 2577000000,                 // bytes, optional
+    until: 'available until Friday',  // in the sender's language, optional; said once when all files share it
+    note: 'Password: abc',            // a line of its own, optional
+    icon: 'data:image/png;base64,...',  // the file type, shown at 24px, optional
+  }]
+  service: {                          // optional: the bar on top, as the service looks itself
+    name: 'ACME Cloud', color: '#00679e', textColor: '#ffffff',
+    accent: '#00679e',                // buttons and links, when `color` is too light for them
+    logo: { src: 'data:image/png;base64,...', width: 48 },   // made for `color`, shown 24px high, at most 160px wide
+  }
+  ```
+
+  Pictures are PNG data: URLs of at most 64 KB; they go out as inline parts.
+  A logo up to 60px wide gets the name beside it.
 - `attach` adds a blob from `api.jmap.uploadBlob` through the composer's usual
   checks (size limit, onBeforeAttachmentUpload).
 
@@ -2791,8 +2809,8 @@ await api.crypto.getPublicKeyFromWKD(email)
 
 `onBeforeBlobUpload` hands over each file the user attaches before it goes to
 the mail server. A handler that puts it somewhere else returns
-`{ externalAttachment: true, html: '', text: '', links: [{ name, url, details }] }`,
-and the file becomes a row in the block of `api.composer.addFileLinks`;
+`{ externalAttachment: true, html: '', text: '', links, service }`, and the file
+becomes a row in the block of `api.composer.addFileLinks`, with the same fields;
 without `links`, `html` or `text` goes in at the caret. From 1.26 this also
 runs for files the mail server is too small for. The second argument says so,
 for plugins with `email:blob-read`:

@@ -45,8 +45,12 @@ by name, and pick one or more files. Then:
 - **Share as link…** creates a public, read-only Nextcloud link for each file.
   You can protect the links with a password (the plugin suggests one that
   meets your server's password rules) and set an expiry date. The files go to
-  the end of the message, above a quoted mail, each with its size, expiry
-  date and a **Download** button. The X next to a file takes it out again.
+  the end of the message, above a quoted mail, as a list that looks like your
+  Nextcloud: a bar with its name, colour and logo (the ones your administrator
+  set), Nextcloud's icon for each file, its size and a **Download** button.
+  With several files, a line under them says how many there are, their total
+  size and the expiry date. From six files on, each takes a single line. The X
+  next to a file takes it out again.
   The password is only written into the message if you tick **Put the password
   in the message**; otherwise send it some other way.
 
@@ -194,6 +198,10 @@ choose to upload, and the attachments and messages you save. In this browser
 it keeps the folders it listed last (names, sizes, dates, no files), so a
 folder draws at once and then refreshes; they go with Disconnect, with the
 plugin and with sign-out.
+
+The first time a file goes into a message, the plugin also reads your
+Nextcloud's name, colours and logo. The logo and the file icons are embedded in
+the message, so opening it loads nothing from anywhere.
 
 Needs Bulwark 1.26.0 or later.
 

@@ -49,6 +49,8 @@ export async function shareEntries(client, entries, { password = '', expireDate 
     links.push({
       id: randomId(),
       name: entry.name,
+      type: entry.type ?? '',
+      isFolder: entry.isFolder === true,
       size: entry.isFolder ? 0 : entry.size,
       url: share.url,
       password: password || '',
