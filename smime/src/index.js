@@ -41,8 +41,9 @@ import {
   pemCertificates, classifyCapabilities, rdnToString, certificateAddresses,
 } from './certificate-utils.js';
 import { makeTrust, vouchedFor, weakKey } from './trust.js';
-import { generateUUID } from './util.js';
+import { generateUUID, toHex } from './util.js';
 import { rawSendOptions } from './send-options.js';
+import { planCopies, newProgress, nothingSent, sendCopies, stillOpen } from './bcc-copies.js';
 import { makeUi, fmtDate } from './ui.js';
 import { guessFromHeaders, noticesFor } from './notices.js';
 import { errorMessage, localeOf, translator } from './i18n.js';
@@ -468,7 +469,7 @@ async function pickRecipientCert(email, candidates) {
 }
 
 /**
- * The certificates to encrypt to, one per recipient, or null when the send has to stop
+ * The certificates to encrypt to, by recipient, or null when the send has to stop
  * (the user has been told why). The sender's own addresses need none: the sender's
  * certificate goes into every encrypted message for their own copy.
  */
@@ -516,7 +517,7 @@ async function recipientCertsFor(emails, ownAddresses) {
     if (declined.length > 0) host.toast.error(t('send.declinedCertificate', { emails: declined.join(', ') }));
     return null;
   }
-  const found = [];
+  const found = new Map();
   for (const [email, usable] of pending) {
     // A certificate imported for this address that names other addresses only, or whose key
     // is short: the user says once, told which of the two (or both), whether it may be used
@@ -550,7 +551,7 @@ async function recipientCertsFor(emails, ownAddresses) {
       host.toast.error(t('send.notChosen', { email }));
       return null;
     }
-    found.push(picked.record.certificate);
+    found.set(email, picked.record.certificate);
   }
   return found;
 }
@@ -618,18 +619,58 @@ async function fetchAttachments(req) {
 // why before returning ABORT.
 const ABORT = { abort: true };
 
-// Sends whose answer was lost, by composer: { message, messageId }. The host knows a
-// repeat by its Message-ID, so the same message sent again keeps the one it had. A changed
-// message is a new one.
-const unconfirmed = new Map();
+// Sends that didn't end, by message (messageKey): how far each is (bcc-copies.js), the
+// composer it came from and whether it was encrypted. The host knows a repeat by its
+// Message-ID, so the same message sent again keeps the one it had. A changed message is a
+// new one.
+const unfinished = new Map();
+const MAX_UNFINISHED = 50;
 const isUnconfirmed = (err) => err?.name === 'SendUnconfirmedError';
 
-function messageKey(req) {
-  return JSON.stringify([
+// The files by their content: a draft save gives them other blob ids.
+async function messageKey(req, attachments) {
+  const digest = async (bytes) => toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+  const files = [];
+  for (const a of attachments) files.push([a.filename, a.contentType, await digest(a.content)]);
+  return digest(new TextEncoder().encode(JSON.stringify([
     req.identityId || req.identity, req.fromEmail || req.from, req.to, req.cc, req.bcc, req.subject, req.textBody || req.text,
-    req.htmlBody || req.html, req.inReplyTo, req.references, (req.attachments || []).map((a) => a && [a.blobId, a.name, a.type]),
-  ]);
+    req.htmlBody || req.html, req.inReplyTo, req.references, files,
+  ])));
 }
+
+// With copies already out, the message goes on from there also in another composer. Without
+// any, only a repeat in the same composer is one.
+function progressFor(key, { composerId, encrypt, separate, from }) {
+  const known = unfinished.get(key);
+  const repeated = !!known && !!composerId && known.composerId === composerId;
+  if (known && known.encrypt === encrypt && (separate || (repeated && known.main !== 'sent'))) return known;
+  return { ...newProgress(repeated ? known.messageId : newMessageId(from)), composerId, encrypt };
+}
+
+function rememberProgress(key, progress) {
+  unfinished.delete(key);
+  unfinished.set(key, progress);
+  if (unfinished.size > MAX_UNFINISHED) unfinished.delete(unfinished.keys().next().value);
+}
+
+// The longest Undo time the webmail has is a minute. It comes as a scheduled time.
+const UNDO_MS = 61_000;
+
+/**
+ * Whether a message in separate copies may go now although `delayedUntil` asks for later.
+ * It can't wait: Undo, and Cancel for a scheduled message, take back only the copy that is
+ * kept, and the webmail shows none of the others. `asked`: the user agreed before.
+ */
+async function goesAtOnce(delayedUntil, asked) {
+  if (!delayedUntil) return true;
+  if (Date.parse(delayedUntil) - Date.now() > UNDO_MS) {
+    host.toast.error(t('bcc.schedule'));
+    return false;
+  }
+  return asked || !!(await host.ui.confirm({ title: t('compose.encrypt'), message: t('bcc.now'), confirmLabel: t('bcc.sendNow') }));
+}
+
+const refusedText = (refused) => t('bcc.failed', { emails: refused.map(([email]) => email).join(', '), error: errorMessage(t, refused[0][1]) });
 
 async function onComposeSend(req) {
   if (!req || typeof req !== 'object') return undefined;
@@ -642,7 +683,9 @@ async function onComposeSend(req) {
     return ABORT; // refuse rather than send plaintext when sign/encrypt was requested
   }
 
-  let messageId;
+  let key;
+  let progress;
+  let separate = [];
   try {
     const identityId = req.identityId || req.identity || '';
     if (!identityId) throw new Error(t('send.noIdentity'));
@@ -664,12 +707,20 @@ async function onComposeSend(req) {
       return ABORT;
     }
 
-    // Build the inner MIME message from the draft.
+    // The sender's own address is covered by the own copy when one of their certificates
+    // can decrypt.
+    const own = new Set(encrypt && keys.ownCopyReadable ? [from.email.toLowerCase()] : []);
+    let main = allRecipientEmails;
+    if (encrypt) ({ main, separate } = planCopies({ to: emailsOf(req.to), cc: emailsOf(req.cc), bcc: emailsOf(req.bcc) }, own));
+
     const attachments = await fetchAttachments(req);
-    const earlier = unconfirmed.get(req.composerId);
-    messageId = earlier?.message === messageKey(req) ? earlier.messageId : newMessageId(from);
+    key = await messageKey(req, attachments);
+    progress = progressFor(key, { composerId: req.composerId, encrypt, separate: separate.length > 0, from });
+    if (separate.length > 0 && !(await goesAtOnce(req.delayedUntil, !nothingSent(progress)))) return ABORT;
+
+    // Build the inner MIME message from the draft.
     const mimeInput = {
-      messageId,
+      messageId: progress.messageId,
       from,
       to,
       cc,
@@ -681,7 +732,7 @@ async function onComposeSend(req) {
       attachments,
     };
 
-    let rfc822;
+    let build;
     if (sign && !encrypt && useDetachedSignature()) {
       // multipart/signed stays readable in clients without S/MIME.
       const entityBytes = buildMimeEntity(mimeInput);
@@ -692,48 +743,78 @@ async function onComposeSend(req) {
         record.certificateChain || [],
       ));
       if (!signatureDer) return ABORT;
-      rfc822 = wrapDetachedSignedMessage(entityBytes, signatureDer, mimeInput);
+      build = () => wrapDetachedSignedMessage(entityBytes, signatureDer, mimeInput);
     } else {
-      rfc822 = await buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipientEmails });
-      if (!rfc822) return ABORT; // buildOpaqueMessage already told the user why
+      build = await opaqueMessageBuilder(mimeInput, { sign, encrypt, keys, own, emails: allRecipientEmails });
+      if (!build) return ABORT; // opaqueMessageBuilder already told the user why
     }
-    const rawBytes = await blobToBytes(rfc822);
+    const rawBytes = async (...args) => bytesArrayBuffer(await blobToBytes(await build(...args)));
 
     // A scheduled send's time and the host's label token go back with it.
-    await host.jmap.sendRaw(bytesArrayBuffer(rawBytes), identityId, rawSendOptions(req, allRecipientEmails));
+    const atOnce = separate.length > 0;
+    const send = () => sendCopies(progress, separate, {
+      isUnconfirmed,
+      // The copy in Sent names the Bcc recipients; the mail server leaves them out of what it delivers.
+      sendMain: async () => {
+        const bytes = await rawBytes(main, { bcc: encrypt ? bcc : [] });
+        await host.jmap.sendRaw(bytes, identityId, rawSendOptions(req, main, { atOnce }));
+      },
+      // Its own Message-ID, by which the host tells a repeat from the first copy; the
+      // References keep the answers to it in the conversation.
+      sendCopy: async (email) => {
+        if (!progress.ids.has(email)) progress.ids.set(email, newMessageId(from));
+        const references = [...[mimeInput.references ?? []].flat(), progress.messageId];
+        const bytes = await rawBytes([email], { messageId: progress.ids.get(email), references });
+        await host.jmap.submitRaw(bytes, identityId, rawSendOptions(req, [email], { atOnce }));
+      },
+    });
+    rememberProgress(key, progress);
+    let refused = await send();
+    while (refused.length > 0 && await host.ui.confirm({
+      title: t('compose.encrypt'), message: refusedText(refused), confirmLabel: t('banner.tryAgain'),
+    })) refused = await send();
 
     const how = encrypt && sign ? 'signedEncrypted'
       : encrypt ? 'encrypted'
         : useDetachedSignature() ? 'signedDetached' : 'signedOpaque';
-    host.toast.success(t(`${req.delayedUntil ? 'scheduled' : 'sent'}.${how}`));
+    if (refused.length > 0) host.toast.error(refusedText(refused));
+    if (progress.unknown.size > 0) host.toast.warning(t('bcc.unknown', { emails: [...progress.unknown].join(', ') }));
+    if (refused.length === 0 && progress.unknown.size === 0) {
+      host.toast.success(t(`${req.delayedUntil && !atOnce ? 'scheduled' : 'sent'}.${how}`));
+    }
     // The composer is done; the next one starts from the defaults.
     forgetComposer(req.composerId);
-    unconfirmed.delete(req.composerId);
+    unfinished.delete(key);
     return false; // we handled the send
   } catch (err) {
     host.log.error('onComposeSend failed', err);
-    // It may have gone out: the host says so in the composer.
-    if (isUnconfirmed(err)) {
-      if (req.composerId) unconfirmed.set(req.composerId, { message: messageKey(req), messageId });
-      return ABORT;
+    if (progress && nothingSent(progress)) unfinished.delete(key);
+    else if (progress && separate.length > 0) {
+      const open = stillOpen(progress, separate);
+      if (progress.unknown.size > 0) host.toast.warning(t('bcc.unknown', { emails: [...progress.unknown].join(', ') }));
+      if (open.length > 0) host.toast.error(t('bcc.open', { emails: open.join(', ') }));
     }
+    // It may have gone out: the host says so in the composer.
+    if (isUnconfirmed(err)) return ABORT;
     host.toast.error(t('send.failed', { error: errorMessage(t, err) }));
     return ABORT; // nothing was sent: keep the draft, and never fall back to plaintext
   }
 }
 
-/** Opaque sign and/or encrypt. Returns the message Blob, or null to refuse the send. */
-async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipientEmails }) {
+/**
+ * Opaque sign and/or encrypt. Returns what makes the message Blob for some of the recipients
+ * (each time encrypted anew, to their certificates only) with other header fields, or null to
+ * refuse the send. The signature is made once.
+ */
+async function opaqueMessageBuilder(mimeInput, { sign, encrypt, keys, own, emails }) {
   let payloadBytes = buildMimeMessage(mimeInput);
 
   // 0. Whom to encrypt to, before anything asks for a key: a send that stops here asks
-  // for no signature. The sender's own address is covered by the own copy when one of
-  // their certificates can decrypt.
-  let recipients = [];
+  // for no signature.
+  let certificates = new Map();
   if (encrypt) {
-    const own = new Set(keys.ownCopyReadable ? [String(mimeInput.from.email).toLowerCase()] : []);
-    recipients = await recipientCertsFor(allRecipientEmails, own);
-    if (!recipients) return null;
+    certificates = await recipientCertsFor(emails, own);
+    if (!certificates) return null;
   }
 
   // 1. Sign (opaque). If we'll also encrypt, nest the signed CMS as a MIME entity.
@@ -751,17 +832,15 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
     payloadBytes = encrypt ? cmsInnerEntity(signedBytes, 'signed-data') : signedBytes;
   }
 
-  // 2. Encrypt (envelope). Always includes the sender cert so Sent is readable.
-  let smimeType = sign ? 'signed-data' : null;
-  if (encrypt) {
-    if (!keys.ownCopyReadable) host.toast.warning(t('send.ownCopyUnreadable'));
-    const envBlob = await smimeEncrypt(payloadBytes, recipients, keys.encrypting.certificate, useAes128());
-    payloadBytes = await blobToBytes(envBlob);
-    smimeType = 'enveloped-data';
-  }
+  if (!encrypt) return () => wrapCmsAsSmimeMessage(payloadBytes, { ...mimeInput, smimeType: 'signed-data' });
 
-  // 3. Wrap as RFC822.
-  return wrapCmsAsSmimeMessage(payloadBytes, { ...mimeInput, smimeType });
+  // 2. Encrypt (envelope) and wrap as RFC822. Always includes the sender cert so Sent is readable.
+  if (!keys.ownCopyReadable) host.toast.warning(t('send.ownCopyUnreadable'));
+  return async (to, headers) => {
+    const recipients = to.map((email) => certificates.get(email)).filter(Boolean);
+    const envBlob = await smimeEncrypt(payloadBytes, recipients, keys.encrypting.certificate, useAes128());
+    return wrapCmsAsSmimeMessage(await blobToBytes(envBlob), { ...mimeInput, ...headers, smimeType: 'enveloped-data' });
+  };
 }
 
 // ─── Render-body takeover (verify / decrypt) ───────────────────────────

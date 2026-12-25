@@ -63,6 +63,18 @@ material ever leaves the device.
   signed mail without any check stay in the list, marked "not verified", with
   one button to remove them all. The sender's own address needs no stored
   certificate: the own copy is encrypted to the sender's certificate.
+- **Bcc.** Everyone who gets an encrypted message can read which certificates it
+  is encrypted to. So To and Cc share one copy, and every Bcc recipient gets one
+  of their own (`api.jmap.submitRaw`), encrypted to them and you only. Your own
+  address in Bcc goes with the first copy. Sent keeps the first copy, with your
+  Bcc list in its header; the mail server takes that field out of what it
+  delivers (RFC 8621 §7.5). A copy the server refuses is named, with a way to try
+  again. When an answer is lost, a message names who may have it and who doesn't
+  yet, and sending the message again reaches only the latter, until the page is
+  reloaded. Such a message can't be scheduled, and with Undo switched on the
+  plugin asks before it goes out at once: Undo and Cancel in the webmail take
+  back one submission, not the other copies. A message that is only signed goes
+  out in one piece as before.
 - **Accounts.** The stores belong to the webmail's origin, so keys, recipient
   certificates, trusted issuers, trusted certificates and certificate choices
   carry the account they belong to: the host's account id with its server, from
@@ -166,6 +178,7 @@ src/
   mime-parse.js       inner-MIME parser for decrypted/verified content
   smime-detect.js     S/MIME or not, from the message's top-level Content-Type
   smime-sign.js       CMS SignedData (opaque or detached)
+  bcc-copies.js       who shares a copy of an encrypted message, and how far a send is
   smime-encrypt.js    CMS EnvelopedData, and AuthEnvelopedData for drafts
   drafts.js           how a draft is kept on the server, encrypted
   smime-decrypt.js    CMS decrypt + blob normalisation + recipient matching

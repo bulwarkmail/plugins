@@ -298,11 +298,13 @@ function formatDate(date) {
 }
 
 /**
- * Wrap a CMS binary blob in a proper RFC 5322 / S/MIME message.
+ * Wrap a CMS binary blob in a proper RFC 5322 / S/MIME message. `input.bcc` is for the copy
+ * the sender keeps: the mail server takes the field out of what it delivers (RFC 8621 §7.5).
  * Returns a Blob of type message/rfc822.
  */
 export function wrapCmsAsSmimeMessage(cmsBlob, input) {
   const lines = messageHeaderLines(input);
+  if (input.bcc?.length) lines.push(formatHeader('Bcc', input.bcc.map(formatAddress).join(', ')));
   lines.push('MIME-Version: 1.0');
   lines.push(`Content-Type: application/pkcs7-mime; smime-type=${input.smimeType}; name="smime.p7m"`);
   lines.push('Content-Transfer-Encoding: base64');
