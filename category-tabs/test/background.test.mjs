@@ -83,6 +83,26 @@ describe('category-tabs background', () => {
     await vi.waitFor(() => expect(state.mail).toEqual({ m1: {}, m2: { $seen: true }, m3: { $seen: true } }));
   });
 
+  it('stops taking the keywords off when the user switches back to sorting on arrival', async () => {
+    const mail = Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`m${i}`, { '$category-social': true }]));
+    const { api, bg, state } = setup({ mail });
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    await bg.activate();
+    // The first page is taken off only once the mode is back.
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const email = { query: api.email.query, removeKeyword: async (...args) => { await held; return remove(...args); } };
+    const remove = api.email.removeKeyword;
+    Object.defineProperty(api, 'email', { value: email });
+    await api.storage.set('config', { ...defaultConfig(), mode: 'search' });
+    await vi.waitFor(() => expect(api.calls('email.query')).toHaveLength(1));
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    await settle(bg);
+    release();
+    await vi.waitFor(() => expect(api.storageSnapshot().cleanupKeywords).toBeUndefined());
+    expect(Object.values(state.mail).filter((k) => k['$category-social'])).toHaveLength(70);
+  });
+
   it('removes a section left from a switch made while the app was closed', async () => {
     const { api, bg, state } = setup();
     state.script = spliceSieveSection(state.script, buildSieveSection({ ...defaultConfig(), mode: 'sieve' }, {}));

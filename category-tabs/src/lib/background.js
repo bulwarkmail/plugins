@@ -159,12 +159,13 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
 
   /**
    * Take the plugin's keywords off mail, page by page, until none are left
-   * or `deadline` passes. Returns whether it finished.
+   * or `deadline` passes. `stopped` is asked before each page. Returns
+   * whether it finished.
    */
-  async function removeKeywords(keywords, deadline = Infinity) {
+  async function removeKeywords(keywords, { deadline = Infinity, stopped } = {}) {
     for (const keyword of keywords) {
       for (;;) {
-        if (Date.now() > deadline) return false;
+        if (Date.now() > deadline || (await stopped?.())) return false;
         const page = await api.email.query({ keyword, limit: PAGE });
         const emails = page?.emails ?? [];
         if (emails.length === 0) break;
@@ -176,17 +177,41 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   }
 
   /** After leaving Sieve mode: the old keywords would only confuse the tags list. */
-  async function finishCleanup() {
+  async function cleanUp() {
+    const started = turn;
     if (!(await api.storage.get('cleanupKeywords'))) return;
     const config = await loadConfig(api);
     if (config.mode === 'sieve') {
       await api.storage.remove('cleanupKeywords');
       return;
     }
+    // Back in Sieve mode the filter sets them again; another account has its own.
+    const stopped = async () => (await loadConfig(api)).mode === 'sieve' || started !== turn;
     try {
-      if (await removeKeywords(keywordsOf(config))) await api.storage.remove('cleanupKeywords');
+      if ((await removeKeywords(keywordsOf(config), { stopped })) && !(await stopped())) {
+        await api.storage.remove('cleanupKeywords');
+      }
     } catch (err) {
       api.log.warn('Keyword cleanup stopped:', err && err.message);
+    }
+  }
+
+  // One clean-up at a time; one asked for meanwhile runs after it.
+  let cleaning = false;
+  let cleanAgain = false;
+  async function finishCleanup() {
+    cleanAgain = true;
+    if (cleaning) return;
+    cleaning = true;
+    try {
+      while (cleanAgain) {
+        cleanAgain = false;
+        await cleanUp();
+      }
+    } catch (err) {
+      api.log.warn('Keyword cleanup stopped:', err && err.message);
+    } finally {
+      cleaning = false;
     }
   }
 
@@ -314,7 +339,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
         api.log.warn('Sieve cleanup failed:', err && err.message);
       }
       try {
-        await removeKeywords(keywordsOf(config), deadline);
+        await removeKeywords(keywordsOf(config), { deadline });
       } catch (err) {
         api.log.warn('Keyword cleanup stopped:', err && err.message);
       }
