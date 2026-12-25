@@ -31,7 +31,9 @@ export const hooks = {
     if (background) void background.onNotificationClick(event).catch(() => {});
   },
   onInterval() {
-    if (background && !background.poller.running) void background.resume();
+    if (!background) return;
+    if (!background.poller.running) void background.resume();
+    void background.retryRules().catch(() => {});
   },
   // Disconnect in Settings: the token stays valid in Paperless; the plugin says so.
   onDisconnect(event) {

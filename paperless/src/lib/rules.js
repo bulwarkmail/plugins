@@ -4,8 +4,15 @@
 
 export const RULES_KEY = 'rules';
 export const PROCESSED_KEY = 'processed';
+/** Messages a rule still has to send: [{ emailId, ruleId, name, items, since, tries, nextAt }]. */
+export const RETRY_KEY = 'retry';
+/** A message that can't be sent for this long is left. */
+export const RETRY_MAX_AGE_MS = 3 * 24 * 3600_000;
 const MAX_RULES = 50;
 const MAX_PROCESSED = 500;
+const MAX_RETRIES = 100;
+/** The wait after the first, second, ... try; the last one from then on. */
+const RETRY_AFTER_MS = [5, 15, 60, 180, 360].map((minutes) => minutes * 60_000);
 
 const intOrNull = (v) => (Number.isInteger(v) ? v : null);
 
@@ -67,6 +74,17 @@ export function ruleMatches(rule, email) {
 
 export function findRule(rules, email) {
   return normalizeRules(rules).find((r) => ruleMatches(r, email)) || null;
+}
+
+export function retryDelay(tries) {
+  return RETRY_AFTER_MS[Math.min(Math.max(tries, 1), RETRY_AFTER_MS.length) - 1];
+}
+
+/** The stored retry list, whatever was stored. */
+export function cleanRetries(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((e) => e && typeof e.emailId === 'string' && Number.isFinite(e.since) && Number.isFinite(e.nextAt))
+    .slice(-MAX_RETRIES);
 }
 
 /** Add an id to the processed list; false when it was there already. */

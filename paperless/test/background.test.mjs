@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground, LINKS_KEY, REMEMBERED_KEY } from '../src/lib/background.js';
-import { RULES_KEY, PROCESSED_KEY } from '../src/lib/rules.js';
+import { RULES_KEY, PROCESSED_KEY, RETRY_KEY, RETRY_MAX_AGE_MS } from '../src/lib/rules.js';
 import { TASKS_KEY } from '../src/lib/tasks.js';
 import { activate, hooks, slots } from '../src/index.js';
 
@@ -236,6 +236,67 @@ describe('rules on new mail', () => {
     expect(body).toContain('filename="inv.pdf"');
     expect(body).toContain('name="tags"\r\n\r\n5');
     expect(await a.storage.get(PROCESSED_KEY)).toEqual(['e1']);
+  });
+
+  it('sends a message again that could not go through, only what is missing, and says so once', async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    let answer = () => proxyResponse('', { status: 503 });
+    const names = [];
+    const two = enc(['Subject: Invoice 10', 'Content-Type: multipart/mixed; boundary=b', '',
+      '--b', 'Content-Type: application/pdf', 'Content-Disposition: attachment; filename="one.pdf"', '', '%PDF 1',
+      '--b', 'Content-Type: application/pdf', 'Content-Disposition: attachment; filename="two.pdf"', '', '%PDF 2',
+      '--b--', ''].join('\r\n')).buffer;
+    const { api: a } = api({ extra: {
+      'email.getRaw': async () => two,
+      'proxy.fetch': (cred, url, init) => {
+        if (!url.endsWith('/post_document/')) return answer();
+        const name = /filename="([^"]+)"/.exec(new TextDecoder().decode(init.body))[1];
+        const res = answer(name);
+        if (res.ok) names.push(name);
+        return res;
+      },
+    } });
+    await a.storage.set(RULES_KEY, [rule]);
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+
+    // Paperless is down.
+    expect(await bg.onNewEmail({ ...view, hasAttachment: true })).toBeNull();
+    expect(a.calls('notifications.show').map((c) => c.args[0].body)).toEqual(['Invoice 10: error.unavailable rules.retry']);
+    await bg.retryRules();
+    expect(names).toEqual([]);
+
+    // Back, but it takes only the first file.
+    answer = (name) => (name === 'two.pdf' ? proxyResponse('', { status: 503 }) : proxyResponse(`"${TASK}"`));
+    time += 6 * 60_000;
+    await bg.retryRules();
+    answer = () => proxyResponse(`"${TASK}"`);
+    time += 3600_000;
+    await bg.retryRules();
+    await bg.retryRules();
+    expect(names).toEqual(['one.pdf', 'two.pdf']);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+    expect(a.calls('notifications.show')).toHaveLength(1);
+  });
+
+  it('gives up on a message after three days, and at once when the rule is switched off', async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    const { api: a, uploads } = api({ connected: false });
+    await a.storage.set(RULES_KEY, [rule]);
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+    await bg.onNewEmail({ ...view, hasAttachment: true });
+    await bg.onNewEmail({ ...view, id: 'e2', hasAttachment: true });
+    expect((await a.storage.get(RETRY_KEY)).map((e) => e.emailId)).toEqual(['e1', 'e2']);
+    time += RETRY_MAX_AGE_MS;
+    await bg.retryRules();
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+    expect(a.calls('notifications.show').at(-1).args[0].body).toBe('Invoice 10: error.not_connected');
+
+    await bg.onNewEmail({ ...view, id: 'e3', hasAttachment: true });
+    await a.storage.set(RULES_KEY, [{ ...rule, enabled: false }]);
+    time += 3600_000;
+    await bg.retryRules();
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+    expect(uploads).toHaveLength(0);
   });
 
   it('leaves mail alone when the rule is off or does not fit', async () => {
