@@ -7,7 +7,7 @@
 // Sieve section follow without the frame calling into the host itself.
 
 import {
-  buildSieveSection, buildTabDefs, hasSieveSection, keywordsOf, sieveSectionOf, spliceSieveSection,
+  buildSieveSection, buildTabDefs, hasSieveSection, isEmptied, keywordsOf, sieveSectionOf, spliceSieveSection,
   tabLabel,
 } from './rules.js';
 import { loadConfig, loadOverrides, save, savedConfig, shareSettings, watch } from './store.js';
@@ -32,9 +32,10 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   /** The section found in the script while the account has no settings here; null before a look. */
   let foundSection = null;
   /**
-   * The plugin's own write while it runs: the section it puts in, the rules
-   * the webmail loaded since it began (null before that), and whether the
-   * save was let through or held back. `stale` once the account changed.
+   * The plugin's own write while it runs: the section it puts in, the user's
+   * own script as it was right before and the account it is in, the rules the
+   * webmail loaded since it began (null before that), and whether a save was
+   * let through or held back. `stale` once the account changed.
    */
   let write = null;
   /** The script is not touched before the wait after the start or an account switch is over. */
@@ -52,16 +53,32 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     else await api.tabs.set({ mailboxRoles: ['inbox'], tabs });
   }
 
+  /** The id of the user's own account, '' when it can't be told. */
+  async function ownAccountId() {
+    try {
+      return (await api.email.list({ limit: 1 }))?.[0]?.accountId ?? '';
+    } catch {
+      return '';
+    }
+  }
+
   /**
    * Let the webmail write the script with `section` in it. It loads the
    * filters first and then saves what it has; onBeforeFiltersSave stops the
-   * save when that load didn't finish. Returns whether it was saved.
+   * save when that load didn't finish. `active` is the script as it is now,
+   * in `account`. Returns whether it was saved.
    */
-  async function writeSection(section) {
-    const own = { section, loaded: null, allowed: false, held: false, stale: false };
+  async function writeSection(section, active, account) {
+    // The server's auto-reply script is not the one the filters are in.
+    const before = /^(vacation|managed)$/i.test(active?.name ?? '') ? '' : String(active?.content ?? '');
+    const own = { section, before, account, loaded: null, allowed: false, held: false, stale: false };
     write = own;
     try {
-      await api.sieve.regenerate();
+      const written = api.sieve.regenerate();
+      // Messages keep their order: a load heard of before this answer had
+      // ended before the write began, and the one of the write takes longer.
+      Promise.resolve(api.sieve.isSupported()).then(() => { own.loaded = null; }, () => {});
+      await written;
       return true;
     } catch (err) {
       if (own.held) return false;
@@ -101,9 +118,12 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   }
 
   /** `script` with the section that was in it, which the host takes out before it asks. */
-  async function keepSection(script) {
+  async function keepSection(script, accountId) {
     // Without the capability in the script's `require`, no section was there.
     if (hasSieveSection(script) || !script.includes('"imap4flags"')) return undefined;
+    // The script read here is the user's own, not a team mailbox's.
+    const own = accountId ? await ownAccountId() : '';
+    if (own && accountId !== own) return undefined;
     let section = foundSection;
     try {
       const active = await api.sieve.getActiveScript();
@@ -120,12 +140,11 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
    * settings. Only a section that differs is written; without settings
    * (`config` null) nothing is. Returns whether the script is as it should be.
    */
-  async function syncSieve(config) {
+  async function syncSieve(config, started = turn) {
     if (!config) {
       await lookForSection();
       return false;
     }
-    const started = turn;
     const sieve = config.mode === 'sieve';
     if (!sieve && lastMode === 'search') return true;
     try {
@@ -140,9 +159,14 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
         return false;
       }
       if (started !== turn) return false;
-      // Noted before the write, so a switch cut short is finished later.
-      if (!sieve && lastMode === 'sieve') await api.storage.set('cleanupKeywords', true);
-      if (sieveSectionOf(active?.content ?? active) !== section && !(await writeSection(section))) {
+      const found = sieveSectionOf(active?.content ?? active);
+      const account = found === section ? '' : await ownAccountId();
+      if (!sieve && (lastMode === 'sieve' || found)) {
+        // Noted before the write, so a switch cut short is finished later.
+        await api.storage.set('cleanupKeywords', true);
+      }
+      if (started !== turn) return false;
+      if (found !== section && !(await writeSection(section, active, account))) {
         syncLater();
         return false;
       }
@@ -218,7 +242,8 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   async function refresh() {
     await applyTabs();
     if (waiting || uninstalling) return;
-    if (await syncSieve(await savedConfig(api))) void finishCleanup();
+    const started = turn;
+    if (await syncSieve(await savedConfig(api), started)) void finishCleanup();
   }
 
   // Changes in the settings frame (or another tab) come in one after the
@@ -255,8 +280,9 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
         void scheduleRefresh();
       }, startWaitMs);
     }
+    const started = turn;
     try {
-      await shareSettings(api);
+      await shareSettings(api, () => started === turn);
     } catch (err) {
       api.log.warn('The settings stay in this browser:', err && err.message);
     }
@@ -272,10 +298,11 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     /**
      * Intercept: the plugin's own write only goes on with filters loaded
      * since it began. Without that the webmail may hold none, and saving
-     * would replace the user's rules.
+     * would replace the user's rules. Every save meanwhile is looked at: one
+     * of the user's can't be told apart from the plugin's.
      */
     onBeforeFiltersSave(save) {
-      if (!write || write.allowed) return undefined;
+      if (!write) return undefined;
       const count = Array.isArray(save?.rules) ? save.rules.length : 0;
       if (write.stale || !write.loaded || (count === 0 && write.loaded.length > 0)) {
         write.held = true;
@@ -290,10 +317,22 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
      * host rebuilds it, or take it out when the mode isn't sieve (or the
      * plugin is being removed). Without settings it stays as it was.
      */
-    async onSieveScriptGenerate(script) {
-      if (write) return spliceSieveSection(String(script ?? ''), write.section);
+    async onSieveScriptGenerate(script, context) {
+      // After an account switch only the save let through before it is the plugin's.
+      if (write && (write.allowed || !write.stale)) {
+        const { before, section, account, allowed } = write;
+        write.allowed = false;
+        // The save can be one of a team mailbox, whose script is another; the
+        // webmail names no account for the user's own right after a switch.
+        const own = allowed && !!account && (context?.accountId ?? account) === account;
+        if (!own || !isEmptied(script, before)) return spliceSieveSection(String(script ?? ''), section);
+        // The webmail's filters were emptied after the load. If the server
+        // refuses this save, it is tried again like one held back.
+        write.held = true;
+        return spliceSieveSection(before, section);
+      }
       const config = await savedConfig(api);
-      if (!config && !uninstalling) return keepSection(String(script ?? ''));
+      if (!config && !uninstalling) return keepSection(String(script ?? ''), context?.accountId);
       if (uninstalling || config.mode !== 'sieve') {
         return hasSieveSection(script) ? spliceSieveSection(script, '') : undefined;
       }
@@ -333,7 +372,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
       try {
         if (await api.sieve.isSupported()) {
           const active = await api.sieve.getActiveScript();
-          if (hasSieveSection(active?.content ?? active)) await writeSection('');
+          if (hasSieveSection(active?.content ?? active)) await writeSection('', active, await ownAccountId());
         }
       } catch (err) {
         api.log.warn('Sieve cleanup failed:', err && err.message);

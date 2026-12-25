@@ -28,6 +28,7 @@ function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs } = {}) {
         const out = await bg.hooks.onSieveScriptGenerate(own);
         state.script = typeof out === 'string' && out.trim() ? out : own;
       },
+      'email.list': async () => [{ id: 'x', accountId: 'me' }],
       'email.query': async ({ keyword, limit }) => {
         const ids = Object.keys(state.mail).filter((id) => state.mail[id][keyword]);
         return { emails: ids.slice(0, limit).map((id) => ({ id })), total: ids.length, position: 0, hasMore: ids.length > limit };
@@ -104,11 +105,12 @@ describe('category-tabs background', () => {
   });
 
   it('removes a section left from a switch made while the app was closed', async () => {
-    const { api, bg, state } = setup();
+    const { api, bg, state } = setup({ mail: { m1: { '$category-social': true, $seen: true } } });
     state.script = spliceSieveSection(state.script, buildSieveSection({ ...defaultConfig(), mode: 'sieve' }, {}));
     await api.storage.set('config', defaultConfig());
     await bg.activate();
     expect(state.script).not.toContain(SIEVE_BEGIN);
+    await vi.waitFor(() => expect(state.mail.m1).toEqual({ $seen: true }));
   });
 
   it('leaves the script alone in search mode when there is no section', async () => {
@@ -157,6 +159,44 @@ describe('category-tabs background', () => {
     expect(bg.hooks.onBeforeFiltersSave({ rules: [] })).toBeUndefined();
   });
 
+  it("looks at every save during its write, not only the first", async () => {
+    const { api, bg } = setup();
+    const answers = [];
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    const sieve = { isSupported: api.sieve.isSupported, getActiveScript: api.sieve.getActiveScript };
+    sieve.regenerate = async () => {
+      bg.hooks.onFiltersLoaded([{ id: 'r1' }]);
+      // The user's own save, then the plugin's after the rules were emptied.
+      for (const rules of [[{ id: 'r1' }], []]) answers.push(bg.hooks.onBeforeFiltersSave({ rules }));
+      throw new Error('stopped');
+    };
+    Object.defineProperty(api, 'sieve', { value: sieve });
+    await bg.activate();
+    expect(answers).toEqual([undefined, false]);
+  });
+
+  it.each([
+    ['keeps a script without readable rules when the webmail hands over an emptied one', 'me'],
+    ["does not put the user's own script into a team mailbox", 'team'],
+  ])('%s', async (_name, accountId) => {
+    const { api, bg, state } = setup();
+    const config = { ...defaultConfig(), mode: 'sieve' };
+    await api.storage.set('config', config);
+    state.script = 'require ["fileinto"];\n# By hand\nif address :is "from" "a@b.example" { fileinto "A"; }\n';
+    const before = state.script;
+    const emptied = '/* @metadata */\n\nrequire ["fileinto"];\n';
+    const sieve = { isSupported: api.sieve.isSupported, getActiveScript: api.sieve.getActiveScript };
+    sieve.regenerate = async () => {
+      // Such a script shows no rules, loaded or not.
+      bg.hooks.onFiltersLoaded([]);
+      expect(bg.hooks.onBeforeFiltersSave({ rules: [] })).toBeUndefined();
+      state.script = await bg.hooks.onSieveScriptGenerate(emptied, { accountId });
+    };
+    Object.defineProperty(api, 'sieve', { value: sieve });
+    await bg.activate();
+    expect(state.script).toBe(spliceSieveSection(accountId === 'me' ? before : emptied, buildSieveSection(config, {})));
+  });
+
   it('leaves the script alone right after the start', async () => {
     const { api, bg } = setup({ startWaitMs: 60_000 });
     await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
@@ -176,7 +216,10 @@ describe('category-tabs background', () => {
     expect(api.calls('sieve.regenerate')).toHaveLength(0);
     // The host takes the section out before it asks, and saves what comes back.
     expect(await bg.hooks.onSieveScriptGenerate(own)).toBe(before);
+    expect(await bg.hooks.onSieveScriptGenerate(own, { accountId: 'me' })).toBe(before);
     expect(await bg.hooks.onSieveScriptGenerate('require ["fileinto"];\n')).toBeUndefined();
+    // A team mailbox's script is not the one it was found in.
+    expect(await bg.hooks.onSieveScriptGenerate(own, { accountId: 'team' })).toBeUndefined();
     // Settings that arrive from another browser are followed.
     await api.storage.set('config', defaultConfig());
     await settle(bg);
