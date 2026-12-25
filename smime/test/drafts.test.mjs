@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import * as kit from '../../test-utils/ui-kit.mjs';
 import { fakeIndexedDB } from './helpers/fake-indexeddb.mjs';
+import { makeLeaf } from './helpers/test-certificates.mjs';
 import { flipMacByte } from './helpers/auth-enveloped.mjs';
 import { importPkcs12, unlockPrivateKey } from '../src/pkcs12.js';
 import { saveKeyRecord, saveSessionKeys } from '../src/key-storage.js';
@@ -80,7 +81,7 @@ async function unlock(record = keyRecord) {
 
 // The server's blobs: the composer's upload of the attachment, and whatever the plugin uploads.
 // The setting encryptDrafts is on unless a test says otherwise.
-function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: true } } = {}) {
+function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: true }, passphrase, slow } = {}) {
   const blobs = new Map([['upload-1', FILE]]);
   let uploads = 0;
   const api = fakeApi({
@@ -94,12 +95,15 @@ function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: tru
       },
       'jmap.uploadBlob': async (bytes, name, type) => {
         if (uploadFails) throw new Error('Upload refused');
+        if (slow) await slow(name);
         const blobId = `blob-${++uploads}`;
         blobs.set(blobId, new Uint8Array(bytes));
         return { blobId, size: bytes.byteLength, type };
       },
       ...(accounts ? { 'user.getAccounts': async () => accounts } : {}),
       'ui.setActions': async () => {},
+      // The host shows the dialog until the plugin's check of what was typed passes.
+      'ui.prompt': async ({ validate }) => (passphrase && !(await validate({ pass: passphrase })) ? { pass: passphrase } : null),
     },
   });
   const mod = { exports: {} };
@@ -209,6 +213,15 @@ describe('saving a draft', () => {
     expect(toasts(api)).toEqual([en['draft.notSaved']]);
   });
 
+  it('never encrypts to a key that can only sign, which could not open the draft', async () => {
+    const signOnly = await makeLeaf(null, { cn: 'Signing', emails: [FROM], keyUsage: ['digitalSignature'], notBefore: new Date(Date.now() - 60_000) });
+    await saveKeyRecord({ ...renewedRecord, id: 'sign-only', certificate: signOnly.der, notBefore: new Date(Date.now() - 60_000).toISOString() });
+    const { hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    await unlock();
+    expect((await hooks.onBeforeEditDraft(fetched(saved))).bodyValues.text.value).toBe(SECRET);
+  });
+
   it('leaves the draft as it is without a key', async () => {
     globalThis.indexedDB = fakeIndexedDB();
     const { api, hooks } = plugin();
@@ -255,6 +268,43 @@ describe('opening a saved draft', () => {
     expect(opened.htmlBody).toEqual([{ partId: 'text', type: 'text/plain' }]);
     expect(opened.bodyValues).toEqual({ text: { value: SECRET } });
     expect(opened.attachments).toEqual([]);
+  });
+
+  it('asks for the passphrase when the key is locked, and opens the draft', async () => {
+    const { api, hooks } = plugin({ passphrase: PASS });
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    const opened = await hooks.onBeforeEditDraft(fetched(saved));
+    expect(opened.bodyValues.text.value).toBe(SECRET);
+    expect(api.calls('ui.prompt')).toHaveLength(1);
+    expect(api.calls('ui.prompt')[0].args[0]).toMatchObject({ message: en['draft.note'], confirmLabel: en['unlock.confirm'] });
+    expect(toasts(api)).toEqual([]);
+  });
+
+  it('says so when the attachments take too long, and opens the draft on the next try', async () => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const { api, hooks } = plugin({ slow: (name) => (name === 'attachment' ? held : undefined) });
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    await unlock();
+    expect(await hooks.onBeforeEditDraft(fetched(saved))).toBeUndefined();
+    expect(toasts(api)).toEqual([en['draft.slow']]);
+    release();
+    expect((await hooks.onBeforeEditDraft(fetched(saved))).attachments).toHaveLength(1);
+    // The file that was on its way is used, not a second one.
+    expect(api.calls('jmap.uploadBlob').filter((c) => c.args[1] === 'attachment')).toHaveLength(1);
+  }, 15_000);
+
+  // The composer then holds the note and the CMS. Saving those would replace the draft.
+  it('is not saved over while it could not be opened', async () => {
+    for (const encryptDrafts of [true, false]) {
+      const { api, hooks } = plugin();
+      const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+      api.changeSettings({ encryptDrafts });
+      const over = await hooks.onBeforeDraftAutoSave(draft({ body: `${saved.body}typed below`, attachments: [] }));
+      expect(over.attachments).toEqual([expect.objectContaining({ blobId: 'smime-draft-not-encrypted' })]);
+      expect(JSON.stringify(over)).not.toContain('typed below');
+      expect(toasts(api)).toEqual([en['banner.locked']]);
+    }
   });
 
   it('leaves it as it is with the key locked, and says to unlock it', async () => {
