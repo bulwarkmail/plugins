@@ -61,7 +61,7 @@ beforeAll(async () => {
 
 beforeEach(() => { globalThis.indexedDB = fakeIndexedDB(); });
 
-function plugin({ raw, config } = {}) {
+function plugin({ raw, config, receivedAt } = {}) {
   const ks = fakeKeystore([{ certificate: fixture('cert.pem').toString(), key: fixture('key.pem').toString() }]);
   const api = fakeApi({
     id: 'smime',
@@ -71,6 +71,7 @@ function plugin({ raw, config } = {}) {
       ...ks.handlers,
       'jmap.fetchBlob': async () => raw,
       'config.get': async () => config ?? {},
+      'email.get': async (id) => (receivedAt ? { id, receivedAt } : null),
       'ui.rerenderEmail': async () => {},
       'ui.setActions': async () => {},
     },
@@ -182,6 +183,20 @@ describe('a signer under a trusted issuer', () => {
     const again = await open(cms, BOB);
     expect(again.rows).toEqual([expect.objectContaining({ tone: 'warning', text: 'Signature matches, signer not verified' })]);
     expect(again.status.trustReasons).toEqual(['issuer']);
+  });
+
+  it('keeps the verdict on mail that arrived before the certificate expired, and says so', async () => {
+    const daysAgo = (days) => new Date(Date.now() - days * DAY);
+    const older = await makeCa('Older CA', { notBefore: daysAgo(500) });
+    await trustIssuer(older);
+    const signed = await signedCms(MESSAGE, await makeLeaf(older, { cn: 'Bob', emails: [BOB], notBefore: daysAgo(400), notAfter: daysAgo(10) }));
+    const before = await open(signed, BOB, { receivedAt: daysAgo(20).toISOString() });
+    expect(before.rows.map((r) => r.tone)).toEqual(['success', 'info']);
+    expect(before.rows[1].text).toBe(manifest.locales.en['check.expiredSince']);
+    // It arrived later, or the host doesn't say when.
+    for (const receivedAt of [daysAgo(5).toISOString(), undefined]) {
+      expect((await open(signed, BOB, { receivedAt })).rows.map((r) => r.tone)).toEqual(['destructive']);
+    }
   });
 
   it('shows a short message whole, whatever its first bytes read as', async () => {

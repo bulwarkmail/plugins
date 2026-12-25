@@ -756,14 +756,14 @@ async function buildOpaqueMessage(mimeInput, { sign, encrypt, keys, allRecipient
 
 // The signer's certificate becomes the From address's recipient certificate only for a
 // verified signer (which includes that From is one of the certificate's addresses), and
-// only when the certificate may encrypt. `chain` (the message's other certificates) is
+// only when the certificate may encrypt and hasn't expired. `chain` (the message's other certificates) is
 // kept so its path can be checked again at send time. A certificate the user imported
 // still comes first there.
 async function maybeAutoImportSigner(status, chain = []) {
   if (settings().autoImportSignerCerts === false) return;
   const cert = status && status.signerCert;
   const email = String((status && status.fromEmail) || '').toLowerCase();
-  if (!cert || !status.signatureValid || status.signerVerified !== true || cert.canEncrypt !== true || !email) return;
+  if (!cert || !status.signatureValid || status.signerVerified !== true || cert.canEncrypt !== true || !email || status.certExpiredSince) return;
   try {
     const existing = (await listPublicCerts()).some((c) => c.fingerprint === cert.fingerprint && String(c.email).toLowerCase() === email);
     if (!existing) {
@@ -942,6 +942,16 @@ function forgetRenders() {
   fresh.clear();
 }
 
+/** Gives the Date the server received a message, or null where the host doesn't say. */
+const arrivalOf = (emailId) => async () => {
+  try {
+    const at = new Date((await host.email.get(emailId, accounts.get(emailId) || undefined))?.receivedAt);
+    return Number.isNaN(at.getTime()) ? null : at;
+  } catch {
+    return null;
+  }
+};
+
 /** What decrypted content is, as detectSmime names it. Without a smime-type the CMS inside says it. */
 function innerSmimeType(bytes) {
   const { type } = detectSmime(entityContentType(bytes));
@@ -950,16 +960,16 @@ function innerSmimeType(bytes) {
 }
 
 /** Verifies the signature on decrypted content; `type` as innerSmimeType names it. Throws when it can't. */
-async function verifyInner(bytes, type, fromEmail) {
+async function verifyInner(bytes, type, fromEmail, receivedAt) {
   const trust = await loadTrust();
   if (type === 'detached-sig') {
     const signed = extractDetachedSigned(bytes);
     if (!signed) throw new MalformedMessageError();
-    const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, trust);
+    const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, trust, receivedAt);
     v.status.format = 'detached';
     return v;
   }
-  const v = await smimeVerify(normalizeCmsBytes(bytesArrayBuffer(bytes)), fromEmail, trust);
+  const v = await smimeVerify(normalizeCmsBytes(bytesArrayBuffer(bytes)), fromEmail, trust, receivedAt);
   v.status.format = 'opaque';
   return v;
 }
@@ -1017,7 +1027,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     const innerType = innerSmimeType(innerBytes);
     if (innerType === 'detached-sig' || innerType === 'signed-data' || innerBytes[0] === 0x30) {
       try {
-        const v = await verifyInner(innerBytes, innerType, fromEmail);
+        const v = await verifyInner(innerBytes, innerType, fromEmail, arrivalOf(ctx.id));
         innerBytes = v.mimeBytes;
         Object.assign(verification, v.status, { isEncrypted: true, decryptionSuccess: true });
         await maybeAutoImportSigner(v.status, v.chain);
@@ -1125,7 +1135,7 @@ async function onRenderEmailBody(body, ctx) {
         await invalid(MALFORMED_SIGNED);
         return undefined;
       }
-      const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, await loadTrust());
+      const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, await loadTrust(), arrivalOf(ctx.id));
       v.status.format = 'detached';
       await maybeAutoImportSigner(v.status, v.chain);
       const parsed = parseMime(v.mimeBytes);
@@ -1177,7 +1187,7 @@ async function onRenderEmailBody(body, ctx) {
     const der = await loadCms();
 
     if (type === 'signed-data') {
-      const v = await smimeVerify(der, fromEmail, await loadTrust());
+      const v = await smimeVerify(der, fromEmail, await loadTrust(), arrivalOf(ctx.id));
       v.status.format = 'opaque';
       await maybeAutoImportSigner(v.status, v.chain);
       const parsed = parseMime(v.mimeBytes);

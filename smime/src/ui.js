@@ -51,7 +51,8 @@ export function signatureChecks(status, t, locale) {
   // like verifyStatus does, rather than calling an expired certificate valid.
   const certExpired = status.certExpired ?? isExpired(cert.notAfter);
   const certNotYetValid = status.certNotYetValid ?? new Date(cert.notBefore).getTime() > Date.now();
-  if (certExpired) checks.push({ tone: 'bad', text: t('check.expired', { date: fmtDateTime(cert.notAfter, locale) }) });
+  if (status.certExpiredSince) checks.push({ tone: 'info', text: t('check.expiredSince') });
+  else if (certExpired) checks.push({ tone: 'bad', text: t('check.expired', { date: fmtDateTime(cert.notAfter, locale) }) });
   else if (certNotYetValid) checks.push({ tone: 'bad', text: t('check.notYetValid', { date: fmtDateTime(cert.notBefore, locale) }) });
   else checks.push({ tone: 'ok', text: t('check.validUntil', { date: fmtDate(cert.notAfter, locale) }) });
 
@@ -194,6 +195,7 @@ export function bannerRows(status, { t } = {}) {
       // No verdict yet (the guess from the header): nothing about it reads as checked.
       rows.push({ icon: 'signature', eyebrow, text: t('banner.signed'), tone: 'info' });
     }
+    if (status.signatureValid && status.certExpiredSince) rows.push({ icon: 'info-circle', eyebrow, text: t('check.expiredSince'), tone: 'info' });
   }
   // Only a part below the top level is signed: unverified, and the rest of the message is outside it.
   if (status.partlySigned) rows.push({ icon: 'alert-triangle', eyebrow: t('banner.signature'), text: t('banner.partlySigned'), tone: 'warning' });
