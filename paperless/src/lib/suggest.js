@@ -40,6 +40,53 @@ export function senderKeys(email) {
   return [address, domain ? `@${domain}` : ''].filter(Boolean);
 }
 
+const MAX_PATTERN = 200;
+const MAX_SENDER = 200;
+
+/**
+ * Whether a regular expression may take very long on a short text. It runs
+ * on the page and can't be stopped, so one that repeats a group holding a
+ * choice or another repeat, or that repeats many times, isn't tried.
+ */
+function mayRunLong(pattern) {
+  if (pattern.length > MAX_PATTERN) return true;
+  // For each open group: does it hold a choice or a repeat?
+  const groups = [];
+  const mark = () => { if (groups.length) groups[groups.length - 1] = true; };
+  let repeats = 0;
+  let optional = 0;
+  // Did the item just read close such a group?
+  let branching = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    const wasBranching = branching;
+    branching = false;
+    if (c === '\\') {
+      i++;
+    } else if (c === '[') {
+      for (i++; i < pattern.length && pattern[i] !== ']'; i++) if (pattern[i] === '\\') i++;
+    } else if (c === '(') {
+      groups.push(false);
+      if (pattern[i + 1] === '?') i++;
+    } else if (c === ')') {
+      branching = groups.pop() === true;
+      if (branching) mark();
+    } else if (c === '|') {
+      mark();
+    } else if (c === '?') {
+      optional++;
+      mark();
+    } else if (c === '*' || c === '+' || (c === '{' && /^\{\d+(?:,\d*)?\}/.test(pattern.slice(i)))) {
+      if (wasBranching) return true;
+      repeats++;
+      mark();
+      if (c === '{') i = pattern.indexOf('}', i);
+      if (pattern[i + 1] === '?') i++;
+    }
+  }
+  return repeats > 2 || optional > 4;
+}
+
 /** Does a Paperless match pattern (any/all/literal/regex/fuzzy) name this sender? */
 function matchFits(entry, sender) {
   const pattern = (entry.match || '').trim();
@@ -54,7 +101,8 @@ function matchFits(entry, sender) {
     case 5: // fuzzy, treated as literal
       return hay.includes(pattern.toLowerCase());
     case 4:
-      try { return new RegExp(pattern, 'i').test(hay); } catch { return false; }
+      if (mayRunLong(pattern)) return false;
+      try { return new RegExp(pattern, 'i').test(hay.slice(0, MAX_SENDER)); } catch { return false; }
     default:
       return false;
   }
