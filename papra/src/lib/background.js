@@ -3,7 +3,7 @@
 // to the host.
 
 import {
-  CONNECTION_KEY, ORGANIZATIONS_KEY, PERSONAL, chooseOrganization, clientFor, connectPersonal, rememberOrganization,
+  CONNECTION_KEY, ORGANIZATIONS_KEY, PERSONAL, chooseOrganization, clientFor, connectPersonal, forgetAccount, rememberOrganization,
   rememberOrganizations, rememberedConnection, rememberedOrganizations, resolveConnection, storedOrganization,
 } from './connection.js';
 import { PapraError, errorText } from './errors.js';
@@ -44,8 +44,8 @@ export function createBackground(api) {
     return list;
   }
 
-  async function refresh() {
-    const current = await resolveConnection(api);
+  async function refresh({ gone = false } = {}) {
+    const current = await resolveConnection(api, { gone });
     if (current.state === 'connected') await organizationsOf(clientFor(api, current)).catch(() => {});
     await offerSlots(current);
     return current;
@@ -152,7 +152,8 @@ export function createBackground(api) {
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
-    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh().catch(() => {}); }, ms);
+    void forgetAccount(api);
+    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true }).catch(() => {}); }, ms);
   }
 
   /** The menu entries, in the current language. */

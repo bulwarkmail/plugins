@@ -38,6 +38,8 @@ export function Picker({ composerId, base, onClose }) {
   const { connection, client, refresh } = useConnection(base ? { state: 'connected', base, credentialId: PERSONAL } : null);
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationId] = useState('');
+  /** Raised by Try again: the organizations are asked for once more. */
+  const [attempt, setAttempt] = useState(0);
   const [text, setText] = useState('');
   const [items, setItems] = useState(null);
   const [pageIndex, setPageIndex] = useState(0);
@@ -81,7 +83,7 @@ export function Picker({ composerId, base, onClose }) {
       }
     })();
     return () => { live = false; };
-  }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [client, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The documents seen last in this organization, until Papra answers.
   useEffect(() => {
@@ -135,6 +137,12 @@ export function Picker({ composerId, base, onClose }) {
     void rememberOrganization(api, id);
   };
 
+  const retry = () => {
+    if (organizationId) { void run(0, text, organizationId); return; }
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
+
   const attach = async () => {
     const docs = [...picked.values()];
     if (!docs.length) return;
@@ -171,7 +179,7 @@ export function Picker({ composerId, base, onClose }) {
       <div role="search">
         <SearchInput className="w-full" value={text} onChange={setText} label={t('picker.search_label')} placeholder={t('picker.search_placeholder')} />
       </div>
-      {error && !progress && <Failed title={t('picker.failed')} error={error} onRetry={() => run(0, text, organizationId)} />}
+      {error && !progress && <Failed title={t('picker.failed')} error={error} onRetry={retry} />}
       {progress && <ProgressBar value={progress.current / progress.total} label={t('picker.attaching', progress)} />}
       {progress && <Text tone="muted">{t('picker.attaching', progress)}</Text>}
       {nothing && <EmptyState compact icon="file-search" title={t('picker.none')} />}

@@ -2,16 +2,20 @@
 // task follow-up and the rules on new mail. index.js wires it to the host.
 
 import { createClient } from './client.js';
-import { PERSONAL, clientFor, connectPersonal, resolveConnection } from './connection.js';
-import { errorText, toPaperlessError } from './errors.js';
+import { PERSONAL, RECENT_KEY, SHARED, TAXONOMIES_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from './connection.js';
+import { errorText, mayPass, toPaperlessError } from './errors.js';
 import { documentLink, titleSearchLink } from './links.js';
-import { PROCESSED_KEY, RULES_KEY, findRule, markProcessed } from './rules.js';
+import {
+  PROCESSED_KEY, RETRY_KEY, RETRY_MAX_AGE_MS, RULES_KEY, cleanRetries, findRule, markProcessed, normalizeRules, retryDelay,
+} from './rules.js';
 import { collectAttachment, collectMessage, collectMessages, forDialog, plannedUploads } from './send.js';
 import { rememberChoice } from './suggest.js';
-import { createPoller, createTaskTracker } from './tasks.js';
+import { TASKS_KEY, createPoller, createTaskTracker } from './tasks.js';
 
 export const REMEMBERED_KEY = 'remembered';
 export const LINKS_KEY = 'links';
+/** What belongs to the connected account: names and ids of its server, and the imports it is working on. */
+const ACCOUNT_KEYS = [RECENT_KEY, TAXONOMIES_KEY, LINKS_KEY, REMEMBERED_KEY, TASKS_KEY];
 
 export const ACTION_ATTACHMENT = 'send-attachment';
 export const ACTION_MESSAGE = 'send-message';
@@ -29,7 +33,7 @@ export function failureKey(error) {
   return 'failed.other';
 }
 
-export function createBackground(api, { setTimer = setTimeout } = {}) {
+export function createBackground(api, { setTimer = setTimeout, now = () => Date.now() } = {}) {
   const t = (key, vars) => api.i18n.t(key, vars);
   const toastError = (err) => api.toast.error(errorText(t, err));
 
@@ -114,13 +118,17 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
     return result.connection;
   }
 
-  /** Upload what the user picked and follow the tasks. */
-  async function upload(connection, groups, choice) {
+  /**
+   * Upload the chosen items and follow the tasks. `error` is the first
+   * failure, `left` the keys of the items that may go through later.
+   */
+  async function uploadAll(connection, groups, choice) {
     const client = clientFor(api, connection);
     const plan = plannedUploads(groups, choice);
+    const left = [];
     let sent = 0;
     let firstError = null;
-    for (const { item, doc } of plan) {
+    for (const [n, { item, doc }] of plan.entries()) {
       try {
         const taskId = await client.upload(doc);
         await tracker.add({ taskId, name: doc.title || item.name, base: connection.base, credentialId: connection.credentialId });
@@ -129,15 +137,23 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
         firstError ||= err;
         // A bad token or a full disk won't get better for the next file.
         const key = toPaperlessError(err).key;
-        if (['error.token', 'error.full', 'error.forbidden', 'error.not_connected', 'error.rate_limit'].includes(key)) break;
+        const stop = ['error.token', 'error.full', 'error.forbidden', 'error.not_connected', 'error.rate_limit'].includes(key);
+        if (mayPass(err)) left.push(...plan.slice(n, stop ? undefined : n + 1).map((p) => p.item.key));
+        if (stop) break;
       }
     }
     if (sent) {
       poller.start();
       api.toast.info(t('send.queued', { count: sent }));
     }
-    if (firstError) toastError(firstError);
-    return { sent, failed: plan.length - sent };
+    return { sent, failed: plan.length - sent, error: firstError, left };
+  }
+
+  /** Upload what the user picked. */
+  async function upload(connection, groups, choice) {
+    const { sent, failed, error } = await uploadAll(connection, groups, choice);
+    if (error) toastError(error);
+    return { sent, failed };
   }
 
   async function sendFlow(collect) {
@@ -218,43 +234,140 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
     return null;
   }
 
+  // One change to the rules' lists at a time: several messages can arrive together.
+  let turn = Promise.resolve();
+  const inTurn = (fn) => {
+    const run = turn.then(fn);
+    turn = run.catch(() => {});
+    return run;
+  };
+  const readRetries = async () => cleanRetries(await api.storage.get(RETRY_KEY).catch(() => null));
+
+  /**
+   * Change a message's entry in the retry list, or take it out (null). An
+   * entry that is gone, as after a switch to another account, stays gone.
+   */
+  const changeRetry = (emailId, change) => inTurn(async () => {
+    const list = await readRetries();
+    const entry = list.find((e) => e.emailId === emailId);
+    if (!entry) return;
+    const next = change(entry);
+    if (next !== entry) await api.storage.set(RETRY_KEY, list.flatMap((e) => (e === entry ? next ?? [] : e)));
+  });
+
+  /** Messages a rule is sending right now. */
+  const sending = new Set();
+
+  /**
+   * Send what the rule names of a message in the retry list. It leaves the
+   * list when it is sent or can't be; the user is told of the first failure
+   * and when the rule gives up.
+   */
+  async function runRule(entry, rule) {
+    let result = null;
+    let error = null;
+    let again = false;
+    let left = entry.items;
+    sending.add(entry.emailId);
+    try {
+      const connection = await resolveConnection(api);
+      clientFor(api, connection); // says why when there is no connection
+      const group = await collectMessage(api, entry.emailId);
+      const items = group.items
+        .filter((i) => (rule.what === 'message' ? i.kind === 'eml' : i.kind === 'file' && i.support === 'yes'))
+        .filter((i) => !entry.items || entry.items.includes(i.key));
+      if (items.length) {
+        const done = await uploadAll(connection, [group], {
+          selected: items.map((i) => i.key), correspondent: rule.correspondent, documentType: rule.documentType,
+          storagePath: rule.storagePath, tags: rule.tags,
+        });
+        result = { sent: done.sent, failed: done.failed };
+        ({ error, left } = done);
+        again = left.length > 0;
+      }
+    } catch (err) {
+      error = err;
+      again = mayPass(err);
+    } finally {
+      sending.delete(entry.emailId);
+    }
+    again &&= now() - entry.since < RETRY_MAX_AGE_MS;
+    await changeRetry(entry.emailId, (e) => (again ? { ...e, items: left } : null)).catch(() => {});
+    if (error && (entry.tries === 1 || !again)) {
+      const why = [errorText(t, error), again ? t('rules.retry') : ''].filter(Boolean).join(' ');
+      await tell({ title: t('failed.title'), body: `${entry.name || t('send.no_subject')}: ${why}`, tag: 'rule-failed', error: true });
+    }
+    return result;
+  }
+
   /** A rule the user switched on sends matching new mail without a dialog. */
   async function onNewEmail(email) {
     if (!email?.id) return null;
     const rules = await api.storage.get(RULES_KEY).catch(() => null);
     const rule = findRule(rules, email);
     if (!rule) return null;
-    const processed = await api.storage.get(PROCESSED_KEY).catch(() => null);
-    const mark = markProcessed(processed, email.id);
-    if (!mark.added) return null;
-    await api.storage.set(PROCESSED_KEY, mark.list);
-    try {
-      const connection = await resolveConnection(api);
-      if (connection.state !== 'connected') return null;
-      const group = await collectMessage(api, email.id);
-      const items = rule.what === 'message'
-        ? group.items.filter((i) => i.kind === 'eml')
-        : group.items.filter((i) => i.kind === 'file' && i.support === 'yes');
-      if (!items.length) return null;
-      const choice = {
-        selected: items.map((i) => i.key), correspondent: rule.correspondent, documentType: rule.documentType,
-        storagePath: rule.storagePath, tags: rule.tags,
+    // Marked before it is sent, so another tab leaves it alone. The entry in
+    // the retry list stays until it is sent.
+    const entry = await inTurn(async () => {
+      const processed = await api.storage.get(PROCESSED_KEY).catch(() => null);
+      const mark = markProcessed(processed, email.id);
+      if (!mark.added) return null;
+      await api.storage.set(PROCESSED_KEY, mark.list);
+      const added = {
+        emailId: email.id, ruleId: rule.id, name: String(email.subject || '').slice(0, 200), items: null,
+        since: now(), tries: 1, nextAt: now() + retryDelay(1),
       };
-      return await upload(connection, [group], choice);
-    } catch (err) {
-      toastError(err);
-      return null;
+      await api.storage.set(RETRY_KEY, [...await readRetries(), added]).catch(() => {});
+      return added;
+    });
+    return entry ? runRule(entry, rule) : null;
+  }
+
+  /** Try the messages again that a rule could not send, when their time has come. */
+  let retrying = false;
+  async function retryRules() {
+    if (retrying) return;
+    retrying = true;
+    try {
+      const isDue = (e) => e.nextAt <= now() && !sending.has(e.emailId);
+      for (const { emailId } of (await readRetries()).filter(isDue)) {
+        const rules = normalizeRules(await api.storage.get(RULES_KEY).catch(() => null));
+        let entry = null;
+        let rule = null;
+        await changeRetry(emailId, (e) => {
+          if (!isDue(e)) return e;
+          rule = rules.find((r) => r.enabled && r.id === e.ruleId) ?? null;
+          // Switched off or deleted since: no longer wanted.
+          if (!rule) return null;
+          const tries = (e.tries || 1) + 1;
+          entry = { ...e, tries, nextAt: now() + retryDelay(tries) };
+          return entry;
+        });
+        if (entry) await runRule(entry, rule);
+      }
+    } finally {
+      retrying = false;
     }
   }
 
   /**
    * The user pressed Disconnect in Settings. The token is the user's own
    * Paperless token, which other apps may use too: it stays valid, and we
-   * say so. The app deletes the credential once this returns.
+   * say so. The app deletes the credential once this returns. What was kept
+   * of the account goes too. The rules are the user's and stay, with the
+   * messages they still have to send: a new token is set by disconnecting
+   * and connecting again.
    */
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.token_kept'));
+    void forgetAccount().catch(() => {});
+  }
+
+  async function forgetAccount() {
+    // With the administrator's token in use, what is kept is of that account.
+    if ((await rememberedConnection(api))?.mode === SHARED) return;
+    for (const key of ACCOUNT_KEYS) await api.storage.remove(key);
   }
 
   async function onNotificationClick({ tag } = {}) {
@@ -281,5 +394,5 @@ export function createBackground(api, { setTimer = setTimeout } = {}) {
     if (open.length) poller.start();
   }
 
-  return { onAction, onDisconnect, onNewEmail, onNotificationClick, registerUi, resume, tracker, poller, sendFlow, upload, reportDone };
+  return { onAction, onDisconnect, onNewEmail, onNotificationClick, registerUi, resume, retryRules, tracker, poller, sendFlow, upload, reportDone };
 }

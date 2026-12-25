@@ -94,6 +94,14 @@ export function toPaperlessError(err) {
   return new PaperlessError('error.unexpected', { detail: oneLine(message.split(/\r?\n/)[0]) });
 }
 
+const PASSING = new Set(['error.unreachable', 'error.timeout', 'error.unavailable', 'error.server', 'error.rate_limit', 'error.proxy',
+  'error.not_connected', 'error.token', 'error.shared_token', 'error.full']);
+
+/** Whether the same request may work later: a server that is down, a token to renew, a full disk. */
+export function mayPass(err) {
+  return PASSING.has(toPaperlessError(err).key);
+}
+
 /** The message for an error, in the user's language. */
 export function errorText(t, err) {
   const e = toPaperlessError(err);

@@ -14,14 +14,48 @@ export function notesOf(stored) {
   return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
 }
 
-/** Stores `text` for `emailId` in the notes map, keeping the newest `maxNotes`. */
-export function withNote(map, emailId, text, maxNotes, now = new Date()) {
+/** The message id in a key of the notes map. */
+export const messageIdOf = (key) => key.slice(key.lastIndexOf('/') + 1);
+
+/**
+ * The key of a message's note: account and id, since ids repeat between
+ * accounts. Notes of older versions are under the id alone. Without the
+ * account it is the only note of a message with this id, else the id.
+ */
+export function noteKey(map, emailId, accountId) {
+  if (accountId) return `${accountId}/${emailId}`;
+  const known = Object.keys(map).filter((key) => key !== emailId && messageIdOf(key) === emailId);
+  return known.length === 1 ? known[0] : emailId;
+}
+
+/** A message's note; one kept under the id alone counts while there is no other. */
+export function noteOf(map, emailId, accountId) {
+  return map[noteKey(map, emailId, accountId)] ?? map[emailId] ?? null;
+}
+
+/** The account a message is in: the one the host named, else asked of the host; null when it can't say. */
+export async function accountOf(api, emailId, accountId) {
+  if (accountId) return accountId;
+  try {
+    return (await api.email.get(emailId))?.accountId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stores `text` under a message's `key` (see noteKey) in the notes map,
+ * keeping the newest `maxNotes`. It takes the place of a note under the id
+ * alone.
+ */
+export function withNote(map, key, text, maxNotes, now = new Date()) {
   const next = { ...notesOf(map) };
+  delete next[messageIdOf(key)];
   if (!text.trim()) {
-    delete next[emailId];
+    delete next[key];
     return next;
   }
-  next[emailId] = { text, updatedAt: now.toISOString() };
+  next[key] = { text, updatedAt: now.toISOString() };
   const ids = Object.keys(next);
   if (ids.length > maxNotes) {
     const oldest = ids
@@ -34,25 +68,28 @@ export function withNote(map, emailId, text, maxNotes, now = new Date()) {
 }
 
 export function makeNoteEditor(React, api) {
-  const { createElement: h, useCallback, useEffect, useRef, useState } = React;
+  const { createElement: h, useCallback, useEffect, useMemo, useRef, useState } = React;
   const t = (key, vars) => api.i18n.t(key, vars);
 
-  async function save(emailId, text) {
+  async function save(emailId, accountId, text) {
     const stored = notesOf(await api.storage.get(NOTES_KEY));
     const maxNotes = Number(api.plugin?.settings?.maxNotes) || 100;
-    const map = withNote(stored, emailId, text, maxNotes);
+    const key = noteKey(stored, emailId, accountId);
+    const map = withNote(stored, key, text, maxNotes);
     await api.storage.set(NOTES_KEY, map);
-    return map[emailId]?.updatedAt || null;
+    return map[key]?.updatedAt || null;
   }
 
   /**
    * The editor. In the side panel it gets `email`; in the dialog
-   * `emailId` and `onResult`. The panel saves half a second after typing
+   * `emailId`, `accountId` and `onResult`. The panel saves half a second after typing
    * stops; the dialog and the phone's full-screen view save every change,
    * since they can close any moment and take the frame with them.
    */
   return function NoteEditor(props) {
     const emailId = props?.email?.id || props?.emailId || null;
+    const named = (props?.email?.id ? props.email.accountId : props?.accountId) || null;
+    const account = useMemo(() => (emailId ? accountOf(api, emailId, named) : Promise.resolve(null)), [emailId, named]);
     const inDialog = typeof props?.onResult === 'function';
     const saveAtOnce = inDialog || props?.deviceType === 'mobile';
     const [text, setText] = useState('');
@@ -68,29 +105,30 @@ export function makeNoteEditor(React, api) {
       setFailed(false);
       if (!emailId) return undefined;
       let cancelled = false;
-      void api.storage.get(NOTES_KEY).then((stored) => {
+      void Promise.all([api.storage.get(NOTES_KEY), account]).then(([stored, accountId]) => {
         if (cancelled) return;
-        const entry = notesOf(stored)[emailId];
+        const entry = noteOf(notesOf(stored), emailId, accountId);
         setText(entry?.text || '');
         setSavedAt(entry?.updatedAt || null);
         setLoaded(true);
       }, () => { if (!cancelled) setLoaded(true); });
       // The note changed in another frame (the dialog, the panel, another tab).
-      const off = api.storage.onChange(NOTES_KEY, ({ value }) => {
-        if (pending.current !== null || (field.current && field.current === field.current.ownerDocument?.activeElement)) return;
-        const entry = notesOf(value)[emailId];
+      const off = api.storage.onChange(NOTES_KEY, async ({ value }) => {
+        const accountId = await account;
+        if (cancelled || pending.current !== null || (field.current && field.current === field.current.ownerDocument?.activeElement)) return;
+        const entry = noteOf(notesOf(value), emailId, accountId);
         setText(entry?.text || '');
         setSavedAt(entry?.updatedAt || null);
       });
       return () => { cancelled = true; if (typeof off === 'function') off(); };
-    }, [emailId]);
+    }, [emailId, account]);
 
     const flush = useCallback(async () => {
       if (timer.current) { clearTimeout(timer.current); timer.current = null; }
       if (pending.current === null || !emailId) return;
       const value = pending.current;
       try {
-        setSavedAt(await save(emailId, value));
+        setSavedAt(await save(emailId, await account, value));
         setFailed(false);
       } catch (err) {
         api.log.warn('quick-notes: save failed', err);
@@ -98,7 +136,7 @@ export function makeNoteEditor(React, api) {
       } finally {
         if (pending.current === value) pending.current = null;
       }
-    }, [emailId]);
+    }, [emailId, account]);
 
     // Typing in one message and switching to another saves the first.
     useEffect(() => () => { void flush(); }, [flush]);

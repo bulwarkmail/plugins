@@ -8,7 +8,7 @@ import * as React from 'react';
 import host from '@plugin-host';
 import { DialogButtons, Field, Input, Loading, Stack, Text } from '@plugin-host/ui';
 import { parcelFromInput } from '../lib/detect.js';
-import { getParcel, rememberParcels, saveParcel } from '../lib/parcels.js';
+import { followedAgain, getParcel, rememberParcels, saveParcel } from '../lib/parcels.js';
 import { carrierLabel, errorText, formatDate, shownStatus, statusLabel, trackLabel } from '../lib/view.js';
 
 const h = React.createElement;
@@ -26,7 +26,7 @@ function AddDialog({ onResult }) {
     setBusy(true);
     try {
       const [stored] = await rememberParcels(host.storage, [found], { now: Date.now() });
-      if (stored.received) await saveParcel(host.storage, { ...stored, received: false });
+      if (stored.received || stored.archived) await saveParcel(host.storage, followedAgain(stored, Date.now()));
       onResult?.({ added: stored.number });
     } catch (err) {
       host.log.warn('parcels: could not add the number', err);
@@ -73,8 +73,8 @@ function ParcelDialog({ number, onResult }) {
   const eta = parcel.eta && status !== 'delivered' ? formatDate(parcel.eta.to || parcel.eta.from, locale) : '';
 
   const markReceived = async () => {
-    const current = (await getParcel(host.storage, parcel.number)) ?? parcel;
-    await saveParcel(host.storage, { ...current, received: true });
+    const current = await getParcel(host.storage, parcel.number);
+    if (current) await saveParcel(host.storage, { ...current, received: true });
     onResult?.({ received: parcel.number });
   };
 

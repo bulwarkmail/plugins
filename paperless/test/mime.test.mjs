@@ -67,6 +67,19 @@ describe('parseMessage', () => {
     expect(new TextDecoder().decode(parsed.attachments[2].data)).toBe('line one continued ä');
   });
 
+  it('reads a message whose header or parameter is named like an object member', () => {
+    const raw = message([
+      '--outer',
+      'Constructor: x',
+      '__proto__: x',
+      'Content-Type: application/pdf; constructor*0=a',
+      'Content-Disposition: attachment; filename="a.pdf"',
+      '',
+      '%PDF',
+    ]);
+    expect(parseMessage(new TextEncoder().encode(`Constructor: x\r\n${raw}`)).attachments.map((a) => a.name)).toEqual(['a.pdf']);
+  });
+
   it('has no attachments for a plain message', () => {
     const raw = 'Subject: hi\r\nContent-Type: text/plain\r\n\r\nJust text\r\n';
     expect(parseMessage(new TextEncoder().encode(raw)).attachments).toEqual([]);
@@ -95,6 +108,20 @@ describe('header helpers', () => {
     const { value, params } = parseParams("attachment; filename*0*=UTF-8''sehr%20lange; filename*1*=r%20Name.pdf");
     expect(value).toBe('attachment');
     expect(params.filename).toBe('sehr langer Name.pdf');
+  });
+
+  it('reads names in raw UTF-8 and in raw Latin-1', () => {
+    const bytes = (s, encoding) => Buffer.from(message([
+      '--outer', 'Content-Type: application/pdf', `Content-Disposition: attachment; filename="${s}"`, '', '%PDF',
+    ]), encoding);
+    expect(parseMessage(bytes('Müller.pdf', 'utf8')).attachments[0].name).toBe('Müller.pdf');
+    expect(parseMessage(bytes('Müller.pdf', 'latin1')).attachments[0].name).toBe('Müller.pdf');
+  });
+
+  it('decodes a letter split over two encoded words', () => {
+    const [a, b] = [Buffer.from('Mü').subarray(0, 2), Buffer.from('Müller').subarray(2)].map((x) => `=?utf-8?B?${x.toString('base64')}?=`);
+    expect(decodeWords(`${a} ${b}`)).toBe('Müller');
+    expect(decodeWords(`Re: ${a}\t${b} (2)`)).toBe('Re: Müller (2)');
   });
 
   it('decodes adjacent encoded words without the space between them', () => {

@@ -97,6 +97,21 @@ describe('From Papra picker', () => {
     expect(rows(view.container)[0].querySelector('[data-file-icon="Old.pdf"]')).toBeTruthy();
   });
 
+  it('asks for the organizations again with Try again when they could not be loaded', async () => {
+    const organizations = [{ id: 'o1', name: 'Home' }];
+    const api = papra({ organizations });
+    let down = true;
+    const fetch = api.proxy.fetch;
+    api.proxy = { accounts: api.proxy.accounts, fetch: (...args) => (down ? proxyResponse('', { status: 503 }) : fetch(...args)) };
+    setApi(api);
+    view = await mount(Picker, { composerId: 'c-5', base: BASE, onClose: () => {} });
+    expect(rows(view.container)).toHaveLength(0);
+    down = false;
+    await act(async () => { button(view.container, 'common.retry').click(); });
+    await settle();
+    expect(rows(view.container).map((r) => r.textContent)).toEqual([expect.stringContaining('Lease.pdf')]);
+  });
+
   it('shows no organization choice with only one', async () => {
     setApi(papra({ organizations: [{ id: 'o1', name: 'Home' }] }));
     view = await mount(Picker, { composerId: 'c-5', onClose: () => {} });

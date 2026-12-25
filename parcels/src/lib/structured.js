@@ -14,7 +14,7 @@ const decodeEntities = (s) => s
   .replace(/&lt;/g, '<')
   .replace(/&gt;/g, '>')
   .replace(/&nbsp;/g, ' ')
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+  .replace(/&#(\d+);/g, (ref, n) => (Number(n) <= 0x10ffff ? String.fromCodePoint(Number(n)) : ref))
   .replace(/&amp;/g, '&');
 
 const isType = (node, type) => {

@@ -129,6 +129,7 @@ describe('connection state', () => {
     let connected = true;
     const { api: a } = api({ extra: { 'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []) } });
     const bg = createBackground(a);
+    await a.storage.set('recent:o1', [{ id: 'd1', name: 'Lease.pdf' }]);
     await bg.refresh();
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
     vi.useFakeTimers();
@@ -139,10 +140,32 @@ describe('connection state', () => {
     } finally {
       vi.useRealTimers();
     }
+    expect(Object.keys(a.storageSnapshot())).toEqual(['connection']);
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
     expect(a.calls('toast.info').map((c) => c.args[0])).toEqual([
       'Papra is disconnected. The API key is still in Papra: delete it under Settings > API keys if nothing else uses it.',
     ]);
+  });
+
+  it('stays connected when the account lookup failed, until the proxy has no credential', async () => {
+    let answer = null;
+    const { api: a, uploads } = api({ connected: false, extra: { 'proxy.connect': async () => ({ connected: false }) },
+      organizationsAnswer: () => answer ?? proxyResponse(JSON.stringify({ organizations: [{ id: 'o1', name: 'Home' }] })) });
+    const save = () => createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'lease.pdf' } });
+    await a.storage.set('connection', { state: 'connected', base: BASE });
+    await save();
+    expect(uploads).toHaveLength(1);
+
+    answer = proxyResponse('', { status: 503 });
+    await save();
+    expect(a.calls('toast.error')).toHaveLength(1);
+    expect(a.calls('proxy.connect')).toHaveLength(0);
+    expect((await a.storage.get('connection')).state).toBe('connected');
+
+    answer = { ...proxyResponse('', { status: 404 }), proxyError: 'no_credential' };
+    await save();
+    expect(a.calls('proxy.connect')).toHaveLength(1);
+    expect((await a.storage.get('connection')).state).toBe('disconnected');
   });
 
   it('keeps the settings row while connected to several organizations, to pick where saves go', async () => {

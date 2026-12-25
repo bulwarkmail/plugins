@@ -50,8 +50,9 @@ export function createTaskTracker({ storage, clientFor, onDone, now = () => Date
     /** Check every open task once. Resolves to how many are still open. */
     pollOnce() {
       return withList(async (list) => {
-        const keep = [];
-        let changed = false;
+        // taskId -> the changed entry, or null for one that is finished.
+        const changes = new Map();
+        const finished = [];
         for (let entry of list) {
           let outcome = null;
           try {
@@ -63,7 +64,7 @@ export function createTaskTracker({ storage, clientFor, onDone, now = () => Date
               } else if (entry.succeededAt == null) {
                 // Filed, but the id isn't there yet: ask again next round.
                 entry = { ...entry, succeededAt: now() };
-                changed = true;
+                changes.set(entry.taskId, entry);
               } else if (now() - entry.succeededAt >= idWaitMs) {
                 outcome = { state: 'success', documentId: null };
               }
@@ -78,12 +79,22 @@ export function createTaskTracker({ storage, clientFor, onDone, now = () => Date
             outcome = entry.succeededAt != null ? { state: 'success', documentId: null } : { state: 'timeout' };
           }
           if (outcome) {
-            try { onDone(entry, outcome); } catch { /* the plugin's own notifier */ }
-          } else {
-            keep.push(entry);
+            changes.set(entry.taskId, null);
+            finished.push([entry, outcome]);
           }
         }
-        if (changed || keep.length !== list.length) await storage.set(TASKS_KEY, keep);
+        if (!changes.size) return list.length;
+        // Read again: after a switch to another account the storage is that
+        // account's. Tasks that aren't in it are reported when it's their turn.
+        const stored = await storage.get(TASKS_KEY);
+        const current = Array.isArray(stored) ? stored : [];
+        const keep = current.map((e) => (changes.has(e.taskId) ? changes.get(e.taskId) : e)).filter(Boolean);
+        const known = new Set(current.map((e) => e.taskId));
+        if (current.some((e) => changes.has(e.taskId))) await storage.set(TASKS_KEY, keep);
+        for (const [entry, outcome] of finished) {
+          if (!known.has(entry.taskId)) continue;
+          try { onDone(entry, outcome); } catch { /* the plugin's own notifier */ }
+        }
         return keep.length;
       });
     },

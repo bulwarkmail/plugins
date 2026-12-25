@@ -185,6 +185,11 @@ describe('schema.org ParcelDelivery', () => {
       .toEqual(['00340434161094042557']);
   });
 
+  it('reads the rest of a message with a character reference that stands for no character', () => {
+    const html = '<div itemscope itemtype="http://schema.org/ParcelDelivery"><span itemprop="trackingNumber" content="&#9999999;"></span></div>';
+    expect(detectParcels({ text: 'UPS: 1Z999AA10123456784', html }).map((p) => p.number)).toEqual(['1Z999AA10123456784']);
+  });
+
   it('ignores broken JSON-LD and javascript: links', () => {
     const html = '<script type="application/ld+json">{ not json</script>'
       + '<script type="application/ld+json">{"@type":"ParcelDelivery","trackingNumber":"1Z999AA10123456784","trackingUrl":"javascript:alert(1)"}</script>';

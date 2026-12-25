@@ -90,6 +90,19 @@ describe('task tracker', () => {
     expect(done).toEqual([{ id: 'a', state: 'success', documentId: null }]);
   });
 
+  it('leaves the tasks of another account alone after a switch while it was asking', async () => {
+    const { api, tracker, done } = setup({ a: { state: 'success', documentId: 7 } });
+    await tracker.add({ taskId: 'a' });
+    const others = [{ taskId: 'z', startedAt: 1000 }];
+    let reads = 0;
+    const get = api.storage.get;
+    api.storage.get = async (key) => { if (++reads === 2) await api.storage.set(key, others); return get(key); };
+    expect(await tracker.pollOnce()).toBe(1);
+    expect(await get(TASKS_KEY)).toEqual(others);
+    // Reported once its own account is back.
+    expect(done).toEqual([]);
+  });
+
   it('does not lose tasks added at the same time', async () => {
     const { tracker } = setup({});
     await Promise.all(['a', 'b', 'c', 'd'].map((id) => tracker.add({ taskId: id })));

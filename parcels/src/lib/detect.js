@@ -13,6 +13,7 @@
 
 import { CARRIERS, carrierById, carrierByName } from './carriers/index.js';
 import { structuredParcels, htmlFromSource } from './structured.js';
+import { publicTrackingUrl } from './view.js';
 
 const TRACKING_WORDS = /track|sendung|paket|parcel|package|shipment|shipping|shipped|dispatch|versand|verfolg|lieferung|zustellung|delivery|colis|suivi|livraison|env[ií]o|seguimiento|entrega|spedizion|pacco|tracciamento|consegna|zending|pakket|bezorg|przesy[lł]k|z[aá]silk|waybill|\bawb\b|consignment|barcode/i;
 
@@ -107,7 +108,7 @@ function describe(carrier, number, extra = {}) {
     number,
     carrier: carrier ? carrier.id : 'other',
     carrierName: carrier ? carrier.name : (extra.carrierName || ''),
-    trackingUrl: extra.trackingUrl || (carrier ? carrier.trackingUrl(number) : `https://t.17track.net/en#nums=${encodeURIComponent(number)}`),
+    trackingUrl: extra.trackingUrl || (carrier ? carrier.trackingUrl(number) : publicTrackingUrl(number)),
     source: extra.source || 'text',
   };
 }
