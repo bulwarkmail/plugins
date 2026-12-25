@@ -172,6 +172,28 @@ describe('uploading to Nextcloud', () => {
     expect([...s.files]).toEqual([[DEST, 5]]);
   });
 
+  it('does not send a large file again when only the answer to its last request got lost', async () => {
+    // Once: the next try finds it. For good: Resume does.
+    for (const answersLost of [1, 3]) {
+      const s = server();
+      let lost = answersLost;
+      const api = fakeApi({ handlers: { 'proxy.fetch': async (...args) => {
+        if (args[2].method !== 'MOVE') return s.handler(...args);
+        if (s.files.has(DEST)) { if (lost-- > 0) throw new TypeError('Failed to fetch'); return proxyResponse('', { status: 404 }); }
+        await s.handler(...args);
+        lost--;
+        throw new TypeError('Failed to fetch');
+      } } });
+      const f = file(25);
+      const upload = () => uploadFile(api, conn, f, '/Up/big.bin', { chunkSize: 10, wait: async () => {}, nextPath: async () => '/Up/big (2).bin' });
+      if (answersLost > 1) await expect(upload()).rejects.toMatchObject({ code: 'unreachable' });
+      expect((await upload()).path).toBe('/Up/big.bin');
+      expect([...s.files]).toEqual([[DEST, 25]]);
+      expect(s.log.filter((l) => l.startsWith('MKCOL'))).toHaveLength(1);
+      expect(await api.storage.get(UPLOADS_KEY)).toEqual({});
+    }
+  });
+
   it('can throw an unfinished upload away', async () => {
     const s = server();
     const api = fakeApi({ handlers: { 'proxy.fetch': s.handler } });

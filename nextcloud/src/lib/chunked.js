@@ -71,6 +71,12 @@ async function withRetry(fn, { retries, signal, wait }) {
   }
 }
 
+/** Whether a file of this size is at `path`. */
+async function isThere(api, conn, path, size) {
+  const entry = await createClient(api, conn).stat(path);
+  return !!entry && !entry.isFolder && entry.size === size;
+}
+
 /**
  * Send the request that creates `destPath`, which never replaces a file: a
  * taken name ends in "exists". When the answer to an earlier attempt got
@@ -82,9 +88,13 @@ async function createFile(api, conn, destPath, size, send, opts) {
     await withRetry(() => { attempts++; return send(); }, opts);
   } catch (err) {
     if (attempts < 2 || !(err instanceof NcError) || !['exists', 'not_found'].includes(err.code)) throw err;
-    const entry = await createClient(api, conn).stat(destPath);
-    if (!entry || entry.isFolder || entry.size !== size) throw err;
+    if (!(await isThere(api, conn, destPath, size))) throw err;
   }
+}
+
+async function forgetUpload(api, key) {
+  const { [key]: _done, ...others } = (await api.storage.get(UPLOADS_KEY)) ?? {};
+  await api.storage.set(UPLOADS_KEY, others);
 }
 
 const MAX_NAMES = 5;
@@ -136,7 +146,12 @@ export async function uploadFile(api, conn, file, destPath, {
   if (record) {
     const listed = await listChunks(api, conn, record.id);
     if (listed) have = listed;
-    else record = null;
+    else if (record.finishing && await isThere(api, conn, destPath, size)) {
+      // Nextcloud put it together, only its answer never came.
+      await forgetUpload(api, key);
+      onProgress?.(size, size);
+      return { path: destPath, chunked: true, resumed: true };
+    } else record = null;
   }
   const resumed = !!record;
   if (!record) {
@@ -179,12 +194,9 @@ export async function uploadFile(api, conn, file, destPath, {
 
   const path = await underFreeName(destPath, nextPath, async (to) => {
     // The chunks stay, so the record follows the file to its new name.
-    const next = resumeKey(to, file);
-    if (next !== key) {
-      const { [key]: _moved, ...others } = (await api.storage.get(UPLOADS_KEY)) ?? {};
-      await api.storage.set(UPLOADS_KEY, { ...others, [next]: record });
-      key = next;
-    }
+    const { [key]: _moved, ...others } = (await api.storage.get(UPLOADS_KEY)) ?? {};
+    key = resumeKey(to, file);
+    await api.storage.set(UPLOADS_KEY, { ...others, [key]: { ...record, finishing: true } });
     await createFile(api, conn, to, size, () => ncRequest(api, davUploadsUrl(conn.origin, conn.userId, record.id, '.file'), {
       method: 'MOVE',
       headers: { Destination: davFilesUrl(conn.origin, conn.userId, to), Overwrite: 'F', 'OC-Total-Length': String(size) },
@@ -192,9 +204,7 @@ export async function uploadFile(api, conn, file, destPath, {
     }), { retries, signal, wait });
   });
 
-  const after = (await api.storage.get(UPLOADS_KEY)) ?? {};
-  delete after[key];
-  await api.storage.set(UPLOADS_KEY, after);
+  await forgetUpload(api, key);
   return { path, chunked: true, resumed };
 }
 
