@@ -59,6 +59,29 @@ describe('attaching files from Nextcloud', () => {
     expect(new Set(links.map((l) => l.id)).size).toBe(2);
   });
 
+  it('goes on after a failed try without sharing a file twice', async () => {
+    const shared = [];
+    let fail = true;
+    const client = { share: async (path) => {
+      if (path === '/b.png' && fail) throw new Error('refused');
+      shared.push(path);
+      return { id: path, url: `https://c.example/s${path}` };
+    } };
+    const made = new Map();
+    await expect(shareEntries(client, entries, { made })).rejects.toThrow('refused');
+    fail = false;
+    expect((await shareEntries(client, entries, { made })).map((l) => l.url)).toEqual(['https://c.example/s/a.pdf', 'https://c.example/s/b.png']);
+    expect(shared).toEqual(['/a.pdf', '/b.png']);
+  });
+
+  it('makes no further links once cancelled', async () => {
+    const ctrl = new AbortController();
+    const made = new Map();
+    const client = { share: async (path) => { ctrl.abort(); return { id: '1', url: `https://c.example/s${path}` }; } };
+    await expect(shareEntries(client, entries, { made, signal: ctrl.signal })).rejects.toMatchObject({ code: 'cancelled' });
+    expect([...made.keys()]).toEqual(['/a.pdf']);
+  });
+
   it('blames the mail server, not Nextcloud, when it refuses the upload', async () => {
     const limited = fakeApi({ handlers: { 'jmap.uploadBlob': async () => { throw new Error('Rate limited by server'); } } });
     await expect(attachEntries(limited, fakeClient(), entries, { onAttach: async () => true })).rejects.toMatchObject({ code: 'mail_rate_limited' });

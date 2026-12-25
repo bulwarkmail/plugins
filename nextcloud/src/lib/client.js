@@ -181,6 +181,11 @@ export function createClient(api, conn) {
       return { id: String(data.id ?? ''), url, password: password || '', expireDate: expireDate || '', name: baseName(path) };
     },
 
+    /** Take a share link back. */
+    async unshare(id) {
+      await ocs(api, origin, `/ocs/v2.php/apps/files_sharing/api/v1/shares/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
     /** A password that meets the server's password rules. */
     async generatePassword() {
       try {

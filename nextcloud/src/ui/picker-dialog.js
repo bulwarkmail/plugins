@@ -23,6 +23,8 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const abortRef = useRef(null);
+  // Links made in a try that didn't finish, with the options they were made with.
+  const madeRef = useRef({ options: '', links: new Map() });
   const browser = useBrowser({ api, client, path, onError: report });
 
   useEffect(() => {
@@ -46,6 +48,14 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
     setError(err);
   };
 
+  /** Take back the links that didn't go into the message, except those for `paths`. */
+  const dropLinks = (paths = []) => {
+    for (const [p, link] of madeRef.current.links) {
+      if (!paths.includes(p) && link.id) void client.unshare(link.id).catch(() => {});
+    }
+    madeRef.current = { options: '', links: new Map() };
+  };
+
   const attach = async () => {
     setError(null);
     const controller = new AbortController();
@@ -63,6 +73,7 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
           return ok;
         },
       });
+      dropLinks();
       onResult({ action: 'attach', attached });
     } catch (err) {
       // Files already in the message stay there; take them out of the
@@ -81,12 +92,23 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
     if (passwordMissing(share)) return;
     setError(null);
     setBusy({ kind: 'share' });
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const password = share.usePassword ? share.password.trim() : '';
+    const options = JSON.stringify([password, share.expireDate]);
+    if (madeRef.current.options !== options) {
+      dropLinks();
+      madeRef.current.options = options;
+    }
     try {
       const links = await shareEntries(client, entries, {
-        password: share.usePassword ? share.password.trim() : '',
+        password,
         includePassword: share.includePassword,
         expireDate: share.expireDate,
+        made: madeRef.current.links,
+        signal: controller.signal,
       });
+      dropLinks(entries.map((e) => e.path));
       onResult({ action: 'links', links });
     } catch (err) {
       fail(err);
@@ -102,8 +124,8 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   ];
   const click = (id) => {
     if (id === 'cancel') {
-      if (busy?.kind === 'attach') abortRef.current?.abort();
-      else onResult(null);
+      if (busy) abortRef.current?.abort();
+      else { dropLinks(); onResult(null); }
     } else if (id === 'attach') void attach();
     else if (id === 'links') void shareLinks();
   };
