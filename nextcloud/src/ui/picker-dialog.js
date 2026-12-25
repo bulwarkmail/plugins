@@ -9,10 +9,9 @@ import {
 import { attachEntries, shareEntries } from '../lib/attach.js';
 import { NcError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
+import { PICKER_FOLDER_KEY } from '../lib/places.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { ShareOptions, defaultShareOptions, passwordMissing } from './share-options.js';
-
-const LAST_PATH_KEY = 'pickerPath';
 
 export function PickerDialog({ api, client, onResult, report, composerId }) {
   const t = api.i18n.t;
@@ -27,11 +26,11 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   const browser = useBrowser({ api, client, path, onError: report });
 
   useEffect(() => {
-    api.storage.get(LAST_PATH_KEY).then((p) => { if (typeof p === 'string' && p) setPath(p); }).catch(() => {});
+    api.storage.get(PICKER_FOLDER_KEY).then((p) => { if (typeof p === 'string' && p) setPath(p); }).catch(() => {});
     return () => abortRef.current?.abort();
   }, []);
 
-  const navigate = (p) => { setPath(p); void api.storage.set(LAST_PATH_KEY, p).catch(() => {}); };
+  const navigate = (p) => { setPath(p); void api.storage.set(PICKER_FOLDER_KEY, p).catch(() => {}); };
   const toggle = (entry) => setSelected((prev) => {
     const next = new Map(prev);
     if (next.has(entry.path)) next.delete(entry.path); else next.set(entry.path, entry);

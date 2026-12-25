@@ -100,6 +100,7 @@ describe('connection state', () => {
     let connected = true;
     const { api: a } = api({ extra: { 'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []) } });
     const bg = createBackground(a);
+    await a.storage.set('recent', { items: [{ id: 'p1', name: 'beach.jpg' }], albums: [] });
     await bg.refresh();
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
     vi.useFakeTimers();
@@ -111,6 +112,7 @@ describe('connection state', () => {
     } finally {
       vi.useRealTimers();
     }
+    expect(await a.storage.get('recent')).toBeNull();
     // Nothing revoked on the service: the key is the user's own.
     expect(a.calls('proxy.fetch')).toHaveLength(0);
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);

@@ -7,6 +7,7 @@ import { CREDENTIAL, ncRequest, ocs } from './client.js';
 import { NcError } from './errors.js';
 import { davUploadsUrl, originOf } from './paths.js';
 import { UPLOADS_KEY } from './chunked.js';
+import { forgetPlaces } from './places.js';
 
 /**
  * The last known connection, so the page, the dialogs and the settings draw
@@ -198,6 +199,7 @@ export async function cleanUpOnServer(api) {
 async function forgetLocal(api) {
   const account = await storedAccount(api);
   if (account) await api.storage.remove(userKey(account.origin, account.username)).catch(() => {});
+  await forgetPlaces(api);
   await rememberConnection(api, null);
 }
 

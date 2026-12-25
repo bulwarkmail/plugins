@@ -8,6 +8,7 @@
 
 import { createClient, normalizeBase } from './client.js';
 import { ImmichError, toImmichError } from './errors.js';
+import { forgetRecent } from './recent.js';
 
 export const PERSONAL = 'personal';
 export const CONNECTION_KEY = 'connection';
@@ -88,6 +89,7 @@ export async function connectPersonal(api, suggestedServer) {
     // A wrong key is not worth keeping: the next try starts clean.
     if (e.key === 'error.token' || e.key === 'error.not_immich') {
       await api.proxy.disconnect(PERSONAL).catch(() => {});
+      await forgetRecent(api);
       await rememberConnection(api, { state: 'disconnected', suggestedServer });
       // Just typed: not deleted, most likely copied wrong.
       if (e.key === 'error.token') e = new ImmichError('error.token_new', {}, e.status);

@@ -3,6 +3,7 @@ import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import {
   adminServer, approveServer, getConnection, startLoginFlow, pollLoginFlow, disconnect,
 } from '../src/lib/connection.js';
+import { readListing, writeListing } from '../src/lib/places.js';
 
 const ORIGIN = 'https://cloud.example.com';
 
@@ -133,5 +134,26 @@ describe('the connection', () => {
     const [, url, init] = api.calls('proxy.fetch')[0].args;
     expect([url, init.method]).toEqual([`${ORIGIN}/ocs/v2.php/core/apppassword?format=json`, 'DELETE']);
     expect(api.calls('proxy.disconnect')).toHaveLength(1);
+  });
+
+  it('keeps no folders of an account that was disconnected', async () => {
+    const api = fakeApi({ handlers: {
+      'proxy.accounts': async () => [account],
+      'proxy.fetch': async () => proxyResponse('{}'),
+      'proxy.disconnect': async () => true,
+    } });
+    await writeListing(api, { origin: ORIGIN, userId: 'alice' }, '/', [{ path: '/a.pdf' }]);
+    await writeListing(api, { origin: ORIGIN, userId: 'alice' }, '/Docs', []);
+    await api.storage.set('pickerPath', '/Docs');
+    await api.storage.set('saveFolder', '/Docs');
+    await disconnect(api);
+    expect(await api.storage.keys()).toEqual(['connection']);
+  });
+
+  it('shows a remembered folder only to the account that listed it', async () => {
+    const api = fakeApi();
+    await writeListing(api, { origin: ORIGIN, userId: 'alice' }, '/', [{ path: '/a.pdf' }]);
+    expect(await readListing(api, { origin: ORIGIN, userId: 'alice' }, '/')).toEqual([{ path: '/a.pdf' }]);
+    expect(await readListing(api, { origin: ORIGIN, userId: 'bob' }, '/')).toBeNull();
   });
 });

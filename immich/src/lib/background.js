@@ -6,6 +6,7 @@ import {
 } from './connection.js';
 import { errorText } from './errors.js';
 import { saveAttachment } from './media.js';
+import { forgetRecent } from './recent.js';
 
 export const ACTION_ATTACH = 'from-immich';
 export const ACTION_SAVE = 'save-attachment';
@@ -102,6 +103,7 @@ export function createBackground(api) {
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
+    void forgetRecent(api);
     for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh().catch(() => {}); }, ms);
   }
 

@@ -38,6 +38,11 @@ export async function readRecent(api) {
   }
 }
 
+/** Forget them: the account was disconnected. */
+export async function forgetRecent(api) {
+  try { await api.storage.remove(RECENT_KEY); } catch { /* storage blocked: nothing was kept */ }
+}
+
 /** Store the first page of the newest photos and/or the albums. */
 export async function writeRecent(api, { items, albums } = {}) {
   try {
