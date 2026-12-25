@@ -7,7 +7,7 @@
 
 import { clip } from './prompts.js';
 import { userZone, whenIn } from './clock.js';
-import { calendarWidget, contactParts, contactsWidget, emailsWidget } from './widgets.js';
+import { allDayText, calendarWidget, contactParts, contactsWidget, emailsWidget } from './widgets.js';
 import { areaTool, areaTools, offered } from './areas/index.js';
 import { accountOfId, findAccount, foldersOf, inOtherAccount, mailAccounts, messageRef, parseMessageRef } from './accounts.js';
 import { findFolder } from './actions.js';
@@ -131,7 +131,7 @@ export function formatEvents(events, { from, to, locale = 'en', zone, calendars 
     }
   };
   const lines = events.slice(0, 60).map((e) => {
-    const when = e.isAllDay ? `${String(e.start ?? '').slice(0, 10)} (all day)` : `${fmt(e.utcStart ?? e.start)}${e.utcEnd ? ` to ${fmt(e.utcEnd)}` : (e.duration ? `, ${e.duration}` : '')}`;
+    const when = e.isAllDay ? allDayText(e) : `${fmt(e.utcStart ?? e.start)}${e.utcEnd ? ` to ${fmt(e.utcEnd)}` : (e.duration ? `, ${e.duration}` : '')}`;
     const where = e.location ? ` at ${e.location}` : '';
     const calendar = calendars[e.calendarId] ? ` [${calendars[e.calendarId]}]` : '';
     return `- ${e.id ? `id ${e.id} | ` : ''}${when}: ${e.title || '(no title)'}${where}${calendar}`;
