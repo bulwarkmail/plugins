@@ -94,6 +94,16 @@ describe('about_person', () => {
     expect(widget.items.map((i) => i.id)).toEqual(['m3', 's1', 'm9', 'm2']);
   });
 
+  it('counts a message to several of their addresses once, or says that the number is an upper limit', async () => {
+    const sentTo = (totals) => apiWith({ handlers: {
+      'email.query': async (q) => (q.recipient
+        ? { emails: [mail('s1', '2026-11-30T15:00:00Z', 'Re: Offer'), ...(q.recipient === 'ada@example.org' ? [mail('s2', '2026-11-29T15:00:00Z', 'Offer')] : [])], total: totals[q.recipient], position: 0, hasMore: false }
+        : { emails: [], total: 0, position: 0, hasMore: false }),
+    } });
+    expect((await about(sentTo({ 'ada@example.org': 2, 'ada@engines.example': 1 }), 'ada')).text).toContain('Mail the user sent them: 2 in all.');
+    expect((await about(sentTo({ 'ada@example.org': 80, 'ada@engines.example': 60 }), 'ada')).text).toContain('Mail the user sent them: up to 140 in all');
+  });
+
   it('asks the mail for each address: the newest, how many, how many lately, the first, and what the user sent', async () => {
     const api = apiWith();
     await about(api, 'ada');
