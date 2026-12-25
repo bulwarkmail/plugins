@@ -173,6 +173,7 @@ describe('card numbers, review findings', () => {
   it('finds a card number after another number', () => {
     expect(findCards('Order 25 4111 1111 1111 1111').map((c) => c.digits)).toEqual(['4111111111111111']);
     expect(findCards('Order 2025 4111 1111 1111 1111 12/30').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('0025 4111 1111 1111 1111').map((c) => c.digits)).toEqual(['4111111111111111']);
     expect(findCards('25 4111111111111111').map((c) => c.digits)).toEqual(['4111111111111111']);
     expect(findCards('25 4111-1111-1111-1111').map((c) => c.digits)).toEqual(['4111111111111111']);
     expect(findCards('7 3782 822463 10005').map((c) => c.digits)).toEqual(['378282246310005']);

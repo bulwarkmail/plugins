@@ -4,7 +4,7 @@
  * that pass the Luhn check and start like a card a network issues, with a
  * length that network uses. Runs of one repeated digit, the digits of an
  * IBAN found in the same text and numbers after "+" or starting "00"
- * (international phone numbers) don't count. In a run that doesn't pass as
+ * (international phone numbers, up to 15 digits after the "00") don't count. In a run that doesn't pass as
  * a whole, each group of digits is tried as a card number and as the start
  * of one written 4-4-4-4 or 4-6-5, so a card number is also found between
  * an order number, the expiry date or the security code.
@@ -96,7 +96,7 @@ export function findCards(text, skip = []) {
     if (skip.some((r) => start < r.end && end > r.start)) continue;
     // A phone number: "+49 151 ..." (also "+ 49") or "0049 151 ...".
     const before = text.slice(Math.max(0, start - 2), start);
-    if (/\+\s?$/u.test(before) || raw.startsWith('00')) continue;
+    if (/\+\s?$/u.test(before) || (raw.startsWith('00') && raw.replace(SEP, '').length <= 17)) continue;
     const digits = cardIn(raw);
     if (!digits) continue;
     out.push({ digits, start, end });
