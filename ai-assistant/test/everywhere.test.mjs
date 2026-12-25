@@ -325,6 +325,17 @@ describe('the panel next to a view', () => {
     expect(within(turn).queryByText('Waiting for a reply')).toBeNull();
   });
 
+  it('looks back to the same time again after a Catch me up that couldn\'t read the inbox', async () => {
+    const api = briefApi({ handlers: { 'email.search': async () => { throw new Error('server away'); } } });
+    await api.storage.set(CONSENT, true);
+    const visit = Date.parse('2026-11-01T20:00:00Z');
+    await api.storage.set(LAST_VISIT_KEY, visit);
+    await mount(api, { view: 'contacts', context: {} });
+    await click(screen.getByRole('button', { name: 'Catch me up' }));
+    await waitFor(() => expect(document.querySelector('[data-turn="assistant"][data-status="done"]')).toBeTruthy());
+    expect(await api.storage.get(LAST_VISIT_KEY)).toBe(visit);
+  });
+
   describe('Catch me up asked again', () => {
     const VISIT = Date.parse('2026-11-01T20:00:00Z');
     const LATER_MS = NOW.getTime() + 10 * 60_000;
