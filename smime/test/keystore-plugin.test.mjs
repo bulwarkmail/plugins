@@ -752,6 +752,26 @@ describe('the verdict as reader notices', () => {
     expect(await api.storage.get('fresh:mail-1')).toBe(true);
   });
 
+  it('Unlock now renders the message again also when the storage takes no more', async () => {
+    const { api, hooks, activate } = plugin({ features: {}, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
+    await activate(api);
+    await saveImported();
+    api.storage.set = async () => { throw new Error('Plugin storage is full'); };
+    await hooks.onAction({ surface: 'reader-notices', actionId: 'unlock', context: { emailId: 'mail-1', noticeId: 'smime-0' } });
+    expect(api.calls('ui.rerenderEmail')).toHaveLength(1);
+  });
+
+  it('keeps the newest verdicts only', async () => {
+    const { api, hooks } = plugin({ features: {}, handlers: withMail('cbc.p7m') });
+    for (let i = 0; i < 1000; i++) await api.storage.set(`verify:old-${i}`, { isSigned: true, at: i });
+    await api.storage.set('prefs.v1', { defaultSign: true });
+    await hooks.onRenderEmailBody(bodyOf(), encryptedMail());
+    const stored = async () => (await api.storage.keys()).filter((k) => k.startsWith('verify:'));
+    await expect.poll(async () => (await stored()).length).toBeLessThanOrEqual(300);
+    expect(await stored()).toEqual(expect.arrayContaining(['verify:mail-1', 'verify:old-999']));
+    expect(await api.storage.get('prefs.v1')).toEqual({ defaultSign: true });
+  });
+
   it('opens the certificate details in a dialog', async () => {
     const { api, hooks, activate } = plugin({ features: {} });
     await activate(api);

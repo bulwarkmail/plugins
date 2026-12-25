@@ -767,6 +767,10 @@ async function maybeAutoImportSigner(status, chain = []) {
 const verdicts = new Map();
 const accounts = new Map();
 const REMEMBERED_VERDICTS = 300;
+// The host gives the plugin 1 MB per account: this many verdicts of at most this length
+// (as JSON) leave room for the rest.
+const STORED_VERDICTS = 300;
+const STORED_VERDICT_LENGTH = 3000;
 
 /** The reader notices for a message, drawn by the host, replaced with each new verdict. */
 function pushNotices(emailId, status) {
@@ -785,7 +789,37 @@ async function persistVerifyStatus(emailId, status) {
   verdicts.set(emailId, kept);
   while (verdicts.size > REMEMBERED_VERDICTS) verdicts.delete(verdicts.keys().next().value);
   pushNotices(emailId, status);
-  try { await host.storage.set(VERIFY_PREFIX + emailId, { ...kept, at: Date.now() }); } catch { /* ignore */ }
+  const key = VERIFY_PREFIX + emailId;
+  const entry = { ...kept, at: Date.now() };
+  try {
+    if (JSON.stringify(entry).length > STORED_VERDICT_LENGTH) await host.storage.remove(key);
+    else await host.storage.set(key, entry);
+  } catch { /* ignore */ }
+  void pruneVerdicts();
+}
+
+let pruning = false;
+
+/** Keeps the newest stored verdicts. Removes a few more than needed, so it isn't due after each message. */
+async function pruneVerdicts() {
+  if (pruning) return;
+  pruning = true;
+  try {
+    const keys = ((await host.storage.keys()) || []).filter((k) => k.startsWith(VERIFY_PREFIX));
+    if (keys.length <= STORED_VERDICTS) return;
+    const dated = await Promise.all(keys.map(async (key) => [key, (await host.storage.get(key))?.at || 0]));
+    dated.sort((a, b) => a[1] - b[1]);
+    for (const [key] of dated.slice(0, keys.length - STORED_VERDICTS + 50)) await host.storage.remove(key);
+  } catch (err) {
+    host.log.warn('S/MIME: clearing old verdicts failed', err);
+  } finally {
+    pruning = false;
+  }
+}
+
+/** The flags of an earlier page (see shareRender). */
+async function clearFreshFlags() {
+  for (const key of (await host.storage.keys()) || []) if (key.startsWith(FRESH_PREFIX)) await host.storage.remove(key);
 }
 
 /** Another login's messages: their ids can be the same as the last one's. */
@@ -851,9 +885,12 @@ const LIST_FAILURES = { denied: 'os-list-denied', busy: 'os-busy', failed: 'os-b
 const RENDER_SHARE_MS = 15_000;
 const renderShares = new Map();
 
+// Also in memory, for when the storage takes no more.
+const fresh = new Set();
+
 async function shareRender(key, ctx, run) {
-  let wantsFresh = false;
-  try { wantsFresh = !!(await host.storage.get(FRESH_PREFIX + ctx.id)); } catch { /* no flag */ }
+  let wantsFresh = fresh.delete(ctx.id);
+  try { wantsFresh = !!(await host.storage.get(FRESH_PREFIX + ctx.id)) || wantsFresh; } catch { /* no flag */ }
   if (wantsFresh) {
     renderShares.delete(key);
     try { await host.storage.remove(FRESH_PREFIX + ctx.id); } catch { /* it's only read here */ }
@@ -879,6 +916,7 @@ async function shareRender(key, ctx, run) {
 
 function forgetRenders() {
   renderShares.clear();
+  fresh.clear();
 }
 
 /** What decrypted content is, as detectSmime names it. Without a smime-type the CMS inside says it. */
@@ -1158,7 +1196,8 @@ const composeDeps = {
 
 /** Render the message again past the shared result of a recent render (see shareRender). */
 async function renderAfresh(emailId) {
-  await host.storage.set(FRESH_PREFIX + emailId, true);
+  fresh.add(emailId);
+  try { await host.storage.set(FRESH_PREFIX + emailId, true); } catch (err) { host.log.warn('S/MIME: could not store the flag for a new render', err); }
   await host.ui.rerenderEmail();
 }
 
@@ -1343,6 +1382,8 @@ export async function activate(api) {
   forgetRebuiltKeys();
   try { await clearSessionKeys(); } catch (err) { api.log.warn('S/MIME: clearSessionKeys failed', err); }
   keepSessionShort(api);
+  void clearFreshFlags().catch(() => {});
+  void pruneVerdicts();
   let keyCount = 0;
   try { keyCount = (await listKeyRecords()).length; } catch (err) { api.log.warn('S/MIME: listKeyRecords failed', err); }
   try { await publishComposeActions(api, composeDeps); } catch (err) { api.log.warn('S/MIME: setActions failed', err); }
