@@ -51,13 +51,16 @@ export function isMedia(name, type) {
 export function toAsset(raw) {
   const name = String(raw?.originalFileName || 'photo');
   const kind = raw?.type === 'VIDEO' ? 'video' : 'image';
+  // localDateTime is the clock where the photo was taken, written as if it were UTC.
+  const local = raw?.localDateTime;
   return {
     id: String(raw?.id || ''),
     name,
     kind,
     type: raw?.originalMimeType || mediaType(name, '') || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
     size: Number(raw?.exifInfo?.fileSizeInByte) || 0,
-    takenAt: raw?.localDateTime || raw?.fileCreatedAt || '',
+    takenAt: local || raw?.fileCreatedAt || '',
+    ...(local ? { localTime: true } : {}),
   };
 }
 

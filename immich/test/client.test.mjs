@@ -35,8 +35,9 @@ describe('media types', () => {
 
   it('reads an asset with its size and date', () => {
     expect(toAsset(raw('a1', { type: 'VIDEO', originalMimeType: 'video/mp4', originalFileName: 'a1.mp4' }))).toEqual({
-      id: 'a1', name: 'a1.mp4', kind: 'video', type: 'video/mp4', size: 1234, takenAt: '2026-07-01T10:00:00.000Z',
+      id: 'a1', name: 'a1.mp4', kind: 'video', type: 'video/mp4', size: 1234, takenAt: '2026-07-01T10:00:00.000Z', localTime: true,
     });
+    expect(toAsset({ id: 'a2', fileCreatedAt: '2026-07-01T10:00:00.000Z' })).not.toHaveProperty('localTime');
   });
 });
 

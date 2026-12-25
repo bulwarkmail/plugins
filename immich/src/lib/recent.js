@@ -16,6 +16,7 @@ function cleanItem(a) {
     type: String(a.type || ''),
     size: Number(a.size) || 0,
     takenAt: String(a.takenAt || ''),
+    ...(a.localTime === true ? { localTime: true } : {}),
   };
 }
 
