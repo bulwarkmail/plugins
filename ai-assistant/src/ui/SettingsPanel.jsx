@@ -30,18 +30,21 @@ function AccountSettings(props) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
-  const reload = useCallback(async () => {
+  /** Read the choices again. `fill`: the text fields that take the stored text; the others keep what is being typed. */
+  const reload = useCallback(async (fill) => {
     const next = await loadSetup(api);
     setSetup(next);
-    setModel(chosenModel(next.prefs, next.endpoint?.provider));
-    setInstructions(next.prefs.instructions ?? '');
-    const own = next.prefs.own ?? {};
-    if (PROVIDERS.includes(own.provider)) setOwnProvider(own.provider);
-    if (own.baseUrl) setOwnUrl(own.baseUrl);
-    setOwnModel(own.model ?? '');
+    if (fill.includes('model')) setModel(chosenModel(next.prefs, next.endpoint?.provider));
+    if (fill.includes('instructions')) setInstructions(next.prefs.instructions ?? '');
+    if (fill.includes('own')) {
+      const own = next.prefs.own ?? {};
+      if (PROVIDERS.includes(own.provider)) setOwnProvider(own.provider);
+      if (own.baseUrl) setOwnUrl(own.baseUrl);
+      setOwnModel(own.model ?? '');
+    }
   }, [api]);
 
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => { void reload(['model', 'instructions', 'own']); }, [reload]);
 
   if (!setup) return <Loading label={t('common.loading')} />;
 
@@ -55,7 +58,12 @@ function AccountSettings(props) {
 
   const save = async (patch, { quiet = false } = {}) => {
     await savePrefs(api, patch);
-    await reload();
+    await reload([
+      // Another service has a model name of its own.
+      ...('model' in patch || 'provider' in patch || 'useOwn' in patch ? ['model'] : []),
+      ...('instructions' in patch ? ['instructions'] : []),
+      ...('own' in patch ? ['own'] : []),
+    ]);
     setProblem('');
     if (!quiet) api.toast.success(t('settings.saved'));
   };
@@ -72,7 +80,7 @@ function AccountSettings(props) {
       // The same way "Change key" on the chat's error card saves one (lib/key-help.js).
       const result = await connectOwnKey(api, { provider: ownProvider, baseUrl, model: ownModel });
       if (result.connected) {
-        await reload();
+        await reload(['model', 'own']);
         api.toast.success(t('settings.connected', { host: hostOf(result.origin) }));
       }
     } catch {
