@@ -78,16 +78,22 @@ export function invoiceFromBytes(kind, bytes) {
   return null;
 }
 
+/** The host doesn't hand out an attachment this large, however often it is asked. */
+const isTooLarge = (err) => /larger than \d+ bytes/.test(String(err?.message ?? err));
+
 /**
  * The e-invoice of a message, or null. `read(blobId)` resolves to the
- * attachment's bytes (api.email.getAttachment(...).data).
+ * attachment's bytes (api.email.getAttachment(...).data). Without an invoice
+ * a failed read is thrown: the file that is missing may be the invoice.
  */
 export async function findInvoice(attachments, read) {
+  let failed = null;
   for (const att of candidates(attachments)) {
     let data;
     try {
       data = await read(att.blobId);
-    } catch {
+    } catch (err) {
+      if (!isTooLarge(err)) failed ??= err ?? new Error('the attachment could not be read');
       continue;
     }
     const found = invoiceFromBytes(att.kind, data);
@@ -98,5 +104,6 @@ export async function findInvoice(attachments, read) {
       };
     }
   }
+  if (failed) throw failed;
   return null;
 }
