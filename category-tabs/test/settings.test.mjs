@@ -155,6 +155,19 @@ describe('category-tabs settings', () => {
     expect(synced).toEqual(['config']);
   });
 
+  it('gives nothing to an account switched to meanwhile', async () => {
+    const api = fakeApi();
+    await api.storage.set('config', defaultConfig());
+    const before = api.storageSnapshot();
+    let current = true;
+    const get = api.storage.get;
+    api.storage.get = async (key) => { const value = await get(key); if (key === 'config') current = false; return value; };
+    const set = vi.spyOn(api.storage, 'set');
+    await shareSettings(api, () => current);
+    expect(set).not.toHaveBeenCalled();
+    expect(api.storageSnapshot()).toEqual(before);
+  });
+
   it('resets after asking', async () => {
     vi.useFakeTimers();
     const config = defaultConfig();

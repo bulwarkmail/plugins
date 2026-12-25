@@ -47,13 +47,15 @@ export async function loadOverrides(api) {
 
 /**
  * Settings saved in this browser only go to the account, once per browser.
- * The account's own win when it has some.
+ * The account's own win when it has some. Stops once `isCurrent` says that
+ * another account is in use, whose storage these are not for.
  */
-export async function shareSettings(api) {
+export async function shareSettings(api, isCurrent = () => true) {
   if (await api.storage.get('shared')) return;
   for (const key of ['config', 'senderOverrides']) {
     const stored = await api.storage.get(key);
+    if (!isCurrent()) return;
     if (stored != null) await save(api, key, stored);
   }
-  await api.storage.set('shared', true);
+  if (isCurrent()) await api.storage.set('shared', true);
 }
