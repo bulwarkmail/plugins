@@ -21,7 +21,7 @@
 const host = require('@plugin-host');
 
 import {
-  buildMimeMessage, buildMimeEntity, wrapCmsAsSmimeMessage, wrapDetachedSignedMessage, base64Encode, parseAddress,
+  buildMimeMessage, buildMimeEntity, wrapCmsAsSmimeMessage, wrapDetachedSignedMessage, base64Encode, parseAddress, newMessageId,
 } from './mime-builder.js';
 import { smimeSign, smimeSignDetached } from './smime-sign.js';
 import { smimeEncrypt } from './smime-encrypt.js';
@@ -606,6 +606,19 @@ async function fetchAttachments(req) {
 // why before returning ABORT.
 const ABORT = { abort: true };
 
+// Sends whose answer was lost, by composer: { message, messageId }. The host knows a
+// repeat by its Message-ID, so the same message sent again keeps the one it had. A changed
+// message is a new one.
+const unconfirmed = new Map();
+const isUnconfirmed = (err) => err?.name === 'SendUnconfirmedError';
+
+function messageKey(req) {
+  return JSON.stringify([
+    req.identityId || req.identity, req.fromEmail || req.from, req.to, req.cc, req.bcc, req.subject, req.textBody || req.text,
+    req.htmlBody || req.html, req.inReplyTo, req.references, (req.attachments || []).map((a) => a && [a.blobId, a.name, a.type]),
+  ]);
+}
+
 async function onComposeSend(req) {
   if (!req || typeof req !== 'object') return undefined;
 
@@ -617,6 +630,7 @@ async function onComposeSend(req) {
     return ABORT; // refuse rather than send plaintext when sign/encrypt was requested
   }
 
+  let messageId;
   try {
     const identityId = req.identityId || req.identity || '';
     if (!identityId) throw new Error(t('send.noIdentity'));
@@ -640,7 +654,10 @@ async function onComposeSend(req) {
 
     // Build the inner MIME message from the draft.
     const attachments = await fetchAttachments(req);
+    const earlier = unconfirmed.get(req.composerId);
+    messageId = earlier?.message === messageKey(req) ? earlier.messageId : newMessageId(from);
     const mimeInput = {
+      messageId,
       from,
       to,
       cc,
@@ -679,9 +696,15 @@ async function onComposeSend(req) {
     host.toast.success(t(`${req.delayedUntil ? 'scheduled' : 'sent'}.${how}`));
     // The composer is done; the next one starts from the defaults.
     forgetComposer(req.composerId);
+    unconfirmed.delete(req.composerId);
     return false; // we handled the send
   } catch (err) {
     host.log.error('onComposeSend failed', err);
+    // It may have gone out: the host says so in the composer.
+    if (isUnconfirmed(err)) {
+      if (req.composerId) unconfirmed.set(req.composerId, { message: messageKey(req), messageId });
+      return ABORT;
+    }
     host.toast.error(t('send.failed', { error: errorMessage(t, err) }));
     return ABORT; // nothing was sent: keep the draft, and never fall back to plaintext
   }

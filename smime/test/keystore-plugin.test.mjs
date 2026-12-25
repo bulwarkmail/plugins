@@ -161,6 +161,28 @@ describe('sending', () => {
     expect(status.cryptoValid).toBe(true);
   });
 
+  it('sends the same message again under the same Message-ID after a lost answer, a changed one under a new one', async () => {
+    const ids = [];
+    let lost = true;
+    const { api, hooks } = plugin({ handlers: {
+      'jmap.sendRaw': async (bytes) => {
+        ids.push(/^Message-ID: (.+)$/m.exec(new TextDecoder().decode(bytes))[1]);
+        if (lost) throw Object.assign(new Error('timed out'), { name: 'SendUnconfirmedError' });
+      },
+    } });
+    const request = (over) => sendRequest({ composerId: 'c1', ...over });
+    await expect(hooks.onComposeSend(request())).resolves.toEqual(ABORT);
+    // The host says in the composer that it may have gone out.
+    expect(toasts(api, 'error')).toEqual([]);
+    await hooks.onComposeSend(request());
+    await hooks.onComposeSend(request({ textBody: 'Hello again' }));
+    lost = false;
+    await expect(hooks.onComposeSend(request({ textBody: 'Hello again' }))).resolves.toBe(false);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(ids[3]).toBe(ids[2]);
+  });
+
   it('keeps OS keys out of IndexedDB', async () => {
     const { ks, hooks } = plugin();
     await hooks.onComposeSend(sendRequest());
