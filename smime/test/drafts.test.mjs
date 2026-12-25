@@ -333,6 +333,31 @@ describe('a composer opened from an encrypted draft', () => {
     expect(ticks(api).at(-1)).toMatchObject({ composerId: 'second', checked: true });
   });
 
+  // The webmail adds the identity's own Bcc addresses to a send, not to the draft.
+  it('has Encrypt ticked in each composer when two drafts are alike, also with an automatic Bcc', async () => {
+    const { api, hooks } = await reopened();
+    const saved = (await hooks.onBeforeDraftAutoSave(draft({ composerId: 'first', attachments: [] })));
+    await hooks.onBeforeEditDraft({ ...fetched(saved), id: 'draft-9', to: [{ name: 'Bob', email: 'bob@example.org' }] });
+    const send = (composerId) => hooks.onBeforeEmailSend({ composerId, to: ['bob@example.org'], cc: [], bcc: ['archive@example.com'], subject: 'Plans', textBody: SECRET, fromEmail: FROM });
+    for (const composerId of ['second', 'second', 'third']) {
+      await send(composerId);
+      expect(ticks(api).at(-1)).toMatchObject({ composerId, checked: true });
+    }
+    const before = ticks(api).length;
+    await send('fourth');
+    expect(ticks(api)).toHaveLength(before);
+  });
+
+  it('has Encrypt ticked after the webmail moved the composer, which gives it a new id', async () => {
+    const it = plugin({ ticked: false, savedDraft: () => ({ text: saved.body }) });
+    await click(it.hooks, 'first');
+    const saved = await it.hooks.onBeforeDraftAutoSave(draft({ composerId: 'first', attachments: [] }));
+    expect((await it.hooks.onBeforeDraftAutoSave(next({ composerId: 'moved' }))).body).not.toContain(SECRET);
+    expect(ticks(it.api).at(-1)).toMatchObject({ composerId: 'moved', checked: true });
+    const plain = plugin({ ticked: false, savedDraft: () => ({ text: SECRET }) });
+    expect(await plain.hooks.onBeforeDraftAutoSave(next())).toBeUndefined();
+  });
+
   it('keeps Encrypt unticked when the user unticked it there', async () => {
     const { hooks } = await reopened();
     await click(hooks, 'second');

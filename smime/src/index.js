@@ -1382,11 +1382,15 @@ async function attachmentBytes(att) {
   }
 }
 
-// The encrypted drafts opened in this page, by id: whom they are to and their subject. The
-// next composer that saves over one, or sends that message, gets Encrypt ticked: the
-// webmail doesn't say which composer a draft was opened in.
+// The encrypted drafts opened in this page, by id: whom they are to, their subject, and the
+// composer one was found to be in. The next composer that saves over one, or sends that
+// message, gets Encrypt ticked: the webmail doesn't say which composer a draft was opened in.
 const openedDrafts = new Map();
 const REMEMBERED_DRAFTS = 50;
+// The composers that saved a draft in this page.
+const savingComposers = new Set();
+// A composer's first save looks at the draft it replaces, for this long.
+const REPLACED_DRAFT_MS = 1500;
 // A save asks what the system store has, within this time and without a dialog.
 const DRAFT_OS_LIST_MS = 1500;
 
@@ -1437,23 +1441,55 @@ async function draftKey(fromEmail) {
   return system.find(certValidNow) ?? system[0] ?? null;
 }
 
-/** What a draft and the message sent from it have in common. */
-function messageFor(email) {
-  const recipients = new Set([...emailsOf(email.to), ...emailsOf(email.cc), ...emailsOf(email.bcc)]);
-  return JSON.stringify([[...recipients].sort(), String(email.subject || '').trim()]);
+function messageOf(email) {
+  return {
+    visible: JSON.stringify([...new Set([...emailsOf(email.to), ...emailsOf(email.cc)])].sort()),
+    bcc: emailsOf(email.bcc),
+    subject: String(email.subject || '').trim(),
+  };
 }
+
+/** Whether `sent` can be the opened draft: a send also goes to the identity's own Bcc addresses. */
+const sentFrom = (opened, sent) => opened.visible === sent.visible && opened.subject === sent.subject
+  && opened.bcc.every((email) => sent.bcc.includes(email));
 
 function rememberOpenedDraft(email) {
   openedDrafts.delete(email.id);
-  openedDrafts.set(email.id, messageFor(email));
+  openedDrafts.set(email.id, messageOf(email));
   if (openedDrafts.size > REMEMBERED_DRAFTS) openedDrafts.delete(openedDrafts.keys().next().value);
 }
 
-/** Tick Encrypt in the composer that has the opened encrypted draft `draftId`. */
+/** Whether the draft `draftId` is saved encrypted. */
+async function savedEncrypted(draftId) {
+  if ((await composeDeps.listKeyRecords()).length === 0) return false;
+  const saved = await within(REPLACED_DRAFT_MS, Promise.resolve(host.email.get(draftId))).catch(() => null);
+  return holdsSealedDraft(saved?.text);
+}
+
+/**
+ * Tick Encrypt in the composer whose save replaces the encrypted draft `draftId`: one opened
+ * from it, or one the webmail moved to another place or window, which has a new id there.
+ */
 async function tickForDraft(composerId, draftId) {
-  if (!composerId || !openedDrafts.has(draftId)) return;
+  if (!composerId) return;
+  const first = !savingComposers.has(composerId);
+  savingComposers.add(composerId);
+  if (!openedDrafts.has(draftId)
+    && !(first && draftId && !(await intentFor(composerId, composeDeps)).encrypt && await savedEncrypted(draftId))) return;
   await tickEncrypt(host, composeDeps, composerId);
   openedDrafts.delete(draftId);
+}
+
+/** Tick Encrypt in the composer that sends an opened encrypted draft as it is: no save has done it. */
+async function tickForMessage(email) {
+  if (!email.composerId) return;
+  const sent = messageOf(email);
+  const opened = [...openedDrafts.values()];
+  const draft = opened.find((d) => d.composerId === email.composerId) ?? opened.find((d) => !d.composerId && sentFrom(d, sent));
+  if (!draft) return;
+  // Kept, but for no other composer: two drafts can have the same recipients and subject.
+  draft.composerId = email.composerId;
+  await tickEncrypt(host, composeDeps, email.composerId);
 }
 
 /** Whether Encrypt is ticked in the composer a draft comes from. */
@@ -1743,11 +1779,7 @@ async function onBeforeEmailSend(email) {
       host.toast.error(t(problem));
       return false;
     }
-    // Opened from an encrypted draft and sent without a change: no save has ticked Encrypt.
-    const message = messageFor(email);
-    for (const [draftId, opened] of openedDrafts) {
-      if (opened === message) await tickForDraft(email.composerId, draftId);
-    }
+    await tickForMessage(email);
     // The sign intent as onComposeSend reads it: this composer's choice, else
     // the defaults. (Encrypt needs no private key.)
     const { sign } = await intentFor(email.composerId, composeDeps);

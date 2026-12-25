@@ -136,7 +136,9 @@ material ever leaves the device.
   again: untick Encrypt to save it as plain text. A draft saved before you ticked
   Encrypt stays as it is on the server until the next change is saved. The
   webmail doesn't say which composer a draft is opened in, so Encrypt gets ticked
-  there with its first save, or when it is sent. Opening a draft with the key
+  there with its first save, or when it is sent. The same goes for a composer
+  moved to another place or window, whose first save finds the draft encrypted;
+  one sent from there without another save goes by the tick you see. Opening a draft with the key
   locked asks for its passphrase. Without it, or without the key, the composer
   shows the note, and such a draft is neither saved over nor sent. When the
   attachments take longer than the
