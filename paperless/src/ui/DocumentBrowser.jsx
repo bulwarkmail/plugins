@@ -98,7 +98,8 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [open, setOpen] = useState(null);
-  const [picked, setPicked] = useState(() => new Set());
+  // id -> document, so what was ticked stays when another search replaces the list.
+  const [picked, setPicked] = useState(() => new Map());
   const [progress, setProgress] = useState(null);
   const api = getApi();
   const attachedCount = useRef(0);
@@ -150,7 +151,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
 
   const set = (patch) => { setOpen(null); setFilters((prev) => ({ ...prev, ...patch })); };
   const list = results ?? [];
-  const pickedDocs = list.filter((d) => picked.has(d.id));
+  const pickedDocs = [...picked.values()];
   const filtered = !isDefault({ ...filters, text: '' });
 
   const attach = async (docs) => {
@@ -165,7 +166,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
           onProgress,
           onAttached: (doc) => {
             attachedCount.current++;
-            setPicked((prev) => { const n = new Set(prev); n.delete(doc.id); return n; });
+            setPicked((prev) => { const n = new Map(prev); n.delete(doc.id); return n; });
           },
         });
       } else {
@@ -196,7 +197,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
     if (composerId) return n ? t('browse.attach_here_count', { count: n }) : t('browse.attach_here');
     return n ? t('browse.attach_count', { count: n }) : t('browse.attach');
   };
-  const togglePick = (id) => setPicked((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const togglePick = (doc) => setPicked((prev) => { const n = new Map(prev); if (n.has(doc.id)) n.delete(doc.id); else n.set(doc.id, doc); return n; });
 
   const wrap = (header, body) => (inDialog
     ? <Stack gap={4}>{body}</Stack>
@@ -271,8 +272,8 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
   // ─── The list ───
   const selectionActions = picked.size > 0 && !inDialog && (
     <>
-      <Button variant="ghost" onClick={() => setPicked(new Set())}>{t('browse.clear_selection')}</Button>
-      <Button icon="paperclip" busy={!!progress} disabled={pickedDocs.length === 0} onClick={() => attach(pickedDocs)}>
+      <Button variant="ghost" onClick={() => setPicked(new Map())}>{t('browse.clear_selection')}</Button>
+      <Button icon="paperclip" busy={!!progress} onClick={() => attach(pickedDocs)}>
         {t('browse.attach_count', { count: picked.size })}
       </Button>
     </>
@@ -335,7 +336,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
                 ...(doc.tags || []).map((id) => nameOf(tax?.tags, id)),
               ].filter(Boolean).join(', ')}
               checked={picked.has(doc.id)}
-              onCheck={() => togglePick(doc.id)}
+              onCheck={() => togglePick(doc)}
               checkLabel={t('browse.select', { title: doc.title })}
               onClick={() => setOpen(doc)}
               actions={(
@@ -361,7 +362,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
         <DialogButtons
           buttons={[
             { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
-            { id: 'attach', label: attachLabel(picked.size), variant: 'primary', disabled: pickedDocs.length === 0, busy: !!progress },
+            { id: 'attach', label: attachLabel(picked.size), variant: 'primary', disabled: picked.size === 0, busy: !!progress },
           ]}
           onClick={(id) => {
             if (id === 'cancel') close();
