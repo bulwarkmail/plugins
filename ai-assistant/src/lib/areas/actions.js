@@ -427,7 +427,7 @@ const updateEvent = {
     // The event keeps its own time zone. The card and the model's times are in
     // the user's: `shownStart` is the old start there, `stored` the way back.
     const shownStart = inZone(oldStart, event.timeZone, ctx?.zone);
-    const stored = (local) => (wasAllDay ? local : inZone(local, ctx?.zone, event.timeZone));
+    const stored = (local) => inZone(local, ctx?.zone, event.timeZone);
     const isAllDay = typeof args.isAllDay === 'boolean' ? args.isAllDay : undefined;
     const start = args.start !== undefined ? text(args.start, 30) : undefined;
     const end = args.end !== undefined ? text(args.end, 30) : undefined;

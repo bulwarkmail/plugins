@@ -185,6 +185,10 @@ describe('changing an event', () => {
     // An end before the start in the user's zone is refused.
     await expect(describeAction(api, 'update_event', { id: 'E1', end: '2026-11-03T15:30' }, ctxFor(api))).rejects.toThrow(/end is before start/);
     expect((await describeAction(api, 'delete_event', { id: 'E1' }, ctxFor(api))).summary).toBe('Delete “Dentist” on Tuesday 3 November, 16:00?');
+    // Also when an all-day event of another zone gets a time.
+    const allDay = apiWith({ 'calendar.getEvent': async () => ({ ...EVENT, start: '2026-11-03T00:00:00', duration: 'P1D', isAllDay: true, timeZone: 'America/New_York' }) });
+    await run(allDay, 'update_event', { id: 'E1', start: '2026-11-03T15:00' });
+    expect(allDay.calls('calendar.updateEvent')[0].args[1]).toEqual({ isAllDay: false, start: '2026-11-03T09:00' });
   });
 
   it('turns an all-day end into the day after, and refuses nothing to change', async () => {
