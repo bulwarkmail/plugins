@@ -259,10 +259,13 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
     });
     let turn;
     let shrunk = false;
+    let half = 0;
     for (;;) {
       try {
         turn = await ask();
         if (cacheTrial) cacheModes.set(endpoint.baseUrl, cache);
+        // Later chats start with the size only when the service took it.
+        if (shrunk) rememberBudget(endpoint, half);
         break;
       } catch (err) {
         const refused = err instanceof AiError && err.code === 'bad_request' && cache !== 'off' && !isOfficialAnthropic(endpoint.baseUrl);
@@ -278,11 +281,10 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
           imagesRefused = true;
         } else if (!shrunk && err instanceof AiError && err.code === 'too_long' && !signal?.aborted) {
           // Too long for this model after all: half of it, once, and the same for the rest of the answer.
-          const half = Math.floor(conversationSize(history) / 2);
+          half = Math.floor(conversationSize(history) / 2);
           if (!fitConversation(history, half, { hard: true })) throw err;
           shrunk = true;
           budget = Math.min(budget, half);
-          rememberBudget(endpoint, half);
         } else {
           throw err;
         }
