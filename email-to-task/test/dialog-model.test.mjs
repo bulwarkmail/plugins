@@ -69,6 +69,18 @@ describe('prepareDialog', () => {
     const s = await prepareDialog(api({ store: { tasks: { M1: [ref] } } }), { emailIds: ['M1'], location: LOCATION });
     expect(s.items[0].existing).toEqual([ref]);
   });
+
+  it("keeps the tasks of a shared mailbox's message apart from an own message with the same id", async () => {
+    const ref = { target: 'vikunja', taskId: '5', title: 'Old', createdAt: '2026-10-01T00:00:00Z' };
+    const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' } }, own: 'me', store: { tasks: { M1: [ref] } } });
+    const s = await prepareDialog(a, { emailIds: ['M1'], accountId: 'team', location: LOCATION });
+    expect(s.items[0].existing).toEqual([]);
+    await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'none', items: s.items });
+    const stored = await a.storage.get('tasks');
+    expect(stored.M1).toEqual([ref]);
+    expect(stored['team/M1']).toHaveLength(1);
+    expect((await prepareDialog(a, { emailIds: ['M1'], accountId: 'team', location: LOCATION })).items[0].existing).toHaveLength(1);
+  });
 });
 
 describe('checkExisting', () => {

@@ -6,7 +6,7 @@ import { findDueDate } from './due-date.js';
 import { detectPriority } from './priority.js';
 import { messageLink, taskDescription, taskTitle, webmailBase } from './message.js';
 import { TARGETS, contextFor, loadAccounts, loadConfig, targetById } from './targets/index.js';
-import { forgetTask, loadPrefs, loadTasks, rememberTasks, savePrefs, tasksFor } from './task-store.js';
+import { forgetTask, loadPrefs, loadTasks, rememberTasks, savePrefs, taskKey, tasksFor } from './task-store.js';
 import { markMessages } from './mark-done.js';
 import { TaskError, toTaskError } from './errors.js';
 
@@ -78,7 +78,7 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
     const owner = own ? (email.accountId && email.accountId !== own ? email.accountId : undefined) : accountId;
     const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false, owner });
     item.accountId ??= accountId;
-    item.existing = tasksFor(taskMap, id);
+    item.existing = tasksFor(taskMap, taskKey(id, owner));
     items.push(item);
   }
   const targets = TARGETS.map((target) => ({
@@ -134,7 +134,7 @@ export async function checkExisting(api, state) {
       const target = targetById(ref.target);
       const ctx = target && contextFor(api, target, { config: state.config, accounts: state.accounts });
       const exists = ctx ? await target.exists(ctx, ref) : null;
-      if (exists === false) await forgetTask(api, item.emailId, ref.taskId);
+      if (exists === false) await forgetTask(api, taskKey(item.emailId, item.owner), ref.taskId);
       else kept.push(ref);
     }
     out.push({ ...item, existing: kept });
@@ -144,7 +144,7 @@ export async function checkExisting(api, state) {
 
 /**
  * Create one task per item, one after the other. `onProgress(done, total)`.
- * Resolves to `{ created: [{ emailId, accountId, ref }], failed: [{ emailId, error }] }`;
+ * Resolves to `{ created: [{ emailId, accountId, owner, ref }], failed: [{ emailId, error }] }`;
  * the created ones are remembered and their messages marked.
  */
 export async function createTasks(api, state, form, onProgress = () => {}) {
@@ -176,6 +176,7 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
       created.push({
         emailId: item.emailId,
         accountId: item.accountId,
+        owner: item.owner,
         ref: { target: target.id, taskId: result.taskId, title, url: result.url ?? null, containerId: form.containerId || null },
       });
     } catch (err) {
