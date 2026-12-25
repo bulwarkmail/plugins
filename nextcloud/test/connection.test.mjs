@@ -83,6 +83,19 @@ describe('Login Flow v2 through the proxy', () => {
     expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/p`, token: 't' }, { sleep: async () => {} })).toBe(true);
   });
 
+  it('is done when the poll that got the app password lost its answer', async () => {
+    const polls = [proxyResponse('', { status: 404 }), null, proxyResponse('', { status: 404 })];
+    const api = fakeApi({ handlers: { 'proxy.fetch': async (_cred, url) => {
+      if (url.includes('/cloud/user')) return proxyResponse(JSON.stringify({ ocs: { data: { id: 'alice' } } }));
+      const res = polls.shift();
+      if (!res) throw new Error('Network error');
+      return res;
+    } } });
+    expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/login/v2/poll`, token: 't' }, { sleep: async () => {} })).toBe(true);
+    // Only the poll after the lost one is checked.
+    expect(api.calls('proxy.fetch').filter((c) => c.args[1].includes('/cloud/user'))).toHaveLength(1);
+  });
+
   it('gives up when the flow expired', async () => {
     let clock = 0;
     const api = fakeApi({ handlers: { 'proxy.fetch': async () => proxyResponse('', { status: 404 }) } });

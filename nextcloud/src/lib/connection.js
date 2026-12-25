@@ -163,10 +163,13 @@ const sleepFor = (ms, signal) => new Promise((resolve, reject) => {
  * the app password; resolves once it did. The answers are read as text:
  * Nextcloud says "not yet" with a 404, and a reverse proxy in front of the
  * webmail may swap that answer's body for its own HTML error page. A poll
- * lost to the network doesn't end the wait.
+ * lost to the network doesn't end the wait. It may have been the one that
+ * got the app password, which Nextcloud hands out once, so after it a "not
+ * yet" is checked by asking who is signed in.
  */
 export async function pollLoginFlow(api, { endpoint, token }, { signal, intervalMs = POLL_INTERVAL_MS, timeoutMs = POLL_TIMEOUT_MS, sleep = sleepFor, now = Date.now } = {}) {
   const started = now();
+  let lost = false;
   for (;;) {
     if (signal?.aborted) throw new NcError('cancelled');
     const res = await ncRequest(api, endpoint, {
@@ -188,6 +191,8 @@ export async function pollLoginFlow(api, { endpoint, token }, { signal, interval
       if (data?.captured) return true;
       throw new NcError('bad_answer', { detail: 'no app password' });
     }
+    if (res && lost && await ocs(api, originOf(endpoint), '/ocs/v2.php/cloud/user', { signal }).then(() => true, () => false)) return true;
+    lost = !res;
     if (now() - started > timeoutMs) throw new NcError('login_expired');
     await sleep(intervalMs, signal);
   }
