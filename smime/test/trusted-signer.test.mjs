@@ -169,6 +169,12 @@ describe('a signer under a trusted issuer', () => {
     expect(o.rows.map((r) => r.tone)).toEqual(['success']);
   });
 
+  it('reads the other certificates of the admin setting when one is damaged', async () => {
+    const damaged = '-----BEGIN CERTIFICATE-----\nMIIBcTC\n-----END CERTIFICATE-----\n';
+    const o = await open(cms, BOB, { config: { trustedIssuers: `${damaged}${pem(ca.der)}` } });
+    expect(o.rows.map((r) => r.tone)).toEqual(['success']);
+  });
+
   it('loses the verdict on the next opening once the trusted issuer is removed', async () => {
     await trustIssuer(ca);
     expect((await open(cms, BOB)).rows.map((r) => r.tone)).toEqual(['success']);

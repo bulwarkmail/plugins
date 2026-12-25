@@ -31,13 +31,15 @@ export function isPem(data) {
 
 /**
  * The DER of every CERTIFICATE block in a PEM text, as ArrayBuffers. Line breaks inside a
- * block don't matter, so text pasted into a one-line field still reads.
+ * block don't matter, so text pasted into a one-line field still reads. A block that is
+ * no base64 is left out and handed to `onDamaged` with the error.
  */
-export function pemCertificates(text) {
+export function pemCertificates(text, onDamaged) {
   const out = [];
   for (const m of String(text || '').matchAll(/-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\s]*?)-----END CERTIFICATE-----/g)) {
     const b64 = m[1].replace(/\s/g, '');
-    if (b64) out.push(Convert.FromBase64(b64));
+    if (!b64) continue;
+    try { out.push(Convert.FromBase64(b64)); } catch (err) { onDamaged?.(err); }
   }
   return out;
 }

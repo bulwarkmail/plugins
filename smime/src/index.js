@@ -133,7 +133,7 @@ async function adminIssuers() {
     const config = typeof host.config?.get === 'function' ? await host.config.get() : null;
     if (config && typeof config.trustedIssuers === 'string') text = config.trustedIssuers;
   } catch { /* no admin setting: no issuers from it */ }
-  const ders = pemCertificates(text);
+  const ders = pemCertificates(text, (err) => host.log.warn('S/MIME: skipping a damaged certificate in the trusted issuers', err));
   adminIssuerCache = { at: Date.now(), ders };
   return ders;
 }

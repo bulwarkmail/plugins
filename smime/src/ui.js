@@ -449,7 +449,8 @@ export function makeUi(host, deps) {
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const pem = deps.pemCertificates(new TextDecoder().decode(buf));
+        // The user picked this file: a damaged certificate in it is said, not left out.
+        const pem = deps.pemCertificates(new TextDecoder().decode(buf), (err) => { throw err; });
         const known = new Set(trusted.filter((r) => r.kind === 'issuer').map((r) => r.fingerprint));
         const added = [];
         // A CA with name constraints is refused: they aren't checked, so it would vouch beyond them.
