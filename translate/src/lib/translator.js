@@ -35,6 +35,15 @@ export function messageKey(id, accountId) {
   return `${accountId || ''}/${id}`;
 }
 
+/** The message's own Message-ID, '' while its header isn't loaded. */
+function mailIdOf(email) {
+  const field = Object.entries(email.headers || {}).find(([name]) => name.toLowerCase() === 'message-id');
+  return field ? String(field[1]).trim() : '';
+}
+
+/** Whether two views with one key are different messages: the host names no account for mail in an open shared folder. */
+const otherMail = (a, b) => !!(a?.mailId && b?.mailId && a.mailId !== b.mailId);
+
 export function createTranslator(api) {
   const t = (key, vars) => api.i18n.t(key, vars);
   const locale = () => api.i18n.getLocale?.() || api.i18n.locale || 'en';
@@ -177,6 +186,8 @@ export function createTranslator(api) {
       return;
     }
     const startedIn = login;
+    // The message went from under the key: what comes back isn't for the one there now.
+    const gone = () => login !== startedIn || otherMail(views.get(key), view);
     states.set(key, 'busy');
     await update(key);
     try {
@@ -188,7 +199,7 @@ export function createTranslator(api) {
       let from = null;
       for (const chunk of chunks) {
         const answer = await api.translate.text({ text: chunk, to, from: sourceLanguage(view) || 'auto' });
-        if (login !== startedIn) return;
+        if (gone()) return;
         parts.push(answer?.text || '');
         from = from || answer?.from || null;
       }
@@ -205,7 +216,7 @@ export function createTranslator(api) {
       await update(key);
       await rerender();
     } catch (err) {
-      if (login !== startedIn) return;
+      if (gone()) return;
       const code = err && typeof err.code === 'string' ? err.code : 'failed';
       if (code === 'not_configured') service = { ...service, available: false };
       api.log?.warn?.(`Translation failed (${code})`);
@@ -241,6 +252,8 @@ export function createTranslator(api) {
     readerNotices(email) {
       if (!email || !email.id) return [];
       const key = messageKey(email.id, email.accountId);
+      const mailId = mailIdOf(email);
+      if (otherMail(views.get(key), { mailId })) for (const store of [views, translations, shown, states, blobs]) store.delete(key);
       const known = views.get(key) || {};
       // Only what translating needs. The first ask can come before the body
       // is loaded, so what a fuller earlier view had is kept.
@@ -250,6 +263,7 @@ export function createTranslator(api) {
         text: (typeof email.text === 'string' && email.text.trim()) ? email.text : (known.text || ''),
         language: email.language || known.language || null,
         detectedLanguage: email.detectedLanguage || known.detectedLanguage || null,
+        mailId: mailId || known.mailId || '',
       };
       remember(views, key, view, 300);
       remember(keyById, email.id, key, 300);
