@@ -162,6 +162,26 @@ describe('add_tasks', () => {
     expect(api.calls('tasks.delete').map((c) => c.args[0])).toEqual(['T1', 'T2', 'T3']);
   });
 
+  it('undoes the rest when one of the tasks is gone, and fails only when a task that is there stays', async () => {
+    const left = new Set(['T1', 'T3']);
+    let locked = 'T3';
+    const change = async (id) => {
+      if (!left.has(id)) throw new Error(`tasks.delete: no task with id "${id}"`);
+      if (id === locked) throw new Error('server away');
+      left.delete(id);
+    };
+    const api = makeApi({ handlers: { 'tasks.delete': change, 'tasks.setComplete': change, 'tasks.get': async (id) => (left.has(id) ? { id } : null) } });
+    const undo = { action: 'add_tasks', ids: ['T1', 'T2', 'T3'] };
+    await expect(undoAction(api, undo)).rejects.toThrow('server away');
+    expect([...left]).toEqual(['T3']);
+    locked = '';
+    await undoAction(api, undo);
+    expect(left.size).toBe(0);
+    left.add('T3');
+    await undoAction(api, { action: 'complete_tasks', ids: ['T2', 'T3'], done: false });
+    expect(left.size).toBe(0);
+  });
+
   it('refuses more than one call takes, whole, and says how to go on', async () => {
     const api = makeApi();
     const tasks = Array.from({ length: MAX_TASKS_PER_CALL + 1 }, (_, i) => ({ title: `Task ${i}` }));

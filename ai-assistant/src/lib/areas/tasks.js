@@ -519,7 +519,7 @@ const addTasks = {
     };
   },
   async undo(api, undo) {
-    for (const id of undo.ids ?? []) await api.tasks.delete(id);
+    await undoEach(api, undo.ids, (id) => api.tasks.delete(id));
   },
 };
 
@@ -607,6 +607,20 @@ const updateTask = {
   },
 };
 
+/** Take back a change to several tasks. One that is gone by now needs nothing; throws at the end when others failed. */
+async function undoEach(api, ids, change) {
+  let failure = null;
+  for (const id of ids ?? []) {
+    try {
+      await change(id);
+    } catch (err) {
+      const gone = await Promise.resolve(api.tasks.get(id)).then((task) => !task, () => false);
+      if (!gone) failure ??= err;
+    }
+  }
+  if (failure) throw failure;
+}
+
 /** complete_tasks and reopen_tasks: the same card and undo, the other way round. */
 function tickAction(name, done) {
   return {
@@ -656,7 +670,7 @@ function tickAction(name, done) {
       };
     },
     async undo(api, undo) {
-      for (const id of undo.ids ?? []) await api.tasks.setComplete(id, undo.done);
+      await undoEach(api, undo.ids, (id) => api.tasks.setComplete(id, undo.done));
     },
   };
 }
