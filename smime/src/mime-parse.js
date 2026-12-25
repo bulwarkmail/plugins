@@ -61,6 +61,11 @@ export function opaqueBody(bytes) {
   return { body: latin1Bytes(node.body), shape: shapeOf(node) };
 }
 
+/** The Content-Type of an entity's own header block, unfolded; '' when it has none. */
+export function entityContentType(bytes) {
+  return parseHeaders(splitHeader(binaryString(bytes))[0])['content-type'] || '';
+}
+
 /**
  * Whether the boundary of a multipart/signed message appears in its body only where this
  * reader split it: on the message's own delimiter lines, and on the delimiter lines of

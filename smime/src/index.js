@@ -32,7 +32,7 @@ import {
 import {
   detectSmime, serverReadsSignedWhole, serverReadsPkcs7Mime, serverPartIsEntity, serverPartIsMessage,
 } from './smime-detect.js';
-import { parseMime, extractDetachedSigned, opaqueBody } from './mime-parse.js';
+import { parseMime, extractDetachedSigned, opaqueBody, entityContentType } from './mime-parse.js';
 import { importPkcs12, unlockPrivateKey } from './pkcs12.js';
 import {
   parseCertificatePemOrDer, parseCertificateDer, extractCertificateInfo, computeFingerprint, issuerCapabilities,
@@ -872,6 +872,21 @@ function forgetRenders() {
   renderShares.clear();
 }
 
+/** Verifies the signature on decrypted content; `type` as detectSmime names it. Throws when it can't. */
+async function verifyInner(bytes, type, fromEmail) {
+  const trust = await loadTrust();
+  if (type === 'detached-sig') {
+    const signed = extractDetachedSigned(bytes);
+    if (!signed) throw new MalformedMessageError();
+    const v = await smimeVerifyDetached(signed.signatureDer, signed.entityBytes, fromEmail, trust);
+    v.status.format = 'detached';
+    return v;
+  }
+  const v = await smimeVerify(normalizeCmsBytes(bytesArrayBuffer(bytes)), fromEmail, trust);
+  v.status.format = 'opaque';
+  return v;
+}
+
 async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
   const failed = (decryptionError) => {
     const status = { isEncrypted: true, decryptionSuccess: false, decryptionError };
@@ -918,23 +933,25 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
 
     if (result.keyRecordId) await markSessionKeysUsed(result.keyRecordId).catch(() => {});
 
-    // Decrypted inner content may itself be a signed CMS — either nested as a
-    // MIME entity (RFC 8551 sign-then-encrypt, the Outlook/Thunderbird form)
-    // or, more rarely, raw CMS DER. Detect both.
+    // Decrypted inner content may itself be signed (RFC 8551 §3.7): as a nested MIME
+    // entity, multipart/signed or application/pkcs7-mime, or, more rarely, as raw CMS DER.
     let innerBytes = result.mimeBytes;
     const verification = { isEncrypted: true, decryptionSuccess: true };
-    const innerCt = innerContentType(innerBytes);
-    const innerDet = detectSmime(innerCt, null, null);
-    const looksSigned = innerDet.type === 'signed-data' || innerBytes[0] === 0x30;
-    if (looksSigned) {
+    const innerType = detectSmime(entityContentType(innerBytes)).type;
+    if (innerType === 'detached-sig' || innerType === 'signed-data' || innerBytes[0] === 0x30) {
       try {
-        const signedDer = normalizeCmsBytes(bytesArrayBuffer(innerBytes));
-        const v = await smimeVerify(signedDer, fromEmail, await loadTrust());
-        v.status.format = 'opaque';
+        const v = await verifyInner(innerBytes, innerType, fromEmail);
         innerBytes = v.mimeBytes;
         Object.assign(verification, v.status, { isEncrypted: true, decryptionSuccess: true });
         await maybeAutoImportSigner(v.status, v.chain);
-      } catch { /* not actually signed; keep decrypted content as-is */ }
+      } catch (err) {
+        // Content that says it is signed and can't be verified reads as invalid, as an
+        // unencrypted message does. Anything else is not signed: shown as it is.
+        if (innerType) {
+          host.log.warn('verifying the signature inside an encrypted message failed', err);
+          Object.assign(verification, { isSigned: true, signatureValid: false, signatureError: err && err.message ? err.message : String(err) });
+        }
+      }
     }
 
     // EFAIL: CBC lets whoever holds the ciphertext reshape the plaintext without the key, for
@@ -1113,12 +1130,6 @@ async function onRenderEmailBody(body, ctx) {
   return undefined;
 }
 
-// Sniff the Content-Type of an inner MIME entity (first headers only).
-function innerContentType(bytes) {
-  const head = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 2048));
-  const m = head.match(/content-type:\s*([^\r\n]+)/i);
-  return m ? m[1].trim() : '';
-}
 
 // ─── UI ────────────────────────────────────────────────────────────────
 

@@ -18,8 +18,11 @@ import {
   makeCa, makeLeaf, signedCms, signedCmsSha1, pem, opaqueMessage, OPAQUE_SIGNED,
 } from './helpers/test-certificates.mjs';
 import { smimeVerify } from '../src/smime-verify.js';
+import { smimeSignDetached } from '../src/smime-sign.js';
+import { smimeEncrypt } from '../src/smime-encrypt.js';
+import { wrapCmsAsSmimeMessage, wrapDetachedSignedMessage } from '../src/mime-builder.js';
 import { makeTrust } from '../src/trust.js';
-import { computeFingerprint } from '../src/certificate-utils.js';
+import { computeFingerprint, parseCertificatePemOrDer } from '../src/certificate-utils.js';
 import { saveTrusted, listTrusted, deleteTrusted } from '../src/key-storage.js';
 import { bannerRows } from '../src/ui.js';
 
@@ -92,6 +95,47 @@ async function open(signed, from, options = {}) {
 async function trustIssuer(issuer) {
   await saveTrusted({ id: `issuer-${issuer.der.length}-${Math.random()}`, kind: 'issuer', certificate: issuer.der.buffer.slice(0), fingerprint: await computeFingerprint(issuer.der) });
 }
+
+// Signed first, then encrypted: what the reader makes of the signature inside.
+describe('a signature inside an encrypted message', () => {
+  const HEADERS = { from: { email: BOB }, to: [{ email: 'smime-test@example.com' }], subject: 'Minutes' };
+  const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+
+  /** Opens `inner`, encrypted (AES-CBC) to the fixture key, which the system store holds. */
+  async function openEncrypted(inner) {
+    const own = parseCertificatePemOrDer(fixture('cert.pem').toString()).toSchema(true).toBER(false);
+    const enveloped = await bytesOf(await smimeEncrypt(inner, [], own));
+    const raw = await bytesOf(wrapCmsAsSmimeMessage(enveloped, { ...HEADERS, smimeType: 'enveloped-data' }));
+    const { hooks } = plugin({ raw });
+    return hooks.onRenderEmailBody({ html: '', text: '' }, {
+      id: 'mail-1', contentType: 'application/pkcs7-mime; smime-type=enveloped-data', blobId: 'raw', from: [{ email: BOB }],
+    });
+  }
+
+  async function detached(shown = MESSAGE) {
+    const signature = await smimeSignDetached(MESSAGE, leaf.key.privateKey, leaf.der, []);
+    return bytesOf(wrapDetachedSignedMessage(shown, signature, HEADERS));
+  }
+
+  it('is checked when it is detached, and covers the content shown', async () => {
+    await trustIssuer(ca);
+    const result = await openEncrypted(await detached());
+    expect(result.text).toContain('The minutes are attached.');
+    expect(result.attachments).toEqual([]);
+    expect(result.blockExternalContent).toBeUndefined();
+    expect(result.verification).toMatchObject({ isEncrypted: true, decryptionSuccess: true, format: 'detached', signerVerified: true });
+    expect(tones(result.verification)).toEqual(['success', 'success']);
+  }, 30_000);
+
+  it('reads as invalid when it is detached and does not match the content', async () => {
+    await trustIssuer(ca);
+    const other = new TextEncoder().encode('Content-Type: text/plain; charset=utf-8\r\n\r\nThe minutes are elsewhere.\r\n');
+    const result = await openEncrypted(await detached(other));
+    expect(result.verification).toMatchObject({ isSigned: true, signatureValid: false, cryptoValid: false });
+    expect(result.blockExternalContent).toBe(true);
+    expect(tones(result.verification)).toContain('destructive');
+  }, 30_000);
+});
 
 describe('a signer under a trusted issuer', () => {
   it('gets the trusted verdict when the user trusts the issuer', async () => {
