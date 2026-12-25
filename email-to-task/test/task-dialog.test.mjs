@@ -178,6 +178,22 @@ describe('TaskDialog', () => {
     expect(last[1].disabled).toBeFalsy();
   });
 
+  it('shows the projects of the service chosen last, whichever answers first', async () => {
+    let answer;
+    const slow = new Promise((resolve) => { answer = resolve; });
+    const api = makeApi({
+      accounts: [{ credentialId: 'vikunja', origin: 'http://localhost:18456', connected: true }, { credentialId: 'todoist', origin: 'https://api.todoist.com', connected: true }],
+      fetch: async (id) => (id === 'vikunja' ? slow : proxyResponse({ results: [{ id: 't1', name: 'Errands' }] })),
+    });
+    await open(api);
+    fireEvent.change(screen.getByLabelText('Add to'), { target: { value: 'todoist' } });
+    await screen.findByRole('option', { name: 'Errands' });
+    await act(async () => { answer(proxyResponse([{ id: 2, title: 'Bulwark inbox' }])); await slow; });
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.queryByRole('option', { name: 'Bulwark inbox' })).toBeNull();
+    expect(screen.getByRole('option', { name: 'Errands' })).toBeTruthy();
+  });
+
   it('closes with nothing on Cancel', async () => {
     const api = makeApi();
     const onResult = await open(api);
