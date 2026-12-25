@@ -18,10 +18,26 @@ async function fetchDiscovery(issuerUrl) {
 }
 
 /**
+ * Whether the access token is a JWT that names `audience` as its aud, azp or
+ * client_id. Reads the claims only: the issuer has to have accepted the
+ * token first.
+ */
+function isIssuedFor(token, audience) {
+  let claims;
+  try {
+    claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+  } catch {
+    return false;
+  }
+  return [claims?.aud, claims?.azp, claims?.client_id].flat().includes(audience);
+}
+
+/**
  * Verify a Bearer token by calling the OIDC userinfo endpoint.
  * Returns the user info (including email, name, etc.) on success, or null on failure.
+ * With an `audience`, the token also has to be issued for that application.
  */
-export async function verifyToken(token, issuerUrl) {
+export async function verifyToken(token, issuerUrl, audience = '') {
   try {
     const discovery = await fetchDiscovery(issuerUrl);
     if (!discovery.userinfo_endpoint) {
@@ -33,6 +49,10 @@ export async function verifyToken(token, issuerUrl) {
     });
 
     if (!res.ok) return null;
+    if (audience && !isIssuedFor(token, audience)) {
+      console.error('Token refused: it is not a JWT whose aud, azp or client_id is OIDC_AUDIENCE');
+      return null;
+    }
 
     return await res.json();
   } catch (err) {
