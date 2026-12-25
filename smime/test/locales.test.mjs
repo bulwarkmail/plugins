@@ -333,12 +333,13 @@ describe('S/MIME in another language', () => {
     expect(api.calls('toast.info')[0].args[0]).toBe('‹lock.done› me@x.org');
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '‹keys.delete›' })); });
-    expect(api.calls('ui.confirm')[0].args[0]).toMatchObject({ title: '‹delete.title›', message: '‹delete.message› me@x.org', confirmLabel: '‹delete.confirm›' });
+    expect(api.calls('ui.confirm')[0].args[0]).toMatchObject({ title: '‹delete.title›', message: '‹delete.message› me@x.org ‹delete.drafts›', confirmLabel: '‹delete.confirm›' });
     expect(api.calls('toast.success').at(-1).args[0]).toBe('‹delete.done›');
   });
 
-  it('says that drafts encrypted to a key won\'t open any more, with encryptDrafts on', async () => {
-    for (const [encryptDrafts, message] of [[true, '‹delete.message› me@x.org ‹delete.drafts›'], [false, '‹delete.message› me@x.org']]) {
+  // Also with encryptDrafts off: drafts saved before are still encrypted to the key.
+  it('says that drafts encrypted to a key won\'t open any more', async () => {
+    for (const [encryptDrafts, message] of [[true, '‹delete.message› me@x.org ‹delete.drafts›'], [false, '‹delete.message› me@x.org ‹delete.drafts›']]) {
       const api = fakeApi({ locale: 'xx', translations: { en, xx: pseudo }, settings: { encryptDrafts }, handlers: { 'ui.confirm': async () => false } });
       const { SettingsSection } = makeUi(api, deps({ listKeyRecords: async () => [KEY] }));
       await act(async () => { render(React.createElement(SettingsSection)); });
