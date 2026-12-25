@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+- Files the mail server is too small for can be attached as well: the plugin offers to upload them to Nextcloud, whatever their size
+- Shared files are a block at the end of the message, each with its size, expiry date and a Download button that starts the download at once
+
+### Changed
+- Large files upload while you go on writing, with the progress on the attachment. Before, the dialog stayed in front of the message until the upload was done
+- Files attached together are asked about once
+- The file picker offers only a link for files over 25 MB, which it can't attach as a copy
+- Needs Bulwark 1.26.0 or later
+
 ## 1.3.0 (2026-12-16)
 
 ### Added

@@ -13,6 +13,9 @@ import { PICKER_FOLDER_KEY } from '../lib/places.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { ShareOptions, defaultShareOptions, passwordMissing } from './share-options.js';
 
+/** The most the webmail hands a plugin's upload to the mail server at once. */
+const COPY_LIMIT = 25 * 1024 * 1024;
+
 export function PickerDialog({ api, client, onResult, report, composerId }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale();
@@ -116,11 +119,13 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   };
 
   const none = !entries.length;
-  const attachButton = { id: 'attach', label: t('picker.attach'), variant: showShare ? 'secondary' : 'primary', disabled: none || !!busy, busy: busy?.kind === 'attach' };
-  const linksButton = { id: 'links', label: showShare ? t('picker.createLinks') : t('picker.shareLinks'), variant: showShare ? 'primary' : 'secondary', disabled: none || !!busy || (showShare && passwordMissing(share)), busy: busy?.kind === 'share' };
+  const linksOnly = entries.some((e) => e.size > COPY_LIMIT);
+  const linksFirst = showShare || linksOnly;
+  const attachButton = { id: 'attach', label: t('picker.attach'), variant: linksFirst ? 'secondary' : 'primary', disabled: none || linksOnly || !!busy, busy: busy?.kind === 'attach' };
+  const linksButton = { id: 'links', label: showShare ? t('picker.createLinks') : t('picker.shareLinks'), variant: linksFirst ? 'primary' : 'secondary', disabled: none || !!busy || (showShare && passwordMissing(share)), busy: busy?.kind === 'share' };
   const buttons = [
     { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
-    ...(showShare ? [attachButton, linksButton] : [linksButton, attachButton]),
+    ...(linksFirst ? [attachButton, linksButton] : [linksButton, attachButton]),
   ];
   const click = (id) => {
     if (id === 'cancel') {
@@ -136,6 +141,7 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
     h(BrowserList, { api, browser, mode: 'files', selected, onNavigate: navigate, onToggle: toggle }),
     // What is picked, once something is (the title already says what to do).
     entries.length ? h(Text, { tone: 'muted', size: 'xs' }, t('picker.selected', { count: entries.length, size: formatSize(total, locale) })) : null,
+    linksOnly && !showShare ? h(Text, { tone: 'muted', size: 'xs' }, errorText(t, new NcError('too_large'))) : null,
     showShare ? h(Stack, { gap: 3 }, h(Heading, { level: 4 }, t('share.options')), h(ShareOptions, { api, client, value: share, onChange: setShare })) : null,
     busy?.kind === 'attach' ? h(Stack, { gap: 2 },
       h(Text, { size: 'xs' }, t('picker.downloading', { name: busy.name ?? '', index: (busy.index ?? 0) + 1, count: busy.count ?? 1 })),

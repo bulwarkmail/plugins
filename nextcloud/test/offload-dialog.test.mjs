@@ -39,7 +39,7 @@ describe('the password of a share link', () => {
     });
     setApi(api);
     await act(async () => {
-      render(React.createElement(PluginDialog, { view: 'offload', fileId: 'f1', name: 'video.mp4', size: 50 * 1024 * 1024, onResult: vi.fn() }));
+      render(React.createElement(PluginDialog, { view: 'offload', files: [{ name: 'video.mp4', size: 50 * 1024 * 1024 }], limit: null, onResult: vi.fn() }));
     });
     const label = manifest.locales.en['offload.upload'];
     await screen.findByRole('button', { name: label });
@@ -59,7 +59,7 @@ async function renderDialog(view) {
   setApi(api);
   const onResult = vi.fn();
   await act(async () => {
-    render(React.createElement(PluginDialog, { view, fileId: 'f1', name: 'video.mp4', size: 50 * 1024 * 1024, onResult }));
+    render(React.createElement(PluginDialog, { view, files: [{ name: 'video.mp4', size: 50 * 1024 * 1024 }], limit: null, onResult }));
   });
   await screen.findByText('Sign in again');
   return onResult;

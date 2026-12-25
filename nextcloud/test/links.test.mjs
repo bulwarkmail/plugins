@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
-import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { linkBlock, escapeHtml } from '../src/lib/links.js';
+import { describe, expect, it } from 'vitest';
+import { fileLink } from '../src/lib/links.js';
 import { hooks } from '../src/index.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
@@ -10,33 +8,16 @@ const t = (key, vars) => (en[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars 
 
 const link = (over = {}) => ({ id: 'l1', name: 'Report 2026.pdf', size: 2048, url: 'https://c.example/s/abc', password: '', includePassword: false, expireDate: '', ...over });
 
-describe('the link block', () => {
-  it('lists each link with size, password only when wanted, and expiry', () => {
-    const block = linkBlock(t, [
-      link(),
-      link({ id: 'l2', name: 'a<b>.txt', size: 0, password: 'pw1', includePassword: true, expireDate: '2026-11-01' }),
-      link({ id: 'l3', name: 'secret.zip', password: 'pw2', includePassword: false }),
-    ], 'en');
-    expect(block.html).toContain('<strong>Files shared with Nextcloud</strong>');
-    expect(block.html).toContain('<a href="https://c.example/s/abc">Report 2026.pdf</a> (2 KB)');
-    expect(block.html).toContain('a&lt;b&gt;.txt</a> (password: pw1, available until 2026-11-01)');
-    expect(block.html).not.toContain('pw2');
-    expect(block.text).toContain('- Report 2026.pdf: https://c.example/s/abc (2 KB)');
-    expect(block.text).not.toContain('pw2');
+describe('a share as a file link', () => {
+  it('downloads at once and says size, expiry, and the password only when wanted', () => {
+    expect(fileLink(t, link({ expireDate: '2026-11-01', password: 'pw1', includePassword: true }), 'en'))
+      .toEqual({ name: 'Report 2026.pdf', url: 'https://c.example/s/abc/download', details: '2 KB, available until November 1, 2026, password: pw1' });
+    expect(fileLink(t, link({ password: 'pw2' }), 'en').details).toBe('2 KB');
   });
 
-  it('drops links that are not http(s)', () => {
-    expect(linkBlock(t, [link({ url: 'javascript:alert(1)' })], 'en')).toEqual({ html: '', text: '' });
-  });
-
-  it('escapes quotes in attributes', () => {
-    expect(escapeHtml('"x\'')).toBe('&quot;x&#39;');
-  });
-
-  it('makes real links, so the composer shows them as links', () => {
-    const { html } = linkBlock(t, [link()], 'en');
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    expect([...doc.querySelectorAll('a')].map((a) => [a.getAttribute('href'), a.textContent])).toEqual([['https://c.example/s/abc', 'Report 2026.pdf']]);
+  it('has no details for a folder that does not expire', () => {
+    expect(fileLink(t, link({ name: 'Photos', size: 0, url: 'https://c.example/index.php/s/abc/' }), 'en'))
+      .toEqual({ name: 'Photos', url: 'https://c.example/index.php/s/abc/download' });
   });
 });
 

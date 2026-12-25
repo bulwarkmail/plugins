@@ -44,12 +44,11 @@ by name, and pick one or more files. Then:
   like any other attachment.
 - **Share as link…** creates a public, read-only Nextcloud link for each file.
   You can protect the links with a password (the plugin suggests one that
-  meets your server's password rules) and set an expiry date. The links go
-  into the message where the cursor is, as a short list under "Files shared
-  with Nextcloud". You see them, can edit or delete them like any text, and
-  one Ctrl+Z takes them out again. The password is only written into the
-  message if you tick **Put the password in the message**; otherwise send it
-  some other way.
+  meets your server's password rules) and set an expiry date. The files go to
+  the end of the message, above a quoted mail, each with its size, expiry
+  date and a **Download** button. The X next to a file takes it out again.
+  The password is only written into the message if you tick **Put the password
+  in the message**; otherwise send it some other way.
 
 ![From Nextcloud in the Attach menu](screenshots/attach-menu-light.png)
 ![File picker](screenshots/picker-light.png)
@@ -59,19 +58,27 @@ by name, and pick one or more files. Then:
 ## Large attachments
 
 When you attach a file of 10 MB or more (adjustable), the plugin asks whether
-to upload it to your Nextcloud and put a share link in the message instead.
-The same link options apply. Files larger than 10 MB go up in 10 MB chunks
-(Nextcloud's chunked upload v2) with a progress bar. **Cancel** pauses the
-upload; **Resume upload** continues with the chunks the server already has,
-also after a failed chunk. Short network errors are retried by themselves.
-**Attach as usual** attaches the file normally. Closing the dialog leaves the
-file out of the message.
+to upload it to your Nextcloud and put a Download button in the message
+instead. It also asks for files the mail server is too small for, so a file of
+several gigabytes can go out too. Files attached together are asked about
+once, and the same link options apply.
+
+The upload runs while you go on writing: the attachment shows how far it is,
+and its X stops it and deletes what is in Nextcloud so far. If you press Send
+early, the message waits for it. Files larger than 10 MB go up in 10 MB chunks
+(Nextcloud's chunked upload v2), and short network errors are retried by
+themselves. After any other problem the dialog comes back and says what it
+was; **Resume upload** continues with the chunks the server already has.
+
+**Attach as usual** attaches the files normally; it isn't there when the mail
+server can't take them. Closing the dialog leaves them out of the message.
 
 Uploads go to the upload folder, by default `Mail attachments/<date>`. A
 file with the same name gets " (2)" added.
 
 ![Large attachment offer](screenshots/large-offer-light.png)
-![Link in the message](screenshots/large-link-light.png)
+![Writing on while the files upload](screenshots/large-progress-light.png)
+![Download buttons in the message](screenshots/large-link-light.png)
 
 ## Save attachments and messages
 
@@ -146,7 +153,7 @@ Nextcloud needs no CORS setup.
 | `ui:settings-section` | The connect / disconnect section in Settings. |
 | `ui:composer-toolbar` | "From Nextcloud" in the composer's Attach menu (`composer-attach-menu`). |
 | `email:blob-write` | Upload a file picked in Nextcloud to the mail server and attach it to the composer (`api.composer.attach`). |
-| `compose:write` | Put the share links into the message at the cursor (`api.composer.replaceSelection`). |
+| `compose:write` | Put the shared files into the message (`api.composer.addFileLinks`). |
 | `email:read` | The "Save to Nextcloud" entry in the attachment menu (`attachment-menu`) and reading the subject of a message you save. |
 | `email:blob-read` | Read a large file you just attached (`upfiles.get`), and an attachment or the message source you save (`email.getAttachment`, `email.getRaw`). |
 | `ui:toolbar` | The "Save message to Nextcloud" button in the reader (`reader-actions`). |
@@ -173,9 +180,10 @@ the plugin downloads from Nextcloud through the webmail's proxy and uploads to
 the mail server, or the other way round. The proxy keeps at most 24 MB of one
 answer in memory, and the mail server takes attachments up to 25 MB, so a
 larger file is refused with a message that names it and says what to do
-(share it as a link, or download it and attach it from the computer). Large
+(share it as a link, or download it and attach it from the computer); the
+picker offers only the link for it. Large
 files you attach in the composer don't have this limit: they go to Nextcloud
-in 10 MB chunks and into the message as a share link.
+in 10 MB chunks and into the message with a Download button.
 
 ## What is sent where
 
@@ -187,7 +195,7 @@ it keeps the folders it listed last (names, sizes, dates, no files), so a
 folder draws at once and then refreshes; they go with Disconnect, with the
 plugin and with sign-out.
 
-Needs Bulwark 1.24.0 or later.
+Needs Bulwark 1.26.0 or later.
 
 ## Moving from "Nextcloud Attachments"
 

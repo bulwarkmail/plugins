@@ -7,10 +7,11 @@
 
 import { setApi } from './lib/host.js';
 import {
-  CONNECTION_KEY, getConnection, onDisconnect as cleanUpAccount, rememberedConnection, storedAccount,
+  CONNECTION_KEY, getConnection, onDisconnect as cleanUpAccount, rememberedConnection,
 } from './lib/connection.js';
 import { createClient } from './lib/client.js';
 import { NcError, errorText } from './lib/errors.js';
+import { offerLargeUpload } from './lib/offload.js';
 import { emlName } from './lib/save.js';
 import { applyPickerResult } from './lib/picker-result.js';
 import { SettingsSection } from './ui/settings-section.js';
@@ -91,7 +92,7 @@ export async function addTalkMeeting(api, eventData = {}) {
 /**
  * "From Nextcloud" in the composer's Attach menu: the picker attaches the
  * chosen files to that composer (its composerId goes to the dialog) or
- * hands back share links, which go into the message at the caret.
+ * hands back share links, which go into the block of files at its end.
  */
 export async function attachFromNextcloud(api, composerId) {
   if (typeof composerId !== 'string' || !composerId) return { attached: 0, links: 0 };
@@ -133,43 +134,9 @@ export async function onAction(api, { surface, actionId, context } = {}) {
   if (result && typeof result.path === 'string') api.toast.success(t('save.saved', { path: result.path }));
 }
 
-const MB = 1024 * 1024;
-
-/**
- * A file the user attaches in the composer (onBeforeBlobUpload hands over
- * its staged id). From the size in the settings on, offer to upload it to
- * Nextcloud and put a link in the message instead. Returns the composer's
- * ExternalAttachmentResult, or undefined to attach the file as usual.
- * Closing the dialog cancels: an empty replacement makes the composer drop
- * the file without adding anything to the message.
- */
-export async function offerLargeUpload(api, payload) {
-  const fileId = typeof payload === 'string' ? payload : payload?.fileId;
-  if (typeof fileId !== 'string' || !fileId) return undefined;
-  const settings = api.plugin.settings ?? {};
-  if (settings.offerLargeUpload === false) return undefined;
-  const account = await storedAccount(api);
-  if (!account?.connected) return undefined;
-  const file = await api.upfiles.get(fileId);
-  if (!file) return undefined;
-  const threshold = Math.max(1, Number(settings.largeFileMb) || 10) * MB;
-  if (file.size < threshold) return undefined;
-  const result = await api.ui.openDialog({
-    title: api.i18n.t('offload.title'),
-    slot: 'plugin-dialog',
-    extraProps: { view: 'offload', fileId, name: file.name, size: file.size },
-    width: 560,
-  });
-  if (result && result.externalAttachment === true && typeof result.html === 'string' && typeof result.text === 'string') {
-    return { externalAttachment: true, html: result.html, text: result.text, fileId };
-  }
-  if (result?.action === 'attach') return undefined;
-  return { externalAttachment: true, html: '', text: '', fileId };
-}
-
 export const hooks = {
   onAction: (payload) => (bg ? onAction(bg, payload) : undefined),
-  onBeforeBlobUpload: (payload) => (bg ? offerLargeUpload(bg, payload) : undefined),
+  onBeforeBlobUpload: (fileId, info) => (bg ? offerLargeUpload(bg, fileId, info) : undefined),
   // Disconnect in Settings: the app waits for this (5 s), then deletes the credential.
   onDisconnect: async (payload) => { if (bg) await cleanUpAccount(bg, payload).catch(() => {}); },
   // Removed by the user (or the administrator while the app is open): the same clean-up.

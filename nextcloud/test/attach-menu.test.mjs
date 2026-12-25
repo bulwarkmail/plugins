@@ -17,6 +17,7 @@ const FILES = [
   { path: '/Documents', name: 'Documents', isFolder: true, size: 0, modified: 0 },
   { path: '/a.pdf', name: 'a.pdf', isFolder: false, size: 3, type: 'application/pdf', modified: 0 },
   { path: '/b.png', name: 'b.png', isFolder: false, size: 2, type: 'image/png', modified: 0 },
+  { path: '/film.mp4', name: 'film.mp4', isFolder: false, size: 26 * 1024 * 1024, type: 'video/mp4', modified: 0 },
 ];
 
 function fakeClient() {
@@ -39,6 +40,7 @@ function apiWithPicker({ attach = async () => true } = {}) {
     handlers: {
       'jmap.uploadBlob': async (bytes, name, type) => ({ blobId: `blob-${name}`, size: bytes.byteLength, type }),
       'composer.attach': attach,
+      'composer.addFileLinks': async () => true,
       'ui.openDialog': (opts) => new Promise((resolve) => {
         act(() => { render(h(PickerDialog, { ...opts.extraProps, api, client, onResult: resolve })); });
       }),
@@ -55,7 +57,7 @@ describe('the Attach menu entry', () => {
   it('reports when the composer is gone instead of losing the links', async () => {
     const api = fakeApi({ translations: manifest.locales, handlers: {
       'ui.openDialog': async () => ({ action: 'links', links: [{ id: 'x', name: 'n', url: 'https://c/s/1' }] }),
-      'composer.replaceSelection': async () => { throw new Error('composer.replaceSelection: that composer is not open any more'); },
+      'composer.addFileLinks': async () => { throw new Error('composer.addFileLinks: that composer is not open any more'); },
     } });
     await onAction(api, { surface: 'composer-attach-menu', actionId: 'from-nextcloud', context: { composerId: 'c1' } });
     expect(api.calls('toast.error')).toHaveLength(1);
@@ -90,6 +92,16 @@ describe('the Attach menu entry', () => {
     expect(api.calls('toast.success')[0].args[0]).toBe('Attached from Nextcloud: 2');
   });
 
+  it('offers only a link for a file too big to copy', async () => {
+    const api = apiWithPicker();
+    void onAction(api, { surface: 'composer-attach-menu', actionId: 'from-nextcloud', context: { composerId: 'c1' } });
+    await screen.findByText('a.pdf');
+    fireEvent.click(row('film.mp4'));
+    expect(screen.getByRole('button', { name: 'Attach copies' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Share as link…' }).disabled).toBe(false);
+    expect(screen.getByText(/larger than 25 MB/)).toBeTruthy();
+  });
+
   it('says which file the composer refused and keeps it selected', async () => {
     const api = apiWithPicker({ attach: async (id, blob) => blob.name !== 'b.png' });
     void onAction(api, { surface: 'composer-attach-menu', actionId: 'from-nextcloud', context: { composerId: 'c1' } });
@@ -104,7 +116,7 @@ describe('the Attach menu entry', () => {
     expect(api.calls('toast.success')[0].args[0]).toBe('Attached from Nextcloud: 1');
   });
 
-  it('puts "Share as link" links into the message at the caret', async () => {
+  it('puts "Share as link" links into the block of files at the end of the message', async () => {
     const api = apiWithPicker();
     const done = onAction(api, { surface: 'composer-attach-menu', actionId: 'from-nextcloud', context: { composerId: 'c1' } });
     await screen.findByText('a.pdf');
@@ -112,12 +124,9 @@ describe('the Attach menu entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Share as link…' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add links' })); });
     await done;
-    const [call] = api.calls('composer.replaceSelection');
+    const [call] = api.calls('composer.addFileLinks');
     expect(call.args[0]).toBe('c1');
-    expect(Object.keys(call.args[1])).toEqual(['html']);
-    expect(call.args[1].html).toContain('<a href="https://c.example/s/a.pdf">a.pdf</a>');
-    expect(call.args[1].html).toContain('Files shared with Nextcloud');
-    expect(call.args[2]).toBeUndefined();
+    expect(call.args[1]).toEqual([{ name: 'a.pdf', url: 'https://c.example/s/a.pdf/download', details: expect.stringMatching(/^3 B, available until /) }]);
     expect(api.storageSnapshot()).not.toHaveProperty('pendingLinks');
     expect(api.calls('toast.success')[0].args[0]).toBe('Links added to the message: 1');
     expect(api.calls('composer.attach')).toHaveLength(0);
@@ -130,6 +139,6 @@ describe('the Attach menu entry', () => {
     await onAction(api, { surface: 'composer-attach-menu', actionId: 'from-nextcloud', context: { composerId: 'c1' } });
     expect(api.calls('ui.openDialog')).toHaveLength(1);
     expect(api.calls('toast.success')).toHaveLength(0);
-    expect(api.calls('composer.replaceSelection')).toHaveLength(0);
+    expect(api.calls('composer.addFileLinks')).toHaveLength(0);
   });
 });

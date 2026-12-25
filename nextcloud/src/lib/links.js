@@ -1,39 +1,18 @@
-// Share links in the message: the block that lists them. The picker puts it
-// into the message at the caret; the large-file offer hands it to the
-// composer in place of the attachment.
+// Share links as the webmail's file links: a row per file with a Download
+// button, in one block at the end of the message (api.composer.addFileLinks).
 
-import { formatSize } from './format.js';
+import { formatDay, formatSize } from './format.js';
 
-export function escapeHtml(s) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+/** Nextcloud's address that downloads a share at once: a file as it is, a folder as a ZIP, after the password if it has one. */
+export function downloadUrl(shareUrl) {
+  return `${String(shareUrl).replace(/\/+$/, '')}/download`;
 }
 
-function safeUrl(url) {
-  const s = String(url ?? '');
-  return /^https?:\/\//i.test(s) ? s : '';
-}
-
-function details(t, link, locale) {
-  const parts = [];
-  if (link.size) parts.push(formatSize(link.size, locale));
-  if (link.password && link.includePassword) parts.push(t('links.password', { password: link.password }));
-  if (link.expireDate) parts.push(t('links.until', { date: link.expireDate }));
-  return parts;
-}
-
-/** HTML and plain text listing the links, in the sender's language. */
-export function linkBlock(t, links, locale) {
-  const usable = (links ?? []).filter((l) => safeUrl(l.url));
-  if (usable.length === 0) return { html: '', text: '' };
-  const title = t('links.title');
-  const items = usable.map((l) => {
-    const extra = details(t, l, locale);
-    return `<li><a href="${escapeHtml(safeUrl(l.url))}">${escapeHtml(l.name || l.url)}</a>${extra.length ? ` (${escapeHtml(extra.join(', '))})` : ''}</li>`;
-  }).join('');
-  const html = `<div class="nextcloud-links"><p><strong>${escapeHtml(title)}</strong></p><ul>${items}</ul></div>`;
-  const lines = usable.map((l) => {
-    const extra = details(t, l, locale);
-    return `- ${l.name || l.url}: ${safeUrl(l.url)}${extra.length ? ` (${extra.join(', ')})` : ''}`;
-  });
-  return { html, text: `\n\n${title}\n${lines.join('\n')}\n` };
+/** A share as a file link, with size, expiry and (when wanted) the password in the sender's language. */
+export function fileLink(t, link, locale) {
+  const details = [];
+  if (link.size) details.push(formatSize(link.size, locale));
+  if (link.expireDate) details.push(t('links.until', { date: formatDay(link.expireDate, locale) }));
+  if (link.password && link.includePassword) details.push(t('links.password', { password: link.password }));
+  return { name: link.name, url: downloadUrl(link.url), ...(details.length ? { details: details.join(', ') } : {}) };
 }

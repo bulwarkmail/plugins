@@ -532,7 +532,9 @@ Timing and failures:
 
 - A handler has 5 seconds. Intercepts and takeovers get at least 60 seconds,
   because they often wait for a dialog. `onBeforeEmailSend` and
-  `onComposeSend` get 10 minutes, `onBeforeBlobUpload` 15 minutes.
+  `onComposeSend` get 10 minutes, `onBeforeBlobUpload` 15 minutes; from
+  1.26 those count from the last `api.upfiles.progress`, so a large upload
+  may take hours.
 - An intercept that throws or runs out of time counts as "go ahead", except
   `onBeforeEmailSend`, which then stops the send. A takeover that fails
   stops the send as well, so a crypto plugin's failure never sends a
@@ -706,7 +708,7 @@ declared with `api.ui.setActions`, and each entry of `shortcuts` runs its
 | Hook | Kind | Permission | Receives | When |
 |---|---|---|---|---|
 | `onBeforeAttachmentUpload` | intercept | `email:read` | `AttachmentInfo` | before a file is attached in the composer |
-| `onBeforeBlobUpload` | transform | `email:blob-write` | `{ file, blobId } \| ExternalAttachmentResult` | before an attachment is uploaded; may offload it |
+| `onBeforeBlobUpload` | transform | `email:blob-write` | `string (the staged file's id), BlobUploadContext; may return an ExternalAttachmentResult` | before an attachment is uploaded, and for a file too large to mail; may put it somewhere else and leave a link |
 | `onAfterAttachmentUpload` | observer | `email:read` | `AttachmentInfo` | after an attachment was uploaded |
 | `onAttachmentDownload` | observer | `email:read` | `AttachmentInfo` | when an attachment of a message is downloaded |
 | `onAttachmentPreview` | transform | `email:render-takeover` | `AttachmentPreview, AttachmentInfo` | when an attachment preview opens |
@@ -2030,6 +2032,7 @@ await api.composer.getBody(composerId)        // { html, text } of the user's ow
 await api.composer.getSelection(composerId)   // { html, text, empty }                    compose:read
 await api.composer.replaceSelection(composerId, { text } | { html }, { below })   // true  compose:write
 await api.composer.replaceBody(composerId, { text } | { html })                   // true  compose:write
+await api.composer.addFileLinks(composerId, [{ name, url, details }])             // true  compose:write (1.26)
 await api.composer.attach(composerId, { blobId, name, type, size })               // true  email:blob-write
 ```
 
@@ -2042,6 +2045,12 @@ await api.composer.attach(composerId, { blobId, name, type, size })             
 - Each change is one step in the editor's history: one Ctrl+Z takes it back.
 - `text` becomes one paragraph per line; `html` goes through the same cleaning
   as `compose.open` bodies. At most 60 changes a minute.
+- `addFileLinks` is for files on a file service the message links to instead
+  of carrying them. The webmail draws them as one block at the end of the
+  message, above a quoted original: a row per file with its name, `details`
+  (one line in the sender's language, such as size and expiry) and a Download
+  button that opens `url`. More calls add rows. The user can take each file
+  out again, and in a plain-text message they are lines of text.
 - `attach` adds a blob from `api.jmap.uploadBlob` through the composer's usual
   checks (size limit, onBeforeAttachmentUpload).
 
@@ -2771,6 +2780,7 @@ See [Accounts and API keys](#accounts-and-api-keys).
 
 ```js
 await api.upfiles.get(fileId)          // a File the user just attached (email:blob-read)
+await api.upfiles.progress(fileId, loaded, total)   // on the attachment's chip (email:blob-write, 1.26)
 await api.upfiles.save(oldId, file)    // replace it before upload; privileged tier only
 // privileged tier only, all need crypto:full:
 await api.crypto.getPublicKeys() / createPublicKey(input) / removePublicKey(keyId)
@@ -2779,7 +2789,28 @@ await api.crypto.getWebAuthn(credentialIdBytes) / createWebAuthn(name, displayNa
 await api.crypto.getPublicKeyFromWKD(email)
 ```
 
-These exist for encryption plugins such as `smime`. The WebAuthn PRF salt
+`onBeforeBlobUpload` hands over each file the user attaches before it goes to
+the mail server. A handler that puts it somewhere else returns
+`{ externalAttachment: true, html: '', text: '', links: [{ name, url, details }] }`,
+and the file becomes a row in the block of `api.composer.addFileLinks`;
+without `links`, `html` or `text` goes in at the caret. From 1.26 this also
+runs for files the mail server is too small for. The second argument says so,
+for plugins with `email:blob-read`:
+
+```js
+onBeforeBlobUpload(fileId, { name, type, size, tooLarge, limit, batch }) {
+  // tooLarge: null, 'file' (over the limit per file) or 'total' (no room left in the message)
+  // limit: that limit in bytes
+  // batch: { id, files: [{ name, size, tooLarge }] }, everything attached in one go: ask once for all
+}
+```
+
+A file with `tooLarge` that no handler takes is refused with the usual
+message. Report the upload with `progress`: it shows on the attachment while
+the user goes on writing, and resolves to `false` once they removed the file,
+so stop then.
+
+The rest exists for encryption plugins such as `smime`. The WebAuthn PRF salt
 comes from the plugin id, so one plugin can't derive another plugin's key.
 
 ### api.keystore
@@ -2932,6 +2963,7 @@ await api.keystore.decrypt(id, data, scheme, { quiet: true });
 | `api.jmap.submitRaw` | `email:raw-send` |
 | `api.jmap.importRaw` | `email:raw-send` |
 | `api.upfiles.get` | `email:blob-read` |
+| `api.upfiles.progress` | `email:blob-write` |
 | `api.upfiles.save` | `email:blob-write` |
 | `api.jmap.getKeywords` | `email:read` |
 | `api.jmap.setKeywords` | `email:write` |
@@ -2980,6 +3012,7 @@ await api.keystore.decrypt(id, data, scheme, { quiet: true });
 | `api.composer.replaceSelection` | `compose:write` |
 | `api.composer.replaceBody` | `compose:write` |
 | `api.composer.setSubject` | `compose:write` |
+| `api.composer.addFileLinks` | `compose:write` |
 | `api.composer.attach` | `email:blob-write` |
 | `api.composer.registerChecker` | `compose:check`, or `compose:read` for an on-demand checker |
 | `api.composer.updateChecker` | `compose:check`, or `compose:read` for an on-demand checker |
