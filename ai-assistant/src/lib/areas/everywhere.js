@@ -220,9 +220,11 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
     brief.tasks = tasks.filter((x) => !x.isComplete && x.dueDate && String(x.dueDate).slice(0, 10) <= today).slice(0, 30);
     // Unread mail that has an open task (the task links to it) is on the user's list already: it is shown
     // under a heading of its own (briefParts) and the model doesn't sort it under "needs an answer" again.
-    const onList = new Set(tasks.filter((x) => !x.isComplete).map((x) => mailOfTask(x)?.id).filter(Boolean));
-    brief.tasked = brief.unread.filter((m) => onList.has(m.id));
-    brief.unread = brief.unread.filter((m) => !onList.has(m.id));
+    // Ids repeat across accounts: a link without an account is to the user's own mail, as the unread mail here is.
+    const links = tasks.filter((x) => !x.isComplete).map(mailOfTask).filter(Boolean);
+    const onList = (m) => links.some((link) => link.id === m.id && (!link.accountId || link.accountId === m.accountId));
+    brief.tasked = brief.unread.filter(onList);
+    brief.unread = brief.unread.filter((m) => !onList(m));
   } catch {
     skipped.push('tasks');
   }

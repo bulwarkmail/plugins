@@ -249,6 +249,8 @@ describe('Catch me up and mail that has a task', () => {
       // A finished task doesn't make its mail handled, and a task without a link names none.
       { id: 'k2', title: 'Paid', isComplete: true, dueDate: null, links: LINK('u2', 'Invoice 42') },
       { id: 'k3', title: 'Something else', isComplete: false, dueDate: null, links: {} },
+      // Nor does one from a team mailbox message that has the same id.
+      { id: 'k4', title: 'Digest of the team', isComplete: false, dueDate: null, links: LINK('u3', 'Digest', '?owner=acc2') },
     ]);
     const brief = await gather(api);
     expect(brief.tasked.map((m) => m.id)).toEqual(['u1']);
