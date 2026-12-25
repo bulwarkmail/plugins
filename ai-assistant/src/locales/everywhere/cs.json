@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Panel vedle těchto zobrazení. Otevře ho jeho tlačítko nebo Alt+A.",
   "brief.label": "Co je nového",
   "brief.unread": "Nepřečtené od {time}",
+  "brief.more": "Prošly se jen nejnovější zprávy. Mohou existovat starší nepřečtené zprávy.",
   "brief.today": "Dnes",
   "brief.no_events": "Dnes nemáte v kalendáři nic.",
   "brief.tasks": "Úkoly k termínu",

@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "これらの画面の横のパネル。ボタンまたは Alt+A で開きます。",
   "brief.label": "最新情報",
   "brief.unread": "{time} 以降の未読",
+  "brief.more": "確認したのは最新のメールだけです。これより古い未読メールがある可能性があります。",
   "brief.today": "今日",
   "brief.no_events": "今日はカレンダーに予定がありません。",
   "brief.tasks": "期限のタスク",

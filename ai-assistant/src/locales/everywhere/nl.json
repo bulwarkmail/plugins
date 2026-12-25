@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Een paneel naast deze weergaven. De knop of Alt+A opent het.",
   "brief.label": "Bijpraten",
   "brief.unread": "Ongelezen sinds {time}",
+  "brief.more": "Alleen de nieuwste berichten zijn bekeken. Er kan oudere ongelezen e-mail zijn.",
   "brief.today": "Vandaag",
   "brief.no_events": "Niets in je agenda vandaag.",
   "brief.tasks": "Taken met deadline",

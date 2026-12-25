@@ -27,6 +27,9 @@ export const LAST_ACTIVE_EVERY_MS = 5 * 60_000;
 export const FIRST_VISIT_HOURS = 24;
 /** Unread messages one Catch me up looks at. */
 export const MAX_UNREAD = 30;
+/** Messages one search returns at most, and how many searches it takes to find the unread ones. */
+const SEARCH_PAGE = 50;
+export const MAX_UNREAD_PAGES = 10;
 /** Sent messages whose threads it checks for a reply. */
 export const MAX_WAITING_THREADS = 20;
 export const WAITING_DAYS = 7;
@@ -151,31 +154,52 @@ export async function waitingForReply(api, { sentId, since, ownEmails = [] }) {
 }
 
 /**
+ * The newest unread mail of a folder since a time: { unread, junk, more }.
+ * The search can't ask for unread mail, so it is read page by page. `more`:
+ * there is, or may be, older unread mail than this.
+ */
+async function unreadSince(api, { after, mailboxId }) {
+  const unread = new Map();
+  const junk = new Map();
+  const result = (more) => ({ unread: [...unread.values()].slice(0, MAX_UNREAD), junk: [...junk.values()].slice(0, MAX_UNREAD), more });
+  for (let page = 0; page < MAX_UNREAD_PAGES; page += 1) {
+    let found;
+    try {
+      found = (await api.email.search({ after, mailboxId, limit: SEARCH_PAGE, ...(page ? { position: page * SEARCH_PAGE } : {}) })) ?? [];
+    } catch (err) {
+      if (!page) throw err;
+      break;
+    }
+    for (const m of found.filter(isUnread)) (markedSpam(m) ? junk : unread).set(m.id, m);
+    if (unread.size > MAX_UNREAD) break;
+    if (found.length < SEARCH_PAGE) return result(false);
+  }
+  return result(true);
+}
+
+/**
  * Everything Catch me up shows: unread mail in the inbox since the last
  * visit, today's events, open tasks due today or before, and (where the
  * webmail reads threads and the user left it on) sent mail of the last
  * week without a reply. A part that can't be read is left out; `skipped`
  * names it. Unread mail the server marked as junk or phishing is not part
  * of `unread`: it is held back in `junk`, never sent to the model, and
- * offered in the line under the answer (lib/spam.js).
+ * offered in the line under the answer (lib/spam.js). `more`: older unread
+ * mail than what is listed was left out.
  */
 export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = new Date(), waiting = true } = {}) {
   const today = clock(zone, now).date;
   const sinceMs = Number.isFinite(lastVisit) && lastVisit < now.getTime() ? lastVisit : now.getTime() - FIRST_VISIT_HOURS * 3600_000;
   const since = new Date(sinceMs).toISOString();
   const skipped = [];
-  const brief = { today, since, unread: [], junk: [], tasked: [], events: [], tasks: [], waiting: [], skipped };
+  const brief = { today, since, unread: [], more: false, junk: [], tasked: [], events: [], tasks: [], waiting: [], skipped };
 
   const [inbox, sentBox] = await Promise.all([mailboxByRole(api, 'inbox'), mailboxByRole(api, 'sent')]);
   // Only the inbox: without it (the folders can't be read) the unread part
-  // is left out rather than searching every folder, Junk included. The
-  // search can't ask for unread mail, so the newest 50 are filtered here.
+  // is left out rather than searching every folder, Junk included.
   if (inbox) {
     try {
-      const found = (await api.email.search({ after: since, mailboxId: inbox.id, limit: 50 })) ?? [];
-      const unread = found.filter(isUnread);
-      brief.unread = unread.filter((m) => !markedSpam(m)).slice(0, MAX_UNREAD);
-      brief.junk = unread.filter(markedSpam).slice(0, MAX_UNREAD);
+      Object.assign(brief, await unreadSince(api, { after: since, mailboxId: inbox.id }));
     } catch {
       skipped.push('unread');
     }
@@ -236,7 +260,10 @@ export function briefRequest(brief, zone) {
       ? 'Sort the unread messages into two groups: those that need an answer or an action from the user, and those that are only for their information. For each group write one short heading line, then one widget of type "emails" with the messages of that group (id, subject, from and date as given). Leave out a group that is empty. Spam, scams and phishing belong in neither group and in none of your sentences: name those messages only in the <spam> line your instructions describe. Then add one or two sentences about what matters most.'
       : brief.tasked?.length
       ? 'The unread mail since then is on the user\'s task list already; the panel lists it. Say so in one sentence.'
+      : brief.more
+      ? 'None of the newest messages since then is unread; older ones were not looked at. Say so in one sentence.'
       : 'There is no unread mail since then. Say so in one sentence.',
+    ...(brief.more && (brief.unread.length || brief.tasked?.length) ? ['Only the newest unread messages are in the data; older ones were left out and the panel says so: do not speak as if this were all the mail since then.'] : []),
     'Under your answer the panel shows today\'s events, the open tasks and the sent mail waiting for a reply by itself: do not list them again, but mention one in your sentences when it is urgent.',
   ].join(' ');
   const block = (tag, text) => `<${tag}>\n${neutral(text)}\n</${tag}>`;
@@ -305,6 +332,7 @@ export function briefParts(brief, text, { t, zone, locale = 'en', spam = [] }) {
     out.push(`\n**${t('todo.brief_tasked')}**\n`);
     out.push(widgetBlock(normalizeWidget({ type: 'emails', items: mailItems(brief.tasked) })));
   }
+  if (brief.more) out.push(`\n${t('brief.more')}\n`);
   out.push(`\n**${t('brief.today')}**\n`);
   out.push(brief.events.length
     ? widgetBlock(normalizeWidget({

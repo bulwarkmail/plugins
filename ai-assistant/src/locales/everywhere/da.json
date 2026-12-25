@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Et panel ved siden af disse visninger. Dets knap eller Alt+A åbner det.",
   "brief.label": "Hvad er nyt",
   "brief.unread": "Ulæst siden {time}",
+  "brief.more": "Kun de nyeste mails er gennemgået. Der kan være ældre ulæste mails.",
   "brief.today": "I dag",
   "brief.no_events": "Intet i din kalender i dag.",
   "brief.tasks": "Opgaver med frist",

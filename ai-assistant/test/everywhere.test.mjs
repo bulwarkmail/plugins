@@ -113,6 +113,21 @@ describe('Catch me up', () => {
     expect(brief.skipped).toEqual(['tasks']);
   });
 
+  it('looks past a page of read mail for the unread, and says when some was left out', async () => {
+    const page = (from, unreadToo) => Array.from({ length: 50 }, (_, i) => ({ ...(unreadToo ? UNREAD : READ), id: `m${from + i}` }));
+    const inbox = (pages) => briefApi({ handlers: { 'email.search': async (q) => (q.mailboxId === 'mb-sent' ? [] : pages[(q.position ?? 0) / 50] ?? []) } });
+    const found = await gatherBrief(inbox([page(0), [UNREAD]]), { zone: ZONE, now: NOW });
+    expect(found.unread.map((m) => m.id)).toEqual(['u1']);
+    expect(found.more).toBe(false);
+    expect(briefParts(found, '', { t: briefApi().i18n.t, zone: ZONE })).not.toContain('Only the newest messages');
+
+    const many = await gatherBrief(inbox([page(0, true), [UNREAD]]), { zone: ZONE, now: NOW });
+    expect(many.unread).toHaveLength(30);
+    expect(many.more).toBe(true);
+    expect(briefRequest(many, ZONE).instruction).toContain('older ones were left out');
+    expect(briefParts(many, '', { t: briefApi().i18n.t, zone: ZONE })).toContain('Only the newest messages were looked at.');
+  });
+
   it('finds sent mail nobody answered, one thread at a time, where the webmail reads threads', async () => {
     const sent = [
       { id: 's1', threadId: 'ta', subject: 'Offer', receivedAt: '2026-10-30T10:00:00Z', from: [{ email: 'me@example.org' }] },

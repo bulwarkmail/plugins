@@ -76,7 +76,8 @@ assistant full screen.
 
 **Catch me up** (in the Actions menu, and as a button in the empty panel
 whenever no message is open, while lookups are on) lists what came in and
-what is due: unread mail in the inbox since your last visit, sorted by the model into what
+what is due: unread mail in the inbox since your last visit (the newest 30;
+a line says when there may be more), sorted by the model into what
 needs an answer and what is for your information, then today's events,
 open tasks due today or earlier, and (on webmails that can read whole
 conversations) mail you sent in the last week that nobody answered yet.
