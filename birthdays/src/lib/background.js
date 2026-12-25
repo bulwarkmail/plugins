@@ -30,9 +30,10 @@ export const CALENDAR_KEY = 'calendarEvents';
 export const LOCK_KEY = 'calendarLock';
 export const LOCK_MS = 30 * 1000;
 /**
- * After an account switch the calendar waits this long: the account's own
- * settings arrive from the server a moment later, and without them its
- * birthday events could be added or removed against its choice.
+ * After an account switch reminders and the calendar wait this long: the
+ * account's own settings arrive from the server a moment later, and without
+ * them it could be reminded, or its birthday events added or removed,
+ * against its choice.
  */
 export const SWITCH_WAIT_MS = 10 * 1000;
 
@@ -44,7 +45,7 @@ export function createBackground(api, { now = () => new Date() } = {}) {
   let again = false;
   let timer = null;
   let calendarErrorShown = false;
-  let lockRetry = null;
+  let laterRun = null;
   let loaded = false;
   let expanded = false;
   let readError = '';
@@ -52,7 +53,7 @@ export function createBackground(api, { now = () => new Date() } = {}) {
   // works on the account active at that moment, so a check that began before
   // a switch stops at its next step.
   let accountRun = 0;
-  let calendarFrom = 0;
+  let settledAt = 0;
 
   /** Hands the host the sidebar rows; nothing before the first read, so no false "none". */
   function show() {
@@ -61,6 +62,12 @@ export function createBackground(api, { now = () => new Date() } = {}) {
       birthdays, today: localToday(now()), settings: api.plugin.settings, i18n: api.i18n, expanded, error: loaded ? '' : readError,
     });
     Promise.resolve(api.ui.setSidebarSection(section)).catch((err) => api.log.warn('could not show the sidebar section', err));
+  }
+
+  /** Checks once more after `time` (ms). */
+  function runAfter(time) {
+    clearTimeout(laterRun);
+    laterRun = setTimeout(() => { void run(); }, time - now().getTime() + 1000);
   }
 
   async function remind(today, stopped) {
@@ -84,12 +91,11 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     const { addToCalendar } = readSettings(api.plugin.settings);
     const hasEvents = (await api.storage.get(CALENDAR_KEY)) === true;
     if (stopped() || (!addToCalendar && !hasEvents)) return;
-    const waitUntil = Math.max(Number(await api.storage.get(LOCK_KEY)) || 0, calendarFrom);
+    const lockedUntil = Number(await api.storage.get(LOCK_KEY)) || 0;
     if (stopped()) return;
-    if (waitUntil > now().getTime()) {
-      // Another tab is at it, or the account was just switched; look again after that.
-      clearTimeout(lockRetry);
-      lockRetry = setTimeout(() => { void run(); }, waitUntil - now().getTime() + 1000);
+    if (lockedUntil > now().getTime()) {
+      // Another tab is at it; look again once its lock runs out.
+      runAfter(lockedUntil);
       return;
     }
     const beat = () => api.storage.set(LOCK_KEY, now().getTime() + LOCK_MS);
@@ -142,6 +148,11 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     lastDay = today;
     lastRunAt = now().getTime();
     show();
+    if (settledAt > now().getTime()) {
+      // The account was just switched: the rest waits for its settings.
+      runAfter(settledAt);
+      return;
+    }
     await remind(today, stopped);
     if (!stopped()) await calendar(today, stopped);
   }
@@ -183,10 +194,10 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     // The check under way belongs to the account before; the new one gets its own.
     onAccountSwitch: () => {
       accountRun += 1;
-      calendarFrom = now().getTime() + SWITCH_WAIT_MS;
+      settledAt = now().getTime() + SWITCH_WAIT_MS;
       lastDay = null;
       calendarErrorShown = false;
-      clearTimeout(lockRetry);
+      clearTimeout(laterRun);
       // The rows of the account before go at once.
       birthdays = [];
       loaded = false;
