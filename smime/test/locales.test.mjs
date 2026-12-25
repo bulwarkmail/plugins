@@ -92,8 +92,9 @@ describe('translations', () => {
   // The webmail refuses a manifest.json over 512 KiB (MAX_MANIFEST_BYTES in its
   // lib/extension-package.ts), and the translations are most of this one. Their
   // entries are written without indentation, which keeps 33 KB of spaces out of it.
+  // The build writes LF, whatever the checkout has.
   it('keeps manifest.json under the webmail\'s 512 KiB limit', () => {
-    expect(Buffer.byteLength(raw)).toBeLessThan(512 * 1024);
+    expect(Buffer.byteLength(raw.replace(/\r\n/g, '\n'))).toBeLessThan(512 * 1024);
   });
 
   it('is written as real characters, not \\u escapes', () => {

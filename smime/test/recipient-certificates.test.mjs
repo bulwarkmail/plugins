@@ -498,7 +498,8 @@ describe('a stored certificate with a key under the floor', () => {
     const { hooks, sent, confirms } = plugin({ answers: [true] });
     await expect(encryptTo(hooks, BOB)).resolves.toBe(false);
     expect(confirms).toHaveLength(1);
-    expect(confirms[0].message).toContain(en['send.addressMismatchShortKey'].replace('{email}', BOB).replace('{addresses}', CAROL));
+    expect(confirms[0].message).toContain(en['send.addressMismatch'].replace('{email}', BOB).replace('{addresses}', CAROL));
+    expect(confirms[0].message).toContain(en['send.shortKey'].replace('{email}', BOB));
     expect(recipientsOf(sent[0])).toEqual([serialOf(shortCarol)]);
   });
 
@@ -508,6 +509,7 @@ describe('a stored certificate with a key under the floor', () => {
     const { hooks, confirms } = plugin({ answers: [true] });
     await expect(encryptTo(hooks, BOB)).resolves.toBe(false);
     expect(confirms).toHaveLength(1);
-    expect(confirms[0].message).toContain('Its key is also short');
+    expect(confirms[0].message).toContain('names other addresses');
+    expect(confirms[0].message).toContain('has a short key');
   });
 });

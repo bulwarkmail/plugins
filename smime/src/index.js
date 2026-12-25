@@ -525,10 +525,8 @@ async function recipientCertsFor(emails, ownAddresses) {
     const agreed = [];
     for (const d of usable) {
       if (d.concerns.length) {
-        const both = d.concerns.length === 2;
-        const lead = both ? t('send.addressMismatchShortKey', { email, addresses: d.addresses.join(', ') })
-          : d.concerns[0] === 'address' ? t('send.addressMismatch', { email, addresses: d.addresses.join(', ') })
-            : t('send.shortKey', { email });
+        const lead = d.concerns.map((concern) => (concern === 'address'
+          ? t('send.addressMismatch', { email, addresses: d.addresses.join(', ') }) : t('send.shortKey', { email }))).join('\n\n');
         const yes = await host.ui.confirm({
           title: t('send.chooseTitle', { email }),
           message: `${lead}\n\n${certDetails(d)}`,
