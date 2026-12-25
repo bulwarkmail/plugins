@@ -7,6 +7,7 @@ import {
   Select, SettingRow, Stack, Switch, TagInput, Text,
 } from '@plugin-host/ui';
 import { BUILT_IN, ICONS, defaultConfig, normalizeConfig, tabLabel } from '../lib/rules.js';
+import { loadOverrides, read, save as store, watch } from '../lib/store.js';
 
 /** Wait after the last change before saving, so typing a name saves once. */
 export const SAVE_DELAY_MS = 500;
@@ -86,22 +87,31 @@ export function makeSettings(React, api) {
       void (async () => {
         // Drawn as soon as storage answers; the Sieve check follows.
         void api.sieve.isSupported().then((supported) => { if (live) setSieve(!!supported); }, () => { if (live) setSieve(false); });
-        const [stored, pins] = await Promise.all([api.storage.get('config'), api.storage.get('senderOverrides')]);
+        const [stored, pins] = await Promise.all([read(api, 'config'), loadOverrides(api)]);
         if (!live) return;
         const next = normalizeConfig(stored);
-        latest.current = { config: next, overrides: pins || {} };
+        latest.current = { config: next, overrides: pins };
         setConfig(next);
-        setOverrides(pins || {});
+        setOverrides(pins);
       })();
       // A move in the message list adds a sender while the page is open.
-      const stop = api.storage.onChange('senderOverrides', ({ value }) => {
+      const stopPins = watch(api, 'senderOverrides', async () => {
+        const pins = await loadOverrides(api);
         if (!live) return;
-        latest.current = { ...latest.current, overrides: value || {} };
-        setOverrides(value || {});
+        latest.current = { ...latest.current, overrides: pins };
+        setOverrides(pins);
+      });
+      // Changed in another tab or browser; a change being made here wins.
+      const stopConfig = watch(api, 'config', async () => {
+        const stored = await read(api, 'config');
+        if (!live || !stored || pending.current) return;
+        latest.current = { ...latest.current, config: normalizeConfig(stored) };
+        setConfig(latest.current.config);
       });
       return () => {
         live = false;
-        stop?.();
+        stopPins();
+        stopConfig();
       };
     }, []);
 
@@ -112,8 +122,8 @@ export function makeSettings(React, api) {
       clearTimeout(pending.current);
       pending.current = null;
       try {
-        await api.storage.set('config', latest.current.config);
-        await api.storage.set('senderOverrides', latest.current.overrides);
+        await store(api, 'config', latest.current.config);
+        await store(api, 'senderOverrides', latest.current.overrides);
       } catch {
         api.toast.error(t('error.save'));
       }

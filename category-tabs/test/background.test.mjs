@@ -146,6 +146,23 @@ describe('category-tabs background', () => {
     expect(api.calls('sieve.regenerate')).toHaveLength(0);
   });
 
+  it('leaves a section in the script when this browser has no settings', async () => {
+    const { api, bg, state } = setup();
+    const own = 'require ["fileinto", "imap4flags"];\nif true { keep; }\n';
+    const section = buildSieveSection({ ...defaultConfig(), mode: 'sieve' }, { 'a@b.example': 'social' });
+    state.script = spliceSieveSection(own, section);
+    const before = state.script;
+    await bg.activate();
+    expect(api.calls('sieve.regenerate')).toHaveLength(0);
+    // The host takes the section out before it asks, and saves what comes back.
+    expect(await bg.hooks.onSieveScriptGenerate(own)).toBe(before);
+    expect(await bg.hooks.onSieveScriptGenerate('require ["fileinto"];\n')).toBeUndefined();
+    // Settings that arrive from another browser are followed.
+    await api.storage.set('config', defaultConfig());
+    await settle(bg);
+    expect(state.script).not.toContain(SIEVE_BEGIN);
+  });
+
   it('on uninstall drops the Sieve section and the keywords on mail', async () => {
     const { api, bg, state } = setup({ mail: { m1: { '$category-updates': true } } });
     await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });

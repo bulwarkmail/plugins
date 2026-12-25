@@ -7,9 +7,10 @@
 // Sieve section follow without the frame calling into the host itself.
 
 import {
-  buildSieveSection, buildTabDefs, hasSieveSection, keywordsOf, normalizeConfig, sieveSectionOf,
-  spliceSieveSection, tabLabel,
+  buildSieveSection, buildTabDefs, hasSieveSection, keywordsOf, sieveSectionOf, spliceSieveSection,
+  tabLabel,
 } from './rules.js';
+import { loadConfig, loadOverrides, save, savedConfig, shareSettings, watch } from './store.js';
 
 /** How long onUninstall may spend taking keywords off mail (the host allows 5 s). */
 const UNINSTALL_BUDGET_MS = 4000;
@@ -23,20 +24,13 @@ const START_WAIT_MS = 10_000;
 /** When a write that was held back is tried again. */
 const RETRY_MS = [30_000, 2 * 60_000, 10 * 60_000];
 
-export async function loadConfig(api) {
-  return normalizeConfig(await api.storage.get('config'));
-}
-
-export async function loadOverrides(api) {
-  const stored = await api.storage.get('senderOverrides');
-  return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
-}
-
 export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = RETRY_MS } = {}) {
   const t = (key, vars) => api.i18n.t(key, vars);
   /** Mode the account's script was last seen to match; null before the first sync. */
   let lastMode = null;
   let uninstalling = false;
+  /** The section found in the script while the account has no settings here; null before a look. */
+  let foundSection = null;
   /**
    * The plugin's own write while it runs: the section it puts in, the rules
    * the webmail loaded since it began (null before that), and whether the
@@ -53,7 +47,6 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     const tabs = buildTabDefs(config, overrides, t);
     if (tabs.length < 2) await api.tabs.clear();
     else await api.tabs.set({ mailboxRoles: ['inbox'], tabs });
-    return config;
   }
 
   /**
@@ -90,11 +83,44 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   }
 
   /**
+   * The settings of a section in the script can be in another browser, so
+   * without any here the section stays as it is.
+   */
+  async function lookForSection() {
+    try {
+      if (!(await api.sieve.isSupported())) return;
+      const active = await api.sieve.getActiveScript();
+      foundSection = sieveSectionOf(active?.content ?? active);
+    } catch (err) {
+      api.log.warn('The Sieve script could not be read:', err && err.message);
+    }
+  }
+
+  /** `script` with the section that was in it, which the host takes out before it asks. */
+  async function keepSection(script) {
+    // Without the capability in the script's `require`, no section was there.
+    if (hasSieveSection(script) || !script.includes('"imap4flags"')) return undefined;
+    let section = foundSection;
+    try {
+      const active = await api.sieve.getActiveScript();
+      section = sieveSectionOf(active?.content ?? active);
+    } catch (err) {
+      // The host puts the old section back when the hook fails.
+      if (section === null) throw err;
+    }
+    return section ? spliceSieveSection(script, section) : undefined;
+  }
+
+  /**
    * Bring the section in the account's Sieve script in line with the
-   * settings. Only a section that differs is written. Returns whether the
-   * script is as it should be.
+   * settings. Only a section that differs is written; without settings
+   * (`config` null) nothing is. Returns whether the script is as it should be.
    */
   async function syncSieve(config) {
+    if (!config) {
+      await lookForSection();
+      return false;
+    }
     const sieve = config.mode === 'sieve';
     if (!sieve && lastMode === 'search') return true;
     try {
@@ -158,9 +184,9 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   }
 
   async function refresh() {
-    const config = await applyTabs();
+    await applyTabs();
     if (waiting || uninstalling) return;
-    if (await syncSieve(config)) void finishCleanup();
+    if (await syncSieve(await savedConfig(api))) void finishCleanup();
   }
 
   // Changes in the settings frame (or another tab) come in one after the
@@ -212,11 +238,12 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     /**
      * Transform: put the section into the account's script whenever the
      * host rebuilds it, or take it out when the mode isn't sieve (or the
-     * plugin is being removed).
+     * plugin is being removed). Without settings it stays as it was.
      */
     async onSieveScriptGenerate(script) {
       if (write) return spliceSieveSection(String(script ?? ''), write.section);
-      const config = await loadConfig(api);
+      const config = await savedConfig(api);
+      if (!config && !uninstalling) return keepSection(String(script ?? ''));
       if (uninstalling || config.mode !== 'sieve') {
         return hasSieveSection(script) ? spliceSieveSection(script, '') : undefined;
       }
@@ -228,7 +255,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
       if (!ctx || !Array.isArray(ctx.senders) || ctx.senders.length === 0) return;
       const overrides = await loadOverrides(api);
       for (const sender of ctx.senders) overrides[String(sender).toLowerCase()] = ctx.toTabId;
-      await api.storage.set('senderOverrides', overrides);
+      await save(api, 'senderOverrides', overrides);
       const config = await loadConfig(api);
       const tab = config.tabs.find((x) => x.id === ctx.toTabId);
       api.toast.info(t('toast.pinned', { senders: ctx.senders.join(', '), tab: tab ? tabLabel(tab, t) : ctx.toTabId }));
@@ -257,9 +284,14 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
   };
 
   async function activate() {
-    api.storage.onChange('config', () => void scheduleRefresh());
-    api.storage.onChange('senderOverrides', () => void scheduleRefresh());
+    watch(api, 'config', () => void scheduleRefresh());
+    watch(api, 'senderOverrides', () => void scheduleRefresh());
     api.i18n.onLocaleChange?.(() => void applyTabs());
+    try {
+      await shareSettings(api);
+    } catch (err) {
+      api.log.warn('The settings stay in this browser:', err && err.message);
+    }
     if (startWaitMs > 0) {
       waiting = true;
       setTimeout(() => {

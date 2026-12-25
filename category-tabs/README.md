@@ -18,7 +18,9 @@ the tabs, their rules and the senders you moved to a tab.
 The Sieve section sits between `# BEGIN category-tabs` and `# END category-tabs` and is written again
 through the `onSieveScriptGenerate` hook whenever the filters are saved, so your own filter rules stay as
 they are. Switching back to sorting when the inbox opens takes the section out and the keywords off the
-mail. Removing the plugin does the same.
+mail. Removing the plugin does the same. A browser that has no settings for the account yet leaves the
+section alone. The section is only written while the webmail has the account's filters loaded; otherwise
+the plugin tries again later.
 
 ## Settings
 
@@ -31,8 +33,9 @@ Settings > Add-ons > Inbox Category Tabs:
 - the senders you moved to a tab, to forget one
 - reset to the shipped tabs
 
-Changes save on their own. The settings frame writes plugin storage; the background part follows through
-`api.storage.onChange`.
+Changes save on their own and are kept with the account, so every browser sorts the same way. What doesn't
+fit in the synced storage (16 KB) stays in the browser. The settings frame writes plugin storage; the
+background part follows through `api.storage.onChange`.
 
 ## Build and test
 
