@@ -10,10 +10,11 @@ const EMAILS = {
   M2: { id: 'M2', subject: 'URGENT: contract', from: [{ name: '', email: 'bob@example.org' }], receivedAt: '2026-10-14T09:00:00', text: 'Sign it bis zum 30.10.2026', headers: {} },
 };
 
-function api({ accounts = [{ credentialId: 'vikunja', origin: 'http://localhost:18456', connected: true }], tasks = true, fetch, store } = {}) {
+function api({ emails = EMAILS, own, accounts = [{ credentialId: 'vikunja', origin: 'http://localhost:18456', connected: true }], tasks = true, fetch, store } = {}) {
   const a = fakeApi({
     handlers: {
-      'email.get': async (id) => EMAILS[id] ?? null,
+      'email.get': async (id) => emails[id] ?? null,
+      'email.list': async () => (own ? [{ id: 'X', accountId: own }] : []),
       'proxy.accounts': async () => accounts,
       'admin.getAllConfig': async () => ({ vikunjaUrl: 'http://localhost:18456' }),
       'tasks.list': async () => { if (!tasks) throw new Error('no calendars'); return []; },
@@ -100,6 +101,13 @@ describe('createTasks', () => {
     expect(a.calls('email.get').map((c) => c.args)).toEqual([['M1', 'team']]);
     await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'keyword', items: s.items });
     expect(a.calls('email.updateKeywords').map((c) => c.args)).toEqual([['M1', { [TASK_KEYWORD]: true }, 'team']]);
+  });
+
+  it('marks messages of a selection in the account each is in', async () => {
+    const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' }, M2: { ...EMAILS.M2, accountId: 'me' } }, own: 'me' });
+    const s = await prepareDialog(a, { emailIds: ['M1', 'M2'], location: LOCATION });
+    await createTasks(a, s, { target: 'vikunja', containerId: '2', after: 'keyword', items: s.items });
+    expect(a.calls('email.updateKeywords').map((c) => [c.args[0], c.args[2]])).toEqual([['M1', 'team'], ['M2', 'me']]);
   });
 
   it('leaves the message alone when asked to', async () => {

@@ -27,6 +27,7 @@ export function itemFor(email, { t, base, locale, withExcerpt }) {
   const due = findDueDate(email);
   return {
     emailId: email.id,
+    accountId: email.accountId,
     subject: email.subject ?? '',
     title: taskTitle(email.subject) || t('dialog.no_subject'),
     description: taskDescription(email, { link, t, withExcerpt, formatDate: (iso) => formatDate(iso, locale) }),
@@ -64,6 +65,7 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
       continue;
     }
     const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false });
+    item.accountId ??= accountId;
     item.existing = tasksFor(taskMap, id);
     items.push(item);
   }
@@ -130,7 +132,7 @@ export async function checkExisting(api, state) {
 
 /**
  * Create one task per item, one after the other. `onProgress(done, total)`.
- * Resolves to `{ created: [{ emailId, ref }], failed: [{ emailId, error }] }`;
+ * Resolves to `{ created: [{ emailId, accountId, ref }], failed: [{ emailId, error }] }`;
  * the created ones are remembered and their messages marked.
  */
 export async function createTasks(api, state, form, onProgress = () => {}) {
@@ -161,6 +163,7 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
       });
       created.push({
         emailId: item.emailId,
+        accountId: item.accountId,
         ref: { target: target.id, taskId: result.taskId, title, url: result.url ?? null, containerId: form.containerId || null },
       });
     } catch (err) {
@@ -177,7 +180,7 @@ export async function createTasks(api, state, form, onProgress = () => {}) {
   onProgress(form.items.length, form.items.length);
   if (created.length) {
     await rememberTasks(api, created);
-    const markFailed = await markMessages(api, created.map((c) => c.emailId), form.after, state.accountId);
+    const markFailed = await markMessages(api, created, form.after);
     for (const id of markFailed) {
       const c = created.find((x) => x.emailId === id);
       if (c) c.markFailed = true;
