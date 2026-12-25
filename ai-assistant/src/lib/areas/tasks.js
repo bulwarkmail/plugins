@@ -654,18 +654,29 @@ function tickAction(name, done) {
     async perform(api, plan) {
       const changed = [];
       const failed = [];
+      // Repeating tasks: ticking one off does its next date and leaves the task open. The webmail
+      // has no call that opens that date again, so they are no part of the undo.
+      const repeating = [];
       for (const task of plan.tasks) {
         try {
           await api.tasks.setComplete(task.id, plan.done);
           changed.push(task);
+          if (plan.done) {
+            const now = await Promise.resolve().then(() => api.tasks.get(task.id)).catch(() => null);
+            if (now && now.isComplete !== true) repeating.push(task);
+          }
         } catch (err) {
           failed.push(`"${task.title}" (${err?.message ?? 'failed'})`);
         }
       }
       if (!changed.length) throw new Error(`no task was changed: ${failed.join('; ')}`);
+      const back = changed.filter((x) => !repeating.includes(x));
+      const once = repeating.length
+        ? ` ${repeating.map((x) => `"${x.title}"`).join(', ')} ${repeating.length === 1 ? 'repeats' : 'repeat'}: only the date that was due is done, and that can't be undone here. Tell the user they can reopen it in the calendar.`
+        : '';
       return {
-        text: `Done: ${changed.map((x) => `"${x.title}"`).join(', ')} ${changed.length === 1 ? 'is' : 'are'} marked as ${plan.done ? 'done' : 'not done'}.${failed.length ? ` NOT changed, tell the user: ${failed.join('; ')}.` : ''}`,
-        undo: { ids: changed.map((x) => x.id), done: !plan.done },
+        text: `Done: ${changed.map((x) => `"${x.title}"`).join(', ')} ${changed.length === 1 ? 'is' : 'are'} marked as ${plan.done ? 'done' : 'not done'}.${once}${failed.length ? ` NOT changed, tell the user: ${failed.join('; ')}.` : ''}`,
+        undo: back.length ? { ids: back.map((x) => x.id), done: !plan.done } : null,
         widget: tasksCard(changed),
       };
     },

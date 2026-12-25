@@ -23,13 +23,15 @@ const TASKS = [
 
 function makeApi({ handlers = {}, hostFeatures } = {}) {
   let n = 0;
+  const tasks = TASKS.map((x) => ({ ...x }));
   return fakeApi({
     translations: allStrings(),
     ...(hostFeatures ? { hostFeatures } : {}),
     handlers: {
       'calendar.listCalendars': async () => LISTS,
-      'tasks.list': async (options) => TASKS.filter((x) => options?.includeCompleted || !x.isComplete),
-      'tasks.get': async (id) => TASKS.find((x) => x.id === id) ?? null,
+      'tasks.list': async (options) => tasks.filter((x) => options?.includeCompleted || !x.isComplete),
+      'tasks.get': async (id) => tasks.find((x) => x.id === id) ?? null,
+      'tasks.setComplete': async (id, done) => { tasks.find((x) => x.id === id).isComplete = done; },
       'tasks.create': async (input) => ({ id: `T${++n}`, ...input }),
       ...handlers,
     },
@@ -287,6 +289,20 @@ describe('complete_tasks and reopen_tasks', () => {
     expect(api.calls('tasks.setComplete').map((c) => c.args)).toEqual([['k1', true], ['k2', true]]);
     await undoAction(api, done.undo);
     expect(api.calls('tasks.setComplete').slice(2).map((c) => c.args)).toEqual([['k1', false], ['k2', false]]);
+  });
+
+  it('leaves a repeating task out of the undo: it stays open with its next date', async () => {
+    const series = { id: 'r1', title: 'Water plants', isComplete: false, dueDate: '2026-12-07', calendarId: 'cal-home' };
+    const once = { id: 'o1', title: 'Pay invoice', isComplete: false, dueDate: '2026-12-08', calendarId: 'cal-work' };
+    const api = makeApi({ handlers: {
+      'tasks.get': async (id) => (id === 'r1' ? series : once),
+      'tasks.setComplete': async (id, done) => { if (id === 'o1') once.isComplete = done; },
+    } });
+    const both = await performAction(api, (await describeAction(api, 'complete_tasks', { ids: ['r1', 'o1'] }, ctxFor(api))).plan);
+    expect(both.undo).toEqual({ action: 'complete_tasks', ids: ['o1'], done: false });
+    expect(both.text).toContain('"Water plants" repeats');
+    const alone = await performAction(api, (await describeAction(api, 'complete_tasks', { ids: ['r1'] }, ctxFor(api))).plan);
+    expect(alone.undo).toBeNull();
   });
 
   it('reopens a done task', async () => {

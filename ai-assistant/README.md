@@ -354,7 +354,8 @@ With actions on it also works on the list for you:
   takes up to 20 tasks; the assistant makes a second one for more.
 - **Change** a task's title, due date, notes, list or priority. The card
   shows old and new.
-- **Tick off** tasks and **reopen** them, several at once.
+- **Tick off** tasks and **reopen** them, several at once. Ticking off a
+  repeating task does the date that is due; there is no Undo for that.
 - **Delete** a task. This always asks first, also in Automatic. Undo is
   offered when Bulwark can put the task back exactly as it was (a newer
   webmail, and not for repeating tasks or tasks in someone else's list);
