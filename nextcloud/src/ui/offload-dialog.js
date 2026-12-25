@@ -11,7 +11,7 @@ import { formatSize } from '../lib/format.js';
 import { linkBlock } from '../lib/links.js';
 import { uploadFolder } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
-import { ShareOptions, defaultShareOptions } from './share-options.js';
+import { ShareOptions, defaultShareOptions, passwordMissing } from './share-options.js';
 
 /** Upload, share and build the link block. Exported for tests. */
 export async function offloadFile(api, client, file, { share, onProgress, signal, folder }) {
@@ -68,12 +68,12 @@ export function OffloadDialog({ api, client, onResult, report, fileId, name, siz
     ]
     : [
       { id: 'normal', label: t('offload.attachNormally'), variant: 'secondary' },
-      { id: 'upload', label: again ? t('offload.resume') : t('offload.upload'), variant: 'primary' },
+      { id: 'upload', label: again ? t('offload.resume') : t('offload.upload'), variant: 'primary', disabled: passwordMissing(share) },
     ];
   const click = (id) => {
     if (id === 'stop') abortRef.current?.abort();
     else if (id === 'normal') onResult({ action: 'attach' });
-    else if (id === 'upload' && !uploading) void start();
+    else if (id === 'upload' && !uploading && !passwordMissing(share)) void start();
   };
 
   return h(Stack, { gap: 4 },

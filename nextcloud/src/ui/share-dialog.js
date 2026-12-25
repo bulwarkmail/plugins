@@ -5,7 +5,7 @@ import {
   Alert, DialogButtons, Field, Input, Stack,
 } from '@plugin-host/ui';
 import { errorText } from '../lib/errors.js';
-import { ShareOptions, defaultShareOptions } from './share-options.js';
+import { ShareOptions, defaultShareOptions, passwordMissing } from './share-options.js';
 
 export function ShareDialog({ api, client, onResult, report, path }) {
   const t = api.i18n.t;
@@ -41,9 +41,9 @@ export function ShareDialog({ api, client, onResult, report, path }) {
     h(DialogButtons, {
       buttons: [
         { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
-        { id: 'create', label: t('files.createLink'), variant: 'primary', busy },
+        { id: 'create', label: t('files.createLink'), variant: 'primary', busy, disabled: passwordMissing(share) },
       ],
-      onClick: (id) => { if (id === 'cancel') onResult(null); else if (!busy) void create(); },
+      onClick: (id) => { if (id === 'cancel') onResult(null); else if (!busy && !passwordMissing(share)) void create(); },
     }),
   );
 }

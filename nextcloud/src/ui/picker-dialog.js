@@ -10,7 +10,7 @@ import { attachEntries, shareEntries } from '../lib/attach.js';
 import { NcError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
-import { ShareOptions, defaultShareOptions } from './share-options.js';
+import { ShareOptions, defaultShareOptions, passwordMissing } from './share-options.js';
 
 const LAST_PATH_KEY = 'pickerPath';
 
@@ -79,6 +79,7 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
 
   const shareLinks = async () => {
     if (!showShare) { setShowShare(true); return; }
+    if (passwordMissing(share)) return;
     setError(null);
     setBusy({ kind: 'share' });
     try {
@@ -95,7 +96,7 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
 
   const none = !entries.length;
   const attachButton = { id: 'attach', label: t('picker.attach'), variant: showShare ? 'secondary' : 'primary', disabled: none || !!busy, busy: busy?.kind === 'attach' };
-  const linksButton = { id: 'links', label: showShare ? t('picker.createLinks') : t('picker.shareLinks'), variant: showShare ? 'primary' : 'secondary', disabled: none || !!busy, busy: busy?.kind === 'share' };
+  const linksButton = { id: 'links', label: showShare ? t('picker.createLinks') : t('picker.shareLinks'), variant: showShare ? 'primary' : 'secondary', disabled: none || !!busy || (showShare && passwordMissing(share)), busy: busy?.kind === 'share' };
   const buttons = [
     { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
     ...(showShare ? [attachButton, linksButton] : [linksButton, attachButton]),
