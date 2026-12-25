@@ -107,6 +107,8 @@ export function useAssistantChat(props) {
   const areas = useAreas({ api, t, mode, email, source, turns, setTurns, key, setup, prefs, person, locale, setInput, inputRef, bridge, props, editing, cancelEdit }, props);
   const areasRef = useRef(areas);
   areasRef.current = areas;
+  // An answer runs, or an area gathers the data for its request.
+  const busy = running || areas.busy;
   // Actions waiting for the user's OK: step id → answer(ok).
   const approvals = useRef(new Map());
 
@@ -208,6 +210,7 @@ export function useAssistantChat(props) {
 
   const stop = useCallback(() => {
     controller.current?.abort();
+    for (const cancel of areasRef.current.cancel) cancel();
     consent?.answer(false);
   }, [consent]);
 
@@ -263,6 +266,7 @@ export function useAssistantChat(props) {
     // Any other request ends an edit (submit() used it already).
     setEditing(null);
     controller.current?.abort();
+    for (const cancel of areasRef.current.cancel) cancel();
     const abort = new AbortController();
     controller.current = abort;
     const previous = turnsRef.current;
@@ -471,7 +475,7 @@ export function useAssistantChat(props) {
   /** The typed request. While the user edits their last message, it replaces that exchange. */
   const submit = useCallback(async () => {
     const text = input.trim();
-    if (!text || running || !setup?.endpoint) return;
+    if (!text || busy || !setup?.endpoint) return;
     setInput('');
     if (editing) {
       setEditing(null);
@@ -494,7 +498,7 @@ export function useAssistantChat(props) {
     }
     const src = await currentSource();
     void send({ label: text, typed: true, scope: src.scope, src: src.text });
-  }, [input, running, setup, send, currentSource, editing, askAgain]);
+  }, [input, busy, setup, send, currentSource, editing, askAgain]);
 
   // Edit and Answer again (chat tools): the last typed request and the last
   // answer, while nothing runs. Not after an answer that did something (or
@@ -659,10 +663,10 @@ export function useAssistantChat(props) {
   /** A widget's request: into the chat, on the current text. */
   const sendText = useCallback(async (text) => {
     const value = String(text ?? '').trim();
-    if (!value || running || !setup?.endpoint) return;
+    if (!value || busy || !setup?.endpoint) return;
     const src = await currentSource();
     void send({ label: value, scope: src.scope, src: src.text });
-  }, [running, setup, send, currentSource]);
+  }, [busy, setup, send, currentSource]);
 
   /** A widget's text into the message, where the cursor is. */
   const insertText = useCallback(async (text) => {
@@ -778,7 +782,7 @@ export function useAssistantChat(props) {
   return {
     areas,
     api, t, locale, mode, view, email, setup, loaded, turns, consent, source, input, setInput, inputRef,
-    target, setTarget, languages, running, translating, setTranslating, lookups,
+    target, setTarget, languages, running: busy, translating, setTranslating, lookups,
     removeContext, restoreContext, quick, submit, stop, apply, replyFor, sendText, insertText, clear, retry,
     patchTurn, reviewTurn, answerAction, undoStep, editing, editable, edit, cancelEdit, keyHelp,
   };

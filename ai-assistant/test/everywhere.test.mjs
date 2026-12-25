@@ -354,6 +354,25 @@ describe('the panel next to a view', () => {
     expect(within(turn).queryByText('Waiting for a reply')).toBeNull();
   });
 
+  it('keeps the input busy while Catch me up gathers, and sends nothing after Stop', async () => {
+    let found;
+    const api = briefApi({ handlers: { 'tasks.list': () => new Promise((resolve) => { found = resolve; }) } });
+    await api.storage.set(CONSENT, true);
+    const box = await mount(api, { view: 'contacts', context: {} });
+    await click(screen.getByRole('button', { name: 'Catch me up' }));
+    await act(async () => { fireEvent.change(box, { target: { value: 'Who is Carol?' } }); });
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    expect(box.value).toBe('Who is Carol?');
+    await click(screen.getByRole('button', { name: 'Stop' }));
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    await settled();
+    await act(async () => { found([]); });
+    await settled();
+    expect(api.calls('proxy.fetch')).toHaveLength(1);
+    expect(sent(api).messages.at(-1).content).toBe('Who is Carol?');
+    expect(document.querySelector('[data-turn="assistant"]').dataset.status).toBe('done');
+  });
+
   it('looks back to the same time again after a Catch me up that couldn\'t read the inbox', async () => {
     const api = briefApi({ handlers: { 'email.search': async () => { throw new Error('server away'); } } });
     await api.storage.set(CONSENT, true);

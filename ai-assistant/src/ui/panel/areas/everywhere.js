@@ -65,8 +65,13 @@ export function useArea(chat, props) {
   live.current = { zone, person, prefs, locale };
   // `lastVisit` and `text`: asked again (Retry, Answer again, Edit), since
   // the time the first try looked back to, and in the user's new words.
+  // Gathering counts as a running answer: Stop, or another request, ends it.
+  const job = useRef(null);
+  const cancel = useCallback(() => { job.current = null; setGathering(false); }, []);
   const catchUp = useCallback(async ({ lastVisit, text } = {}) => {
-    if (gathering) return;
+    if (job.current) return;
+    const mine = {};
+    job.current = mine;
     setGathering(true);
     try {
       const now = live.current;
@@ -79,6 +84,8 @@ export function useArea(chat, props) {
         ownEmails: now.person?.emails ?? [],
         waiting: now.prefs?.briefWaiting !== false,
       });
+      if (job.current !== mine) return;
+      cancel();
       const { instruction, data } = briefRequest(brief, now.zone);
       // The user's turn is the instruction alone; the mail and events go
       // into this request's system prompt as data and are not kept.
@@ -99,9 +106,9 @@ The user worded this request themselves: "${text}". Follow it where it narrows o
         },
       });
     } finally {
-      setGathering(false);
+      if (job.current === mine) cancel();
     }
-  }, [api, bridge, gathering, t]);
+  }, [api, bridge, cancel, t]);
 
   if (!allowed) return NOTHING;
   // The privacy notice names what this area may send wherever it is asked
@@ -114,7 +121,8 @@ The user worded this request themselves: "${text}". Follow it where it narrows o
   const again = briefAllowed && mode === 'reader'
     ? [{ id: BRIEF_AGAIN, matches: isBriefTurn, run: (noted, opts) => catchUp({ lastVisit: noted && 'lastVisit' in noted ? noted.lastVisit : undefined, text: opts?.text }) }]
     : [];
-  if (mode !== 'reader' || (!view && !briefOn)) return { privacyParts, again };
+  const work = { busy: gathering, cancel: [cancel] };
+  if (mode !== 'reader' || (!view && !briefOn)) return { privacyParts, again, ...work };
 
   const context = props?.context ?? {};
   const brief = briefOn ? [{ id: 'catch-up', icon: 'list-details', label: t('brief.label'), run: () => { void catchUp(); } }] : [];
@@ -129,5 +137,6 @@ The user worded this request themselves: "${text}". Follow it where it narrows o
     empty: view || brief.length ? { text: view ? t(`view.empty.${view}`) : undefined, actions: brief.map((b) => ({ ...b, busy: gathering })) } : null,
     privacyParts,
     again,
+    ...work,
   };
 }
