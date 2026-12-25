@@ -222,6 +222,15 @@ export function hasSieveSection(script) {
   return String(script ?? '').includes(SIEVE_BEGIN);
 }
 
+/** The plugin's section as `script` has it, '' without one. */
+export function sieveSectionOf(script) {
+  const text = String(script ?? '').replace(/\r\n/g, '\n');
+  const begin = text.indexOf(SIEVE_BEGIN);
+  if (begin === -1) return '';
+  const end = text.indexOf(SIEVE_END, begin);
+  return end === -1 ? text.slice(begin) : text.slice(begin, end + SIEVE_END.length);
+}
+
 // What Bulwark 1.23 and older put before blocks it didn't write itself.
 const EXTERNAL_HEADER_RE = /#[ \t]*---[ \t]*External rules \(managed outside Bulwark\)[ \t]*---[ \t]*\r?\n?\s*$/;
 

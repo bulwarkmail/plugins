@@ -9,7 +9,7 @@ import { SIEVE_BEGIN, buildSieveSection, defaultConfig, spliceSieveSection } fro
  * over the user's own rules, as the host's filter store does, and keeps the
  * result as the active script. Mail is a map of id to keywords.
  */
-function setup({ sieve = true, mail = {} } = {}) {
+function setup({ sieve = true, mail = {}, startWaitMs = 0, retryMs } = {}) {
   const listeners = [];
   const state = { script: 'require ["fileinto"];\nif true { keep; }\n', mail: structuredClone(mail) };
   let bg;
@@ -20,7 +20,11 @@ function setup({ sieve = true, mail = {} } = {}) {
       'sieve.getActiveScript': async () => ({ id: 's', name: 'bulwark', content: state.script }),
       'sieve.regenerate': async () => {
         if (state.failSieve) throw new Error('upload refused');
-        const own = 'require ["fileinto"];\nif true { keep; }\n';
+        // The host saves what its store holds, loaded or not.
+        const own = state.loadFails ? '' : 'require ["fileinto"];\nif true { keep; }\n';
+        if (!state.loadFails) bg.hooks.onFiltersLoaded([{ id: 'r1' }]);
+        const allowed = bg.hooks.onBeforeFiltersSave({ rules: own ? [{ id: 'r1' }] : [] });
+        if (allowed === false) throw new Error('A plugin stopped saving the filters');
         const out = await bg.hooks.onSieveScriptGenerate(own);
         state.script = typeof out === 'string' && out.trim() ? out : own;
       },
@@ -38,7 +42,7 @@ function setup({ sieve = true, mail = {} } = {}) {
     for (const l of listeners) if (l.key === key) l.fn({ key, value, removed: false });
   };
   api.storage.onChange = (key, fn) => { listeners.push({ key, fn }); return () => {}; };
-  bg = createBackground(api);
+  bg = createBackground(api, { startWaitMs, retryMs });
   return { api, bg, state };
 }
 
@@ -90,6 +94,55 @@ describe('category-tabs background', () => {
   it('leaves the script alone in search mode when there is no section', async () => {
     const { api, bg } = setup();
     await bg.activate();
+    expect(api.calls('sieve.regenerate')).toHaveLength(0);
+  });
+
+  it('leaves a section that is up to date as it is', async () => {
+    const { api, bg, state } = setup();
+    const config = { ...defaultConfig(), mode: 'sieve' };
+    state.script = spliceSieveSection(state.script, buildSieveSection(config, {})).replace(/\n/g, '\r\n');
+    await api.storage.set('config', config);
+    await bg.activate();
+    expect(api.calls('sieve.regenerate')).toHaveLength(0);
+  });
+
+  it('saves nothing while the filters are not loaded, and tries again later', async () => {
+    const { api, bg, state } = setup({ retryMs: [5] });
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    const before = state.script;
+    state.loadFails = true;
+    await bg.activate();
+    expect(api.calls('sieve.regenerate')).toHaveLength(1);
+    expect(state.script).toBe(before);
+    expect(api.calls('toast.error')).toHaveLength(0);
+    state.loadFails = false;
+    await vi.waitFor(() => expect(state.script).toContain(SIEVE_BEGIN));
+    expect(state.script).toContain('if true { keep; }');
+  });
+
+  it("holds its save back when the webmail's rules were emptied after the load", async () => {
+    const { api, bg } = setup();
+    const answers = [];
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    const sieve = { ...api.sieve, isSupported: api.sieve.isSupported, getActiveScript: api.sieve.getActiveScript };
+    sieve.regenerate = async () => {
+      bg.hooks.onFiltersLoaded([{ id: 'r1' }]);
+      answers.push(bg.hooks.onBeforeFiltersSave({ rules: [] }));
+      throw new Error('stopped');
+    };
+    Object.defineProperty(api, 'sieve', { value: sieve });
+    await bg.activate();
+    expect(answers).toEqual([false]);
+    // The user's own saves are not the plugin's to stop.
+    expect(bg.hooks.onBeforeFiltersSave({ rules: [] })).toBeUndefined();
+  });
+
+  it('leaves the script alone right after the start', async () => {
+    const { api, bg } = setup({ startWaitMs: 60_000 });
+    await api.storage.set('config', { ...defaultConfig(), mode: 'sieve' });
+    await bg.activate();
+    expect(api.calls('tabs.set')).toHaveLength(1);
+    expect(api.calls('sieve.getActiveScript')).toHaveLength(0);
     expect(api.calls('sieve.regenerate')).toHaveLength(0);
   });
 

@@ -7,13 +7,21 @@
 // Sieve section follow without the frame calling into the host itself.
 
 import {
-  buildSieveSection, buildTabDefs, hasSieveSection, keywordsOf, normalizeConfig, spliceSieveSection, tabLabel,
+  buildSieveSection, buildTabDefs, hasSieveSection, keywordsOf, normalizeConfig, sieveSectionOf,
+  spliceSieveSection, tabLabel,
 } from './rules.js';
 
 /** How long onUninstall may spend taking keywords off mail (the host allows 5 s). */
 const UNINSTALL_BUDGET_MS = 4000;
 /** Messages asked for per page while taking keywords off. */
 const PAGE = 50;
+/**
+ * How long after the start the Sieve script is left alone: the webmail loads
+ * the filters itself then, and a write needs a load nothing overtakes.
+ */
+const START_WAIT_MS = 10_000;
+/** When a write that was held back is tried again. */
+const RETRY_MS = [30_000, 2 * 60_000, 10 * 60_000];
 
 export async function loadConfig(api) {
   return normalizeConfig(await api.storage.get('config'));
@@ -24,11 +32,21 @@ export async function loadOverrides(api) {
   return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
 }
 
-export function createBackground(api) {
+export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = RETRY_MS } = {}) {
   const t = (key, vars) => api.i18n.t(key, vars);
-  /** Mode the Sieve section was last written for; null before the first sync. */
+  /** Mode the account's script was last seen to match; null before the first sync. */
   let lastMode = null;
   let uninstalling = false;
+  /**
+   * The plugin's own write while it runs: the section it puts in, the rules
+   * the webmail loaded since it began (null before that), and whether the
+   * save was let through or held back.
+   */
+  let write = null;
+  /** The script is not touched before the wait after the start is over. */
+  let waiting = false;
+  let retryTimer = null;
+  let retries = 0;
 
   async function applyTabs() {
     const [config, overrides] = await Promise.all([loadConfig(api), loadOverrides(api)]);
@@ -39,25 +57,65 @@ export function createBackground(api) {
   }
 
   /**
-   * Rebuild the account's Sieve script when the section must change: in
-   * sieve mode on every rule change, and once when leaving it so the
-   * section goes. Returns whether the server took it.
+   * Let the webmail write the script with `section` in it. It loads the
+   * filters first and then saves what it has; onBeforeFiltersSave stops the
+   * save when that load didn't finish. Returns whether it was saved.
    */
-  async function syncSieve(config, { force = false } = {}) {
-    const leaving = lastMode === 'sieve' && config.mode !== 'sieve';
-    const first = lastMode === null;
-    lastMode = config.mode;
-    if (config.mode !== 'sieve' && !leaving && !force && !first) return true;
+  async function writeSection(section) {
+    const own = { section, loaded: null, allowed: false, held: false };
+    write = own;
     try {
-      if (!(await api.sieve.isSupported())) return config.mode !== 'sieve';
-      if (config.mode !== 'sieve' && !leaving && !force) {
-        // First start in search mode: only touch the script when an old
-        // section is still in it (a switch made while the app was closed).
-        const active = await api.sieve.getActiveScript();
-        if (!hasSieveSection(active?.content ?? active)) return true;
-      }
       await api.sieve.regenerate();
-      if (leaving) await api.storage.set('cleanupKeywords', true);
+      return true;
+    } catch (err) {
+      if (own.held) return false;
+      throw err;
+    } finally {
+      if (write === own) write = null;
+    }
+  }
+
+  /** Look at the script again later; after the last try the user is told. */
+  function syncLater() {
+    if (retryTimer) return;
+    if (retries >= retryMs.length) {
+      retries = 0;
+      api.toast.error(t('error.sieve'));
+      return;
+    }
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      void scheduleRefresh();
+    }, retryMs[retries++]);
+  }
+
+  /**
+   * Bring the section in the account's Sieve script in line with the
+   * settings. Only a section that differs is written. Returns whether the
+   * script is as it should be.
+   */
+  async function syncSieve(config) {
+    const sieve = config.mode === 'sieve';
+    if (!sieve && lastMode === 'search') return true;
+    try {
+      if (!(await api.sieve.isSupported())) return !sieve;
+      const section = sieve ? buildSieveSection(config, await loadOverrides(api)) : '';
+      let active;
+      try {
+        active = await api.sieve.getActiveScript();
+      } catch (err) {
+        api.log.warn('The Sieve script could not be read:', err && err.message);
+        syncLater();
+        return false;
+      }
+      // Noted before the write, so a switch cut short is finished later.
+      if (!sieve && lastMode === 'sieve') await api.storage.set('cleanupKeywords', true);
+      if (sieveSectionOf(active?.content ?? active) !== section && !(await writeSection(section))) {
+        syncLater();
+        return false;
+      }
+      lastMode = config.mode;
+      retries = 0;
       return true;
     } catch (err) {
       api.log.error('Sieve sync failed:', err && err.message);
@@ -101,8 +159,8 @@ export function createBackground(api) {
 
   async function refresh() {
     const config = await applyTabs();
-    await syncSieve(config);
-    void finishCleanup();
+    if (waiting || uninstalling) return;
+    if (await syncSieve(config)) void finishCleanup();
   }
 
   // Changes in the settings frame (or another tab) come in one after the
@@ -130,12 +188,34 @@ export function createBackground(api) {
   }
 
   const hooks = {
+    /** The webmail finished loading the filters. */
+    onFiltersLoaded(rules) {
+      if (write) write.loaded = Array.isArray(rules) ? rules : [];
+    },
+
+    /**
+     * Intercept: the plugin's own write only goes on with filters loaded
+     * since it began. Without that the webmail may hold none, and saving
+     * would replace the user's rules.
+     */
+    onBeforeFiltersSave(save) {
+      if (!write || write.allowed) return undefined;
+      const count = Array.isArray(save?.rules) ? save.rules.length : 0;
+      if (!write.loaded || (count === 0 && write.loaded.length > 0)) {
+        write.held = true;
+        return false;
+      }
+      write.allowed = true;
+      return undefined;
+    },
+
     /**
      * Transform: put the section into the account's script whenever the
      * host rebuilds it, or take it out when the mode isn't sieve (or the
      * plugin is being removed).
      */
     async onSieveScriptGenerate(script) {
+      if (write) return spliceSieveSection(String(script ?? ''), write.section);
       const config = await loadConfig(api);
       if (uninstalling || config.mode !== 'sieve') {
         return hasSieveSection(script) ? spliceSieveSection(script, '') : undefined;
@@ -157,12 +237,13 @@ export function createBackground(api) {
     /** Removed: the Sieve section and the keywords on mail go with it. */
     async onUninstall() {
       uninstalling = true;
+      clearTimeout(retryTimer);
       const deadline = Date.now() + UNINSTALL_BUDGET_MS;
       const config = await loadConfig(api);
       try {
         if (await api.sieve.isSupported()) {
           const active = await api.sieve.getActiveScript();
-          if (hasSieveSection(active?.content ?? active)) await api.sieve.regenerate();
+          if (hasSieveSection(active?.content ?? active)) await writeSection('');
         }
       } catch (err) {
         api.log.warn('Sieve cleanup failed:', err && err.message);
@@ -179,6 +260,13 @@ export function createBackground(api) {
     api.storage.onChange('config', () => void scheduleRefresh());
     api.storage.onChange('senderOverrides', () => void scheduleRefresh());
     api.i18n.onLocaleChange?.(() => void applyTabs());
+    if (startWaitMs > 0) {
+      waiting = true;
+      setTimeout(() => {
+        waiting = false;
+        void scheduleRefresh();
+      }, startWaitMs);
+    }
     await scheduleRefresh();
   }
 
