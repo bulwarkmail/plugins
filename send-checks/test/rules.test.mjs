@@ -170,6 +170,20 @@ describe('card numbers, review findings', () => {
     expect(findCards('Amex 3782 822463 10005 1234').map((c) => c.digits)).toEqual(['378282246310005']);
   });
 
+  it('finds a card number after another number', () => {
+    expect(findCards('Order 25 4111 1111 1111 1111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('Order 2025 4111 1111 1111 1111 12/30').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('25 4111111111111111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('25 4111-1111-1111-1111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('7 3782 822463 10005').map((c) => c.digits)).toEqual(['378282246310005']);
+  });
+
+  it('leaves out order numbers next to each other', () => {
+    expect(findCards('Orders 10025 10026 10027 10028')).toEqual([]);
+    expect(findCards('Order 25 8000 0000 0000 0011')).toEqual([]);
+    expect(findCards('Order 25 4111 1111 1111 1112')).toEqual([]);
+  });
+
   it('accepts no-break, thin and narrow spaces and Unicode dashes between the groups', () => {
     for (const sep of [nbsp, thin, narrow, String.fromCharCode(0x2011)]) {
       expect(findCards(`card ${['4242', '4242', '4242', '4242'].join(sep)}`).map((c) => c.digits), JSON.stringify(sep)).toEqual(['4242424242424242']);
