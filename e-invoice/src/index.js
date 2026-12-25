@@ -34,6 +34,9 @@ export const hooks = {
   onNewEmailReceived(email) {
     if (background) void background.onNewEmail(email);
   },
+  onAccountSwitch() {
+    if (background) void background.accountSwitched();
+  },
   onReaderNotices(_notices, { email } = {}) {
     return background ? background.readerNotices(email) : [];
   },

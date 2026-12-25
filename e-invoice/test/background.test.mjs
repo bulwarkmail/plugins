@@ -175,6 +175,23 @@ describe('background', () => {
     });
   });
 
+  it('starts afresh for the account switched to', async () => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const api = await start({ handlers: { 'email.getAttachment': async () => { await held; return { data: xml.buffer }; } } });
+    plugin.hooks.onReaderNotices([], { email: message });
+    await vi.waitFor(() => expect(api.calls('email.getAttachment')).toHaveLength(1));
+    // The other account's storage: it has its own record of what was forwarded.
+    await api.storage.set('found', { ':m2': { attachments: 'x1', invoice: { number: 'B-1', seller: { name: 'B' }, currency: 'EUR', totals: {}, dueDate: '' }, warnings: 0 } });
+    await api.storage.set('forwarded', { ':m2': { to: 'books@example.com', at: '2026-12-01T10:00:00.000Z' } });
+    plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    await vi.waitFor(() => expect(plugin.hooks.onReaderNotices([], { email: { ...message, id: 'm2' } })[0]?.text).toMatch(/^Forwarded to books@example\.com/));
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(Object.keys(api.storageSnapshot().found)).toEqual([':m2']);
+    expect(api.calls('email.setKeyword')).toEqual([]);
+  });
+
   it('leaves mail without attachments alone', async () => {
     const api = await start({ settings: { autoForward: true } });
     await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: false });

@@ -59,6 +59,10 @@ export function createBackground(api, { openDialog, tag }) {
   /** key -> the message view the reader gave */
   const views = new Map();
   const scanning = new Set();
+  /** Counts the account switches: what was read before the last one is dropped. */
+  let turn = 0;
+  /** The records above are read; nothing is written over them before. */
+  let stored = Promise.resolve();
   /** One message at a time, so a burst of new mail doesn't download everything at once. */
   const enqueue = (work) => {
     queue = queue.then(work).catch((err) => { api.log.warn('e-invoice: new mail', err); });
@@ -71,16 +75,38 @@ export function createBackground(api, { openDialog, tag }) {
     enqueue,
   });
 
-  async function load() {
+  /** What the signed-in account's storage remembers. */
+  async function readStored() {
+    const started = turn;
     const [f, s, fw] = await Promise.all([FOUND_KEY, SCANNED_KEY, FORWARDED_KEY].map((k) => Promise.resolve(api.storage.get(k)).catch(() => null)));
+    if (started !== turn) return;
     found = f || {};
     scanned = s || {};
     forwarded = fw || {};
+  }
+
+  async function load() {
+    await readStored();
     // The dialog records a forward in its own frame.
     api.storage.onChange(FORWARDED_KEY, ({ value }) => {
       forwarded = value || {};
       for (const key of views.keys()) if (found[key]) void push(key);
     });
+  }
+
+  /** Another account: nothing of the one before stays, in memory or in its storage. */
+  async function accountSwitched() {
+    turn += 1;
+    found = {};
+    scanned = {};
+    forwarded = {};
+    invoices.clear();
+    views.clear();
+    scanning.clear();
+    void auto.start();
+    stored = readStored();
+    await stored;
+    for (const key of views.keys()) if (found[key]) void push(key);
   }
 
   async function registerUi() {
@@ -139,9 +165,13 @@ export function createBackground(api, { openDialog, tag }) {
   async function scan(key, email) {
     if (scanning.has(key)) return;
     scanning.add(key);
+    const started = turn;
     try {
-      const result = await findInvoice(email.attachments, readAttachment(email));
       const attachments = attachmentKey(email);
+      await stored;
+      if (found[key]?.attachments === attachments || scanned[key] === attachments) return;
+      const result = await findInvoice(email.attachments, readAttachment(email));
+      if (started !== turn) return;
       if (!result) {
         scanned = remember(scanned, key, attachments);
         await Promise.resolve(api.storage.set(SCANNED_KEY, scanned)).catch(() => {});
@@ -154,12 +184,13 @@ export function createBackground(api, { openDialog, tag }) {
         warnings: checkInvoice(result.invoice).filter((c) => c.level === 'warning').length,
       });
       await Promise.resolve(api.storage.set(FOUND_KEY, found)).catch(() => {});
+      if (started !== turn) return;
       tag(email);
       await push(key);
     } catch (err) {
       api.log.warn('e-invoice: could not read the attachments', err);
     } finally {
-      scanning.delete(key);
+      if (started === turn) scanning.delete(key);
     }
   }
 
@@ -181,7 +212,9 @@ export function createBackground(api, { openDialog, tag }) {
     if (invoices.has(key)) return invoices.get(key);
     const view = views.get(key);
     if (!view) return null;
+    const started = turn;
     const result = await findInvoice(view.attachments, readAttachment(view));
+    if (started !== turn) return null;
     if (result) keep(key, result);
     return result;
   }
@@ -254,11 +287,15 @@ export function createBackground(api, { openDialog, tag }) {
       return;
     }
     if (settings.tagMessages === false) return;
+    const started = turn;
     const email = await api.email.get(summary.id, summary.accountId);
-    if (email && await findInvoice(email.attachments, readAttachment(email))) tag(email);
+    if (email && await findInvoice(email.attachments, readAttachment(email)) && started === turn) tag(email);
   }
 
-  const onNewEmail = (summary) => enqueue(() => lookAtNewEmail(summary));
+  function onNewEmail(summary) {
+    const heard = turn;
+    return enqueue(() => (heard === turn ? lookAtNewEmail(summary) : undefined));
+  }
 
-  return { load, registerUi, readerNotices, onAction, onNewEmail, start: auto.start };
+  return { load, registerUi, readerNotices, onAction, onNewEmail, start: auto.start, accountSwitched };
 }
