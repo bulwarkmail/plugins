@@ -131,6 +131,28 @@ export async function signedCmsSha1(content, leaf) {
   return new Uint8Array(new pkijs.ContentInfo({ contentType: '1.2.840.113549.1.7.2', content: cms.toSchema(true) }).toSchema().toBER(false));
 }
 
+/**
+ * A PKCS#12 file with `certs` (makeCa or makeLeaf results) and the keys of `keys`, in that
+ * order and without localKeyId, so only the keys themselves say what belongs together.
+ */
+export async function pkcs12(certs, keys, password) {
+  const bag = (bagId, bagValue) => new pkijs.SafeBag({ bagId, bagValue });
+  const safeBags = certs.map(({ cert }) => bag('1.2.840.113549.1.12.10.1.3', new pkijs.CertBag({ parsedValue: cert })));
+  for (const { key } of keys) {
+    const pkcs8 = await crypto.subtle.exportKey('pkcs8', key.privateKey);
+    safeBags.push(bag('1.2.840.113549.1.12.10.1.1', new pkijs.PrivateKeyInfo({ schema: asn1js.fromBER(pkcs8).result })));
+  }
+  const authenticatedSafe = new pkijs.AuthenticatedSafe({
+    parsedValue: { safeContents: [{ privacyMode: 0, value: new pkijs.SafeContents({ safeBags }) }] },
+  });
+  await authenticatedSafe.makeInternalValues({ safeContents: [{}] });
+  const pfx = new pkijs.PFX({ parsedValue: { integrityMode: 0, authenticatedSafe } });
+  await pfx.makeInternalValues({
+    password: new TextEncoder().encode(password).buffer, iterations: 1000, pbkdf2HashAlgorithm: 'SHA-256', hmacHashAlgorithm: 'SHA-256',
+  });
+  return pfx.toSchema().toBER(false);
+}
+
 /** A certificate as PEM text. */
 export function pem(der) {
   const b64 = Buffer.from(der).toString('base64').match(/.{1,64}/g).join('\n');

@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { classifyCapabilities, extractCertificateInfo, parseCertificatePemOrDer } from '../src/certificate-utils.js';
 import { getKeyRecord, listKeyRecords, saveKeyRecord } from '../src/key-storage.js';
+import { importPkcs12, unlockPrivateKey } from '../src/pkcs12.js';
 import { fakeIndexedDB } from './helpers/fake-indexeddb.mjs';
+import { makeCa, makeLeaf, pkcs12 } from './helpers/test-certificates.mjs';
 
 const pem = (name) => readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), 'utf8');
 const parsed = (name) => parseCertificatePemOrDer(pem(name));
@@ -31,6 +33,38 @@ describe('classifyCapabilities', () => {
     const info = await extractCertificateInfo(parsed('cert.pem'), der('cert.pem'));
     expect(info.keyUsage).toEqual(['digitalSignature', 'keyEncipherment']);
   });
+});
+
+describe('importing a certificate file', () => {
+  const PASS = 'storage';
+
+  /** The addresses whose record holds the key of its certificate. */
+  async function imported(certs, keys) {
+    const { keyRecords } = await importPkcs12(await pkcs12(certs, keys, 'fixture'), 'fixture', PASS);
+    const data = new TextEncoder().encode('data');
+    const alg = { name: 'ECDSA', hash: 'SHA-256' };
+    const out = [];
+    for (const record of keyRecords) {
+      const { signingKey } = await unlockPrivateKey(record, PASS);
+      const publicKey = await parseCertificatePemOrDer(record.certificate).getPublicKey({ algorithm: { algorithm: { name: 'ECDSA', namedCurve: 'P-256' }, usages: ['verify'] } });
+      if (await crypto.subtle.verify(alg, publicKey, await crypto.subtle.sign(alg, signingKey, data), data)) out.push(record.email);
+    }
+    return out;
+  }
+
+  it('takes the certificate of the key, wherever it stands, and every pair in the file', async () => {
+    const ca = await makeCa('Example Corp Mail CA');
+    const anna = await makeLeaf(ca, { emails: ['anna@example.org'] });
+    const bob = await makeLeaf(ca, { emails: ['bob@example.org'] });
+    expect(await imported([ca, anna], [anna])).toEqual(['anna@example.org']);
+    expect(await imported([anna, bob], [bob, anna])).toEqual(['bob@example.org', 'anna@example.org']);
+  }, 60_000);
+
+  it('refuses a file whose key belongs to none of its certificates', async () => {
+    const ca = await makeCa('Example Corp Mail CA');
+    const file = await pkcs12([ca, await makeLeaf(ca)], [await makeLeaf(ca)], 'fixture');
+    await expect(importPkcs12(file, 'fixture', PASS)).rejects.toThrow('No certificate fits the private key');
+  }, 60_000);
 });
 
 describe('a stored key record', () => {

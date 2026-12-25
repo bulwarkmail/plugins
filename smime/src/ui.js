@@ -340,9 +340,10 @@ export function makeUi(host, deps) {
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const { keyRecord } = await deps.importPkcs12(buf, p12pass, storagePass);
-        await deps.saveKeyRecord(keyRecord);
-        host.toast.success(keyRecord.email ? t('import.done', { email: keyRecord.email }) : t('import.doneNoEmail'));
+        const { keyRecords } = await deps.importPkcs12(buf, p12pass, storagePass);
+        for (const record of keyRecords) await deps.saveKeyRecord(record);
+        const email = [...new Set(keyRecords.map((r) => r.email).filter(Boolean))].join(', ');
+        host.toast.success(email ? t('import.done', { email }) : t('import.doneNoEmail'));
         await changed();
       } catch (err) {
         host.toast.error(t('import.failed', { error: errorMessage(t, err) }));

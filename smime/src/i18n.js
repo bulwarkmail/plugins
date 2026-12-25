@@ -19,6 +19,7 @@ const KNOWN_ERRORS = {
   'Incorrect passphrase': 'error.wrongPassphrase',
   'No certificate found in PKCS#12 file': 'error.p12NoCertificate',
   'No private key found in PKCS#12 file': 'error.p12NoKey',
+  'No certificate fits the private key in the PKCS#12 file': 'error.p12NoMatch',
   'Invalid PKCS#12 file: ASN.1 parsing failed': 'error.p12Invalid',
   'Signer certificate not found in CMS structure': 'error.noSignerCertificate',
   'Signature does not match the message content': 'error.signatureMismatch',

@@ -8,8 +8,8 @@
 
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
-import { generateUUID } from './util.js';
-import { extractCertificateInfo, classifyCapabilities } from './certificate-utils.js';
+import { generateUUID, toHex } from './util.js';
+import { extractCertificateInfo, classifyCapabilities, issuerCapabilities } from './certificate-utils.js';
 import { withLinerEngine } from './crypto-engine.js';
 import { sealPkcs8 } from './session-keys.js';
 
@@ -23,8 +23,17 @@ function stringToAB(str) {
   return buf;
 }
 
-/** Parse a PKCS#12 file and produce an encrypted-at-rest key record. */
-export async function importPkcs12(p12Bytes, p12Passphrase, storagePassphrase) {
+const LOCAL_KEY_ID = '1.2.840.113549.1.9.21';
+
+// The localKeyId attribute of a bag as hex, '' without one: programs give a key and its
+// certificate the same one.
+function localKeyId(safeBag) {
+  const value = safeBag.bagAttributes?.find((a) => a.type === LOCAL_KEY_ID)?.values?.[0];
+  return value ? toHex(value.valueBlock.valueHexView) : '';
+}
+
+/** The certificates ({ cert, der, keyId }) and private keys ({ info, keyId }) in a PKCS#12 file. */
+async function readPkcs12(p12Bytes, p12Passphrase) {
   const asn1 = asn1js.fromBER(p12Bytes);
   if (asn1.offset === -1) throw new Error('Invalid PKCS#12 file: ASN.1 parsing failed');
 
@@ -34,10 +43,8 @@ export async function importPkcs12(p12Bytes, p12Passphrase, storagePassphrase) {
     await pfx.parseInternalValues({ password: stringToAB(p12Passphrase) });
   });
 
-  let leafCertDer = null;
-  let leafCert = null;
-  const chainCertsDer = [];
-  let privateKeyInfo = null;
+  const certs = [];
+  const keys = [];
 
   if (!pfx.parsedValue?.authenticatedSafe) {
     throw new Error('PKCS#12 file does not contain an authenticated safe');
@@ -74,51 +81,113 @@ export async function importPkcs12(p12Bytes, p12Passphrase, storagePassphrase) {
             }
           }
 
-          if (cert && der) {
-            if (!leafCertDer) {
-              leafCertDer = der;
-              leafCert = cert;
-            } else {
-              chainCertsDer.push(der);
-            }
-          }
+          if (cert && der && !certs.some((c) => toHex(c.der) === toHex(der))) certs.push({ cert, der, keyId: localKeyId(safeBag) });
           break;
         }
         case '1.2.840.113549.1.12.10.1.1': { // KeyBag (unencrypted)
-          privateKeyInfo = safeBag.bagValue;
+          keys.push({ info: safeBag.bagValue, keyId: localKeyId(safeBag) });
           break;
         }
         case '1.2.840.113549.1.12.10.1.2': { // PKCS8ShroudedKeyBag (encrypted)
           const shroudedBag = safeBag.bagValue;
-          if (shroudedBag.parsedValue) {
-            privateKeyInfo = shroudedBag.parsedValue;
-          } else {
+          if (!shroudedBag.parsedValue) {
             await withLinerEngine(async () => {
               await shroudedBag.parseInternalValues({ password: stringToAB(p12Passphrase) });
             });
-            if (shroudedBag.parsedValue) privateKeyInfo = shroudedBag.parsedValue;
           }
+          if (shroudedBag.parsedValue) keys.push({ info: shroudedBag.parsedValue, keyId: localKeyId(safeBag) });
           break;
         }
       }
     }
   }
 
-  if (!leafCert || !leafCertDer) throw new Error('No certificate found in PKCS#12 file');
-  if (!privateKeyInfo) throw new Error('No private key found in PKCS#12 file');
+  return { certs, keys };
+}
 
-  const pkcs8Bytes = privateKeyInfo.toSchema().toBER(false);
+const RSA = '1.2.840.113549.1.1.1';
+const EC = '1.2.840.10045.2.1';
+const CURVES = { '1.2.840.10045.3.1.7': 'P-256', '1.3.132.0.34': 'P-384', '1.3.132.0.35': 'P-521' };
+
+// The public key of a private key ('pkcs8') or a certificate's key ('spki') as text to
+// compare, null for a key WebCrypto doesn't read.
+async function publicPart(format, der, algorithm) {
+  const curve = algorithm.algorithmId === EC && CURVES[algorithm.algorithmParams?.valueBlock?.toString()];
+  const params = algorithm.algorithmId === RSA ? { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }
+    : curve ? { name: 'ECDSA', namedCurve: curve } : null;
+  if (!params) return null;
+  try {
+    const key = await crypto.subtle.importKey(format, der, params, true, [format === 'pkcs8' ? 'sign' : 'verify']);
+    const jwk = await crypto.subtle.exportKey('jwk', key);
+    return jwk.n || jwk.x || null;
+  } catch {
+    return null;
+  }
+}
+
+// Whether a key can belong to a certificate by their algorithms: the same one, or both RSA.
+function sameKind(info, cert) {
+  const [key, spki] = [info.privateKeyAlgorithm.algorithmId, cert.subjectPublicKeyInfo.algorithm.algorithmId];
+  return key === spki || (key === RSA && spki.startsWith('1.2.840.113549.1.1.'));
+}
+
+/**
+ * Each private key with its certificate, as { info, cert, der }: the certificate with the
+ * key's public key, wherever it stands in the file. Where the two can't be compared, one for
+ * the same algorithm: the one with the key's localKeyId, else the first that is no CA's, else
+ * the first.
+ */
+async function pairKeys({ certs, keys }) {
+  for (const c of certs) {
+    const spki = c.cert.subjectPublicKeyInfo;
+    c.publicPart = await publicPart('spki', spki.toSchema().toBER(false), spki.algorithm);
+  }
+  const pairs = [];
+  for (const { info, keyId } of keys) {
+    const own = await publicPart('pkcs8', info.toSchema().toBER(false), info.privateKeyAlgorithm);
+    let found = own ? certs.filter((c) => c.publicPart === own) : [];
+    if (!found.length) {
+      const open = certs.filter((c) => (!own || !c.publicPart) && sameKind(info, c.cert));
+      const guess = open.find((c) => keyId && c.keyId === keyId) ?? open.find((c) => !issuerCapabilities(c.cert).isCa) ?? open[0];
+      found = guess ? [guess] : [];
+    }
+    pairs.push(...found.map(({ cert, der }) => ({ info, cert, der })));
+  }
+  return pairs;
+}
+
+/**
+ * Parse a PKCS#12 file and produce the encrypted-at-rest key records: one for each private
+ * key and certificate that belong together. `keyRecord` and `certInfo` are the first one's.
+ */
+export async function importPkcs12(p12Bytes, p12Passphrase, storagePassphrase) {
+  const contents = await readPkcs12(p12Bytes, p12Passphrase);
+  if (!contents.certs.length) throw new Error('No certificate found in PKCS#12 file');
+  if (!contents.keys.length) throw new Error('No private key found in PKCS#12 file');
+  const pairs = await pairKeys(contents);
+  if (!pairs.length) throw new Error('No certificate fits the private key in the PKCS#12 file');
+
+  const imported = [];
+  for (const pair of pairs) {
+    const chain = contents.certs.filter((c) => c.der !== pair.der).map((c) => c.der);
+    imported.push(await sealedRecord(pair, chain, storagePassphrase));
+  }
+  return { ...imported[0], keyRecords: imported.map((i) => i.keyRecord) };
+}
+
+async function sealedRecord({ info, cert, der }, chain, storagePassphrase) {
+  const pkcs8Bytes = info.toSchema().toBER(false);
   const { encrypted, salt, iv } = await encryptPrivateKey(pkcs8Bytes, storagePassphrase);
 
-  const certInfo = await extractCertificateInfo(leafCert, leafCertDer);
-  const capabilities = classifyCapabilities(leafCert);
+  const certInfo = await extractCertificateInfo(cert, der);
+  const capabilities = classifyCapabilities(cert);
   const email = certInfo.emailAddresses[0] ?? '';
 
   const keyRecord = {
     id: generateUUID(),
     email: email.toLowerCase(),
-    certificate: leafCertDer,
-    certificateChain: chainCertsDer,
+    certificate: der,
+    certificateChain: chain,
     encryptedPrivateKey: encrypted,
     salt,
     iv,
