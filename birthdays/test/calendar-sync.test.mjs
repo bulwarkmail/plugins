@@ -252,7 +252,7 @@ describe('background calendar sync', () => {
         active = other;
         // The other account has a storage of its own.
         await api.storage.remove(LOCK_KEY);
-        state.contacts = [card('zoe', 'Zoe', '--11-02')];
+        state.contacts = [card('zoe', 'Zoe', '--11-02'), card('max', 'Max', '--12-01')];
         switched = bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
       }
       return answer;
@@ -264,7 +264,8 @@ describe('background calendar sync', () => {
     clock.now = new Date(clock.now.getTime() + SWITCH_WAIT_MS + 1000);
     await vi.advanceTimersByTimeAsync(SWITCH_WAIT_MS + 1000);
     await flush();
-    expect(starts(other)).toEqual(['Zoe’s birthday@2026-11-02']);
+    expect(starts(other)).toEqual(['Max’s birthday@2026-12-01', 'Zoe’s birthday@2026-11-02']);
+    expect(starts(own)).toEqual(['Ada’s birthday@2026-10-20']);
   });
 
   it('leaves the calendar alone when the setting was never on', async () => {
