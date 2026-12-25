@@ -405,6 +405,7 @@ export function makeUi(host, deps) {
         const info = await deps.extractCertificateInfo(cert, der);
         const email = (info.emailAddresses[0] || '').toLowerCase();
         if (!email) throw new Error(t('certificates.noEmail'));
+        await deps.forgetCertificateAnswers?.(info.fingerprint);
         await deps.savePublicCert({
           id: deps.generateUUID(),
           email,
@@ -426,8 +427,10 @@ export function makeUi(host, deps) {
       }
     }
 
+    // An answer about using the certificate goes with it: imported again, it is asked again.
     async function removeCert(c) {
       await deps.deletePublicCert(c.id);
+      await deps.forgetCertificateAnswers?.(c.fingerprint);
       await refresh();
     }
 

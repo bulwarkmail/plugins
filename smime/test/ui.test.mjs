@@ -190,6 +190,27 @@ describe('trusted issuers and certificates', () => {
     await waitFor(() => expect(api.calls('toast.success').length + api.calls('toast.error').length).toBeGreaterThan(0));
   };
 
+  it('forgets the answers about a recipient certificate when it is imported or removed', async () => {
+    const bob = await makeLeaf(null, { emails: ['bob@example.org'] });
+    const api = fakeApi();
+    let certs = [];
+    const forgotten = [];
+    const { d } = certDeps({
+      listPublicCerts: async () => certs,
+      savePublicCert: async (c) => { certs = [...certs, c]; },
+      deletePublicCert: async (id) => { certs = certs.filter((c) => c.id !== id); },
+      forgetCertificateAnswers: async (fingerprint) => { forgotten.push(fingerprint); },
+    });
+    const { SettingsSection } = makeUi(api, d);
+    await act(async () => { render(React.createElement(SettingsSection)); });
+    await pickFile(api, 'Certificate file', pem(bob.der));
+    const { fingerprint } = certs[0];
+    expect(forgotten).toEqual([fingerprint]);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove certificate' })); });
+    await waitFor(() => expect(forgotten).toEqual([fingerprint, fingerprint]));
+    expect(certs).toEqual([]);
+  });
+
   it('imports a certificate authority from a PEM file as a trusted issuer', async () => {
     const ca = await makeCa('Example Corp Mail CA');
     const api = fakeApi();
