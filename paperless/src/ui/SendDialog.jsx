@@ -97,13 +97,16 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
   const single = selected.size === 1 ? items.find((i) => selected.has(i.key)) : null;
   useEffect(() => { setTitle(single ? single.title : ''); }, [single?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Without the lists there is nothing to file by: wait for them, unless they failed to load.
+  const ready = selected.size > 0 && !!client && (suggestion !== null || !!taxError);
   const submit = () => {
-    if (!selected.size || !client) return;
+    if (!ready) return;
     onResult?.({
       selected: [...selected],
       title: single ? title : '',
       correspondent, documentType, storagePath, tags,
-      remember: !!(remember && sender?.email),
+      // Nothing was offered to choose from: what is remembered stays.
+      remember: !!(suggestion && remember && sender?.email),
       senderEmail: sender?.email || '',
     });
   };
@@ -116,7 +119,7 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
   const buttons = [
     { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
     ...(found.length === 1 ? [{ id: 'open', label: t('browse.open_in_paperless'), variant: 'secondary' }] : []),
-    { id: 'send', label: selected.size > 1 ? t('send.button_count', { count: selected.size }) : t('send.button'), variant: 'primary', disabled: !selected.size || !client },
+    { id: 'send', label: selected.size > 1 ? t('send.button_count', { count: selected.size }) : t('send.button'), variant: 'primary', disabled: !ready },
   ];
   const onButton = (id) => {
     if (id === 'cancel') onResult?.(null);

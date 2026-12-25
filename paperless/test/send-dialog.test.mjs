@@ -62,4 +62,15 @@ describe('Send to Paperless dialog', () => {
     await click(button('send.button'));
     expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ correspondent: 2 }));
   });
+
+  it('waits for the lists, and leaves the remembered choice alone when they fail to load', async () => {
+    let answer;
+    const onResult = vi.fn();
+    await mount(paperless(new Promise((resolve) => { answer = resolve; })), onResult);
+    expect(button('send.button').disabled).toBe(true);
+    answer(proxyResponse('', { status: 503 }));
+    await settle();
+    await click(button('send.button'));
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ selected: ['a'], remember: false }));
+  });
 });
