@@ -127,6 +127,18 @@ describe('a signature inside an encrypted message', () => {
     expect(tones(result.verification)).toEqual(['success', 'success']);
   }, 30_000);
 
+  it.each([
+    ['on a folded line', 'Content-Type: application/pkcs7-mime; name="smime.p7m";\r\n smime-type=signed-data'],
+    ['left out', 'Content-Type: application/pkcs7-mime; name="smime.p7m"'],
+  ])('is checked and the text shown with the smime-type %s', async (_, contentType) => {
+    await trustIssuer(ca);
+    const b64 = Buffer.from(cms).toString('base64').match(/.{1,76}/g).join('\r\n');
+    const result = await openEncrypted(new TextEncoder().encode(`${contentType}\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64}\r\n`));
+    expect(result.text).toBe('The minutes are attached.\r\n');
+    expect(result.attachments).toEqual([]);
+    expect(result.verification).toMatchObject({ format: 'opaque', signerVerified: true });
+  }, 30_000);
+
   it('reads as invalid when it is detached and does not match the content', async () => {
     await trustIssuer(ca);
     const other = new TextEncoder().encode('Content-Type: text/plain; charset=utf-8\r\n\r\nThe minutes are elsewhere.\r\n');

@@ -881,7 +881,14 @@ function forgetRenders() {
   renderShares.clear();
 }
 
-/** Verifies the signature on decrypted content; `type` as detectSmime names it. Throws when it can't. */
+/** What decrypted content is, as detectSmime names it. Without a smime-type the CMS inside says it. */
+function innerSmimeType(bytes) {
+  const { type } = detectSmime(entityContentType(bytes));
+  if (type !== 'pkcs7-mime') return type;
+  try { return isSignedData(normalizeCmsBytes(bytesArrayBuffer(bytes))) ? 'signed-data' : type; } catch { return type; }
+}
+
+/** Verifies the signature on decrypted content; `type` as innerSmimeType names it. Throws when it can't. */
 async function verifyInner(bytes, type, fromEmail) {
   const trust = await loadTrust();
   if (type === 'detached-sig') {
@@ -946,7 +953,7 @@ async function renderEncrypted(body, ctx, loadCms, fromEmail, started, asked) {
     // entity, multipart/signed or application/pkcs7-mime, or, more rarely, as raw CMS DER.
     let innerBytes = result.mimeBytes;
     const verification = { isEncrypted: true, decryptionSuccess: true };
-    const innerType = detectSmime(entityContentType(innerBytes)).type;
+    const innerType = innerSmimeType(innerBytes);
     if (innerType === 'detached-sig' || innerType === 'signed-data' || innerBytes[0] === 0x30) {
       try {
         const v = await verifyInner(innerBytes, innerType, fromEmail);
