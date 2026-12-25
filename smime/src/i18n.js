@@ -7,9 +7,14 @@ export function translator(host) {
   return (key, vars) => host.i18n.t(key, vars);
 }
 
-/** The user's locale, for dates. undefined lets the browser pick. */
+/** The user's locale with the 12 or 24 hour clock they chose, for dates. undefined lets the browser pick. */
 export function localeOf(host) {
-  try { return (host.i18n.getLocale && host.i18n.getLocale()) || undefined; } catch { return undefined; }
+  try {
+    const locale = (host.i18n.getLocale && host.i18n.getLocale()) || undefined;
+    const { hour12 } = host.i18n;
+    if (!locale || typeof hour12 !== 'boolean') return locale;
+    return new Intl.Locale(locale, { hourCycle: hour12 ? 'h12' : 'h23' }).toString();
+  } catch { return undefined; }
 }
 
 // The crypto modules throw (and the render hook stores) plain English
