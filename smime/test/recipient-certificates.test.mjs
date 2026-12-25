@@ -136,6 +136,16 @@ describe('a certificate the user imported', () => {
     }
   }, 120_000);
 
+  it('is used for every address it names, without a question, also when it was imported twice', async () => {
+    const both = await makeLeaf(null, { cn: 'Bob', emails: [BOB, CAROL] });
+    await store(both, BOB, 'manual');
+    await store(both, BOB, 'manual');
+    const { hooks, sent, confirms } = plugin();
+    await expect(encryptTo(hooks, CAROL)).resolves.toBe(false);
+    expect(confirms).toEqual([]);
+    expect(recipientsOf(sent[0])).toEqual([serialOf(both)]);
+  });
+
   it('makes the user choose when there are two, shows what tells them apart, and keeps the answer', async () => {
     await store(imported, BOB, 'manual');
     await store(other, BOB, 'manual');
