@@ -617,6 +617,23 @@ describe('the history, with other tabs and a full storage', () => {
     expect((await api.storage.get('chat:reader')).turns.map((t) => t.label ?? t.content)).toContain('keep me');
   });
 
+  it('writes a loaded chat only once it changes', async () => {
+    const api = makeApi();
+    const at = Date.now();
+    await api.storage.set('chat:reader', { id: 'c1', started: at, turns: chat('a', at), at });
+    const saves = [];
+    const set = api.storage.set;
+    api.storage.set = async (k, v) => { if (k === 'chat:reader') saves.push(v); return set(k, v); };
+    const box = await mount(api);
+    expect(userTexts()).toEqual(['Question a']);
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(saves).toEqual([]);
+    await type(box, 'more');
+    await key(box, 'Enter');
+    await settled();
+    await waitFor(() => expect(saves.at(-1)?.turns.filter((x) => x.role === 'user').map((x) => x.label)).toEqual(['Question a', 'more']));
+  });
+
   it('keeps the old chat in the history when Continue can\'t start it', async () => {
     const api = makeApi();
     await archiveChat(api, chat('h', 1), { id: 'h1', at: 1 });

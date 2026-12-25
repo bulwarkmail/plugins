@@ -69,6 +69,8 @@ export function useAssistantChat(props) {
   const controller = useRef(null);
   // Grammar checks shown as underlines: turn id → the host's text and the checked text.
   const underlineRequests = useRef(new Map());
+  // The turns as they came from storage: until they change there is nothing to save.
+  const loadedTurns = useRef(null);
   const turnsRef = useRef(turns);
   turnsRef.current = turns;
   // The setup as of the latest load (applySetup), for a request sent before React has rendered with it.
@@ -133,6 +135,7 @@ export function useAssistantChat(props) {
       setPerson(who);
       setPrefs(next.prefs ?? {});
       setTarget(defaultTarget(locale, next.prefs?.translateTo));
+      loadedTurns.current = saved;
       setTurns(saved);
       if (ctx && typeof ctx === 'object') setContext(ctx);
       setLoaded(true);
@@ -157,7 +160,7 @@ export function useAssistantChat(props) {
   // the plugin's storage is full the user hears it once, not on every turn.
   const storageWarned = useRef(false);
   useEffect(() => {
-    if (!loaded || !key || running) return;
+    if (!loaded || !key || running || turns === loadedTurns.current) return;
     const timer = setTimeout(() => {
       // The reader's chat may be open in two frames: keep the turns the other one added.
       const saving = mode === 'reader' ? saveRunning(api, key, storedTurns(turns, mode)) : api.storage.set(key, { turns: storedTurns(turns, mode), at: Date.now() });
