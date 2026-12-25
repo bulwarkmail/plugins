@@ -128,11 +128,16 @@ let adminIssuerCache = null;
 
 async function adminIssuers() {
   if (adminIssuerCache && Date.now() - adminIssuerCache.at < ADMIN_ISSUERS_MS) return adminIssuerCache.ders;
-  let text = '';
+  let config;
   try {
-    const config = typeof host.config?.get === 'function' ? await host.config.get() : null;
-    if (config && typeof config.trustedIssuers === 'string') text = config.trustedIssuers;
-  } catch { /* no admin setting: no issuers from it */ }
+    config = typeof host.config?.get === 'function' ? await host.config.get() : null;
+  } catch (err) {
+    // No answer is no change: the issuers read last stay, and the next message asks again.
+    // With none read yet, nobody is trusted because of them.
+    host.log.warn('S/MIME: could not read the trusted issuers of the admin settings', err);
+    return adminIssuerCache?.ders ?? [];
+  }
+  const text = typeof config?.trustedIssuers === 'string' ? config.trustedIssuers : '';
   const ders = pemCertificates(text, (err) => host.log.warn('S/MIME: skipping a damaged certificate in the trusted issuers', err));
   adminIssuerCache = { at: Date.now(), ders };
   return ders;

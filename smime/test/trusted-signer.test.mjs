@@ -4,7 +4,7 @@
 // certificate may sign mail; the digest is not SHA-1 or MD5; and the From address is one
 // of the certificate's addresses. Everything else with an intact signature reads
 // "Signature matches, signer not verified". untrusted-signer.test.mjs has the other side.
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -70,7 +70,7 @@ function plugin({ raw, config, receivedAt } = {}) {
     handlers: {
       ...ks.handlers,
       'jmap.fetchBlob': async () => raw,
-      'config.get': async () => config ?? {},
+      'config.get': async () => (typeof config === 'function' ? config() : config ?? {}),
       'email.get': async (id) => (receivedAt ? { id, receivedAt } : null),
       'ui.rerenderEmail': async () => {},
       'ui.setActions': async () => {},
@@ -174,6 +174,24 @@ describe('a signer under a trusted issuer', () => {
     const damaged = '-----BEGIN CERTIFICATE-----\nMIIBcTC\n-----END CERTIFICATE-----\n';
     const o = await open(cms, BOB, { config: { trustedIssuers: `${damaged}${pem(ca.der)}` } });
     expect(o.rows.map((r) => r.tone)).toEqual(['success']);
+  });
+
+  it("keeps the admin's issuers when reading them again fails, and asks again after a failed first read", async () => {
+    const read = vi.fn(async () => { throw new Error('HTTP 503'); });
+    const { hooks } = plugin({ raw: opaqueMessage(cms, BOB), config: read });
+    const verified = async () => (await hooks.onRenderEmailBody({ html: '', text: '' }, { id: 'mail-1', contentType: OPAQUE_SIGNED, blobId: 'raw', from: [{ email: BOB }] })).verification.signerVerified;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      expect(await verified()).toBe(false);
+      read.mockResolvedValueOnce({ trustedIssuers: pem(ca.der) });
+      expect(await verified()).toBe(true);
+      vi.setSystemTime(Date.now() + 6 * 60_000);
+      const before = read.mock.calls.length;
+      expect(await verified()).toBe(true);
+      expect(read.mock.calls.length).toBeGreaterThan(before);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('loses the verdict on the next opening once the trusted issuer is removed', async () => {
