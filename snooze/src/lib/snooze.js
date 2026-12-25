@@ -52,10 +52,19 @@ async function updateKeywords(api, id, change, accountId) {
   if (ok === false) throw new Error('a plugin stopped the change');
 }
 
-async function moveAll(api, ids, mailboxId, accountId) {
-  for (const part of chunks(ids, MOVE_AT_A_TIME)) {
-    await api.email.move(part, mailboxId, accountId);
+/**
+ * Moves up to MOVE_AT_A_TIME messages. Returns the ids of those that stayed where they were:
+ * Bulwark doesn't say when another plugin stops a move.
+ */
+async function moveTo(api, ids, mailboxId, accountId) {
+  await api.email.move(ids, mailboxId, accountId);
+  const stayed = [];
+  for (const id of ids) {
+    const email = await Promise.resolve(api.email.get(id, accountId)).catch(() => null);
+    if (email && !mailboxIdsOf(email).includes(mailboxId)) stayed.push(id);
   }
+  if (stayed.length) api.log.warn('a plugin stopped the move of', stayed);
+  return stayed;
 }
 
 /**
@@ -95,17 +104,19 @@ export async function schedule(api, cfg, { emailIds, accountId, at }) {
   }
 
   for (const part of chunks(toMove, MOVE_AT_A_TIME)) {
+    let stayed = part;
     try {
-      await moveAll(api, part.map((m) => m.id), folder.id, accountId);
-      done += part.length;
+      const ids = await moveTo(api, part.map((m) => m.id), folder.id, accountId);
+      stayed = part.filter((m) => ids.includes(m.id));
     } catch (error) {
       api.log.warn('moving into the snooze folder failed', error?.message ?? error);
-      failed += part.length;
-      // Not moved, so not snoozed: the keywords go back to what they were.
-      for (const m of part) {
-        const restore = m.hadKeyword ? { ...m.before } : { ...m.before, [keyword]: false };
-        await updateKeywords(api, m.id, restore, accountId).catch(() => {});
-      }
+    }
+    done += part.length - stayed.length;
+    failed += stayed.length;
+    // Not moved, so not snoozed: the keywords go back to what they were.
+    for (const m of stayed) {
+      const restore = m.hadKeyword ? { ...m.before } : { ...m.before, [keyword]: false };
+      await updateKeywords(api, m.id, restore, accountId).catch(() => {});
     }
   }
   return { done, failed };
@@ -113,6 +124,8 @@ export async function schedule(api, cfg, { emailIds, accountId, at }) {
 
 /**
  * Brings messages back to the Inbox now: unread again, the snooze keyword off.
+ * Moved first: a message that stays in the snooze folder keeps its due time, so
+ * it still comes back then; the keyword does nothing outside that folder.
  * Returns { done, failed }. Throws SnoozeError('no-inbox') without an Inbox.
  */
 export async function bringBack(api, cfg, { emailIds, accountId }) {
@@ -122,6 +135,7 @@ export async function bringBack(api, cfg, { emailIds, accountId }) {
 
   let done = 0;
   let failed = 0;
+  const inInbox = [];
   const toMove = [];
   for (const id of emailIds) {
     try {
@@ -129,9 +143,7 @@ export async function bringBack(api, cfg, { emailIds, accountId }) {
       if (!email) throw new Error(NOT_LOADED);
       const change = { $seen: false };
       for (const old of snoozeKeywords(cfg.prefix, email.keywords)) change[old.keyword] = false;
-      await updateKeywords(api, id, change, accountId);
-      if (mailboxIdsOf(email).includes(inbox.id)) done++;
-      else toMove.push(id);
+      (mailboxIdsOf(email).includes(inbox.id) ? inInbox : toMove).push({ id, change });
     } catch (error) {
       api.log.warn('bringing back failed for', id, error?.message ?? error);
       failed++;
@@ -139,11 +151,21 @@ export async function bringBack(api, cfg, { emailIds, accountId }) {
   }
   for (const part of chunks(toMove, MOVE_AT_A_TIME)) {
     try {
-      await moveAll(api, part, inbox.id, accountId);
-      done += part.length;
+      const stayed = await moveTo(api, part.map((m) => m.id), inbox.id, accountId);
+      inInbox.push(...part.filter((m) => !stayed.includes(m.id)));
+      failed += stayed.length;
     } catch (error) {
       api.log.warn('moving to the Inbox failed', error?.message ?? error);
       failed += part.length;
+    }
+  }
+  for (const { id, change } of inInbox) {
+    try {
+      await updateKeywords(api, id, change, accountId);
+      done++;
+    } catch (error) {
+      api.log.warn('taking the due time off failed for', id, error?.message ?? error);
+      failed++;
     }
   }
   return { done, failed };
