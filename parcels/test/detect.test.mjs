@@ -178,7 +178,7 @@ describe('schema.org ParcelDelivery', () => {
     const start = performance.now();
     expect(structuredParcels((marker + '<a '.repeat(6000)).repeat(100))).toEqual([]);
     expect(structuredParcels('<script type=application/ld+json>'.repeat(60_000))).toEqual([]);
-    expect(structuredParcels('<script '.repeat(250_000).concat('application/ld+json'))).toEqual([]);
+    expect(structuredParcels(`application/ld+json${'<script '.repeat(240_000)}`)).toEqual([]);
     // Takes well under 0.1 s; starting over for each tag takes ten seconds and more.
     expect(performance.now() - start).toBeLessThan(2000);
     expect(structuredParcels(`${marker}${'<p class="x">text</p>'.repeat(500)}${number}</div>${'<a '.repeat(500_000)}`).map((p) => p.number))
