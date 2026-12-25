@@ -11,7 +11,7 @@
 // an action.
 
 import { whenIn } from '../clock.js';
-import { messageRef } from '../accounts.js';
+import { messageRef, otherAccounts } from '../accounts.js';
 import { ownText } from '../draft.js';
 import { messageBlock, oneLine } from './context.js';
 
@@ -44,9 +44,10 @@ const neutral = (text) => String(text ?? '').replace(/<\//g, '< /');
  * (quotes cut). They share VIEW_THREAD_CHARS; when they do not all fit, the
  * newest are kept and the oldest left out. Listed oldest first. '' when the
  * conversation is the open message alone. `canRead`: read_thread is there
- * for what was left out.
+ * for what was left out. `accountOf`: the other account a message is in
+ * (otherAccounts).
  */
-export function threadBlock(emails, { openId, zone, canRead = true, budget = VIEW_THREAD_CHARS } = {}) {
+export function threadBlock(emails, { openId, zone, canRead = true, budget = VIEW_THREAD_CHARS, accountOf } = {}) {
   const all = Array.isArray(emails) ? emails.filter((e) => e?.id) : [];
   const others = all.filter((e) => e.id !== openId);
   if (!others.length) return '';
@@ -56,7 +57,7 @@ export function threadBlock(emails, { openId, zone, canRead = true, budget = VIE
   let left = budget;
   for (const email of newestFirst) {
     if (left < VIEW_MIN_MESSAGE_CHARS + HEAD_ROOM && kept.length) break;
-    const block = messageBlock(email, Math.min(share, Math.max(0, left - HEAD_ROOM)), zone);
+    const block = messageBlock(email, Math.min(share, Math.max(0, left - HEAD_ROOM)), zone, accountOf?.(email));
     kept.push(block);
     left -= block.length;
   }
@@ -72,7 +73,7 @@ export async function openThread(api, email, opts = {}) {
   if (!email?.id) return '';
   try {
     const emails = (await api.email.getThread(email.id, email.accountId ? { accountId: email.accountId } : {})) ?? [];
-    return threadBlock(emails, { openId: email.id, ...opts });
+    return threadBlock(emails, { openId: email.id, accountOf: await otherAccounts(api), ...opts });
   } catch {
     return '';
   }

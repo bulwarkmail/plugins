@@ -199,6 +199,21 @@ describe('read_thread and read_messages', () => {
     await expect(runTool(api, 'read_messages', { ids: ['ELSEWHERE'] }, ctx)).rejects.toThrow(/none of those ids/);
   });
 
+  it('names a message of a team mailbox with its account, and reads it back by that id', async () => {
+    const api = makeApi({
+      'mailboxes.list': async () => [{ id: 'inbox', name: 'Inbox', role: 'inbox' }, { id: 'team:inbox', name: 'Inbox', role: 'inbox' }],
+      'email.getThread': async () => thread.map((m) => ({ ...m, accountId: 'team' })),
+      'email.get': async (id, accountId) => ({ id, accountId: accountId ?? 'me', from: [], text: `${accountId} ${id}` }),
+    });
+    const idsIn = (out) => [...out.matchAll(/<message id="([^"]+)">/g)].map((m) => m[1]);
+    expect(idsIn(await runTool(api, 'read_thread', {}, ctxWith({ email: { id: 'M1', accountId: 'team', attachments: [] } })))).toEqual(['team:T1', 'team:M1']);
+    // Message s is ticked in both accounts.
+    const ctx = ctxWith({ email: null, selection: { emails: [{ id: 's', accountId: 'team' }, { id: 's', accountId: 'me' }, { id: 't', accountId: 'team' }], total: 3 } });
+    expect(idsIn(await runTool(api, 'read_messages', {}, ctx))).toEqual(['team:s', 's', 'team:t']);
+    expect(idsIn(await runTool(api, 'read_messages', { ids: ['team:s'] }, ctx))).toEqual(['team:s']);
+    expect(idsIn(await runTool(api, 'read_messages', { ids: ['s', 't'] }, ctx))).toEqual(['s', 'team:t']);
+  });
+
   it('says how many the user selected when only the first fifty are offered', async () => {
     const api = makeApi({ 'email.get': async (id) => ({ id, text: 'x', from: [] }) });
     const emails = Array.from({ length: 50 }, (_, i) => ({ id: `E${i}` }));
