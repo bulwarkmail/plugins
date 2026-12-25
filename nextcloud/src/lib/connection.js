@@ -32,6 +32,9 @@ export async function rememberConnection(api, conn) {
   } catch { /* storage blocked */ }
 }
 
+/** A poll that failed this way says nothing about the sign-in: ask again. */
+const POLL_AGAIN = new Set(['unreachable', 'timeout', 'server', 'maintenance', 'rate_limited']);
+
 export const POLL_INTERVAL_MS = 2000;
 /** Nextcloud keeps a login flow open for 20 minutes. */
 export const POLL_TIMEOUT_MS = 20 * 60 * 1000;
@@ -159,7 +162,8 @@ const sleepFor = (ms, signal) => new Promise((resolve, reject) => {
  * Step 3: wait until the user approved the app in Nextcloud. The proxy keeps
  * the app password; resolves once it did. The answers are read as text:
  * Nextcloud says "not yet" with a 404, and a reverse proxy in front of the
- * webmail may swap that answer's body for its own HTML error page.
+ * webmail may swap that answer's body for its own HTML error page. A poll
+ * lost to the network doesn't end the wait.
  */
 export async function pollLoginFlow(api, { endpoint, token }, { signal, intervalMs = POLL_INTERVAL_MS, timeoutMs = POLL_TIMEOUT_MS, sleep = sleepFor, now = Date.now } = {}) {
   const started = now();
@@ -172,8 +176,11 @@ export async function pollLoginFlow(api, { endpoint, token }, { signal, interval
       responseType: 'text',
       capture: { secret: 'appPassword', username: 'loginName' },
       signal,
-    }, { accept: [404] });
-    if (res.status === 200) {
+    }, { accept: [404] }).catch((err) => {
+      if (err instanceof NcError && POLL_AGAIN.has(err.code)) return null;
+      throw err;
+    });
+    if (res?.status === 200) {
       let data = res.body;
       if (typeof data === 'string') {
         try { data = JSON.parse(data); } catch { data = null; }

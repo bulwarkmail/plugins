@@ -72,6 +72,17 @@ describe('Login Flow v2 through the proxy', () => {
     expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/login/v2/poll`, token: 't' }, { sleep: async () => {} })).toBe(true);
   });
 
+  it('keeps polling after one that got no answer', async () => {
+    const answers = [
+      () => { throw new Error('Network request failed'); },
+      () => proxyResponse('', { status: 502 }),
+      () => proxyResponse('', { status: 429 }),
+      () => proxyResponse({ captured: true }),
+    ];
+    const api = fakeApi({ handlers: { 'proxy.fetch': async () => answers.shift()() } });
+    expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/p`, token: 't' }, { sleep: async () => {} })).toBe(true);
+  });
+
   it('gives up when the flow expired', async () => {
     let clock = 0;
     const api = fakeApi({ handlers: { 'proxy.fetch': async () => proxyResponse('', { status: 404 }) } });
