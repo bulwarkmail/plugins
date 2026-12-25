@@ -18,6 +18,7 @@ import { withStrings } from './i18n.js';
 import { areaAllowed } from './config.js';
 import { subjectOf } from './draft.js';
 import { has } from './caps.js';
+import { ACCOUNT_KEY } from './accounts.js';
 import { APP_PANEL, LAST_ACTIVE_EVERY_MS, LAST_ACTIVE_KEY, LAST_VISIT_KEY } from './areas/everywhere.js';
 
 /** What a composer is about: { mode, inReplyToId, originalSubject, at } (onComposerOpen), by the composer's id. */
@@ -333,6 +334,16 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
           waiting.shift();
           mixed = waiting.length > 0;
         }
+      },
+      // The choices and chats are each account's own: the open panels start anew (they hear the key).
+      async onAccountSwitch({ accountId } = {}) {
+        if (!accountId) return;
+        try {
+          await api.storage.set(ACCOUNT_KEY, { accountId, at: now() });
+        } catch (err) {
+          api.log?.warn?.('could not note the account', err?.message ?? err);
+        }
+        await refresh();
       },
       onVisibilityChange({ visible } = {}) {
         if (visible === false) noteActive();

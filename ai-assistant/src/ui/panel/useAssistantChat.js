@@ -66,6 +66,12 @@ export function useAssistantChat(props) {
   const languages = useMemo(() => languageOptions(locale), [locale]);
   const inputRef = useRef(null);
   const controller = useRef(null);
+  // The panel went away or shows another account: its answer stops and nothing more is asked.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => { gone.current = true; controller.current?.abort(); };
+  }, []);
   // Grammar checks shown as underlines: turn id → the host's text and the checked text.
   const underlineRequests = useRef(new Map());
   // The turns as they came from storage: until they change there is nothing to save.
@@ -253,7 +259,7 @@ export function useAssistantChat(props) {
     // As of the latest load: retry() reads the setup fresh and asks again before React has rendered with it.
     const using = setupRef.current ?? setup;
     const endpoint = using?.endpoint;
-    if (!endpoint) return;
+    if (!endpoint || gone.current) return;
     // Any other request ends an edit (submit() used it already).
     setEditing(null);
     controller.current?.abort();
@@ -528,7 +534,8 @@ export function useAssistantChat(props) {
   // focus where the user is (the list, the message).
   // A panel that opens on request starts with a focusRequest above 0: it
   // takes the focus once its input is there (not while the chat loads).
-  const lastFocusRequest = useRef(props.focusRequest > 0 ? -1 : props.focusRequest);
+  // Started anew by an account switch it leaves the focus alone.
+  const lastFocusRequest = useRef(props.focusRequest > 0 && !props.switched ? -1 : props.focusRequest);
   useEffect(() => {
     if (!loaded) return;
     const asked = props.focusRequest !== lastFocusRequest.current;
@@ -562,7 +569,7 @@ export function useAssistantChat(props) {
     };
     void Promise.resolve().then(() => api.storage.get(pkey)).then(take, () => {});
     const off = api.storage.onChange?.(pkey, ({ value, removed }) => { if (!removed) take(value); });
-    if (mode === 'composer') inputRef.current?.focus();
+    if (mode === 'composer' && !props.switched) inputRef.current?.focus();
     return () => { live = false; off?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, id, props.focusRequest]);

@@ -9,6 +9,7 @@ import { AssistantPanel, sourceFor, taskForAction } from '../src/ui/Panel.jsx';
 import { undoHint } from '../src/ui/panel/Turns.jsx';
 import { chatKey, composerContextKey, pendingKey } from '../src/lib/background.js';
 import { allStrings } from '../src/lib/i18n.js';
+import { ACCOUNT_KEY } from '../src/lib/accounts.js';
 import { DEFAULT_MODELS } from '../src/lib/config.js';
 import { MAX_INPUT_CHARS } from '../src/lib/prompts.js';
 
@@ -431,6 +432,41 @@ describe('actions in the reader panel', () => {
     await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     await waitFor(() => expect(document.querySelector('[data-action="archive_message"]').dataset.actionState).toBe('skipped'));
     expect(screen.queryByRole('button', { name: 'Do it' })).toBeNull();
+  });
+});
+
+describe('an account switch with the panel open', () => {
+  const chatOf = (text) => ({ turns: [
+    { id: `${text}-u`, role: 'user', content: text, label: text, emailId: null, at: Date.now() },
+    { id: `${text}-a`, role: 'assistant', content: 'Fine.', status: 'done', show: 'chat', steps: [], replyTo: null, at: Date.now() },
+  ], at: Date.now() });
+
+  it('stops the answer and shows the other account\'s chat, which gets nothing of this one', async () => {
+    const api = makeApi({ handlers: {
+      'user.getAccounts': async () => [{ id: 'a', isActive: true }, { id: 'b', isActive: false }],
+      'proxy.fetch': () => new Promise(() => {}),
+    } });
+    await api.storage.set('chat:reader', chatOf('Question in A'));
+    await mount(api, { email: null, selection: null, focusRequest: 0 });
+    await type('Another one in A');
+    await pressEnter();
+    expect(screen.getByText('Another one in A')).toBeTruthy();
+    // The storage is the other account's now.
+    await api.storage.set('chat:reader', chatOf('Question in B'));
+    await act(async () => { await api.storage.set(ACCOUNT_KEY, { accountId: 'b', at: 1 }); });
+    expect(await screen.findByText('Question in B')).toBeTruthy();
+    expect(screen.queryByText('Question in A')).toBeNull();
+    expect(screen.queryByText('Another one in A')).toBeNull();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
+    expect((await api.storage.get('chat:reader')).turns.map((x) => x.id)).toEqual(['Question in B-u', 'Question in B-a']);
+  });
+
+  it('goes on when another tab switched to the account shown here', async () => {
+    const api = makeApi({ handlers: { 'user.getAccounts': async () => [{ id: 'a', isActive: true }] } });
+    await mount(api, { email: null, selection: null, focusRequest: 0 });
+    await type('half a question');
+    await act(async () => { await api.storage.set(ACCOUNT_KEY, { accountId: 'a', at: 1 }); });
+    expect(screen.getByRole('textbox', { name: 'Message to the assistant' }).value).toBe('half a question');
   });
 });
 

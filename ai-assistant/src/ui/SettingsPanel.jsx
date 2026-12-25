@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Field, Input, Loading, Row, Section, Select, SettingRow, Stack, Switch, Text, Textarea } from '@plugin-host/ui';
-import { useApi } from './common.jsx';
+import { useAccountKey, useApi } from './common.jsx';
 import { loadSetup, savePrefs, PROVIDER_LABELS } from '../lib/assistant.js';
 import { ACTION_MODES, effectiveActionMode } from '../lib/actions.js';
 import { MAX_INSTRUCTIONS_CHARS } from '../lib/prompts.js';
@@ -15,6 +15,10 @@ import {
 } from '../lib/config.js';
 
 export function SettingsPanel(props) {
+  return <AccountSettings key={useAccountKey(useApi(props))} {...props} />;
+}
+
+function AccountSettings(props) {
   const api = useApi(props);
   const t = api.i18n.t;
   const [setup, setSetup] = useState(null);

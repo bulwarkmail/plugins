@@ -7,6 +7,13 @@
 
 const SEP = ':';
 
+/**
+ * The login account that became the active one: { accountId, at }. The
+ * background part writes it into that account's storage, so the frames that
+ * stay open hear of the switch (useAccountKey in ui/common.jsx).
+ */
+export const ACCOUNT_KEY = 'account:active';
+
 /** Whether a folder or calendar id is one of another account's. */
 export const inOtherAccount = (id) => String(id ?? '').includes(SEP);
 
