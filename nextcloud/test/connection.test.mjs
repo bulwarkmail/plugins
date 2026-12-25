@@ -102,6 +102,23 @@ describe('the connection', () => {
     expect(await getConnection(api, { fixedServer: null })).toBeNull();
   });
 
+  it('stays connected when the account lookup failed, until the proxy has no credential', async () => {
+    let answer = proxyResponse(JSON.stringify({ ocs: { data: { id: 'alice' } } }));
+    const api = fakeApi({ handlers: { 'proxy.accounts': async () => [], 'proxy.fetch': async () => answer } });
+    const conn = { origin: ORIGIN, username: 'alice@example.org', userId: 'alice', displayName: 'Alice Example' };
+    await api.storage.set('connection', { connected: true, conn });
+    await api.storage.set(`user:${ORIGIN}:alice@example.org`, { userId: 'alice', displayName: 'Alice Example' });
+    expect(await getConnection(api, { fixedServer: null })).toEqual(conn);
+
+    answer = proxyResponse('', { status: 503 });
+    await expect(getConnection(api, { fixedServer: null })).rejects.toMatchObject({ code: 'maintenance' });
+    expect(await api.storage.get('connection')).toEqual({ connected: true, conn });
+
+    answer = { ...proxyResponse('', { status: 404 }), proxyError: 'no_credential' };
+    expect(await getConnection(api, { fixedServer: null })).toBeNull();
+    expect(await api.storage.get('connection')).toEqual({ connected: false });
+  });
+
   it('looks up the Nextcloud user id once and caches it', async () => {
     const api = fakeApi({ handlers: {
       'proxy.accounts': async () => [account],

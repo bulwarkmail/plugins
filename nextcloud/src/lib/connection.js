@@ -67,13 +67,33 @@ function userKey(origin, username) {
 }
 
 /**
+ * The account to use, or null. The webmail lists no account at all when its
+ * lookup failed, too: with a connection remembered, Nextcloud is asked once,
+ * and only the proxy's "no credential" means there is none. Other errors are
+ * thrown.
+ */
+async function connectedAccount(api) {
+  const account = await storedAccount(api);
+  if (account) return account.connected ? account : null;
+  const seen = await rememberedConnection(api);
+  if (!seen?.connected) return null;
+  try {
+    await ocs(api, seen.conn.origin, '/ocs/v2.php/cloud/user');
+    return seen.conn;
+  } catch (err) {
+    if (err instanceof NcError && err.code === 'not_connected') return null;
+    throw err;
+  }
+}
+
+/**
  * The connection to use, or null when there is none. Throws NcError
  * "wrong_server" when the account is for a server other than the one the
  * administrator fixed, and the errors of the user lookup.
  */
 export async function getConnection(api, { fixedServer } = {}) {
-  const account = await storedAccount(api);
-  if (!account || !account.connected) {
+  const account = await connectedAccount(api);
+  if (!account) {
     await rememberConnection(api, null);
     return null;
   }
