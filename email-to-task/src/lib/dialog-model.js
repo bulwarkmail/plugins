@@ -21,13 +21,23 @@ function formatDate(iso, locale) {
   }
 }
 
-/** One message as a dialog item. */
-export function itemFor(email, { t, base, locale, withExcerpt }) {
-  const link = base ? messageLink(base, email.id) : '';
+/** The id of the user's own account, '' when it has no mail to tell it from. */
+async function ownAccountId(api) {
+  try {
+    return (await api.email.list({ limit: 1 }))?.[0]?.accountId ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** One message as a dialog item. `owner`: the team or shared account it is in, if any. */
+export function itemFor(email, { t, base, locale, withExcerpt, owner }) {
+  const link = base ? messageLink(base, email.id, owner) : '';
   const due = findDueDate(email);
   return {
     emailId: email.id,
     accountId: email.accountId,
+    owner,
     subject: email.subject ?? '',
     title: taskTitle(email.subject) || t('dialog.no_subject'),
     description: taskDescription(email, { link, t, withExcerpt, formatDate: (iso) => formatDate(iso, locale) }),
@@ -47,8 +57,8 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
   const t = (k, v) => api.i18n.t(k, v);
   const locale = api.i18n.getLocale?.() ?? 'en';
   const ids = [...new Set((emailIds ?? []).filter((id) => typeof id === 'string' && id))];
-  const [config, accounts, prefs, taskMap, bulwarkAvailable] = await Promise.all([
-    loadConfig(api), loadAccounts(api), loadPrefs(api), loadTasks(api), TARGETS[0].available(api),
+  const [config, accounts, prefs, taskMap, bulwarkAvailable, own] = await Promise.all([
+    loadConfig(api), loadAccounts(api), loadPrefs(api), loadTasks(api), TARGETS[0].available(api), ownAccountId(api),
   ]);
   const base = webmailBase(location);
   const items = [];
@@ -64,7 +74,9 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
       missing.push(id);
       continue;
     }
-    const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false });
+    // A click names the account only when it is a team or shared one.
+    const owner = own ? (email.accountId && email.accountId !== own ? email.accountId : undefined) : accountId;
+    const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false, owner });
     item.accountId ??= accountId;
     item.existing = tasksFor(taskMap, id);
     items.push(item);

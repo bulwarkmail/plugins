@@ -22,9 +22,12 @@ export function webmailBase(location) {
   return `${location.origin}${base}`;
 }
 
-/** A link that opens the message in the webmail, as "Copy link" makes it. */
-export function messageLink(base, emailId) {
-  return `${base}/mail/message/${encodeURIComponent(emailId)}`;
+/**
+ * A link that opens the message in the webmail, as "Copy link" makes it.
+ * `owner`: the team or shared account the message is in.
+ */
+export function messageLink(base, emailId, owner) {
+  return `${base}/mail/message/${encodeURIComponent(emailId)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`;
 }
 
 function sender(email) {

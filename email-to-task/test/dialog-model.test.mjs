@@ -36,6 +36,12 @@ describe('prepareDialog', () => {
     expect(s.items[1]).toMatchObject({ title: 'URGENT: contract', due: '2026-10-30', priority: 'high' });
   });
 
+  it("names the account of a shared mailbox's message in its link, not the user's own", async () => {
+    const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' }, M2: { ...EMAILS.M2, accountId: 'me' } }, own: 'me' });
+    const s = await prepareDialog(a, { emailIds: ['M1', 'M2'], location: LOCATION });
+    expect(s.items.map((i) => i.link)).toEqual(['http://localhost:3100/mail/message/M1?owner=team', 'http://localhost:3100/mail/message/M2']);
+  });
+
   it('offers Bulwark tasks only when the server has them', async () => {
     expect((await prepareDialog(api(), { emailIds: ['M1'], location: LOCATION })).targets.map((x) => x.id)).toEqual(['bulwark', 'vikunja', 'todoist', 'caldav', 'donetick']);
     expect((await prepareDialog(api({ tasks: false }), { emailIds: ['M1'], location: LOCATION })).targets.map((x) => x.id)).toEqual(['vikunja', 'todoist', 'caldav', 'donetick']);
