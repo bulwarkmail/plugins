@@ -16,6 +16,7 @@ import { registerGrammarChecker } from './underlines.js';
 import { PREFS_KEY, loadSetup, syncChoices } from './assistant.js';
 import { withStrings } from './i18n.js';
 import { areaAllowed } from './config.js';
+import { subjectOf } from './draft.js';
 import { has } from './caps.js';
 import { APP_PANEL, LAST_ACTIVE_EVERY_MS, LAST_ACTIVE_KEY, LAST_VISIT_KEY } from './areas/everywhere.js';
 
@@ -38,6 +39,12 @@ const VISIT_GAP_MS = 2 * LAST_ACTIVE_EVERY_MS;
 /** What is kept of a composer that has not closed (its tab went away) is dropped after this long. */
 export const COMPOSER_KEPT_MS = 24 * 60 * 60_000;
 
+/** A composer's id may come this long before its onComposerOpen (other plugins are told first). */
+const ID_FIRST_MS = 5_000;
+
+/** A subject without "Re:", "Fwd:" and the like, to tell which message a reply is to. */
+const bareSubject = (subject) => String(subject ?? '').replace(/^(?:\s*\p{L}{1,8}(?:\[\d+\])?\s*[:：])+/u, '').trim().toLowerCase();
+
 /** The saved transcript of a chat. */
 export const chatKey = (mode, id) => `chat:${mode === 'composer' ? 'composer' : 'email'}:${id}`;
 /** The reader's conversation: one for all messages, the panel stays while the user reads on. */
@@ -56,11 +63,14 @@ const MENU_ICONS = { improve: 'sparkles', grammar: 'text-spellcheck', shorter: '
 export function createBackground(api, { now = () => Date.now() } = {}) {
   withStrings(api);
   const state = { configured: false, showInReader: true, everywhere: false, composerOpen: false };
-  // This tab's composers: id → what it is about (null when that isn't known).
+  // This tab's composers: id → { context, at, moved }: what it is about (null
+  // while that isn't known), when its id came, and whether the context is that
+  // of a composer it seems to continue.
   const composers = new Map();
-  // What composers that opened are about, until their ids are known; `mixed`
-  // while several wait, since nothing says which id is whose.
-  let opened = [];
+  // What composers that opened are about, until their ids are known. A folded
+  // panel gives no id, so a composer may close while it is still here; `mixed`
+  // once that may have left another composer's.
+  let waiting = [];
   let mixed = false;
   let shownActions = null;
   let loading = null;
@@ -166,36 +176,50 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
   const forgetComposer = (id) => Promise.all([chatKey('composer', id), pendingKey('composer', id), composerContextKey(id)]
     .map((key) => Promise.resolve(api.storage.remove(key)).catch(() => {})));
 
-  /** What a composer whose id is new here is about. */
-  function contextOfNew() {
-    if (!opened.length) {
-      // The webmail moved a composer (a pop-out, another layout): it has a new id and is still the same one.
-      const known = new Set(composers.values());
-      return known.size === 1 ? [...known][0] : null;
-    }
-    if (opened.length > 1) mixed = true;
-    const context = opened.shift();
-    const sure = !mixed;
-    if (!opened.length) mixed = false;
-    return sure ? context : null;
-  }
-
-  /**
-   * The webmail asks for each composer whether the panel shows, with the
-   * composer's id, which onComposerOpen doesn't have. Storage is shared by
-   * all tabs, so what a composer is about is kept under its id.
-   */
-  function noteComposer(id) {
-    if (typeof id !== 'string' || !id || composers.has(id)) return;
-    const context = contextOfNew();
-    composers.set(id, context);
-    if (context) void Promise.resolve(api.storage.set(composerContextKey(id), context)).catch(() => {});
-  }
-
   /** Whether a composer of this tab is still open. */
   const isOpen = async (id) => {
     try { return !!(await api.composer.getBody(id)); } catch { return false; }
   };
+
+  /** Note what a composer is about. Storage is shared by all tabs, so it is kept under the composer's id. */
+  function keepContext(id, context, moved = false) {
+    waiting = waiting.filter((c) => c !== context);
+    if (!waiting.length) mixed = false;
+    composers.set(id, { ...composers.get(id), context, moved });
+    void Promise.resolve(api.storage.set(composerContextKey(id), context)).catch(() => {});
+  }
+
+  /** Find what a composer is about by its subject, when the order doesn't say it. Nothing is kept when that is not clear either. */
+  async function findContext(id) {
+    const subject = bareSubject(await subjectOf(api, id));
+    const unknown = () => composers.has(id) && !composers.get(id).context;
+    const fits = (context) => !!subject && bareSubject(context?.originalSubject) === subject;
+    if (!unknown()) return;
+    const found = waiting.filter(fits);
+    if (found.length === 1) keepContext(id, found[0]);
+    if (found.length) return;
+    // The webmail moved a composer (another layout): the old id is gone, and this is still the same message.
+    const gone = [];
+    for (const [other, { context }] of [...composers]) {
+      if (other !== id && fits(context) && !(await isOpen(other))) gone.push(other);
+    }
+    const context = gone.length === 1 ? composers.get(gone[0])?.context : null;
+    if (!context || !unknown()) return;
+    keepContext(id, context, true);
+    composers.delete(gone[0]);
+    await forgetComposer(gone[0]);
+  }
+
+  /**
+   * The webmail asks for a composer whether its panel shows, with the
+   * composer's id, which onComposerOpen doesn't have.
+   */
+  function noteComposer(id) {
+    if (typeof id !== 'string' || !id || composers.has(id)) return;
+    composers.set(id, { context: null, at: now(), moved: false });
+    if (waiting.length === 1 && !mixed) keepContext(id, waiting[0]);
+    else void findContext(id);
+  }
 
   /** What closed tabs left of their composers; other tabs' open composers keep theirs. */
   async function forgetOldComposers() {
@@ -281,26 +305,34 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
       // What the composer is about, for the chat (a reply knows its original).
       onComposerOpen(ctx) {
         state.composerOpen = true;
-        opened.push({
+        const context = {
           mode: typeof ctx?.mode === 'string' ? ctx.mode : 'new',
           ...(typeof ctx?.inReplyToId === 'string' ? { inReplyToId: ctx.inReplyToId } : {}),
           ...(typeof ctx?.originalSubject === 'string' ? { originalSubject: ctx.originalSubject } : {}),
           at: now(),
-        });
+        };
+        const early = [...composers].filter(([, c]) => (!c.context || c.moved) && now() - c.at < ID_FIRST_MS);
+        if (early.length === 1 && !waiting.length) keepContext(early[0][0], context);
+        else waiting.push(context);
       },
       // Chats and requests of closed composers are not kept.
       async onComposerClose() {
         state.composerOpen = false;
-        // It closed before its id was known.
-        if (!composers.size) opened.shift();
+        let known = false;
         await Promise.all([...composers.keys()].map(async (id) => {
           if (await isOpen(id)) {
             state.composerOpen = true;
             return;
           }
+          known = true;
           composers.delete(id);
           await forgetComposer(id);
         }));
+        // It closed before its id was known: the oldest, when several wait.
+        if (!known && waiting.length) {
+          waiting.shift();
+          mixed = waiting.length > 0;
+        }
       },
       onVisibilityChange({ visible } = {}) {
         if (visible === false) noteActive();

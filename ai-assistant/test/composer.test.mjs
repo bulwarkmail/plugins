@@ -281,21 +281,64 @@ describe('background', () => {
     expect(await api.storage.get(chatKey('reader', 'M1'))).toEqual({ turns: [] });
   });
 
-  it('says nothing about composers it can\'t tell apart, and follows one the webmail moved', async () => {
-    const api = fakeApi({ handlers: { ...configured, 'composer.getBody': async () => ({ text: '' }) } });
+  /** A tab whose open composers are `subjects` (id → subject). */
+  const tabWith = (subjects) => {
+    const reads = (key) => async (id) => { if (!(id in subjects)) throw new Error('not open'); return { [key]: subjects[id] }; };
+    const api = fakeApi({ handlers: { ...configured, 'composer.getBody': reads('text'), 'composer.getSnapshot': reads('subject') } });
     const bg = createBackground(api);
-    await bg.activate();
-    bg.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M1' });
-    bg.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M2' });
-    bg.shouldShow.composer({ composerId: 'a' });
-    bg.shouldShow.composer({ composerId: 'b' });
-    expect(await api.storage.get(composerContextKey('a'))).toBeNull();
-    expect(await api.storage.get(composerContextKey('b'))).toBeNull();
-    const other = createBackground(api);
-    other.hooks.onComposerOpen({ mode: 'reply', inReplyToId: 'M3' });
-    other.shouldShow.composer({ composerId: 'c' });
-    other.shouldShow.composer({ composerId: 'c-moved' });
-    expect(await api.storage.get(composerContextKey('c-moved'))).toMatchObject({ inReplyToId: 'M3' });
+    const opens = (inReplyToId, originalSubject) => bg.hooks.onComposerOpen({ mode: 'reply', inReplyToId, ...(originalSubject ? { originalSubject } : {}) });
+    const about = async (id) => { await new Promise((r) => setTimeout(r, 0)); return (await api.storage.get(composerContextKey(id)))?.inReplyToId ?? null; };
+    return { bg, opens, asks: (id) => bg.shouldShow.composer({ composerId: id }), about };
+  };
+
+  it('tells several waiting composers apart by their subject, and says nothing when that is not clear', async () => {
+    const { opens, asks, about } = tabWith({ a: 'Re: Lunch', b: 'AW: Offer', c: 'Re: Plan', d: 'Re: Plan' });
+    opens('M1', 'Lunch');
+    opens('M2', 'Offer');
+    asks('b');
+    expect(await about('b')).toBe('M2');
+    asks('a');
+    expect(await about('a')).toBe('M1');
+    opens('M3', 'Plan');
+    opens('M4', 'Plan');
+    asks('c');
+    asks('d');
+    expect([await about('c'), await about('d')]).toEqual([null, null]);
+  });
+
+  it('knows a composer that opens beside another one, also when its id comes first', async () => {
+    const { opens, asks, about } = tabWith({ a: 'Re: Lunch', b: 'Re: Offer' });
+    opens('M1', 'Lunch');
+    asks('a');
+    asks('b');
+    expect(await about('b')).toBeNull();
+    opens('M2', 'Offer');
+    expect([await about('a'), await about('b')]).toEqual(['M1', 'M2']);
+  });
+
+  it('drops a composer that closed with its panel folded', async () => {
+    const open = { a: 'Re: Lunch' };
+    const { bg, opens, asks, about } = tabWith(open);
+    opens('M1', 'Lunch');
+    asks('a');
+    opens('M2', 'Offer');
+    await bg.hooks.onComposerClose({ sent: true });
+    open.c = 'Something else';
+    opens('M3', 'Plan');
+    asks('c');
+    expect([await about('a'), await about('c')]).toEqual(['M1', 'M3']);
+  });
+
+  it('follows a composer the webmail moved', async () => {
+    const open = { c: 'Re: Trip' };
+    const { opens, asks, about } = tabWith(open);
+    opens('M3', 'Trip');
+    asks('c');
+    delete open.c;
+    open['c-moved'] = 'Re: Trip';
+    asks('c-moved');
+    expect(await about('c-moved')).toBe('M3');
+    expect(await about('c')).toBeNull();
   });
 
   it('follows the administrator\'s setup and the user\'s choices as they change, without reading them on its own', async () => {
