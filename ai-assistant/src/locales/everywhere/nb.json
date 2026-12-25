@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Et panel ved siden av disse visningene. Knappen eller Alt+A åpner det.",
   "brief.label": "Hva er nytt",
   "brief.unread": "Ulest siden {time}",
+  "brief.more": "Bare de nyeste meldingene er gjennomgått. Det kan finnes eldre ulest e-post.",
   "brief.today": "I dag",
   "brief.no_events": "Ingenting i kalenderen i dag.",
   "brief.tasks": "Oppgaver med frist",

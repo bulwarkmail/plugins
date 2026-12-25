@@ -183,6 +183,7 @@
   "panel.steps.title": "Slået op",
   "panel.limit": "Opslagene stoppede ved grænsen for ét svar. Bed om at fortsætte, hvis der mangler noget.",
   "panel.cut": "Svaret er ufuldstændigt: Det nåede længdegrænsen.",
+  "panel.text_changed": "Intet blev erstattet: Teksten eller markeringen er ændret siden din forespørgsel. Spørg igen, eller kopiér forslaget.",
   "panel.steps.step": "Trin {n}",
   "panel.steps.more": "{count} mere",
   "panel.step.stopped": "stoppet",

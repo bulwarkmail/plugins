@@ -183,6 +183,7 @@
   "panel.steps.title": "Sprawdzono",
   "panel.limit": "Sprawdzanie zakończyło się na limicie dla jednej odpowiedzi. Poproś o kontynuację, jeśli czegoś brakuje.",
   "panel.cut": "Odpowiedź jest niepełna: osiągnęła limit długości.",
+  "panel.text_changed": "Niczego nie zastąpiono: tekst lub zaznaczenie zmieniło się od czasu prośby. Poproś ponownie lub skopiuj propozycję.",
   "panel.steps.step": "Krok {n}",
   "panel.steps.more": "jeszcze {count}",
   "panel.step.stopped": "zatrzymano",

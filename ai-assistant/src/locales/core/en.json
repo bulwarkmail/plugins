@@ -183,6 +183,7 @@
   "panel.steps.title": "Looked up",
   "panel.limit": "Stopped looking things up at the limit for one answer. Ask to continue if something is missing.",
   "panel.cut": "The answer is incomplete: it reached the length limit.",
+  "panel.text_changed": "Nothing was replaced: the text or the selection has changed since your request. Ask again or copy the suggestion.",
   "panel.steps.step": "Step {n}",
   "panel.steps.more": "{count} more",
   "panel.step.stopped": "stopped",

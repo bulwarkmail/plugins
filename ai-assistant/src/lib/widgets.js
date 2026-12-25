@@ -102,7 +102,7 @@ export function allDayText(event) {
 }
 
 /** First and last day an event covers, in the user's zone. */
-function daySpan(event, zone) {
+export function daySpan(event, zone) {
   if (event.isAllDay) return allDaySpan(event);
   const dayOf = (at) => (zone ? dateIn(zone, at) : new Date(at).toISOString().slice(0, 10));
   const first = event.utcStart ? dayOf(event.utcStart) : String(event.start ?? '').slice(0, 10);

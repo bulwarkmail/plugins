@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "이 보기 옆에 있는 패널입니다. 버튼이나 Alt+A로 엽니다.",
   "brief.label": "새 소식",
   "brief.unread": "{time} 이후 읽지 않음",
+  "brief.more": "최신 메일만 확인했어요. 더 오래된 읽지 않은 메일이 있을 수 있어요.",
   "brief.today": "오늘",
   "brief.no_events": "오늘은 캘린더에 일정이 없습니다.",
   "brief.tasks": "기한이 된 할 일",

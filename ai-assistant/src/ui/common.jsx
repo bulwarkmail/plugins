@@ -5,11 +5,36 @@ import { BarButton, Button, Icon, LinkButton, Markdown, Row, Stack, Text } from 
 import { privacyLines, privacySummary, runTask } from '../lib/assistant.js';
 import { AiError, messageFor } from '../lib/errors.js';
 import { withStrings } from '../lib/i18n.js';
+import { ACCOUNT_KEY } from '../lib/accounts.js';
 
 export const host = () => require('@plugin-host');
 
 /** The api a slot component works with: its `api` prop (tests), else the sandbox's; with the assistant's texts. */
 export const useApi = (props) => withStrings(props?.api ?? host());
+
+/**
+ * A number that goes up when another account becomes the active one while
+ * the frame stays open. As a component's `key` it starts it anew, with that
+ * account's storage. Another tab on this account writes the same storage
+ * key, so a note that names the account shown here is no switch.
+ */
+export function useAccountKey(api) {
+  const [count, setCount] = useState(0);
+  const shown = useRef(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve().then(() => api.user.getAccounts()).then((list) => {
+      if (live && Array.isArray(list)) shown.current ??= list.find((a) => a?.isActive)?.id ?? null;
+    }, () => {});
+    const off = api.storage.onChange?.(ACCOUNT_KEY, ({ value }) => {
+      if (!value?.accountId || value.accountId === shown.current) return;
+      shown.current = value.accountId;
+      setCount((n) => n + 1);
+    });
+    return () => { live = false; off?.(); };
+  }, [api]);
+  return count;
+}
 
 /**
  * Put text on the clipboard through the host, which shows the app's

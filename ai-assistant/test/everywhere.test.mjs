@@ -105,12 +105,41 @@ describe('Catch me up', () => {
     expect(api.calls('email.getThread')).toHaveLength(0);
   });
 
+  it('counts an event that began earlier and still runs as one of today', async () => {
+    const trip = { id: 'e9', title: 'Trade fair', start: '2026-11-01T09:00:00', utcStart: '2026-11-01T08:00:00Z', isAllDay: false };
+    const cards = async (utcEnd) => {
+      const api = briefApi({ handlers: { 'calendar.getEvents': async () => [{ ...trip, utcEnd }] } });
+      const brief = await gatherBrief(api, { zone: ZONE, now: NOW });
+      const parts = parseAnswer(briefParts(brief, '', { t: api.i18n.t, zone: ZONE }));
+      return parts.find((p) => p.widget?.type === 'calendar')?.widget.days[0].events;
+    };
+    expect(await cards('2026-11-03T16:00:00Z')).toEqual([{ title: 'Trade fair', start: '', end: '', allDay: true }]);
+    expect(await cards('2026-11-02T16:00:00Z')).toEqual([{ title: 'Trade fair', start: '', end: '2026-11-02T16:00:00Z', allDay: false }]);
+    // Over at midnight: not today any more.
+    expect(await cards('2026-11-01T23:00:00Z')).toBeUndefined();
+  });
+
   it('starts a day back without a last visit, and keeps going when a part fails', async () => {
     const api = briefApi({ handlers: { 'tasks.list': async () => { throw new Error('no tasks:read'); } } });
     const brief = await gatherBrief(api, { zone: ZONE, now: NOW });
     expect(brief.since).toBe('2026-11-01T08:30:00.000Z');
     expect(brief.unread).toHaveLength(2);
     expect(brief.skipped).toEqual(['tasks']);
+  });
+
+  it('looks past a page of read mail for the unread, and says when some was left out', async () => {
+    const page = (from, unreadToo) => Array.from({ length: 50 }, (_, i) => ({ ...(unreadToo ? UNREAD : READ), id: `m${from + i}` }));
+    const inbox = (pages) => briefApi({ handlers: { 'email.search': async (q) => (q.mailboxId === 'mb-sent' ? [] : pages[(q.position ?? 0) / 50] ?? []) } });
+    const found = await gatherBrief(inbox([page(0), [UNREAD]]), { zone: ZONE, now: NOW });
+    expect(found.unread.map((m) => m.id)).toEqual(['u1']);
+    expect(found.more).toBe(false);
+    expect(briefParts(found, '', { t: briefApi().i18n.t, zone: ZONE })).not.toContain('Only the newest messages');
+
+    const many = await gatherBrief(inbox([page(0, true), [UNREAD]]), { zone: ZONE, now: NOW });
+    expect(many.unread).toHaveLength(30);
+    expect(many.more).toBe(true);
+    expect(briefRequest(many, ZONE).instruction).toContain('older ones were left out');
+    expect(briefParts(many, '', { t: briefApi().i18n.t, zone: ZONE })).toContain('Only the newest messages were looked at.');
   });
 
   it('finds sent mail nobody answered, one thread at a time, where the webmail reads threads', async () => {
@@ -323,6 +352,36 @@ describe('the panel next to a view', () => {
     // They are tasks already: nothing offers to add them again.
     expect(within(turn).queryByRole('button', { name: /Add/ })).toBeNull();
     expect(within(turn).queryByText('Waiting for a reply')).toBeNull();
+  });
+
+  it('keeps the input busy while Catch me up gathers, and sends nothing after Stop', async () => {
+    let found;
+    const api = briefApi({ handlers: { 'tasks.list': () => new Promise((resolve) => { found = resolve; }) } });
+    await api.storage.set(CONSENT, true);
+    const box = await mount(api, { view: 'contacts', context: {} });
+    await click(screen.getByRole('button', { name: 'Catch me up' }));
+    await act(async () => { fireEvent.change(box, { target: { value: 'Who is Carol?' } }); });
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    expect(box.value).toBe('Who is Carol?');
+    await click(screen.getByRole('button', { name: 'Stop' }));
+    await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
+    await settled();
+    await act(async () => { found([]); });
+    await settled();
+    expect(api.calls('proxy.fetch')).toHaveLength(1);
+    expect(sent(api).messages.at(-1).content).toBe('Who is Carol?');
+    expect(document.querySelector('[data-turn="assistant"]').dataset.status).toBe('done');
+  });
+
+  it('looks back to the same time again after a Catch me up that couldn\'t read the inbox', async () => {
+    const api = briefApi({ handlers: { 'email.search': async () => { throw new Error('server away'); } } });
+    await api.storage.set(CONSENT, true);
+    const visit = Date.parse('2026-11-01T20:00:00Z');
+    await api.storage.set(LAST_VISIT_KEY, visit);
+    await mount(api, { view: 'contacts', context: {} });
+    await click(screen.getByRole('button', { name: 'Catch me up' }));
+    await waitFor(() => expect(document.querySelector('[data-turn="assistant"][data-status="done"]')).toBeTruthy());
+    expect(await api.storage.get(LAST_VISIT_KEY)).toBe(visit);
   });
 
   describe('Catch me up asked again', () => {

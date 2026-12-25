@@ -10,15 +10,16 @@ import { useArea as useTasksArea } from './tasks.js';
 
 /** Everything the areas add, as one object with every field present. */
 export function mergeAreas(parts) {
-  const out = { chips: [], promptBlocks: [], toolsCtx: {}, quick: [], menus: [], header: [], overlay: null, empty: null, privacyParts: [], again: [], prepare: [] };
+  const out = { chips: [], promptBlocks: [], toolsCtx: {}, quick: [], menus: [], header: [], overlay: null, empty: null, privacyParts: [], again: [], prepare: [], cancel: [], busy: false };
   for (const part of parts) {
     if (!part) continue;
-    for (const list of ['chips', 'promptBlocks', 'quick', 'menus', 'header', 'privacyParts', 'again', 'prepare']) {
+    for (const list of ['chips', 'promptBlocks', 'quick', 'menus', 'header', 'privacyParts', 'again', 'prepare', 'cancel']) {
       if (Array.isArray(part[list])) out[list].push(...part[list].filter(Boolean));
     }
     if (part.toolsCtx && typeof part.toolsCtx === 'object') Object.assign(out.toolsCtx, part.toolsCtx);
     if (part.overlay && !out.overlay) out.overlay = part.overlay;
     if (part.empty && !out.empty) out.empty = part.empty;
+    if (part.busy) out.busy = true;
   }
   return out;
 }

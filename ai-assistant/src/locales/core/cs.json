@@ -183,6 +183,7 @@
   "panel.steps.title": "Vyhledáno",
   "panel.limit": "Vyhledávání skončilo na limitu pro jednu odpověď. Pokud něco chybí, požádejte o pokračování.",
   "panel.cut": "Odpověď je neúplná: dosáhla limitu délky.",
+  "panel.text_changed": "Nic nebylo nahrazeno: text nebo výběr se od vašeho požadavku změnil. Zeptejte se znovu nebo návrh zkopírujte.",
   "panel.steps.step": "Krok {n}",
   "panel.steps.more": "{count} dalších",
   "panel.step.stopped": "zastaveno",

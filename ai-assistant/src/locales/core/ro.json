@@ -183,6 +183,7 @@
   "panel.steps.title": "Consultat",
   "panel.limit": "Consultarea s-a oprit la limita pentru un răspuns. Cereți să continue dacă lipsește ceva.",
   "panel.cut": "Răspunsul este incomplet: a atins limita de lungime.",
+  "panel.text_changed": "Nu s-a înlocuit nimic: textul sau selecția s-a schimbat de la cererea dumneavoastră. Cereți din nou sau copiați sugestia.",
   "panel.steps.step": "Pasul {n}",
   "panel.steps.more": "încă {count}",
   "panel.step.stopped": "oprit",

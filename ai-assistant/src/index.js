@@ -36,6 +36,7 @@ export default {
     onReaderNotices: (notices, ctx) => bg().hooks.onReaderNotices?.(notices, ctx) ?? [],
     onComposerOpen: (ctx) => bg().hooks.onComposerOpen?.(ctx),
     onComposerClose: () => bg().hooks.onComposerClose?.(),
+    onAccountSwitch: (event) => bg().hooks.onAccountSwitch?.(event),
     onVisibilityChange: (event) => bg().hooks.onVisibilityChange?.(event),
     onBeforeUnload: () => bg().hooks.onBeforeUnload?.(),
   },

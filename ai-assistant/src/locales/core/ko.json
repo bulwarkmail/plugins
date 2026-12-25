@@ -183,6 +183,7 @@
   "panel.steps.title": "조회함",
   "panel.limit": "답변 하나의 한도에 도달해 조회를 멈췄어요. 빠진 내용이 있으면 계속하라고 요청하세요.",
   "panel.cut": "답변이 길이 제한에 도달해 중간에 끝났어요.",
+  "panel.text_changed": "바꾼 내용이 없어요. 요청한 뒤에 텍스트나 선택 영역이 달라졌어요. 다시 요청하거나 제안을 복사하세요.",
   "panel.steps.step": "{n}단계",
   "panel.steps.more": "{count}개 더",
   "panel.step.stopped": "중지됨",

@@ -3,9 +3,9 @@
 // up. No lookups or actions of its own: what a view shows goes into the
 // prompt, and Catch me up gathers its data before it asks the model.
 
-import { clock, dateIn, addDays, whenIn } from '../clock.js';
+import { clock, addDays, whenIn } from '../clock.js';
 import { clip } from '../prompts.js';
-import { allDayText, normalizeWidget } from '../widgets.js';
+import { allDayText, daySpan, normalizeWidget } from '../widgets.js';
 import { foldersOf } from '../accounts.js';
 import { mailOfTask } from './tasks.js';
 import { markedSpam } from '../spam.js';
@@ -27,6 +27,9 @@ export const LAST_ACTIVE_EVERY_MS = 5 * 60_000;
 export const FIRST_VISIT_HOURS = 24;
 /** Unread messages one Catch me up looks at. */
 export const MAX_UNREAD = 30;
+/** Messages one search returns at most, and how many searches it takes to find the unread ones. */
+const SEARCH_PAGE = 50;
+export const MAX_UNREAD_PAGES = 10;
 /** Sent messages whose threads it checks for a reply. */
 export const MAX_WAITING_THREADS = 20;
 export const WAITING_DAYS = 7;
@@ -151,31 +154,52 @@ export async function waitingForReply(api, { sentId, since, ownEmails = [] }) {
 }
 
 /**
+ * The newest unread mail of a folder since a time: { unread, junk, more }.
+ * The search can't ask for unread mail, so it is read page by page. `more`:
+ * there is, or may be, older unread mail than this.
+ */
+async function unreadSince(api, { after, mailboxId }) {
+  const unread = new Map();
+  const junk = new Map();
+  const result = (more) => ({ unread: [...unread.values()].slice(0, MAX_UNREAD), junk: [...junk.values()].slice(0, MAX_UNREAD), more });
+  for (let page = 0; page < MAX_UNREAD_PAGES; page += 1) {
+    let found;
+    try {
+      found = (await api.email.search({ after, mailboxId, limit: SEARCH_PAGE, ...(page ? { position: page * SEARCH_PAGE } : {}) })) ?? [];
+    } catch (err) {
+      if (!page) throw err;
+      break;
+    }
+    for (const m of found.filter(isUnread)) (markedSpam(m) ? junk : unread).set(m.id, m);
+    if (unread.size > MAX_UNREAD) break;
+    if (found.length < SEARCH_PAGE) return result(false);
+  }
+  return result(true);
+}
+
+/**
  * Everything Catch me up shows: unread mail in the inbox since the last
  * visit, today's events, open tasks due today or before, and (where the
  * webmail reads threads and the user left it on) sent mail of the last
  * week without a reply. A part that can't be read is left out; `skipped`
  * names it. Unread mail the server marked as junk or phishing is not part
  * of `unread`: it is held back in `junk`, never sent to the model, and
- * offered in the line under the answer (lib/spam.js).
+ * offered in the line under the answer (lib/spam.js). `more`: older unread
+ * mail than what is listed was left out.
  */
 export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = new Date(), waiting = true } = {}) {
   const today = clock(zone, now).date;
   const sinceMs = Number.isFinite(lastVisit) && lastVisit < now.getTime() ? lastVisit : now.getTime() - FIRST_VISIT_HOURS * 3600_000;
   const since = new Date(sinceMs).toISOString();
   const skipped = [];
-  const brief = { today, since, unread: [], junk: [], tasked: [], events: [], tasks: [], waiting: [], skipped };
+  const brief = { today, since, unread: [], more: false, junk: [], tasked: [], events: [], tasks: [], waiting: [], skipped };
 
   const [inbox, sentBox] = await Promise.all([mailboxByRole(api, 'inbox'), mailboxByRole(api, 'sent')]);
   // Only the inbox: without it (the folders can't be read) the unread part
-  // is left out rather than searching every folder, Junk included. The
-  // search can't ask for unread mail, so the newest 50 are filtered here.
+  // is left out rather than searching every folder, Junk included.
   if (inbox) {
     try {
-      const found = (await api.email.search({ after: since, mailboxId: inbox.id, limit: 50 })) ?? [];
-      const unread = found.filter(isUnread);
-      brief.unread = unread.filter((m) => !markedSpam(m)).slice(0, MAX_UNREAD);
-      brief.junk = unread.filter(markedSpam).slice(0, MAX_UNREAD);
+      Object.assign(brief, await unreadSince(api, { after: since, mailboxId: inbox.id }));
     } catch {
       skipped.push('unread');
     }
@@ -184,10 +208,11 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
   }
   try {
     const events = (await api.calendar.getEvents({ from: today, to: addDays(today, 1) })) ?? [];
-    // Timed events by their start in the user's zone; all-day ones that cover today.
-    brief.events = events.filter((e) => (e.isAllDay
-      ? String(e.start ?? '').slice(0, 10) <= today
-      : (e.utcStart ? dateIn(zone, e.utcStart) : String(e.start ?? '').slice(0, 10)) === today));
+    // Those that cover today in the user's zone, also when they began earlier.
+    brief.events = events.filter((e) => {
+      const { first, last } = daySpan(e, zone);
+      return first <= today && (e.isAllDay || today <= last);
+    });
   } catch {
     skipped.push('events');
   }
@@ -196,9 +221,11 @@ export async function gatherBrief(api, { zone, lastVisit, ownEmails = [], now = 
     brief.tasks = tasks.filter((x) => !x.isComplete && x.dueDate && String(x.dueDate).slice(0, 10) <= today).slice(0, 30);
     // Unread mail that has an open task (the task links to it) is on the user's list already: it is shown
     // under a heading of its own (briefParts) and the model doesn't sort it under "needs an answer" again.
-    const onList = new Set(tasks.filter((x) => !x.isComplete).map((x) => mailOfTask(x)?.id).filter(Boolean));
-    brief.tasked = brief.unread.filter((m) => onList.has(m.id));
-    brief.unread = brief.unread.filter((m) => !onList.has(m.id));
+    // Ids repeat across accounts: a link without an account is to the user's own mail, as the unread mail here is.
+    const links = tasks.filter((x) => !x.isComplete).map(mailOfTask).filter(Boolean);
+    const onList = (m) => links.some((link) => link.id === m.id && (!link.accountId || link.accountId === m.accountId));
+    brief.tasked = brief.unread.filter(onList);
+    brief.unread = brief.unread.filter((m) => !onList(m));
   } catch {
     skipped.push('tasks');
   }
@@ -236,7 +263,10 @@ export function briefRequest(brief, zone) {
       ? 'Sort the unread messages into two groups: those that need an answer or an action from the user, and those that are only for their information. For each group write one short heading line, then one widget of type "emails" with the messages of that group (id, subject, from and date as given). Leave out a group that is empty. Spam, scams and phishing belong in neither group and in none of your sentences: name those messages only in the <spam> line your instructions describe. Then add one or two sentences about what matters most.'
       : brief.tasked?.length
       ? 'The unread mail since then is on the user\'s task list already; the panel lists it. Say so in one sentence.'
+      : brief.more
+      ? 'None of the newest messages since then is unread; older ones were not looked at. Say so in one sentence.'
       : 'There is no unread mail since then. Say so in one sentence.',
+    ...(brief.more && (brief.unread.length || brief.tasked?.length) ? ['Only the newest unread messages are in the data; older ones were left out and the panel says so: do not speak as if this were all the mail since then.'] : []),
     'Under your answer the panel shows today\'s events, the open tasks and the sent mail waiting for a reply by itself: do not list them again, but mention one in your sentences when it is urgent.',
   ].join(' ');
   const block = (tag, text) => `<${tag}>\n${neutral(text)}\n</${tag}>`;
@@ -284,6 +314,18 @@ function shortTime(locale, zone, iso) {
   }
 }
 
+/** An event as today's card shows it: of one longer than a day only the start or end that is today; between them it takes the whole day. */
+function todaysEvent(e, today, zone) {
+  const { first, last } = daySpan(e, zone);
+  const long = !e.isAllDay && Date.parse(e.utcEnd ?? '') - Date.parse(e.utcStart ?? '') >= 86_400_000;
+  return {
+    title: e.title || '',
+    start: long && first < today ? '' : (e.utcStart ?? e.start ?? ''),
+    end: long && last > today ? '' : (e.utcEnd ?? ''),
+    allDay: e.isAllDay === true || (first < today && last > today),
+  };
+}
+
 /**
  * What the panel adds under the model's answer, with the chat's cards:
  * unread messages the model left out of its groups, today's events, the
@@ -305,11 +347,12 @@ export function briefParts(brief, text, { t, zone, locale = 'en', spam = [] }) {
     out.push(`\n**${t('todo.brief_tasked')}**\n`);
     out.push(widgetBlock(normalizeWidget({ type: 'emails', items: mailItems(brief.tasked) })));
   }
+  if (brief.more) out.push(`\n${t('brief.more')}\n`);
   out.push(`\n**${t('brief.today')}**\n`);
   out.push(brief.events.length
     ? widgetBlock(normalizeWidget({
       type: 'calendar', from: brief.today, to: brief.today,
-      days: [{ date: brief.today, events: brief.events.map((e) => ({ title: e.title || '', start: e.utcStart ?? e.start ?? '', end: e.utcEnd ?? '', allDay: e.isAllDay === true })) }],
+      days: [{ date: brief.today, events: brief.events.map((e) => todaysEvent(e, brief.today, zone)) }],
     }))
     : `\n${t('brief.no_events')}\n`);
   if (brief.tasks.length) {

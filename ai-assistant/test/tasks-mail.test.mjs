@@ -97,6 +97,15 @@ describe('the link between a task and its message', () => {
     expect(await mailFor(api, undefined)).toBeNull();
   });
 
+  it('names the account of a message in a team mailbox, not the user\'s own', async () => {
+    const api = makeApi({ handlers: {
+      'mailboxes.list': async () => [{ id: 'inbox' }, { id: 'acc2:inbox' }],
+      'email.get': async (id) => ({ id, subject: 'Offer', accountId: id === 'M1' ? 'acc2' : 'own' }),
+    } });
+    expect(await mailFor(api, 'M1')).toEqual({ id: 'M1', accountId: 'acc2', subject: 'Offer' });
+    expect(await mailFor(api, 'M2')).toEqual({ id: 'M2', subject: 'Offer' });
+  });
+
   it('goes into the task when it is added, and is left out on a webmail that takes no links', async () => {
     const api = makeApi();
     await addTask(api, { title: 'Backup machen', mail: { id: 'M1', subject: 'Backup plan' } });
@@ -240,6 +249,8 @@ describe('Catch me up and mail that has a task', () => {
       // A finished task doesn't make its mail handled, and a task without a link names none.
       { id: 'k2', title: 'Paid', isComplete: true, dueDate: null, links: LINK('u2', 'Invoice 42') },
       { id: 'k3', title: 'Something else', isComplete: false, dueDate: null, links: {} },
+      // Nor does one from a team mailbox message that has the same id.
+      { id: 'k4', title: 'Digest of the team', isComplete: false, dueDate: null, links: LINK('u3', 'Digest', '?owner=acc2') },
     ]);
     const brief = await gather(api);
     expect(brief.tasked.map((m) => m.id)).toEqual(['u1']);

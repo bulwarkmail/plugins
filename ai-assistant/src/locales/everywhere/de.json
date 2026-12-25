@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Ein Bereich neben diesen Ansichten. Sein Knopf oder Alt+A öffnet ihn.",
   "brief.label": "Was gibt's Neues?",
   "brief.unread": "Ungelesen seit {time}",
+  "brief.more": "Nur die neuesten Nachrichten wurden durchgesehen. Es kann ältere ungelesene Mails geben.",
   "brief.today": "Heute",
   "brief.no_events": "Heute steht nichts in Ihrem Kalender.",
   "brief.tasks": "Fällige Aufgaben",

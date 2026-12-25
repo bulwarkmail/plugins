@@ -14,14 +14,23 @@ import { TaskList, TodoList } from './TaskWidgets.jsx';
 const card = { minWidth: 0 };
 const DAYS_SHOWN = 7;
 
+const WALL_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
+/**
+ * A date-time and the zone to show it in: an instant in the user's zone; one
+ * without a zone ("2026-05-04T10:00") is the user's wall clock and stays as
+ * it is, whatever zone the browser is in.
+ */
+const moment = (value, zone) => (WALL_RE.test(value)
+  ? { at: new Date(`${value.replace(' ', 'T')}Z`), timeZone: 'UTC' }
+  : { at: new Date(value), timeZone: zone });
+
 function fmt(locale, value, { time = true, zone } = {}) {
   if (!value) return '';
   try {
-    // A calendar date is shown as it is; an instant in the user's zone.
+    // A calendar date is shown as it is.
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-    const d = new Date(dateOnly ? `${value}T12:00:00Z` : value);
+    const { at: d, timeZone: tz } = moment(dateOnly ? `${value}T12:00` : value, zone);
     if (Number.isNaN(d.getTime())) return value;
-    const tz = dateOnly ? 'UTC' : zone;
     return new Intl.DateTimeFormat(locale, time && !dateOnly
       ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }
       : { weekday: 'short', day: 'numeric', month: 'short', ...(tz ? { timeZone: tz } : {}) }).format(d);
@@ -32,7 +41,8 @@ function fmt(locale, value, { time = true, zone } = {}) {
 
 function timeOnly(locale, value, zone) {
   try {
-    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', ...(zone ? { timeZone: zone } : {}) }).format(new Date(value));
+    const { at, timeZone } = moment(value, zone);
+    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(at);
   } catch {
     return value;
   }

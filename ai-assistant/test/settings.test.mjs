@@ -42,6 +42,19 @@ describe('the Actions setting', () => {
   });
 });
 
+describe('the text fields', () => {
+  it('keep what is being typed when another choice on the page is saved', async () => {
+    const api = await show(CONFIG);
+    const mine = () => screen.getByRole('textbox', { name: 'Your instructions' });
+    await act(async () => { fireEvent.change(mine(), { target: { value: 'Keep it short.' } }); });
+    await act(async () => { fireEvent.change(document.getElementById('ai-model'), { target: { value: 'my-mod' } }); });
+    await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Actions' }), { target: { value: 'manual' } }); });
+    expect((await api.storage.get('prefs')).actions).toBe('manual');
+    expect(mine().value).toBe('Keep it short.');
+    expect(document.getElementById('ai-model').value).toBe('my-mod');
+  });
+});
+
 describe('the model', () => {
   it('stays with the service it was typed for when the user switches to the other one', async () => {
     const api = await show({ ...CONFIG, openaiBaseUrl: 'http://localhost:18099/openai/v1', defaultProvider: 'openai' });

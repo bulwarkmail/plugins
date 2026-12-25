@@ -7,6 +7,13 @@
 
 const SEP = ':';
 
+/**
+ * The login account that became the active one: { accountId, at }. The
+ * background part writes it into that account's storage, so the frames that
+ * stay open hear of the switch (useAccountKey in ui/common.jsx).
+ */
+export const ACCOUNT_KEY = 'account:active';
+
 /** Whether a folder or calendar id is one of another account's. */
 export const inOtherAccount = (id) => String(id ?? '').includes(SEP);
 
@@ -26,6 +33,23 @@ export function foldersOf(mailboxes, accountId) {
 export function otherAccountOf(email, mailboxes) {
   const accountId = email?.accountId;
   return accountId && foldersOf(mailboxes, accountId).length ? String(accountId) : undefined;
+}
+
+/**
+ * The account of the message shown next to the panel: its id in another
+ * account, null in the user's own, undefined when it can't be told. The
+ * webmail leaves the account out when the list shows one account only; the
+ * message is read for it then.
+ */
+export async function shownAccount(api, email) {
+  try {
+    const mailboxes = (await api.mailboxes.list()) ?? [];
+    if (!mailboxes.some((m) => inOtherAccount(m.id))) return null;
+    const accountId = email.accountId ?? (await api.email.get(email.id))?.accountId;
+    return accountId ? (otherAccountOf({ accountId }, mailboxes) ?? null) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** How the model names a message: its id, with the account in front in another account. */

@@ -183,6 +183,7 @@
   "panel.steps.title": "Kikeresve",
   "panel.limit": "A keresés egy válasz korlátjánál megállt. Kérje a folytatást, ha valami hiányzik.",
   "panel.cut": "A válasz hiányos: elérte a hosszkorlátot.",
+  "panel.text_changed": "Semmi sem lett lecserélve: a szöveg vagy a kijelölés megváltozott a kérése óta. Kérje újra, vagy másolja ki a javaslatot.",
   "panel.steps.step": "{n}. lépés",
   "panel.steps.more": "még {count}",
   "panel.step.stopped": "leállítva",

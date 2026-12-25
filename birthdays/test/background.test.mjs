@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { CHANGE_DELAY_MS, SENT_KEY, createBackground } from '../src/lib/background.js';
+import { CHANGE_DELAY_MS, SENT_KEY, SWITCH_WAIT_MS, createBackground } from '../src/lib/background.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
 
@@ -135,6 +135,29 @@ describe('background reminders', () => {
     });
     await bg.run();
     expect(api.calls('notifications.show')).toHaveLength(2);
+  });
+
+  it('clears the sidebar at an account switch and shows the other account\'s birthdays', async () => {
+    const { api, bg, state } = setup({ contacts: [person('1', 'Ada', { month: 10, day: 15 })] });
+    await bg.hooks.onAppReady({});
+    const before = api.calls('ui.setSidebarSection').length;
+    state.contacts = [person('1', 'Zoe', { month: 10, day: 16 })];
+    await bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    const sections = api.calls('ui.setSidebarSection').slice(before).map((c) => c.args[0]);
+    expect(sections[0]).toBeNull();
+    expect(sections.at(-1).rows.map((r) => r.label)).toEqual(['Zoe']);
+  });
+
+  it('reminds after an account switch only once that account\'s settings had time to arrive', async () => {
+    const { api, bg, state, clock } = setup();
+    await bg.hooks.onAppReady({});
+    state.contacts = [person('1', 'Zoe', { month: 10, day: 14 })];
+    await bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    expect(shown(api)).toEqual([]);
+    clock.now = new Date(clock.now.getTime() + SWITCH_WAIT_MS + 1000);
+    await vi.advanceTimersByTimeAsync(SWITCH_WAIT_MS + 1000);
+    for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+    expect(shown(api)).toHaveLength(1);
   });
 
   it('runs one check at a time', async () => {

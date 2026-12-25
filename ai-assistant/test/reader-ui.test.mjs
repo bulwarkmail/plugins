@@ -91,6 +91,19 @@ describe('the conversation summary', () => {
     expect(document.querySelector('[data-markdown]')).toBeNull();
   });
 
+  it('stays with its conversation when another one is opened while the messages are read', async () => {
+    const reads = [];
+    const api = await makeApi('Summary', { handlers: { 'email.get': () => new Promise((resolve) => { reads.push(resolve); }) } });
+    let view;
+    await act(async () => { view = render(React.createElement(ThreadSummary, { api, emailIds: ['a', 'b'] })); });
+    await click(screen.getByRole('button', { name: 'Summarize this conversation (2 messages)' }));
+    await act(async () => { view.rerender(React.createElement(ThreadSummary, { api, emailIds: IDS })); });
+    await act(async () => { for (const answer of reads) answer(EMAIL); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(api.calls('proxy.fetch')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Summarize this conversation (3 messages)' }).disabled).toBe(false);
+  });
+
   it('asks with the host\'s confirm before the first request, and sends nothing when declined', async () => {
     const api = await makeApi('Summary', { consent: false, confirm: false });
     await act(async () => { render(React.createElement(ThreadSummary, { api, emailIds: IDS })); });

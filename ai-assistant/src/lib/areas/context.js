@@ -139,9 +139,9 @@ export function oneLine(value, max = MAX_LABEL_CHARS) {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** Content the sender wrote, with our block tags in it defused so it can't close or open a block. */
+/** Content somebody else wrote, with our block tags in it defused so it can't close or open a block. */
 export function defuse(text) {
-  return String(text ?? '').replace(/<(\/?)(message|attachment)\b/gi, '&lt;$1$2');
+  return String(text ?? '').replace(/<(\/\s{0,9})?(message|attachment|file)\b/gi, '&lt;$1$2');
 }
 
 /** Pictures in the message smaller than this (bytes) are spacers and trackers, not context. */
