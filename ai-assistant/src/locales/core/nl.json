@@ -183,6 +183,7 @@
   "panel.steps.title": "Opgezocht",
   "panel.limit": "Het opzoeken is gestopt bij de limiet voor één antwoord. Vraag om verder te gaan als er iets ontbreekt.",
   "panel.cut": "Het antwoord is onvolledig: het heeft de maximale lengte bereikt.",
+  "panel.text_changed": "Er is niets vervangen: de tekst of de selectie is sinds uw verzoek gewijzigd. Vraag het opnieuw of kopieer de suggestie.",
   "panel.steps.step": "Stap {n}",
   "panel.steps.more": "nog {count}",
   "panel.step.stopped": "gestopt",

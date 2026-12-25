@@ -183,6 +183,7 @@
   "panel.steps.title": "Consultat",
   "panel.limit": "S'ha deixat de consultar en arribar al límit d'una resposta. Demaneu que continuï si hi falta alguna cosa.",
   "panel.cut": "La resposta és incompleta: ha arribat al límit de longitud.",
+  "panel.text_changed": "No s'ha substituït res: el text o la selecció ha canviat des de la vostra petició. Torneu a demanar-ho o copieu el suggeriment.",
   "panel.steps.step": "Pas {n}",
   "panel.steps.more": "{count} més",
   "panel.step.stopped": "aturat",

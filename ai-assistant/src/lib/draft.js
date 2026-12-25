@@ -32,6 +32,12 @@ export function keepEdges(original, answer) {
   return core ? lead + core + trail : '';
 }
 
+/** Whether two texts are the same but for white space, which the webmail's reads of the same text may place differently. */
+export function sameText(a, b) {
+  const bare = (text) => String(text ?? '').replace(/\s+/g, '');
+  return bare(a) === bare(b);
+}
+
 /** The subject of the open draft as it is now; '' when it can't be read. */
 export async function subjectOf(api, composerId) {
   try {

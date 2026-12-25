@@ -183,6 +183,7 @@
   "panel.steps.title": "Nachgeschlagen",
   "panel.limit": "Das Nachschlagen endete am Limit für eine Antwort. Bitten Sie um Fortsetzung, falls etwas fehlt.",
   "panel.cut": "Die Antwort ist unvollständig: Sie hat die maximale Länge erreicht.",
+  "panel.text_changed": "Es wurde nichts ersetzt: Der Text oder die Markierung hat sich seit Ihrer Anfrage geändert. Fragen Sie erneut oder kopieren Sie den Vorschlag.",
   "panel.steps.step": "Schritt {n}",
   "panel.steps.more": "{count} weitere",
   "panel.step.stopped": "gestoppt",

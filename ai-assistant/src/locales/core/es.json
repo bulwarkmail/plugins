@@ -183,6 +183,7 @@
   "panel.steps.title": "Consultado",
   "panel.limit": "Se dejó de consultar al llegar al límite de una respuesta. Pida que continúe si falta algo.",
   "panel.cut": "La respuesta está incompleta: alcanzó el límite de longitud.",
+  "panel.text_changed": "No se ha sustituido nada: el texto o la selección ha cambiado desde su petición. Vuelva a preguntar o copie la sugerencia.",
   "panel.steps.step": "Paso {n}",
   "panel.steps.more": "{count} más",
   "panel.step.stopped": "detenido",

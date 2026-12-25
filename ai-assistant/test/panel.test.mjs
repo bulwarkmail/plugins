@@ -176,6 +176,38 @@ describe('the composer panel', () => {
     expect(sentPrompt(api).system).toContain('See you on Tuesday.');
   });
 
+  it('replaces only the text the answer was made from', async () => {
+    let selected = 'can we meet tuesday?';
+    let body = 'Hello Bob. can we meet tuesday?';
+    const api = makeApi({ answers: ['Could we meet on Tuesday?'], handlers: {
+      'composer.getBody': async () => ({ text: body }),
+      'composer.getSelection': async () => ({ text: selected, empty: !selected }),
+    } });
+    const changed = () => document.querySelector('[data-text-changed]');
+    await mount(api, { composerId: 'c1', selection: { text: selected, empty: false }, focusRequest: 0 });
+    await quickAction('Shorten');
+    await settled();
+    selected = 'Another paragraph.';
+    await click(button('Replace'));
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(api.calls('composer.replaceSelection')).toEqual([]);
+    // Highlighted again, with the line breaks another read of it may have.
+    selected = 'can we meet\ntuesday?';
+    await click(button('Replace'));
+    await waitFor(() => expect(screen.getByText('Replaced')).toBeTruthy());
+    expect(changed()).toBeNull();
+    cleanup();
+
+    await mount(api, { composerId: 'c2', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Shorten');
+    await settled();
+    body += ' Friday works too.';
+    await click(button('Replace message'));
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(api.calls('composer.replaceBody')).toEqual([]);
+    expect(button('Insert at cursor')).toBeTruthy();
+  });
+
   it('inserts a text written for an empty message at the cursor once the message has text', async () => {
     let body = '';
     const api = makeApi({ answers: ['<text>Dear Anna.</text>'], handlers: {

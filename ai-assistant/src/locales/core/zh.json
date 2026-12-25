@@ -183,6 +183,7 @@
   "panel.steps.title": "已查阅",
   "panel.limit": "已达单次回答的上限，因此停止查阅。如有遗漏，请要求继续。",
   "panel.cut": "回答不完整：已达到长度上限。",
+  "panel.text_changed": "未替换任何内容：自您提出请求后，文本或选区已更改。请重新提问，或复制该建议。",
   "panel.steps.step": "步骤 {n}",
   "panel.steps.more": "还有 {count} 项",
   "panel.step.stopped": "已停止",

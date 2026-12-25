@@ -9,7 +9,7 @@ import { actionLabel } from './ActionsMenu.jsx';
 import { useAreas } from './areas/index.js';
 import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
-import { keepEdges, subjectOf } from '../../lib/draft.js';
+import { keepEdges, sameText, subjectOf } from '../../lib/draft.js';
 import { PREFS_KEY, ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
 import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix, passageBlock, MAX_INPUT_CHARS } from '../../lib/prompts.js';
 import { loadPerson } from '../../lib/person.js';
@@ -592,9 +592,20 @@ export function useAssistantChat(props) {
   }, [api, email]);
 
   // ─── Applying a proposal ───
+  /** Whether the text an answer worked on is still what a replacement would go over. */
+  const stillThere = useCallback(async (turn) => {
+    if (turn.scope !== 'selection' && turn.scope !== 'body') return true;
+    const now = turn.scope === 'selection' ? (await api.composer.getSelection(props.composerId))?.text : await refreshBody();
+    return typeof now !== 'string' || sameText(now, turn.source);
+  }, [api, props.composerId, refreshBody]);
+
   const apply = useCallback(async (turn, how, text, headers = {}) => {
-    patchTurn(turn.id, { applying: how });
+    patchTurn(turn.id, { applying: how, textChanged: false });
     try {
+      if (mode === 'composer' && how === 'replace' && !(await stillThere(turn))) {
+        patchTurn(turn.id, { applying: null, textChanged: true });
+        return;
+      }
       let ok;
       let done = how;
       if (how === 'new') {
@@ -623,7 +634,7 @@ export function useAssistantChat(props) {
       api.log?.warn?.('could not change the message', err?.message ?? err);
       patchTurn(turn.id, { applying: null, applyFailed: true });
     }
-  }, [api, mode, props.composerId, patchTurn, refreshBody, replyFor]);
+  }, [api, mode, props.composerId, patchTurn, refreshBody, replyFor, stillThere]);
 
   /** A widget's request: into the chat, on the current text. */
   const sendText = useCallback(async (text) => {

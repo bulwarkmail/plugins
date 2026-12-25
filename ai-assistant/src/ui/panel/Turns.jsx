@@ -115,6 +115,7 @@ export function AssistantTurn({ api, mode, turn, email, waiting = false, config,
       {turn.status === 'stopped' && <Text tone="muted" size="xs">{t('common.stopped')}</Text>}
       {turn.status === 'error' && <ErrorMessage api={api} error={Object.assign(new AiError(turn.error?.code ?? 'unreachable', turn.error ?? {}), {})} onRetry={() => onRetry(turn)} keyHelp={keyHelp?.forTurn(turn) ?? null} />}
       {turn.applyFailed && <Text tone="danger" size="sm">{t(mode === 'reader' ? 'panel.open_failed' : 'assistant.apply_failed')}</Text>}
+      {turn.textChanged && <div data-text-changed><Text tone="danger" size="sm">{t('panel.text_changed')}</Text></div>}
       {/* The last answer can be asked for again (chat tools). */}
       {onRegenerate && <Row><LinkButton icon="refresh" data-regenerate onClick={onRegenerate}>{t('chat.regenerate')}</LinkButton></Row>}
     </Stack>
@@ -234,6 +235,7 @@ function GrammarCard({ api, turn, onApply, onReview }) {
         <Row gap={1}>
           <Button size="sm" disabled={!accepted || !!turn.applying} busy={!!turn.applying} onClick={() => onApply(turn, 'replace', applySuggestions(review.segments, review.states))}>{t('assistant.replace')}</Button>
           {pending.length > 1 && <Button size="sm" variant="secondary" onClick={() => onReview(acceptAll(review).review)}>{t('grammar.accept_all')}</Button>}
+          {turn.textChanged && <Button size="sm" variant="ghost" icon="copy" aria-label={t('common.copy')} title={t('common.copy')} onClick={() => void copyWithToast(api, applySuggestions(review.segments, review.states).trim())} />}
         </Row>
       )}
     </Stack>

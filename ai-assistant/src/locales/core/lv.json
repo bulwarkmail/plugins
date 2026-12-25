@@ -183,6 +183,7 @@
   "panel.steps.title": "Pārbaudīts",
   "panel.limit": "Pārbaude apstājās pie vienas atbildes limita. Ja kaut kā trūkst, lūdziet turpināt.",
   "panel.cut": "Atbilde ir nepilnīga: tā sasniedza garuma ierobežojumu.",
+  "panel.text_changed": "Nekas netika aizstāts: teksts vai atlase kopš jūsu pieprasījuma ir mainījusies. Jautājiet vēlreiz vai nokopējiet ieteikumu.",
   "panel.steps.step": "{n}. solis",
   "panel.steps.more": "vēl {count}",
   "panel.step.stopped": "apturēts",

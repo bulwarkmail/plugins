@@ -183,6 +183,7 @@
   "panel.steps.title": "参照済み",
   "panel.limit": "1 回の回答の上限に達したため、参照を止めました。足りない点があれば、続けるよう依頼してください。",
   "panel.cut": "長さの上限に達したため、回答は途中で終わっています。",
+  "panel.text_changed": "何も置き換えられていません。依頼の後にテキストまたは選択範囲が変わりました。もう一度依頼するか、提案をコピーしてください。",
   "panel.steps.step": "ステップ {n}",
   "panel.steps.more": "ほか {count} 件",
   "panel.step.stopped": "停止",
