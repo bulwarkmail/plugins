@@ -129,6 +129,47 @@ describe('background', () => {
       expect(api.calls('email.forward')).toEqual([]);
     });
 
+    it('notes new mail at once, also while another message is dealt with', async () => {
+      const api = await start({ settings: { autoForward: true }, handlers: { 'email.get': () => new Promise(() => {}) } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.get')).toHaveLength(1));
+      await plugin.hooks.onNewEmailReceived({ id: 'm2', hasAttachment: true });
+      await vi.waitFor(() => expect(waiting(api)).toEqual([`${PENDING_PREFIX}:m1`, `${PENDING_PREFIX}:m2`]));
+    });
+
+    it('knows its own mark again when the page closes right after it was set', async () => {
+      let marked = false;
+      const settings = { autoForward: true };
+      const get = async () => ({ ...message, keywords: marked ? ['$einvoice-auto'] : [] });
+      const closed = await start({ settings, handlers: { 'email.get': get, 'email.updateKeywords': () => { marked = true; return new Promise(() => {}); } } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(marked).toBe(true));
+      const [key] = waiting(closed);
+      const entry = await closed.storage.get(key);
+
+      const api = await start({ handlers: { 'email.get': get } });
+      await api.storage.set(key, { ...entry, next: 0 });
+      api.changeSettings(settings);
+      await plugin.hooks.onAccountSwitch({ accountId: 'a', previousAccountId: 'b' });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
+    });
+
+    it('goes on trying while the attachments can not be read', async () => {
+      let online = false;
+      const api = await start({ settings: { autoForward: true }, handlers: { 'email.getAttachment': async () => {
+        if (!online) throw new Error('Failed to fetch');
+        return { data: xml.buffer };
+      } } });
+      const key = `${PENDING_PREFIX}:m1`;
+      await api.storage.set(key, { id: 'm1', subject: '', at: Date.now(), next: 0, tries: 5, by: '' });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(async () => expect((await api.storage.get(key)).tries).toBe(6));
+      online = true;
+      await api.storage.set(key, { ...await api.storage.get(key), by: '', next: 0 });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
+    });
+
     it('waits when the host sends no more for now, and sends then', async () => {
       const api = await start({ settings: { autoForward: true }, handlers: { 'email.forward': forwards(new Error('email.forward: at most 10 forwards a minute'), ok) } });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });

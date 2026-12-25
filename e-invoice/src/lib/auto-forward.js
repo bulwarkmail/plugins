@@ -130,13 +130,16 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
       }
     }
     if (!entry.marked) {
+      // Noted first: a mark this entry doesn't know of counts as another browser's.
+      entry.marked = true;
+      await save();
+      if (switched()) return 'switched';
       try {
         await api.email.updateKeywords(entry.id, { [AUTO_KEYWORD]: true }, entry.accountId);
       } catch (err) {
         // A shared mailbox the user may only read.
         api.log.warn('e-invoice: could not mark the message', err);
       }
-      entry.marked = true;
     }
     // Noted before the send: without an answer it is not known to have failed.
     entry.since = Date.now();
@@ -175,7 +178,9 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     } catch (err) {
       api.log.warn('e-invoice: the automatic forward failed', err);
       entry.tries += 1;
-      outcome = entry.tries >= MAX_TRIES ? 'unclear' : 'later';
+      // While its files can't be read, it may still be an invoice.
+      const unread = !entry.invoice && Date.now() - entry.at < DAY;
+      outcome = entry.tries >= MAX_TRIES && !unread ? 'unclear' : 'later';
     } finally {
       clearInterval(hold);
     }

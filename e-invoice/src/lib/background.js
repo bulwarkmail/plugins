@@ -86,7 +86,8 @@ export function createBackground(api, { openDialog, tag }) {
   }
 
   async function load() {
-    await readStored();
+    stored = readStored();
+    await stored;
     // The dialog records a forward in its own frame.
     api.storage.onChange(FORWARDED_KEY, ({ value }) => {
       forwarded = value || {};
@@ -279,21 +280,26 @@ export function createBackground(api, { openDialog, tag }) {
   }
 
   async function lookAtNewEmail(summary) {
-    const settings = api.plugin.settings || {};
-    if (!summary?.hasAttachment) return;
-    if (settings.autoForward) {
-      await auto.add(summary);
-      await auto.run();
-      return;
-    }
-    if (settings.tagMessages === false) return;
+    if (api.plugin.settings?.tagMessages === false) return;
     const started = turn;
     const email = await api.email.get(summary.id, summary.accountId);
     if (email && await findInvoice(email.attachments, readAttachment(email)) && started === turn) tag(email);
   }
 
-  function onNewEmail(summary) {
+  async function onNewEmail(summary) {
+    if (!summary?.hasAttachment) return undefined;
     const heard = turn;
+    if (api.plugin.settings?.autoForward) {
+      // Noted at once, not after the messages before it: they can take long,
+      // and the page may close or the account change meanwhile.
+      try {
+        await auto.add(summary);
+      } catch (err) {
+        api.log.warn('e-invoice: new mail', err);
+        return undefined;
+      }
+      return enqueue(auto.run);
+    }
     return enqueue(() => (heard === turn ? lookAtNewEmail(summary) : undefined));
   }
 
