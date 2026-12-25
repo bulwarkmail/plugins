@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-12-25)
+
 ### Added
 - Files the mail server is too small for can be attached as well: the plugin offers to upload them to Nextcloud, whatever their size
 - Shared files are a list at the end of the message that looks like your Nextcloud, with its name, colour, logo and file icons, and a Download button per file that starts the download at once. Several files share one line with their number, total size and expiry date
