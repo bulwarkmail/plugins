@@ -775,14 +775,23 @@ function pushNotices(emailId, status) {
     .catch((err) => host.log.warn('S/MIME: could not show the verdict', err));
 }
 
-// Stored too, so a message opened again shows its last verdict at once.
+// Stored too, so a message opened again shows its last verdict at once. Message ids repeat
+// across the login's accounts, so a verdict carries the account of its message (''
+// for the login's own) once the reader named it.
 async function persistVerifyStatus(emailId, status) {
   if (!emailId) return;
+  const kept = accounts.has(emailId) ? { ...status, accountId: accounts.get(emailId) || '' } : status;
   verdicts.delete(emailId);
-  verdicts.set(emailId, status);
+  verdicts.set(emailId, kept);
   while (verdicts.size > REMEMBERED_VERDICTS) verdicts.delete(verdicts.keys().next().value);
   pushNotices(emailId, status);
-  try { await host.storage.set(VERIFY_PREFIX + emailId, { ...status, at: Date.now() }); } catch { /* ignore */ }
+  try { await host.storage.set(VERIFY_PREFIX + emailId, { ...kept, at: Date.now() }); } catch { /* ignore */ }
+}
+
+/** Another login's messages: their ids can be the same as the last one's. */
+function forgetVerdicts() {
+  verdicts.clear();
+  accounts.clear();
 }
 
 // For a message the plugin leaves alone: a verdict stored for it before must not stay
@@ -798,7 +807,7 @@ async function clearVerifyStatus(emailId) {
   try {
     const stored = await host.storage.get(key);
     if (!stored) return;
-    if (Object.keys(stored).some((k) => k !== 'at')) await persistVerifyStatus(emailId, {});
+    if (Object.keys(stored).some((k) => k !== 'at' && k !== 'accountId')) await persistVerifyStatus(emailId, {});
     else await host.storage.remove(key);
   } catch { /* ignore */ }
 }
@@ -1159,20 +1168,29 @@ async function unlockLockedKeys() {
   return unlockedAny;
 }
 
-/** The last verdict for a message: this page's, else the stored one. */
-async function verdictFor(emailId) {
-  if (verdicts.has(emailId)) return verdicts.get(emailId);
-  try { return (await host.storage.get(VERIFY_PREFIX + emailId)) || null; } catch { return null; }
+/**
+ * The last verdict for a message: this page's, else the stored one. None when it belongs to
+ * another account's message with the same id; a stored one that names no account counts for
+ * the login's own.
+ */
+async function verdictFor(emailId, accountId) {
+  const wanted = accountId || '';
+  const known = verdicts.get(emailId);
+  if (known) return (known.accountId ?? wanted) === wanted ? known : null;
+  try {
+    const stored = await host.storage.get(VERIFY_PREFIX + emailId);
+    return stored && (stored.accountId ?? '') === wanted ? stored : null;
+  } catch { return null; }
 }
 
 /** Clicks on the reader notices. */
-async function onNoticeAction(actionId, { emailId }) {
+async function onNoticeAction(actionId, { emailId, accountId }) {
   if (!emailId) return;
   if (actionId === 'retry') await renderAfresh(emailId);
   else if (actionId === 'unlock') {
     if (await unlockLockedKeys()) await renderAfresh(emailId);
   } else if (actionId === 'details') {
-    const status = await verdictFor(emailId);
+    const status = await verdictFor(emailId, accountId);
     if (!status) return;
     await host.ui.openDialog({ title: t('banner.signature'), slot: 'plugin-dialog', width: 560, extraProps: { emailId, status } });
   }
@@ -1232,6 +1250,7 @@ export const hooks = {
   async onAfterLogout() {
     osKeys.forget();
     forgetRenders();
+    forgetVerdicts();
     forgetAccount();
     if (settings().lockOnLogout === false) return;
     forgetRebuiltKeys();
@@ -1240,6 +1259,7 @@ export const hooks = {
   async onAccountSwitch() {
     osKeys.forget();
     forgetRenders();
+    forgetVerdicts();
     forgetAccount();
     if (settings().lockOnLogout === false) return;
     forgetRebuiltKeys();
@@ -1259,7 +1279,7 @@ export const hooks = {
     if (!email?.id || !(await isCapable())) return [];
     accounts.set(email.id, email.accountId);
     if (accounts.size > REMEMBERED_VERDICTS) accounts.delete(accounts.keys().next().value);
-    const status = (await verdictFor(email.id)) ?? guessFromHeaders(email, detectSmime);
+    const status = (await verdictFor(email.id, email.accountId)) ?? guessFromHeaders(email, detectSmime);
     return noticesFor(status, t);
   },
   // Removed by the user or the administrator: the keys and the trust store go too.

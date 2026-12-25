@@ -125,6 +125,35 @@ describe('a recipient certificate imported under one account', () => {
   });
 });
 
+describe('the verdict above a message', () => {
+  const opened = (accountId) => ({ email: { id: 'm1', ...(accountId ? { accountId } : {}), headers: { 'Content-Type': OPAQUE_SIGNED } } });
+  const signed = { id: 'm1', contentType: OPAQUE_SIGNED, blobId: 'raw', from: [{ email: BOB }] };
+
+  async function openedByFirst() {
+    active = FIRST;
+    await saveTrusted({ id: 'ca', kind: 'issuer', certificate: ca.der.buffer.slice(0), fingerprint: await computeFingerprint(ca.der) });
+    const p = plugin(FIRST, opaqueMessage(signedByBob, BOB));
+    await p.hooks.onReaderNotices([], opened());
+    await p.hooks.onRenderEmailBody({ html: '', text: '' }, signed);
+    return p;
+  }
+
+  it('is not shown above another mailbox\'s message with the same id', async () => {
+    const { hooks } = await openedByFirst();
+    expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('success');
+    expect((await hooks.onReaderNotices([], opened('team')))[0].tone).toBe('info');
+    expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('success');
+  });
+
+  it('is gone after a switch to another login', async () => {
+    const { api, hooks } = await openedByFirst();
+    await hooks.onAccountSwitch();
+    // The host keeps storage per login.
+    await api.storage.remove('verify:m1');
+    expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('info');
+  });
+});
+
 describe('trusted issuers, trusted certificates and choices', () => {
   it('count only for the account that added them', async () => {
     active = FIRST;
