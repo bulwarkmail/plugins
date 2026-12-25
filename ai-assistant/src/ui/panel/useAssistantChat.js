@@ -600,7 +600,7 @@ export function useAssistantChat(props) {
   }, [api, props.composerId, refreshBody]);
 
   const apply = useCallback(async (turn, how, text, headers = {}) => {
-    patchTurn(turn.id, { applying: how, textChanged: false });
+    patchTurn(turn.id, { applying: how, applyFailed: false, textChanged: false });
     try {
       if (mode === 'composer' && how === 'replace' && !(await stillThere(turn))) {
         patchTurn(turn.id, { applying: null, textChanged: true });
