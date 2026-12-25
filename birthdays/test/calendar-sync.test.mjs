@@ -24,6 +24,7 @@ function fakeCalendar(initial = []) {
   return {
     events,
     handlers: {
+      'calendar.listCalendars': async () => [{ id: 'own', name: 'Calendar', isDefault: true, isTasksOnly: false }],
       'calendar.getEvents': async ({ from, to }) => {
         expect(daysBetween(from, to)).toBeLessThanOrEqual(366);
         return [...events.values()]
@@ -151,6 +152,26 @@ describe('syncCalendar', () => {
     const second = await syncCalendar(api, { birthdays: [ada, ben], today: TODAY, enabled: true });
     expect(second).toMatchObject({ created: 0, updated: 0, removed: 0, failed: 0 });
     expect([...cal.events.values()].map((e) => e.start).sort()).toEqual(['2026-10-20', '2027-03-01']);
+  });
+
+  it('leaves birthday events in a calendar of another account alone and adds its own to the user\'s calendar', async () => {
+    const theirs = [
+      { id: 'team:e1', title: 'Ada B.’s birthday', description: desc(ada), start: '2026-10-20' },
+      { id: 'team:e2', title: 'Zoe’s birthday', description: desc({ key: 'zoe' }), start: '2026-11-02' },
+    ];
+    const cal = fakeCalendar(theirs);
+    const api = fakeApi({ translations: manifest.locales, handlers: {
+      ...cal.handlers,
+      'calendar.listCalendars': async () => [
+        { id: 'team:c1', isDefault: true, isTasksOnly: false },
+        { id: 'tasks', isDefault: false, isTasksOnly: true },
+        { id: 'mine', isDefault: false, isTasksOnly: false },
+      ],
+    } });
+    await syncCalendar(api, { birthdays: [ada], today: TODAY, enabled: true });
+    expect(api.calls('calendar.createEvent').map((c) => c.args[0].calendarId)).toEqual(['mine']);
+    await syncCalendar(api, { birthdays: [], today: TODAY, enabled: false });
+    expect([...cal.events.values()]).toEqual(theirs);
   });
 
   it('calls beat before every change, to renew the lock', async () => {
