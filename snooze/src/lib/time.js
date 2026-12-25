@@ -143,12 +143,15 @@ export function fromInputs(date, time, zone) {
 
 /**
  * A time for people, in the language and zone given: a short form for a badge
- * ("Mon, Dec 21, 8:00 AM") or a long form for a sentence.
+ * ("Mon, Dec 21, 8:00 AM") or a long form for a sentence. `hour12`: the clock
+ * the user chose; the language's own without it.
  */
-export function formatWhen(ms, zone, locale, { long = false } = {}) {
-  const options = long
-    ? { timeZone: zone, dateStyle: 'full', timeStyle: 'short' }
-    : { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' };
+export function formatWhen(ms, zone, locale, { long = false, hour12 } = {}) {
+  const options = {
+    timeZone: zone,
+    ...(long ? { dateStyle: 'full', timeStyle: 'short' } : { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
+    ...(typeof hour12 === 'boolean' ? { hour12 } : {}),
+  };
   try {
     return new Intl.DateTimeFormat(locale || undefined, options).format(new Date(ms));
   } catch {

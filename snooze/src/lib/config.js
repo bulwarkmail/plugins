@@ -51,5 +51,7 @@ export function readPrefs(api) {
     morningHour: hour(settings.morningHour, 8),
     eveningHour: hour(settings.eveningHour, 18),
     locale: api.i18n?.dateLocale ?? api.i18n?.locale ?? 'en',
+    // The 12 or 24 hour clock chosen in Bulwark, whatever the language.
+    hour12: api.i18n?.hour12,
   };
 }
