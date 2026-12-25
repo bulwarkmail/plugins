@@ -22,6 +22,7 @@ import { validZone, wallIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { contactParts } from '../widgets.js';
 import { foldersOf, otherAccountOf, parseMessageRef } from '../accounts.js';
+import { LEFT_OUT_ROLES, hasMailQuery } from './context-search.js';
 import EN from '../../locales/actions/en.json';
 
 // ─── What the user may switch ─────────────────────────────────
@@ -873,6 +874,29 @@ const listFilters = {
 
 export const BATCH_ACTIONS = ['archive', 'move', 'read', 'unread', 'tag', 'untag'];
 
+/**
+ * The messages a batch's search finds, as search_mail finds them: one folder
+ * when it names one, else every folder of the user but Junk and Trash.
+ * `limit`: how many to ask for. Resolves to { found, more }: more when others
+ * may match.
+ */
+async function batchMatches(api, query, limit) {
+  if (query.mailboxId) {
+    const found = (await api.email.search({ ...query, limit })) ?? [];
+    return { found, more: found.length >= 50 };
+  }
+  const out = foldersOf((await api.mailboxes.list()) ?? []).filter((m) => LEFT_OUT_ROLES.includes(m.role)).map((m) => m.id);
+  if (hasMailQuery(api)) {
+    const page = await api.email.query({ ...query, ...(out.length ? { excludeMailboxIds: out } : {}), limit });
+    const found = page?.emails ?? [];
+    return { found, more: page?.hasMore === true || found.length >= 50 };
+  }
+  const all = (await api.email.search({ ...query, limit })) ?? [];
+  const found = all.filter((m) => !(m.mailboxIds?.length && m.mailboxIds.every((id) => out.includes(id))));
+  // What was left out took room others may have needed.
+  return { found, more: all.length >= 50 || (found.length < all.length && all.length >= limit) };
+}
+
 const batchMessages = {
   name: 'batch_messages',
   description: 'Do one thing to several messages at once: archive, move to a folder, mark read or unread, tag or untag. Give the ids from search_mail, or a search; the user sees the count and confirms. For one message use the single-message actions.',
@@ -882,7 +906,7 @@ const batchMessages = {
       ids: { type: 'array', items: { type: 'string' }, description: 'Message ids from search_mail' },
       search: {
         type: 'object',
-        description: 'Instead of ids: the messages that match (newest first)',
+        description: 'Instead of ids: the messages that match (newest first), in every folder but Junk and Trash unless folder names one',
         properties: {
           text: { type: 'string' },
           from: { type: 'string' },
@@ -931,10 +955,10 @@ const batchMessages = {
       if (!Object.keys(query).length) throw new Error('search needs at least one of text, from, subject, after, before');
       if (args.search.folder) query.mailboxId = (await folderFor(api, args.search.folder)).id;
       // One more than allowed shows that there are too many; one search returns at most 50.
-      const found = (await api.email.search({ ...query, limit: Math.min(50, limit + 1) })) ?? [];
-      ids = [...new Set(found.map((m) => m.id))];
-      subjects = found.slice(0, 5).map((m) => m.subject || '…');
-      more = found.length >= 50;
+      const matches = await batchMatches(api, query, Math.min(50, limit + 1));
+      ids = [...new Set(matches.found.map((m) => m.id))];
+      subjects = matches.found.slice(0, 5).map((m) => m.subject || '…');
+      more = matches.more;
     } else {
       throw new Error('give ids or a search');
     }

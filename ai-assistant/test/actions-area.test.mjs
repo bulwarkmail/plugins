@@ -371,6 +371,22 @@ describe('many messages at once', () => {
     expect(api.calls('email.search')[0].args[0]).toEqual({ from: 'shop.example', limit: 4 });
   });
 
+  it('leaves Junk and Trash out of a search that names no folder', async () => {
+    const search = { from: 'shop.example' };
+    const found = [{ id: 'B1', subject: 'Kept', mailboxIds: ['inbox'] }, { id: 'B2', subject: 'Deleted', mailboxIds: ['trash'] }, { id: 'B3', subject: 'Both', mailboxIds: ['trash', 'news'] }];
+    const handlers = { 'email.search': async () => found, 'email.batch': async () => ({ done: 2, failed: 0 }), 'email.query': async () => ({ emails: [found[0], found[2]], total: 2, hasMore: false }) };
+    const api = apiWith(handlers);
+    await run(api, 'batch_messages', { search, action: 'archive' });
+    expect(api.calls('email.batch')[0].args[0]).toEqual({ emailIds: ['B1', 'B3'], action: 'archive' });
+    // Where the webmail can leave folders out of a search, it does.
+    const newer = apiWith(handlers, { hostFeatures: { ...FEATURES, mailQuery: true } });
+    await run(newer, 'batch_messages', { search, action: 'archive' });
+    expect(newer.calls('email.query')[0].args[0]).toEqual({ from: 'shop.example', excludeMailboxIds: ['trash'], limit: 50 });
+    // A folder the user named is searched as asked.
+    await describeAction(newer, 'batch_messages', { search: { ...search, folder: 'Newsletters' }, action: 'read' }, ctxFor(newer));
+    expect(newer.calls('email.search').at(-1).args[0]).toEqual({ from: 'shop.example', mailboxId: 'news', limit: 50 });
+  });
+
   it('never moves to the trash, and sends one message to the single actions', async () => {
     const api = apiWith();
     expect((await describeAction(api, 'batch_messages', { ids: ids(2), action: 'move', folder: 'Trash' }, ctxFor(api)).catch((e) => e)).reason).toBe('do.refuse.trash');
