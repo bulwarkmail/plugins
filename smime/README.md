@@ -66,10 +66,9 @@ material ever leaves the device.
 - **Bcc.** Everyone who gets an encrypted message can read which certificates it
   is encrypted to. So To and Cc share one copy, and every Bcc recipient gets one
   of their own (`api.jmap.submitRaw`), encrypted to them and you only. Your own
-  address in Bcc goes with the first copy. Sent keeps the first copy, with your
-  Bcc list in its header; the mail server takes that field out of what it
-  delivers (RFC 8621 §7.5). A copy the server refuses is named, with a way to try
-  again. When an answer is lost, a message names who may have it and who doesn't
+  address in Bcc goes with the first copy. Sent keeps the first copy. It has no
+  Bcc field, as not every mail server takes that out of what it delivers. A copy
+  the server refuses is named, with a way to try again. When an answer is lost, a message names who may have it and who doesn't
   yet, and sending the message again reaches only the latter, until the page is
   reloaded. Such a message can't be scheduled, and with Undo switched on the
   plugin asks before it goes out at once: Undo and Cancel in the webmail take
@@ -139,11 +138,10 @@ material ever leaves the device.
   webmail doesn't say which composer a draft is opened in, so Encrypt gets ticked
   there with its first save, or when it is sent. The same goes for a composer
   moved to another place or window, whose first save finds the draft encrypted;
-  one sent from there without another save goes by the tick you see. Opening a draft with the key
-  locked asks for its passphrase. Without it, or without the key, the composer
-  shows the note, and such a draft is neither saved over nor sent. When the
-  attachments take longer than the
-  webmail waits, a message says so and the next try opens the draft. A key that
+  one sent from there without another save goes by the tick you see. Opening a
+  draft with the key locked asks for its passphrase. Without it, or without the
+  key, the composer shows the note, and such a draft is neither saved over nor
+  sent. When the attachments take longer than the webmail waits, a message says so and the next try opens the draft. A key that
   can only sign is never the one a draft is encrypted to. Attachments the
   composer uploads are on the server in plain text until they expire (Stalwart's
   `uploadTtl`, one hour by default), as they have to be for the send. The

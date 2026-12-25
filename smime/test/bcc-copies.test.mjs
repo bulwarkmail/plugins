@@ -1,5 +1,5 @@
 // An encrypted message with Bcc recipients goes out as separate copies: To and Cc share one,
-// which is kept in Sent and lists the Bcc recipients there, and each Bcc recipient gets one
+// which is kept in Sent, and each Bcc recipient gets one
 // encrypted to them and the sender only. Nobody gets the message twice.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { build } from 'esbuild';
@@ -110,11 +110,11 @@ describe('who shares a copy', () => {
 });
 
 describe('an encrypted message with Bcc recipients', () => {
-  it('goes out in copies that name no other Bcc recipient\'s certificate, one of them kept with the Bcc list', async () => {
+  it('goes out in copies that name no other Bcc recipient, neither by certificate nor in a field', async () => {
     const { ks, sent, send, toasts } = plugin();
     expect(await send({ sign: true, labelToken: 'label' })).toBe(false);
     expect(sent.map(({ method, to, certs, bcc }) => ({ method, to, certs, bcc }))).toEqual([
-      { method: 'sendRaw', to: [TO, CC], certs: [TO, CC], bcc: `${DAVE}, ${ERIN}` },
+      { method: 'sendRaw', to: [TO, CC], certs: [TO, CC], bcc: undefined },
       { method: 'submitRaw', to: [DAVE], certs: [DAVE], bcc: undefined },
       { method: 'submitRaw', to: [ERIN], certs: [ERIN], bcc: undefined },
     ]);

@@ -696,7 +696,6 @@ async function onComposeSend(req) {
 
     const to = addrList(req.to);
     const cc = addrList(req.cc);
-    const bcc = addrList(req.bcc);
     const allRecipientEmails = [...emailsOf(req.to), ...emailsOf(req.cc), ...emailsOf(req.bcc)];
 
     const keys = await senderKeyRecords(from.email);
@@ -752,9 +751,10 @@ async function onComposeSend(req) {
     const atOnce = separate.length > 0;
     const send = () => sendCopies(progress, separate, {
       isUnconfirmed,
-      // The copy in Sent names the Bcc recipients; the mail server leaves them out of what it delivers.
+      // Without a Bcc field, also in Sent: the server has to take it out of what it delivers
+      // (RFC 8621 §7.5), older ones don't, and the webmail doesn't say which server this is.
       sendMain: async () => {
-        const bytes = await rawBytes(main, { bcc: encrypt ? bcc : [] });
+        const bytes = await rawBytes(main);
         await host.jmap.sendRaw(bytes, identityId, rawSendOptions(req, main, { atOnce }));
       },
       // Its own Message-ID, by which the host tells a repeat from the first copy; the
