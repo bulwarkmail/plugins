@@ -48,6 +48,25 @@ describe('email stats', () => {
     expect((await api.storage.get('lifetime')).opened).toBe(3);
   });
 
+  it('counts a received message once, however many tabs hear about it', async () => {
+    const api = apiWith();
+    const tabs = [createCounter(api, { onChange: () => {} }), createCounter(api, { onChange: () => {} })];
+    for (const tab of tabs) await tab.bump('received', 'a:m1');
+    await tabs[0].bump('received', 'a:m2');
+    await tabs[1].bump('opened');
+    await tabs[1].bump('received', 'a:m2');
+    expect(await api.storage.get('lifetime')).toMatchObject({ opened: 1, received: 2 });
+  });
+
+  it('shows the counts of the account switched to', async () => {
+    const api = apiWith();
+    await api.storage.set('lifetime', { opened: 7, sent: 0, received: 0 });
+    await plugin.activate(api);
+    api.storage.get = async () => ({ opened: 3, sent: 0, received: 0 });
+    await plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    expect(lastSection(api).rows[0].detail).toBe('3');
+  });
+
   it('shows another tab\'s counts without a reload', async () => {
     const api = apiWith();
     await plugin.activate(api);
