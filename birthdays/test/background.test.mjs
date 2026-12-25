@@ -137,6 +137,17 @@ describe('background reminders', () => {
     expect(api.calls('notifications.show')).toHaveLength(2);
   });
 
+  it('clears the sidebar at an account switch and shows the other account\'s birthdays', async () => {
+    const { api, bg, state } = setup({ contacts: [person('1', 'Ada', { month: 10, day: 15 })] });
+    await bg.hooks.onAppReady({});
+    const before = api.calls('ui.setSidebarSection').length;
+    state.contacts = [person('1', 'Zoe', { month: 10, day: 16 })];
+    await bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    const sections = api.calls('ui.setSidebarSection').slice(before).map((c) => c.args[0]);
+    expect(sections[0]).toBeNull();
+    expect(sections.at(-1).rows.map((r) => r.label)).toEqual(['Zoe']);
+  });
+
   it('runs one check at a time', async () => {
     const { api, bg } = setup({ contacts: [person('1', 'Ada', { month: 10, day: 14 })] });
     await Promise.all([bg.run(), bg.run(), bg.run()]);

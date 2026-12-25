@@ -187,6 +187,12 @@ export function createBackground(api, { now = () => new Date() } = {}) {
       lastDay = null;
       calendarErrorShown = false;
       clearTimeout(lockRetry);
+      // The rows of the account before go at once.
+      birthdays = [];
+      loaded = false;
+      expanded = false;
+      readError = '';
+      Promise.resolve(api.ui.setSidebarSection(null)).catch((err) => api.log.warn('could not clear the sidebar section', err));
       return run();
     },
     onAfterContactCreate: runSoon,
