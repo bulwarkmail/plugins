@@ -55,6 +55,7 @@ function buildExistenceUrl(hash) {
   return `https://gravatar.com/avatar/${hash}?s=1&d=404`;
 }
 
+/** Whether there is a picture; null when there was no answer (offline, slow, a server error). */
 async function gravatarExists(hash) {
   let timer = null;
   try {
@@ -64,9 +65,10 @@ async function gravatarExists(hash) {
       pluginApi.http.fetch(buildExistenceUrl(hash), { method: 'HEAD' }),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), HEAD_TIMEOUT_MS); }),
     ]);
-    return res.ok;
+    if (res.ok) return true;
+    return res.status === 404 ? false : null;
   } catch {
-    return false;
+    return null;
   } finally {
     clearTimeout(timer);
   }
@@ -113,10 +115,10 @@ async function resolveFor(email) {
     try {
       const hash = await sha256Hex(email);
       const url = buildAvatarUrl(hash, settings);
-      const resolved =
-        settings.defaultStyle === '404'
-          ? (await gravatarExists(hash)) ? url : null
-          : url;
+      const exists = settings.defaultStyle === '404' ? await gravatarExists(hash) : true;
+      // Not remembered without an answer: the next question asks again.
+      if (exists === null) return null;
+      const resolved = exists ? url : null;
       remember(email, resolved);
       return resolved;
     } finally {

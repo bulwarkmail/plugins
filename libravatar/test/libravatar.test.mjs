@@ -6,8 +6,8 @@ import { loadPlugin } from '../../test-utils/bundle.mjs';
 
 const manifest = JSON.parse(readFileSync(path.join(process.cwd(), 'libravatar', 'manifest.json'), 'utf8'));
 
-async function setup(settings = { defaultStyle: 'mm' }) {
-  const api = fakeApi({ settings, translations: manifest.locales, handlers: { 'http.fetch': async () => ({ ok: true }) } });
+async function setup(settings = { defaultStyle: 'mm' }, fetch = async () => ({ ok: true, status: 200 })) {
+  const api = fakeApi({ settings, translations: manifest.locales, handlers: { 'http.fetch': fetch } });
   const plugin = await loadPlugin('libravatar', api);
   await plugin.activate(api);
   return { api, plugin };
@@ -32,6 +32,17 @@ describe('libravatar', () => {
     await api.storage.set('cache.v1', { 'a@x.org': { url: null, expires: Date.now() + 1e6 } });
     await plugin.activate(api);
     expect(api.storageSnapshot()).toEqual({});
+  });
+
+  it('remembers "no picture" only when Libravatar said so', async () => {
+    const answers = [new Error('offline'), { ok: false, status: 503 }, { ok: false, status: 404 }, { ok: true, status: 200 }];
+    const { api, plugin } = await setup({ defaultStyle: '404' }, async () => {
+      const answer = answers.shift();
+      if (answer instanceof Error) throw answer;
+      return answer;
+    });
+    for (let i = 0; i < 4; i++) expect(await plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' })).toBeUndefined();
+    expect(api.calls('http.fetch')).toHaveLength(3);
   });
 
   it('names its options in every language, the silhouette as Gravatar\'s', () => {
