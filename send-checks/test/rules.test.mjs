@@ -250,6 +250,15 @@ describe('attachment types', () => {
     expect(typeProblem({ name: 'report.exe.txt' }, blocked, none)).toBeNull();
   });
 
+  it('goes by the last extension also when it is long or unusual', () => {
+    const allowed = parseTypeList('pdf, docx');
+    expect(typeProblem({ name: 'invoice.pdf.application' }, none, allowed)).toEqual({ reason: 'not-allowed', type: 'application' });
+    expect(typeProblem({ name: 'invoice.pdf.appinstaller' }, none, allowed)).toEqual({ reason: 'not-allowed', type: 'appinstaller' });
+    expect(typeProblem({ name: 'invoice.pdf.c++' }, none, allowed)).toEqual({ reason: 'not-allowed', type: 'c++' });
+    expect(typeProblem({ name: 'invoice.pdf.2' }, none, allowed)).toBeNull();
+    expect(typeProblem({ name: 'setup.appinstaller' }, parseTypeList('appinstaller'), none)).toEqual({ reason: 'blocked', type: 'appinstaller' });
+  });
+
   it('blocks a renamed program by its sniffed type', () => {
     expect(typeProblem({ name: 'invoice.pdf', sniffedType: 'application/x-msdownload' }, blocked, none))
       .toEqual({ reason: 'blocked', type: 'application/x-msdownload' });

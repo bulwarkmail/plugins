@@ -153,7 +153,7 @@
       "label": "cfg.blockedTypes",
       "description": "cfg.blockedTypes.desc",
       "placeholder": "exe",
-      "pattern": "\\*?\\.?[A-Za-z0-9]{1,10}|[A-Za-z]+/[A-Za-z0-9.+*-]+",
+      "pattern": "\\*?\\.?[A-Za-z0-9_+~-]+|[A-Za-z]+/[A-Za-z0-9.+*-]+",
       "error": "cfg.types.error",
       "default": []
     },
@@ -163,7 +163,7 @@
       "label": "cfg.allowedTypes",
       "description": "cfg.allowedTypes.desc",
       "placeholder": "pdf",
-      "pattern": "\\*?\\.?[A-Za-z0-9]{1,10}|[A-Za-z]+/[A-Za-z0-9.+*-]+",
+      "pattern": "\\*?\\.?[A-Za-z0-9_+~-]+|[A-Za-z]+/[A-Za-z0-9.+*-]+",
       "error": "cfg.types.error",
       "default": []
     },
