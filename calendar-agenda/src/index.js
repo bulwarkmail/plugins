@@ -37,6 +37,8 @@ let lastDay = null;
 let refreshTimer = null;
 let changeTimer = null;
 let running = null;
+/** Counts the account switches: events read before the last one are the other account's. */
+let turn = 0;
 
 const settings = () => api.plugin.settings || {};
 const days = () => Number(settings().daysAhead) || 7;
@@ -51,11 +53,14 @@ function showSection() {
 async function refresh() {
   if (running) return running;
   running = (async () => {
+    const started = turn;
     try {
       const events = await loadAgenda(api, { days: days(), limit: Number(settings().maxEvents) || 50 });
+      if (started !== turn) return;
       state = { events, error: null, at: Date.now() };
     } catch (err) {
       api.log.warn('calendar-agenda: reading the events failed', err);
+      if (started !== turn) return;
       // Events read earlier stay; the error shows only without them.
       state = state?.events?.length && !state.error ? state : { events: [], error: errorKind(err), at: Date.now() };
     }
@@ -88,7 +93,24 @@ async function applyPlace() {
   showSection();
 }
 
+/** Another account: its stored agenda at once, then its events read again. */
+async function accountSwitched() {
+  const current = ++turn;
+  const stored = (await api.storage.get(AGENDA_KEY)) ?? null;
+  if (current !== turn) return;
+  state = stored;
+  showSection();
+  // A changed value, so the frames draw this account's agenda too.
+  await api.storage.set(AGENDA_KEY, stored && { ...stored, switchedAt: Date.now() });
+  // A read for the account before may still run.
+  if (running) await running;
+  if (current === turn) await refresh();
+}
+
 export const hooks = {
+  onAccountSwitch() {
+    void accountSwitched();
+  },
   onAfterEventCreate: refreshSoon,
   onAfterEventUpdate: refreshSoon,
   onAfterEventDelete: refreshSoon,
