@@ -115,14 +115,16 @@ export async function onAction(api, { surface, actionId, context } = {}) {
     await attachFromNextcloud(api, context?.composerId);
     return;
   }
+  // Set when the message isn't in the user's own account.
+  const account = context?.accountId ? { accountId: context.accountId } : {};
   let props;
   if (surface === 'attachment-menu' && actionId === 'save-attachment') {
     if (!context?.emailId || !context?.blobId) return;
-    props = { kind: 'attachment', emailId: context.emailId, blobId: context.blobId, name: context.name || 'attachment', size: Number(context.size) || 0 };
+    props = { kind: 'attachment', emailId: context.emailId, ...account, blobId: context.blobId, name: context.name || 'attachment', size: Number(context.size) || 0 };
   } else if (surface === 'reader-actions' && actionId === 'save-message') {
     if (!context?.emailId) return;
-    const email = await api.email.get(context.emailId).catch(() => null);
-    props = { kind: 'message', emailId: context.emailId, name: emlName(email?.subject), size: 0 };
+    const email = await api.email.get(context.emailId, ...Object.values(account)).catch(() => null);
+    props = { kind: 'message', emailId: context.emailId, ...account, name: emlName(email?.subject), size: 0 };
   } else {
     return;
   }

@@ -51,13 +51,16 @@ export function isMedia(name, type) {
 export function toAsset(raw) {
   const name = String(raw?.originalFileName || 'photo');
   const kind = raw?.type === 'VIDEO' ? 'video' : 'image';
+  // localDateTime is the clock where the photo was taken, written as if it were UTC.
+  const local = raw?.localDateTime;
   return {
     id: String(raw?.id || ''),
     name,
     kind,
     type: raw?.originalMimeType || mediaType(name, '') || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
     size: Number(raw?.exifInfo?.fileSizeInByte) || 0,
-    takenAt: raw?.localDateTime || raw?.fileCreatedAt || '',
+    takenAt: local || raw?.fileCreatedAt || '',
+    ...(local ? { localTime: true } : {}),
   };
 }
 
@@ -139,9 +142,11 @@ export function createClient({ proxyFetch, credentialId, base }) {
 
     /** Own and shared albums, by name. */
     async albums() {
-      const data = await json('/albums');
-      const list = Array.isArray(data) ? data : [];
-      return list
+      // The plain list has only the user's own albums; `shared` adds those of
+      // others. A version that refuses it still shows the user's own.
+      const lists = await Promise.all([json('/albums'), json('/albums?shared=true').catch(() => null)]);
+      const byId = new Map(lists.flatMap((data) => (Array.isArray(data) ? data : [])).map((a) => [a.id, a]));
+      return [...byId.values()]
         .map((a) => ({ id: String(a.id || ''), name: String(a.albumName || ''), count: Number(a.assetCount) || 0 }))
         .filter((a) => a.id)
         .sort((a, b) => a.name.localeCompare(b.name));

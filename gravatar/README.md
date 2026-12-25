@@ -21,8 +21,8 @@ A change applies at once, without reloading the page.
 - SHA-256 of the address through Web Crypto; the request goes through the webmail (`api.http.fetch`,
   allowed for `https://gravatar.com` in `httpOrigins`).
 - With "The app's initials" a HEAD request checks that a picture exists (3 s at most).
-- Results are remembered in plugin storage: 7 days for a picture, 1 day for none. A burst of lookups
-  is written in one go; a change of the settings starts afresh.
+- The webmail remembers the results per account: 7 days for a picture, 1 day for none. The plugin
+  keeps them in memory only; a change of the settings starts afresh.
 - Lookups for the same address at the same time share one request.
 
 ## Build

@@ -6,6 +6,7 @@ import {
 } from './connection.js';
 import { errorText } from './errors.js';
 import { saveAttachment } from './media.js';
+import { forgetRecent } from './recent.js';
 
 export const ACTION_ATTACH = 'from-immich';
 export const ACTION_SAVE = 'save-attachment';
@@ -30,8 +31,8 @@ export function createBackground(api) {
     return Promise.resolve(api.ui.setOfferedSlots?.(slots)).catch(() => {});
   }
 
-  async function refresh() {
-    await offerSlots(await resolveConnection(api));
+  async function refresh({ gone = false } = {}) {
+    await offerSlots(await resolveConnection(api, { gone }));
     return connection;
   }
 
@@ -102,7 +103,8 @@ export function createBackground(api) {
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
-    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh().catch(() => {}); }, ms);
+    void forgetRecent(api);
+    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true }).catch(() => {}); }, ms);
   }
 
   /** The menu entries, in the current language. */

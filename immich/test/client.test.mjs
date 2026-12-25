@@ -35,8 +35,9 @@ describe('media types', () => {
 
   it('reads an asset with its size and date', () => {
     expect(toAsset(raw('a1', { type: 'VIDEO', originalMimeType: 'video/mp4', originalFileName: 'a1.mp4' }))).toEqual({
-      id: 'a1', name: 'a1.mp4', kind: 'video', type: 'video/mp4', size: 1234, takenAt: '2026-07-01T10:00:00.000Z',
+      id: 'a1', name: 'a1.mp4', kind: 'video', type: 'video/mp4', size: 1234, takenAt: '2026-07-01T10:00:00.000Z', localTime: true,
     });
+    expect(toAsset({ id: 'a2', fileCreatedAt: '2026-07-01T10:00:00.000Z' })).not.toHaveProperty('localTime');
   });
 });
 
@@ -93,6 +94,15 @@ describe('albums', () => {
   it('lists albums by name', async () => {
     const { client } = clientWith(() => proxyResponse(JSON.stringify([{ id: 'b', albumName: 'Zoo', assetCount: 2 }, { id: 'a', albumName: 'Alps', assetCount: 5 }])));
     expect(await client.albums()).toEqual([{ id: 'a', name: 'Alps', count: 5 }, { id: 'b', name: 'Zoo', count: 2 }]);
+  });
+
+  it('adds the albums others shared, and does without them where Immich refuses to list them', async () => {
+    const own = { id: 'a', albumName: 'Alps', assetCount: 5 };
+    const answer = (shared) => (url) => (url.endsWith('?shared=true') ? shared : proxyResponse(JSON.stringify([own])));
+    const { client } = clientWith(answer(proxyResponse(JSON.stringify([own, { id: 'c', albumName: 'Wedding', assetCount: 9 }]))));
+    expect((await client.albums()).map((a) => a.name)).toEqual(['Alps', 'Wedding']);
+    const { client: older } = clientWith(answer(proxyResponse('{"message":"bad"}', { status: 400 })));
+    expect((await older.albums()).map((a) => a.name)).toEqual(['Alps']);
   });
 });
 

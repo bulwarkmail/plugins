@@ -87,7 +87,8 @@ export function errorFromException(err, signal) {
   if (/timed out/i.test(message)) return new NcError('timeout');
   if (/larger than/i.test(message)) return new NcError('too_large');
   if (/at most \d+ proxy requests|rate.?limit|too many requests/i.test(message)) return new NcError('rate_limited');
-  if (/network/i.test(message)) return new NcError('unreachable');
+  // The browsers' own words for a request that got no answer.
+  if (/network|failed to fetch|load failed/i.test(message)) return new NcError('unreachable');
   return new NcError('unknown', { detail: message.slice(0, 200) });
 }
 

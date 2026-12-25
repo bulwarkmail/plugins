@@ -65,26 +65,38 @@ export function davUploadsUrl(origin, userId, uploadId, chunk) {
 export function hrefToPath(href, userId) {
   let pathname = String(href ?? '');
   try { pathname = new URL(pathname, 'http://x').pathname; } catch { return null; }
-  const marker = `/remote.php/dav/files/${encodeURIComponent(userId)}`;
-  let i = pathname.indexOf(marker);
-  let rest;
-  if (i >= 0) rest = pathname.slice(i + marker.length);
-  else {
-    // Some servers send the user id unencoded.
-    const plain = `/remote.php/dav/files/${userId}`;
-    i = pathname.indexOf(plain);
-    if (i < 0) return null;
-    rest = pathname.slice(i + plain.length);
-  }
-  if (rest && !rest.startsWith('/')) return null;
+  const marker = '/remote.php/dav/files/';
+  const i = pathname.indexOf(marker);
+  if (i < 0) return null;
   try {
-    return normalizePath(rest.split('/').map((s) => decodeURIComponent(s)).join('/'));
+    // Servers differ in which characters of the user id they encode.
+    const [user, ...rest] = pathname.slice(i + marker.length).split('/').map((s) => decodeURIComponent(s));
+    return user === String(userId) ? normalizePath(rest.join('/')) : null;
   } catch {
     return null;
   }
 }
 
-/** A file name Nextcloud accepts: no slashes, no control characters, not empty. */
+/** Nextcloud takes names up to 250 bytes; this leaves room for " (2)". */
+const MAX_NAME_BYTES = 240;
+const byteLength = (s) => new TextEncoder().encode(s).length;
+
+/** `name` within MAX_NAME_BYTES, cut before its extension and between whole characters. */
+function shortenName(name) {
+  if (byteLength(name) <= MAX_NAME_BYTES) return name;
+  const dot = name.lastIndexOf('.');
+  const ext = dot > 0 && byteLength(name.slice(dot)) <= 20 ? name.slice(dot) : '';
+  let room = MAX_NAME_BYTES - byteLength(ext);
+  let stem = '';
+  for (const char of name.slice(0, name.length - ext.length)) {
+    room -= byteLength(char);
+    if (room < 0) break;
+    stem += char;
+  }
+  return stem.trimEnd() + ext;
+}
+
+/** A file name Nextcloud accepts: no slashes, no control characters, not empty, not too long. */
 export function sanitizeFileName(name, fallback = 'file') {
   const cleaned = String(name ?? '')
     // eslint-disable-next-line no-control-regex
@@ -93,9 +105,8 @@ export function sanitizeFileName(name, fallback = 'file') {
     .replace(/[:*?"<>|]/g, '_')
     .trim()
     .replace(/^\.+/, '')
-    .slice(0, 200)
     .trim();
-  return cleaned || fallback;
+  return shortenName(cleaned) || fallback;
 }
 
 /** `name`, or "name (2).ext", "name (3).ext", ... if it is already taken. */

@@ -44,7 +44,8 @@ export function useConnection(api) {
     } catch (err) {
       if (err instanceof NcError && err.code === 'wrong_server') set({ status: 'disconnected', fixed, error: err });
       else if (needsSignIn(err)) set({ status: 'expired', fixed, error: err });
-      else set({ status: 'error', fixed, error: err });
+      // A lookup that failed is no reason to close what is open: its own requests say what is wrong.
+      else if (mounted.current) setState((now) => (now.status === 'connected' ? now : { status: 'error', fixed, error: err }));
       return null;
     }
   }, [api]);

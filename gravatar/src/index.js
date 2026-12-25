@@ -2,24 +2,21 @@
  * Gravatar Avatars Plugin
  *
  * Resolves Gravatar profile pictures via the `onAvatarResolve` transform
- * hook. Hashing uses Web Crypto. The cache lives in plugin storage with
- * separate hit / miss TTLs.
+ * hook. Hashing uses Web Crypto. Answers are kept in memory only, with
+ * separate hit / miss TTLs: the webmail remembers them per account across
+ * page loads.
  *
  * Migration notes vs. the pre-sandbox plugin:
- *   - Storage is async (await api.storage.get/set).
  *   - The hook is registered statically via the `hooks` export.
- *   - In-flight request coalescing still works, but persistence is
- *     fire-and-forget so we don't block the hook return on a postMessage
- *     round-trip.
+ *   - In-flight request coalescing still works.
  */
 
-const CACHE_KEY = 'cache.v1';
+/** Plugin storage of earlier versions, removed at start. */
+const OLD_CACHE_KEY = 'cache.v1';
 const CACHE_TTL_HIT_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const CACHE_TTL_MISS_MS = 24 * 60 * 60 * 1000; // 1 day
 const HEAD_TIMEOUT_MS = 3000;
 const MAX_CACHE_ENTRIES = 500;
-/** Lookups that come together are written to storage in one go. */
-const SAVE_DELAY_MS = 2000;
 
 const VALID_RATINGS = new Set(['g', 'pg', 'r', 'x']);
 const VALID_DEFAULTS = new Set([
@@ -58,6 +55,7 @@ function buildExistenceUrl(hash) {
   return `https://gravatar.com/avatar/${hash}?s=1&d=404`;
 }
 
+/** Whether there is a picture; null when there was no answer (offline, slow, a server error). */
 async function gravatarExists(hash) {
   let timer = null;
   try {
@@ -67,9 +65,10 @@ async function gravatarExists(hash) {
       pluginApi.http.fetch(buildExistenceUrl(hash), { method: 'HEAD' }),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), HEAD_TIMEOUT_MS); }),
     ]);
-    return res.ok;
+    if (res.ok) return true;
+    return res.status === 404 ? false : null;
   } catch {
-    return false;
+    return null;
   } finally {
     clearTimeout(timer);
   }
@@ -81,24 +80,6 @@ function readSettings(raw) {
   const rating = VALID_RATINGS.has(raw.rating) ? raw.rating : 'g';
   const defaultStyle = VALID_DEFAULTS.has(raw.defaultStyle) ? raw.defaultStyle : '404';
   return { size, rating, defaultStyle };
-}
-
-function loadCacheFromStored(stored) {
-  const cache = new Map();
-  if (!stored || typeof stored !== 'object') return cache;
-  const now = Date.now();
-  for (const [email, entry] of Object.entries(stored)) {
-    if (
-      entry &&
-      typeof entry === 'object' &&
-      typeof entry.expires === 'number' &&
-      entry.expires > now &&
-      (entry.url === null || typeof entry.url === 'string')
-    ) {
-      cache.set(email, entry);
-    }
-  }
-  return cache;
 }
 
 function trimCache(cache) {
@@ -114,19 +95,11 @@ let pluginApi = null;
 let settings = readSettings({});
 const cache = new Map();
 const inFlight = new Map();
-let saveTimer = null;
 
-function saveSoon() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { void pluginApi.storage.set(CACHE_KEY, Object.fromEntries(cache)); }, SAVE_DELAY_MS);
-}
-
-function rememberAndPersist(email, url) {
+function remember(email, url) {
   const ttl = url ? CACHE_TTL_HIT_MS : CACHE_TTL_MISS_MS;
   cache.set(email, { url, expires: Date.now() + ttl });
   trimCache(cache);
-  // Not awaited, and one write for a burst of lookups.
-  saveSoon();
 }
 
 async function resolveFor(email) {
@@ -142,11 +115,11 @@ async function resolveFor(email) {
     try {
       const hash = await sha256Hex(email);
       const url = buildAvatarUrl(hash, settings);
-      const resolved =
-        settings.defaultStyle === '404'
-          ? (await gravatarExists(hash)) ? url : null
-          : url;
-      rememberAndPersist(email, resolved);
+      const exists = settings.defaultStyle === '404' ? await gravatarExists(hash) : true;
+      // Not remembered without an answer: the next question asks again.
+      if (exists === null) return null;
+      const resolved = exists ? url : null;
+      remember(email, resolved);
       return resolved;
     } finally {
       inFlight.delete(email);
@@ -168,16 +141,13 @@ export async function activate(api) {
   api.plugin.onSettingsChange((next) => {
     settings = readSettings(next || {});
     cache.clear();
-    saveSoon();
   });
 
-  const stored = await api.storage.get(CACHE_KEY);
-  const loaded = loadCacheFromStored(stored);
   cache.clear();
-  for (const [k, v] of loaded) cache.set(k, v);
+  await api.storage.remove(OLD_CACHE_KEY).catch(() => {});
 
   api.log.info(
-    `Gravatar activated (size=${settings.size}, rating=${settings.rating}, default=${settings.defaultStyle}, cached=${cache.size})`,
+    `Gravatar activated (size=${settings.size}, rating=${settings.rating}, default=${settings.defaultStyle})`,
   );
 }
 

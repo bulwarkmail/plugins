@@ -100,6 +100,7 @@ describe('connection state', () => {
     let connected = true;
     const { api: a } = api({ extra: { 'proxy.accounts': () => (connected ? [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }] : []) } });
     const bg = createBackground(a);
+    await a.storage.set('recent', { items: [{ id: 'p1', name: 'beach.jpg' }], albums: [] });
     await bg.refresh();
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
     vi.useFakeTimers();
@@ -111,6 +112,7 @@ describe('connection state', () => {
     } finally {
       vi.useRealTimers();
     }
+    expect(await a.storage.get('recent')).toBeNull();
     // Nothing revoked on the service: the key is the user's own.
     expect(a.calls('proxy.fetch')).toHaveLength(0);
     expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
@@ -118,6 +120,33 @@ describe('connection state', () => {
     expect(a.calls('toast.info').map((c) => c.args[0])).toEqual([
       'Immich is disconnected. The API key is still in Immich: delete it under Account Settings > API Keys if nothing else uses it.',
     ]);
+  });
+
+  it('stays connected when the account lookup failed, until the proxy has no credential', async () => {
+    let me = proxyResponse('{"name":"Ada"}');
+    const { api: a, uploads } = api({ connected: false, extra: {
+      'proxy.fetch': (cred, url) => {
+        if (url.endsWith('/api/users/me')) return me;
+        uploads.push(url);
+        return proxyResponse('{"id":"n1","status":"created"}');
+      },
+      'proxy.connect': async () => ({ connected: false }),
+    } });
+    const save = () => createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'beach.jpg', type: 'image/jpeg' } });
+    await a.storage.set('connection', { state: 'connected', base: BASE });
+    await save();
+    expect(uploads).toHaveLength(1);
+
+    me = proxyResponse('', { status: 503 });
+    await save();
+    expect(a.calls('toast.error')).toHaveLength(1);
+    expect(a.calls('proxy.connect')).toHaveLength(0);
+    expect((await a.storage.get('connection')).state).toBe('connected');
+
+    me = { ...proxyResponse('', { status: 404 }), proxyError: 'no_credential' };
+    await save();
+    expect(a.calls('proxy.connect')).toHaveLength(1);
+    expect((await a.storage.get('connection')).state).toBe('disconnected');
   });
 
   it('offers the settings row from the state seen last, before asking the server', async () => {

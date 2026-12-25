@@ -184,8 +184,8 @@ what you ask it to: folder listings and searches while the picker is open,
 a share request for each file you share as a link, and the large files you
 choose to upload, and the attachments and messages you save. In this browser
 it keeps the folders it listed last (names, sizes, dates, no files), so a
-folder draws at once and then refreshes; they go with the plugin and with
-sign-out.
+folder draws at once and then refreshes; they go with Disconnect, with the
+plugin and with sign-out.
 
 Needs Bulwark 1.24.0 or later.
 

@@ -7,6 +7,7 @@ import { CREDENTIAL, ncRequest, ocs } from './client.js';
 import { NcError } from './errors.js';
 import { davUploadsUrl, originOf } from './paths.js';
 import { UPLOADS_KEY } from './chunked.js';
+import { forgetPlaces } from './places.js';
 
 /**
  * The last known connection, so the page, the dialogs and the settings draw
@@ -30,6 +31,9 @@ export async function rememberConnection(api, conn) {
     await api.storage.set(CONNECTION_KEY, value);
   } catch { /* storage blocked */ }
 }
+
+/** A poll that failed this way says nothing about the sign-in: ask again. */
+const POLL_AGAIN = new Set(['unreachable', 'timeout', 'server', 'maintenance', 'rate_limited']);
 
 export const POLL_INTERVAL_MS = 2000;
 /** Nextcloud keeps a login flow open for 20 minutes. */
@@ -66,13 +70,33 @@ function userKey(origin, username) {
 }
 
 /**
+ * The account to use, or null. The webmail lists no account at all when its
+ * lookup failed, too: with a connection remembered, Nextcloud is asked once,
+ * and only the proxy's "no credential" means there is none. Other errors are
+ * thrown.
+ */
+async function connectedAccount(api) {
+  const account = await storedAccount(api);
+  if (account) return account.connected ? account : null;
+  const seen = await rememberedConnection(api);
+  if (!seen?.connected) return null;
+  try {
+    await ocs(api, seen.conn.origin, '/ocs/v2.php/cloud/user');
+    return seen.conn;
+  } catch (err) {
+    if (err instanceof NcError && err.code === 'not_connected') return null;
+    throw err;
+  }
+}
+
+/**
  * The connection to use, or null when there is none. Throws NcError
  * "wrong_server" when the account is for a server other than the one the
  * administrator fixed, and the errors of the user lookup.
  */
 export async function getConnection(api, { fixedServer } = {}) {
-  const account = await storedAccount(api);
-  if (!account || !account.connected) {
+  const account = await connectedAccount(api);
+  if (!account) {
     await rememberConnection(api, null);
     return null;
   }
@@ -138,10 +162,14 @@ const sleepFor = (ms, signal) => new Promise((resolve, reject) => {
  * Step 3: wait until the user approved the app in Nextcloud. The proxy keeps
  * the app password; resolves once it did. The answers are read as text:
  * Nextcloud says "not yet" with a 404, and a reverse proxy in front of the
- * webmail may swap that answer's body for its own HTML error page.
+ * webmail may swap that answer's body for its own HTML error page. A poll
+ * lost to the network doesn't end the wait. It may have been the one that
+ * got the app password, which Nextcloud hands out once, so after it a "not
+ * yet" is checked by asking who is signed in.
  */
 export async function pollLoginFlow(api, { endpoint, token }, { signal, intervalMs = POLL_INTERVAL_MS, timeoutMs = POLL_TIMEOUT_MS, sleep = sleepFor, now = Date.now } = {}) {
   const started = now();
+  let lost = false;
   for (;;) {
     if (signal?.aborted) throw new NcError('cancelled');
     const res = await ncRequest(api, endpoint, {
@@ -151,8 +179,11 @@ export async function pollLoginFlow(api, { endpoint, token }, { signal, interval
       responseType: 'text',
       capture: { secret: 'appPassword', username: 'loginName' },
       signal,
-    }, { accept: [404] });
-    if (res.status === 200) {
+    }, { accept: [404] }).catch((err) => {
+      if (err instanceof NcError && POLL_AGAIN.has(err.code)) return null;
+      throw err;
+    });
+    if (res?.status === 200) {
       let data = res.body;
       if (typeof data === 'string') {
         try { data = JSON.parse(data); } catch { data = null; }
@@ -160,6 +191,8 @@ export async function pollLoginFlow(api, { endpoint, token }, { signal, interval
       if (data?.captured) return true;
       throw new NcError('bad_answer', { detail: 'no app password' });
     }
+    if (res && lost && await ocs(api, originOf(endpoint), '/ocs/v2.php/cloud/user', { signal }).then(() => true, () => false)) return true;
+    lost = !res;
     if (now() - started > timeoutMs) throw new NcError('login_expired');
     await sleep(intervalMs, signal);
   }
@@ -198,6 +231,7 @@ export async function cleanUpOnServer(api) {
 async function forgetLocal(api) {
   const account = await storedAccount(api);
   if (account) await api.storage.remove(userKey(account.origin, account.username)).catch(() => {});
+  await forgetPlaces(api);
   await rememberConnection(api, null);
 }
 

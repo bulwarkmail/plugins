@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
@@ -6,10 +6,8 @@ import { loadPlugin } from '../../test-utils/bundle.mjs';
 
 const manifest = JSON.parse(readFileSync(path.join(process.cwd(), 'gravatar', 'manifest.json'), 'utf8'));
 
-afterEach(() => vi.useRealTimers());
-
-async function setup(settings = { defaultStyle: 'mp' }) {
-  const api = fakeApi({ settings, translations: manifest.locales, handlers: { 'http.fetch': async () => ({ ok: true }) } });
+async function setup(settings = { defaultStyle: 'mp' }, fetch = async () => ({ ok: true, status: 200 })) {
+  const api = fakeApi({ settings, translations: manifest.locales, handlers: { 'http.fetch': fetch } });
   const plugin = await loadPlugin('gravatar', api);
   await plugin.activate(api);
   return { api, plugin };
@@ -29,15 +27,22 @@ describe('gravatar', () => {
     expect(await plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' })).toContain('s=200');
   });
 
-  it('writes the remembered addresses once for a burst of lookups', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  it('keeps no addresses in plugin storage and removes those of earlier versions', async () => {
     const { api, plugin } = await setup();
-    const writes = vi.spyOn(api.storage, 'set');
-    for (const email of ['a@x.org', 'b@x.org', 'c@x.org']) await plugin.hooks.onAvatarResolve(null, { email });
-    expect(writes).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(2100);
-    expect(writes).toHaveBeenCalledOnce();
-    expect(Object.keys(api.storageSnapshot()['cache.v1'])).toEqual(['a@x.org', 'b@x.org', 'c@x.org']);
+    await api.storage.set('cache.v1', { 'a@x.org': { url: null, expires: Date.now() + 1e6 } });
+    await plugin.activate(api);
+    expect(api.storageSnapshot()).toEqual({});
+  });
+
+  it('remembers "no picture" only when Gravatar said so', async () => {
+    const answers = [new Error('offline'), { ok: false, status: 503 }, { ok: false, status: 404 }, { ok: true, status: 200 }];
+    const { api, plugin } = await setup({ defaultStyle: '404' }, async () => {
+      const answer = answers.shift();
+      if (answer instanceof Error) throw answer;
+      return answer;
+    });
+    for (let i = 0; i < 4; i++) expect(await plugin.hooks.onAvatarResolve(null, { email: 'ada@example.org' })).toBeUndefined();
+    expect(api.calls('http.fetch')).toHaveLength(3);
   });
 
   it('names its options in the user\'s language instead of codes', () => {

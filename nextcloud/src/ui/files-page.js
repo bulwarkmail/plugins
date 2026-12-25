@@ -8,12 +8,12 @@ import {
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { createClient } from '../lib/client.js';
-import { uploadFile, discardUpload } from '../lib/chunked.js';
+import { discardUpload } from '../lib/chunked.js';
 import { NcError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
 import { attachToNewMessage, canDownload, createFolder, downloadToComputer } from '../lib/files.js';
 import { accountName } from '../lib/account.js';
-import { planUpload } from '../lib/save.js';
+import { uploadInto } from '../lib/save.js';
 import { ConnectionEmpty, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 
@@ -84,9 +84,9 @@ function FilesBrowser({ api, client, connection }) {
     controllers.current.set(job.id, controller);
     update(job.id, { state: 'running', error: null });
     try {
-      const target = job.target ?? await planUpload(client, job.folder, job.file.name);
-      update(job.id, { target });
-      await uploadFile(api, client, job.file, target, {
+      await uploadInto(api, client, job.file, job.folder, job.file.name, {
+        path: job.target,
+        onPath: (target) => update(job.id, { target }),
         signal: controller.signal,
         onProgress: (loaded, total) => update(job.id, { loaded, total }),
       });

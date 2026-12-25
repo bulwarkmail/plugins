@@ -34,7 +34,8 @@
       "error.signIn": "Your session has run out. Sign in again and try once more.",
       "error.failed": "The meeting could not be created. Try again in a moment.",
       "join.noRoomTitle": "No Jitsi meeting yet",
-      "join.noRoom": "Add a Jitsi meeting to this event first, then join it as moderator."
+      "join.noRoom": "Add a Jitsi meeting to this event first, then join it as moderator.",
+      "join.notOrganizer": "Only the person who added this meeting can join it as moderator."
     },
     "de": {
       "plugin.description": "Fügt Kalenderterminen eine Jitsi-Besprechung hinzu und den Details des Termins die Schaltfläche „Als Moderator beitreten“. Braucht den Jitsi-Zusatzdienst auf dem Server, erreichbar unter /api/jitsi.",
@@ -48,7 +49,8 @@
       "error.signIn": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an und versuchen Sie es noch einmal.",
       "error.failed": "Die Besprechung konnte nicht erstellt werden. Versuchen Sie es gleich noch einmal.",
       "join.noRoomTitle": "Noch keine Jitsi-Besprechung",
-      "join.noRoom": "Fügen Sie diesem Termin zuerst eine Jitsi-Besprechung hinzu und treten Sie ihr dann als Moderator bei."
+      "join.noRoom": "Fügen Sie diesem Termin zuerst eine Jitsi-Besprechung hinzu und treten Sie ihr dann als Moderator bei.",
+      "join.notOrganizer": "Nur wer diese Besprechung hinzugefügt hat, kann ihr als Moderator beitreten."
     },
     "fr": {
       "plugin.description": "Ajoute une réunion Jitsi aux événements de l'agenda et un bouton Rejoindre comme modérateur aux détails de l'événement. Nécessite le service annexe Jitsi sur le serveur, joignable à /api/jitsi.",
@@ -62,7 +64,8 @@
       "error.signIn": "Votre session a expiré. Reconnectez-vous et réessayez.",
       "error.failed": "Impossible de créer la réunion. Réessayez dans un instant.",
       "join.noRoomTitle": "Pas encore de réunion Jitsi",
-      "join.noRoom": "Ajoutez d’abord une réunion Jitsi à cet événement, puis rejoignez-la comme modérateur."
+      "join.noRoom": "Ajoutez d’abord une réunion Jitsi à cet événement, puis rejoignez-la comme modérateur.",
+      "join.notOrganizer": "Seule la personne qui a ajouté cette réunion peut la rejoindre comme modérateur."
     },
     "es": {
       "plugin.description": "Añade una reunión de Jitsi a los eventos del calendario y un botón Unirse como moderador a los detalles del evento. Necesita el servicio auxiliar de Jitsi en el servidor, accesible en /api/jitsi.",
@@ -76,7 +79,8 @@
       "error.signIn": "Tu sesión ha caducado. Vuelve a iniciar sesión e inténtalo de nuevo.",
       "error.failed": "No se pudo crear la reunión. Vuelve a intentarlo en un momento.",
       "join.noRoomTitle": "Aún no hay reunión de Jitsi",
-      "join.noRoom": "Añade primero una reunión de Jitsi a este evento y luego únete como moderador."
+      "join.noRoom": "Añade primero una reunión de Jitsi a este evento y luego únete como moderador.",
+      "join.notOrganizer": "Solo quien añadió esta reunión puede unirse como moderador."
     },
     "it": {
       "plugin.description": "Aggiunge una riunione Jitsi agli eventi del calendario e un pulsante Partecipa come moderatore ai dettagli dell'evento. Richiede il servizio di supporto Jitsi sul server, raggiungibile su /api/jitsi.",
@@ -90,7 +94,8 @@
       "error.signIn": "La sessione è scaduta. Accedi di nuovo e riprova.",
       "error.failed": "Impossibile creare la riunione. Riprova tra un momento.",
       "join.noRoomTitle": "Ancora nessuna riunione Jitsi",
-      "join.noRoom": "Aggiungi prima una riunione Jitsi a questo evento, poi partecipa come moderatore."
+      "join.noRoom": "Aggiungi prima una riunione Jitsi a questo evento, poi partecipa come moderatore.",
+      "join.notOrganizer": "Solo chi ha aggiunto questa riunione può partecipare come moderatore."
     },
     "pt": {
       "plugin.description": "Adiciona uma reunião Jitsi aos eventos do calendário e um botão Entrar como moderador aos detalhes do evento. Precisa do serviço auxiliar Jitsi no servidor, acessível em /api/jitsi.",
@@ -104,7 +109,8 @@
       "error.signIn": "A sua sessão expirou. Inicie sessão novamente e tente outra vez.",
       "error.failed": "Não foi possível criar a reunião. Tente novamente daqui a pouco.",
       "join.noRoomTitle": "Ainda sem reunião Jitsi",
-      "join.noRoom": "Adicione primeiro uma reunião Jitsi a este evento e depois entre como moderador."
+      "join.noRoom": "Adicione primeiro uma reunião Jitsi a este evento e depois entre como moderador.",
+      "join.notOrganizer": "Só quem adicionou esta reunião pode entrar como moderador."
     },
     "nl": {
       "plugin.description": "Voegt een Jitsi-vergadering toe aan agenda-afspraken en een knop Deelnemen als moderator aan de details van de afspraak. Vereist de Jitsi-hulpdienst op de server, bereikbaar via /api/jitsi.",
@@ -118,7 +124,8 @@
       "error.signIn": "Je sessie is verlopen. Meld je opnieuw aan en probeer het nog eens.",
       "error.failed": "De vergadering kon niet worden gemaakt. Probeer het zo opnieuw.",
       "join.noRoomTitle": "Nog geen Jitsi-vergadering",
-      "join.noRoom": "Voeg eerst een Jitsi-vergadering aan deze afspraak toe en neem er dan als moderator aan deel."
+      "join.noRoom": "Voeg eerst een Jitsi-vergadering aan deze afspraak toe en neem er dan als moderator aan deel.",
+      "join.notOrganizer": "Alleen wie deze vergadering heeft toegevoegd, kan er als moderator aan deelnemen."
     },
     "ca": {
       "plugin.description": "Afegeix una reunió de Jitsi als esdeveniments del calendari i un botó Uneix-t’hi com a moderador als detalls de l'esdeveniment. Cal el servei auxiliar de Jitsi al servidor, accessible a /api/jitsi.",
@@ -132,7 +139,8 @@
       "error.signIn": "La sessió ha caducat. Torna a iniciar la sessió i torna-ho a provar.",
       "error.failed": "No s’ha pogut crear la reunió. Torna-ho a provar d’aquí a un moment.",
       "join.noRoomTitle": "Encara no hi ha cap reunió de Jitsi",
-      "join.noRoom": "Primer afegeix una reunió de Jitsi a aquest esdeveniment i després uneix-t’hi com a moderador."
+      "join.noRoom": "Primer afegeix una reunió de Jitsi a aquest esdeveniment i després uneix-t’hi com a moderador.",
+      "join.notOrganizer": "Només qui ha afegit aquesta reunió s’hi pot unir com a moderador."
     },
     "cs": {
       "plugin.description": "Přidá k událostem v kalendáři schůzku Jitsi a do podrobností události tlačítko Připojit se jako moderátor. Vyžaduje na serveru doplňkovou službu Jitsi dostupnou na /api/jitsi.",
@@ -146,7 +154,8 @@
       "error.signIn": "Vaše relace vypršela. Přihlaste se znovu a zkuste to ještě jednou.",
       "error.failed": "Schůzku se nepodařilo vytvořit. Zkuste to za chvíli znovu.",
       "join.noRoomTitle": "Zatím žádná schůzka Jitsi",
-      "join.noRoom": "Nejdřív k této události přidejte schůzku Jitsi a pak se k ní připojte jako moderátor."
+      "join.noRoom": "Nejdřív k této události přidejte schůzku Jitsi a pak se k ní připojte jako moderátor.",
+      "join.notOrganizer": "Jako moderátor se může připojit jen ten, kdo tuto schůzku přidal."
     },
     "da": {
       "plugin.description": "Tilføjer et Jitsi-møde til kalenderbegivenheder og en Deltag som moderator-knap til begivenhedens detaljer. Kræver Jitsi-sidevognen på serveren, tilgængelig på /api/jitsi.",
@@ -160,7 +169,8 @@
       "error.signIn": "Din session er udløbet. Log ind igen, og prøv igen.",
       "error.failed": "Mødet kunne ikke oprettes. Prøv igen om lidt.",
       "join.noRoomTitle": "Intet Jitsi-møde endnu",
-      "join.noRoom": "Tilføj først et Jitsi-møde til denne begivenhed, og deltag så som moderator."
+      "join.noRoom": "Tilføj først et Jitsi-møde til denne begivenhed, og deltag så som moderator.",
+      "join.notOrganizer": "Kun den, der tilføjede dette møde, kan deltage som moderator."
     },
     "nb": {
       "plugin.description": "Legger til et Jitsi-møte i kalenderhendelser og en Bli med som moderator-knapp i hendelsens detaljer. Krever Jitsi-tilleggstjenesten på serveren, tilgjengelig på /api/jitsi.",
@@ -174,7 +184,8 @@
       "error.signIn": "Økten har utløpt. Logg inn på nytt og prøv igjen.",
       "error.failed": "Møtet kunne ikke opprettes. Prøv igjen om litt.",
       "join.noRoomTitle": "Ingen Jitsi-møte ennå",
-      "join.noRoom": "Legg først til et Jitsi-møte i denne hendelsen, og bli så med som moderator."
+      "join.noRoom": "Legg først til et Jitsi-møte i denne hendelsen, og bli så med som moderator.",
+      "join.notOrganizer": "Bare den som la til dette møtet, kan bli med som moderator."
     },
     "pl": {
       "plugin.description": "Dodaje spotkanie Jitsi do wydarzeń w kalendarzu i przycisk Dołącz jako moderator do szczegółów wydarzenia. Wymaga usługi pomocniczej Jitsi na serwerze, dostępnej pod /api/jitsi.",
@@ -188,7 +199,8 @@
       "error.signIn": "Twoja sesja wygasła. Zaloguj się ponownie i spróbuj jeszcze raz.",
       "error.failed": "Nie udało się utworzyć spotkania. Spróbuj ponownie za chwilę.",
       "join.noRoomTitle": "Brak spotkania Jitsi",
-      "join.noRoom": "Najpierw dodaj spotkanie Jitsi do tego wydarzenia, a potem dołącz jako moderator."
+      "join.noRoom": "Najpierw dodaj spotkanie Jitsi do tego wydarzenia, a potem dołącz jako moderator.",
+      "join.notOrganizer": "Jako moderator może dołączyć tylko osoba, która dodała to spotkanie."
     },
     "sk": {
       "plugin.description": "Pridá k udalostiam v kalendári schôdzu Jitsi a do podrobností udalosti tlačidlo Pripojiť sa ako moderátor. Vyžaduje na serveri doplnkovú službu Jitsi dostupnú na /api/jitsi.",
@@ -202,7 +214,8 @@
       "error.signIn": "Vaša relácia vypršala. Prihláste sa znova a skúste to ešte raz.",
       "error.failed": "Schôdzu sa nepodarilo vytvoriť. Skúste to o chvíľu znova.",
       "join.noRoomTitle": "Zatiaľ žiadna schôdza Jitsi",
-      "join.noRoom": "Najprv k tejto udalosti pridajte schôdzu Jitsi a potom sa k nej pripojte ako moderátor."
+      "join.noRoom": "Najprv k tejto udalosti pridajte schôdzu Jitsi a potom sa k nej pripojte ako moderátor.",
+      "join.notOrganizer": "Ako moderátor sa môže pripojiť len ten, kto túto schôdzu pridal."
     },
     "hu": {
       "plugin.description": "Jitsi-értekezletet ad a naptáreseményekhez, és Csatlakozás moderátorként gombot az esemény részleteihez. A szerveren futó, a /api/jitsi címen elérhető Jitsi-kiegészítő szolgáltatás kell hozzá.",
@@ -216,7 +229,8 @@
       "error.signIn": "A munkamenet lejárt. Jelentkezzen be újra, és próbálja meg ismét.",
       "error.failed": "Nem sikerült létrehozni az értekezletet. Próbálja újra egy pillanat múlva.",
       "join.noRoomTitle": "Még nincs Jitsi-értekezlet",
-      "join.noRoom": "Előbb adjon Jitsi-értekezletet ehhez az eseményhez, aztán csatlakozzon moderátorként."
+      "join.noRoom": "Előbb adjon Jitsi-értekezletet ehhez az eseményhez, aztán csatlakozzon moderátorként.",
+      "join.notOrganizer": "Moderátorként csak az csatlakozhat, aki ezt az értekezletet hozzáadta."
     },
     "ro": {
       "plugin.description": "Adaugă o întâlnire Jitsi la evenimentele din calendar și un buton Intră ca moderator în detaliile evenimentului. Are nevoie de serviciul auxiliar Jitsi pe server, accesibil la /api/jitsi.",
@@ -230,7 +244,8 @@
       "error.signIn": "Sesiunea a expirat. Autentifică-te din nou și încearcă încă o dată.",
       "error.failed": "Întâlnirea nu a putut fi creată. Încearcă din nou peste puțin timp.",
       "join.noRoomTitle": "Încă nicio întâlnire Jitsi",
-      "join.noRoom": "Adaugă mai întâi o întâlnire Jitsi la acest eveniment, apoi intră ca moderator."
+      "join.noRoom": "Adaugă mai întâi o întâlnire Jitsi la acest eveniment, apoi intră ca moderator.",
+      "join.notOrganizer": "Doar persoana care a adăugat această întâlnire poate intra ca moderator."
     },
     "tr": {
       "plugin.description": "Takvim etkinliklerine bir Jitsi toplantısı, etkinlik ayrıntılarına da Moderatör olarak katıl düğmesi ekler. Sunucuda /api/jitsi adresinden erişilebilen Jitsi yardımcı hizmeti gerekir.",
@@ -244,7 +259,8 @@
       "error.signIn": "Oturumunuzun süresi doldu. Yeniden oturum açıp tekrar deneyin.",
       "error.failed": "Toplantı oluşturulamadı. Biraz sonra yeniden deneyin.",
       "join.noRoomTitle": "Henüz Jitsi toplantısı yok",
-      "join.noRoom": "Önce bu etkinliğe bir Jitsi toplantısı ekleyin, sonra moderatör olarak katılın."
+      "join.noRoom": "Önce bu etkinliğe bir Jitsi toplantısı ekleyin, sonra moderatör olarak katılın.",
+      "join.notOrganizer": "Bu toplantıya yalnızca onu ekleyen kişi moderatör olarak katılabilir."
     },
     "lv": {
       "plugin.description": "Pievieno kalendāra notikumiem Jitsi sapulci un notikuma informācijai pogu Pievienoties kā moderatoram. Vajadzīgs Jitsi papildpakalpojums serverī, pieejams /api/jitsi.",
@@ -258,7 +274,8 @@
       "error.signIn": "Jūsu sesija ir beigusies. Piesakieties vēlreiz un mēģiniet vēlreiz.",
       "error.failed": "Sapulci neizdevās izveidot. Mēģiniet vēlreiz pēc brīža.",
       "join.noRoomTitle": "Vēl nav Jitsi sapulces",
-      "join.noRoom": "Vispirms pievienojiet šim notikumam Jitsi sapulci, tad pievienojieties kā moderators."
+      "join.noRoom": "Vispirms pievienojiet šim notikumam Jitsi sapulci, tad pievienojieties kā moderators.",
+      "join.notOrganizer": "Kā moderators var pievienoties tikai tas, kurš pievienoja šo sapulci."
     },
     "ru": {
       "plugin.description": "Добавляет встречу Jitsi к событиям календаря и кнопку «Войти как модератор» в подробности события. Нужен вспомогательный сервис Jitsi на сервере, доступный по /api/jitsi.",
@@ -272,7 +289,8 @@
       "error.signIn": "Сеанс истёк. Войдите снова и попробуйте ещё раз.",
       "error.failed": "Не удалось создать встречу. Попробуйте ещё раз чуть позже.",
       "join.noRoomTitle": "Встречи Jitsi пока нет",
-      "join.noRoom": "Сначала добавьте к событию встречу Jitsi, затем войдите в неё как модератор."
+      "join.noRoom": "Сначала добавьте к событию встречу Jitsi, затем войдите в неё как модератор.",
+      "join.notOrganizer": "Войти как модератор может только тот, кто добавил эту встречу."
     },
     "uk": {
       "plugin.description": "Додає зустріч Jitsi до подій календаря і кнопку «Приєднатися як модератор» до подробиць події. Потрібен допоміжний сервіс Jitsi на сервері, доступний за /api/jitsi.",
@@ -286,7 +304,8 @@
       "error.signIn": "Сеанс завершився. Увійдіть знову й спробуйте ще раз.",
       "error.failed": "Не вдалося створити зустріч. Спробуйте ще раз трохи згодом.",
       "join.noRoomTitle": "Зустрічі Jitsi ще немає",
-      "join.noRoom": "Спершу додайте до події зустріч Jitsi, а тоді приєднайтеся як модератор."
+      "join.noRoom": "Спершу додайте до події зустріч Jitsi, а тоді приєднайтеся як модератор.",
+      "join.notOrganizer": "Приєднатися як модератор може лише той, хто додав цю зустріч."
     },
     "mn": {
       "plugin.description": "Хуанлийн үйл явдалд Jitsi хурал, дэлгэрэнгүйд нь «Модератороор нэгдэх» товч нэмнэ. Сервер дээр /api/jitsi хаягаар хүрэх Jitsi туслах үйлчилгээ шаардлагатай.",
@@ -300,7 +319,8 @@
       "error.signIn": "Таны сесс дууссан. Дахин нэвтэрч, дахин оролдоно уу.",
       "error.failed": "Уулзалт үүсгэж чадсангүй. Хэсэг хүлээгээд дахин оролдоно уу.",
       "join.noRoomTitle": "Jitsi уулзалт хараахан алга",
-      "join.noRoom": "Эхлээд энэ үйл явдалд Jitsi уулзалт нэмээд дараа нь модератороор нэгдээрэй."
+      "join.noRoom": "Эхлээд энэ үйл явдалд Jitsi уулзалт нэмээд дараа нь модератороор нэгдээрэй.",
+      "join.notOrganizer": "Зөвхөн энэ уулзалтыг нэмсэн хүн модератороор нэгдэх боломжтой."
     },
     "ar": {
       "plugin.description": "يضيف اجتماع Jitsi إلى أحداث التقويم وزر «الانضمام كمشرف» إلى تفاصيل الحدث. يحتاج إلى خدمة Jitsi المرافقة على الخادم، متاحة على ‎/api/jitsi.",
@@ -314,7 +334,8 @@
       "error.signIn": "انتهت جلستك. سجّل الدخول مجددًا وحاول مرة أخرى.",
       "error.failed": "تعذّر إنشاء الاجتماع. حاول مجددًا بعد قليل.",
       "join.noRoomTitle": "لا يوجد اجتماع Jitsi بعد",
-      "join.noRoom": "أضف أولًا اجتماع Jitsi إلى هذا الحدث، ثم انضم إليه كمشرف."
+      "join.noRoom": "أضف أولًا اجتماع Jitsi إلى هذا الحدث، ثم انضم إليه كمشرف.",
+      "join.notOrganizer": "لا يمكن الانضمام كمشرف إلا لمن أضاف هذا الاجتماع."
     },
     "fa": {
       "plugin.description": "به رویدادهای تقویم جلسه Jitsi و به جزئیات رویداد دکمه «پیوستن به‌عنوان مدیر» اضافه می‌کند. به سرویس کمکی Jitsi روی سرور نیاز دارد که در ‎/api/jitsi در دسترس باشد.",
@@ -328,7 +349,8 @@
       "error.signIn": "نشست شما به پایان رسیده است. دوباره وارد شوید و باز امتحان کنید.",
       "error.failed": "جلسه ساخته نشد. کمی بعد دوباره امتحان کنید.",
       "join.noRoomTitle": "هنوز جلسهٔ Jitsi ندارد",
-      "join.noRoom": "نخست یک جلسهٔ Jitsi به این رویداد بیفزایید، سپس به‌عنوان مدیر به آن بپیوندید."
+      "join.noRoom": "نخست یک جلسهٔ Jitsi به این رویداد بیفزایید، سپس به‌عنوان مدیر به آن بپیوندید.",
+      "join.notOrganizer": "فقط کسی که این جلسه را افزوده است می‌تواند به‌عنوان مدیر به آن بپیوندد."
     },
     "he": {
       "plugin.description": "מוסיף פגישת Jitsi לאירועים ביומן וכפתור ״הצטרפות כמנחה״ לפרטי האירוע. דורש את שירות העזר של Jitsi בשרת, זמין ב-‎/api/jitsi.",
@@ -342,7 +364,8 @@
       "error.signIn": "ההפעלה שלך הסתיימה. התחברו שוב ונסו שוב.",
       "error.failed": "לא ניתן ליצור את הפגישה. נסו שוב בעוד רגע.",
       "join.noRoomTitle": "עדיין אין פגישת Jitsi",
-      "join.noRoom": "הוסיפו קודם פגישת Jitsi לאירוע הזה, ואז הצטרפו אליה כמנחה."
+      "join.noRoom": "הוסיפו קודם פגישת Jitsi לאירוע הזה, ואז הצטרפו אליה כמנחה.",
+      "join.notOrganizer": "רק מי שהוסיף את הפגישה הזאת יכול להצטרף אליה כמנחה."
     },
     "ja": {
       "plugin.description": "カレンダーの予定に Jitsi 会議を、予定の詳細に「モデレーターとして参加」ボタンを追加します。サーバー上で /api/jitsi から利用できる Jitsi サイドカーが必要です。",
@@ -356,7 +379,8 @@
       "error.signIn": "セッションの期限が切れました。もう一度サインインしてやり直してください。",
       "error.failed": "会議を作成できませんでした。少ししてからもう一度お試しください。",
       "join.noRoomTitle": "まだ Jitsi 会議がありません",
-      "join.noRoom": "まずこの予定に Jitsi 会議を追加し、それからモデレーターとして参加してください。"
+      "join.noRoom": "まずこの予定に Jitsi 会議を追加し、それからモデレーターとして参加してください。",
+      "join.notOrganizer": "モデレーターとして参加できるのは、この会議を追加した人だけです。"
     },
     "ko": {
       "plugin.description": "캘린더 일정에 Jitsi 회의를, 일정 세부 정보에 '진행자로 참여' 버튼을 추가합니다. 서버에 /api/jitsi로 접근할 수 있는 Jitsi 사이드카가 필요합니다.",
@@ -370,7 +394,8 @@
       "error.signIn": "세션이 만료되었습니다. 다시 로그인한 뒤 다시 시도하세요.",
       "error.failed": "회의를 만들지 못했습니다. 잠시 후 다시 시도하세요.",
       "join.noRoomTitle": "아직 Jitsi 회의가 없습니다",
-      "join.noRoom": "먼저 이 일정에 Jitsi 회의를 추가한 다음 진행자로 참여하세요."
+      "join.noRoom": "먼저 이 일정에 Jitsi 회의를 추가한 다음 진행자로 참여하세요.",
+      "join.notOrganizer": "이 회의를 추가한 사람만 진행자로 참여할 수 있습니다."
     },
     "zh": {
       "plugin.description": "为日历事件添加 Jitsi 会议，并在事件详情中添加“以主持人身份加入”按钮。需要服务器上可通过 /api/jitsi 访问的 Jitsi 辅助服务。",
@@ -384,7 +409,8 @@
       "error.signIn": "你的会话已过期。请重新登录后再试一次。",
       "error.failed": "无法创建会议。请稍后再试。",
       "join.noRoomTitle": "还没有 Jitsi 会议",
-      "join.noRoom": "请先为此日程添加 Jitsi 会议，然后以主持人身份加入。"
+      "join.noRoom": "请先为此日程添加 Jitsi 会议，然后以主持人身份加入。",
+      "join.notOrganizer": "只有添加此会议的人才能以主持人身份加入。"
     },
     "zh-TW": {
       "plugin.description": "為行事曆活動加入 Jitsi 會議，並在活動詳細資料中加入「以主持人身分加入」按鈕。需要伺服器上可透過 /api/jitsi 存取的 Jitsi 輔助服務。",
@@ -398,7 +424,8 @@
       "error.signIn": "你的工作階段已過期。請重新登入後再試一次。",
       "error.failed": "無法建立會議。請稍後再試。",
       "join.noRoomTitle": "還沒有 Jitsi 會議",
-      "join.noRoom": "請先為此活動新增 Jitsi 會議，再以主持人身分加入。"
+      "join.noRoom": "請先為此活動新增 Jitsi 會議，再以主持人身分加入。",
+      "join.notOrganizer": "只有新增此會議的人才能以主持人身分加入。"
     }
   }
 }

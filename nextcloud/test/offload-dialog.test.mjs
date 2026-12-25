@@ -24,6 +24,36 @@ function expiredApi() {
   });
 }
 
+describe('the password of a share link', () => {
+  it('has to be there before the file is uploaded', async () => {
+    let answer;
+    const api = fakeApi({
+      translations: manifest.locales,
+      settings: { passwordProtect: true },
+      handlers: {
+        'proxy.accounts': async () => [{ credentialId: 'nextcloud', origin: ORIGIN, username: 'alice', connected: true }],
+        'proxy.fetch': async (_id, url) => (url.includes('password_policy')
+          ? new Promise((resolve) => { answer = () => resolve(proxyResponse(JSON.stringify({ ocs: { data: { password: 'Made-1!' } } }))); })
+          : proxyResponse(JSON.stringify({ ocs: { data: { id: 'alice' } } }))),
+      },
+    });
+    setApi(api);
+    await act(async () => {
+      render(React.createElement(PluginDialog, { view: 'offload', fileId: 'f1', name: 'video.mp4', size: 50 * 1024 * 1024, onResult: vi.fn() }));
+    });
+    const label = manifest.locales.en['offload.upload'];
+    await screen.findByRole('button', { name: label });
+    const upload = () => screen.getByRole('button', { name: label });
+    await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+    expect(upload().disabled).toBe(true);
+    await act(async () => { answer(); });
+    await screen.findByDisplayValue('Made-1!');
+    expect(upload().disabled).toBe(false);
+    fireEvent.change(screen.getByDisplayValue('Made-1!'), { target: { value: '  ' } });
+    expect(upload().disabled).toBe(true);
+  });
+});
+
 async function renderDialog(view) {
   const api = expiredApi();
   setApi(api);

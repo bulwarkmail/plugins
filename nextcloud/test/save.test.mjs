@@ -28,6 +28,8 @@ describe('saving mail to Nextcloud', () => {
     expect(emlName('')).toBe('message.eml');
     expect(emlName(undefined)).toBe('message.eml');
     expect(emlName('x'.repeat(300))).toHaveLength(124);
+    expect(emlName('報'.repeat(100))).toBe(`${'報'.repeat(78)}.eml`);
+    expect(() => encodeURIComponent(emlName(`${'x'.repeat(119)}😀 and more`))).not.toThrow();
   });
 
   it('uploads the attachment bytes under a free name', async () => {
@@ -49,6 +51,14 @@ describe('saving mail to Nextcloud', () => {
     const init = api.calls('proxy.fetch')[0].args[2];
     expect(init.headers['Content-Type']).toBe('message/rfc822');
     expect(await init.body.text()).toBe('Subject: Hi\r\n\r\nBody');
+  });
+
+  it('reads a message of a shared mailbox from its account', async () => {
+    const api = apiFor();
+    await saveAttachment(api, client(), { emailId: 'e1', accountId: 'team-1', blobId: 'b1', name: 'invoice.pdf' }, '/');
+    await saveMessage(api, client(), { emailId: 'e1', accountId: 'team-1', name: 'Hi.eml' }, '/');
+    expect(api.calls('email.getAttachment')[0].args).toEqual(['e1', 'b1', 'team-1']);
+    expect(api.calls('email.getRaw')[0].args).toEqual(['e1', 'team-1']);
   });
 
   it('creates the folder before picking a name', async () => {
@@ -87,6 +97,14 @@ describe('the save actions', () => {
     await hooks.onAction({ surface: 'reader-actions', actionId: 'save-message', context: { emailId: 'e2' } });
     expect(api.calls('ui.openDialog')[0].args[0].extraProps).toMatchObject({ view: 'save', kind: 'message', emailId: 'e2', name: 'Meeting.eml' });
     expect(api.calls('toast.success')).toHaveLength(0);
+  });
+
+  it('hands the account of a shared message to the dialog', async () => {
+    const api = apiFor({ 'email.get': async () => ({ subject: 'Meeting' }), 'ui.openDialog': async () => null });
+    await onAction(api, { surface: 'reader-actions', actionId: 'save-message', context: { emailId: 'e2', accountId: 'team-1' } });
+    await onAction(api, { surface: 'attachment-menu', actionId: 'save-attachment', context: { emailId: 'e2', accountId: 'team-1', blobId: 'b1' } });
+    expect(api.calls('email.get')[0].args).toEqual(['e2', 'team-1']);
+    expect(api.calls('ui.openDialog').map((c) => c.args[0].extraProps.accountId)).toEqual(['team-1', 'team-1']);
   });
 
   it('ignores clicks that are not its own', async () => {

@@ -10,7 +10,7 @@ import { createFolder } from '../lib/files.js';
 import { SAVE_FOLDER_KEY, saveAttachment, saveMessage } from '../lib/save.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 
-export function SaveDialog({ api, client, onResult, report, kind, emailId, blobId, name, size }) {
+export function SaveDialog({ api, client, onResult, report, kind, emailId, accountId, blobId, name, size }) {
   const t = api.i18n.t;
   const [path, setPath] = useState('/');
   const [reloadKey, setReloadKey] = useState(0);
@@ -45,8 +45,8 @@ export function SaveDialog({ api, client, onResult, report, kind, emailId, blobI
     const opts = { signal: controller.signal, onProgress: (loaded, total) => setState({ phase: 'saving', loaded, total }) };
     try {
       const saved = kind === 'message'
-        ? await saveMessage(api, client, { emailId, name }, path, opts)
-        : await saveAttachment(api, client, { emailId, blobId, name }, path, opts);
+        ? await saveMessage(api, client, { emailId, accountId, name }, path, opts)
+        : await saveAttachment(api, client, { emailId, accountId, blobId, name }, path, opts);
       await api.storage.set(SAVE_FOLDER_KEY, path).catch(() => {});
       onResult({ path: saved });
     } catch (err) {
