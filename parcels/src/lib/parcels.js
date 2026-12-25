@@ -180,9 +180,10 @@ export async function pollDue(storage, tracker, { now = Date.now(), onChange, cl
     const outcome = outcomes.get(p.number);
     if (!outcome) continue;
     if (outcome.error?.retryAfter) retryAfter = Math.max(retryAfter, outcome.error.retryAfter);
-    // Read again: the user may have marked it received meanwhile.
-    const current = (await getParcel(storage, p.number)) ?? p;
-    if (current.received) continue;
+    // Read again: the user may have marked it received meanwhile, or
+    // switched to another account, whose storage doesn't have it.
+    const current = await getParcel(storage, p.number);
+    if (!current || current.received) continue;
     // The status before this round (the claim above changed only the poll time).
     const { parcel, changed: didChange } = applyOutcome({ ...current, status: p.status }, outcome, now);
     delete parcel.pollClaim;

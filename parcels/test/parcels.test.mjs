@@ -139,6 +139,19 @@ describe('pollDue', () => {
     expect(await getParcel(api.storage, 'JJD000390007878901234')).toMatchObject({ received: true, status: null });
   });
 
+  it('does not store a parcel that is no longer there when the answer comes, as after an account switch', async () => {
+    const api = fakeApi();
+    await rememberParcels(api.storage, [dhl()], { now: T0 });
+    const tracker = {
+      async trackMany(parcels) {
+        await api.storage.remove(`parcel:${parcels[0].number}`);
+        return new Map([[parcels[0].number, result('in_transit')]]);
+      },
+    };
+    await pollDue(api.storage, tracker, { now: T0 });
+    expect(api.storageSnapshot()).toEqual({});
+  });
+
   it(`asks about at most ${MAX_PER_TICK} parcels per round, the longest-waiting first`, async () => {
     const api = fakeApi();
     for (let i = 0; i < MAX_PER_TICK + 5; i++) {

@@ -73,8 +73,8 @@ function ParcelDialog({ number, onResult }) {
   const eta = parcel.eta && status !== 'delivered' ? formatDate(parcel.eta.to || parcel.eta.from, locale) : '';
 
   const markReceived = async () => {
-    const current = (await getParcel(host.storage, parcel.number)) ?? parcel;
-    await saveParcel(host.storage, { ...current, received: true });
+    const current = await getParcel(host.storage, parcel.number);
+    if (current) await saveParcel(host.storage, { ...current, received: true });
     onResult?.({ received: parcel.number });
   };
 

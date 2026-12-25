@@ -72,12 +72,13 @@ async function redrawIfOther() {
   }
 }
 
-/** Look a parcel up now and store what the service says. */
+/** Look a stored parcel up now and store what the service says. */
 async function lookUp(parcel) {
   try {
     const outcome = await getTracker().track(parcel);
-    const current = (await getParcel(host.storage, parcel.number)) ?? parcel;
-    await saveParcel(host.storage, applyOutcome(current, outcome, Date.now()).parcel);
+    // Gone when the user switched to another account meanwhile.
+    const current = await getParcel(host.storage, parcel.number);
+    if (current) await saveParcel(host.storage, applyOutcome(current, outcome, Date.now()).parcel);
   } catch (err) {
     host.log.warn('parcels: lookup failed', err);
   }
