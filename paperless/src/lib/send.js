@@ -87,7 +87,9 @@ export async function collectAttachment(api, { emailId, accountId, blobId, name,
  * (a selection in the list names none) the view says which account it is in.
  */
 export async function collectMessage(api, emailId, accountId) {
-  const view = await api.email.get(emailId, ...(accountId ? [accountId] : [])).catch(() => null);
+  const view = await api.email.get(emailId, ...(accountId ? [accountId] : [])).catch(() => undefined);
+  // Null: not a message this login may read. In the login's own account the id may be another message's.
+  if (view === null) throw new Error('email.get: no message with that id');
   const account = accountId || view?.accountId;
   const raw = await api.email.getRaw(emailId, ...(account ? [account] : []));
   const parsed = parseMessage(raw);

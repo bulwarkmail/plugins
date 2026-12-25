@@ -81,6 +81,12 @@ describe('collect', () => {
     expect(api.calls('email.getRaw').map((c) => c.args)).toEqual([['e1', 'team-1'], ['e2', 'team-1']]);
   });
 
+  it('sends no other message in place of one it may not read', async () => {
+    const api = fakeApi({ handlers: { 'email.get': async () => null, 'email.getRaw': async () => raw([]) } });
+    await expect(collectMessages(api, ['e1'])).rejects.toThrow('no message');
+    expect(api.calls('email.getRaw')).toHaveLength(0);
+  });
+
   it('bulk reads at most 25 messages and reports progress', async () => {
     const api = fakeApi({ handlers: { 'email.get': async () => view, 'email.getRaw': async () => raw([]) } });
     const progress = [];
