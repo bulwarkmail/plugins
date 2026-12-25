@@ -51,6 +51,9 @@ export const passageBlock = (text) => `<passage>\n${received(text)}\n</passage>`
 /** Text to work on as a data block. Only its own closing tag is broken, so markup in it comes back as it was. */
 const draftBlock = (text) => `<draft>\n${clip(text).replace(/<(\/\s{0,9}draft)(?=[\s/>]|$)/gi, '&lt;$1')}\n</draft>`;
 
+/** Output tokens for an answer about as long as its text: up to one per character (as in Chinese), at least `least`. */
+const roomFor = (text, least) => Math.max(least, clip(text).length + 500);
+
 function emailBlock(email, max = MAX_INPUT_CHARS) {
   const lines = [];
   if (email.from) lines.push(`From: ${Array.isArray(email.from) ? email.from.map(person).join(', ') : person(email.from)}`);
@@ -197,25 +200,25 @@ export function buildPrompt(task, input = {}) {
       return {
         system: `You edit emails. ${STYLE_INSTRUCTIONS[input.style] ?? STYLE_INSTRUCTIONS.improve} Keep the language of the text, its line breaks where sensible, names, numbers and links. ${PLAIN} ${DATA_RULE}${extra}`,
         messages: user(draftBlock(input.text)),
-        maxTokens: 2000,
+        maxTokens: roomFor(input.text, 2000),
       };
     case 'edit':
       return {
         system: `You edit a piece of an email the way the user asks. Change only what the instruction asks for; keep everything else, including the language unless the instruction asks for another one, names, numbers and links. ${PLAIN} ${DATA_RULE}${extra}`,
         messages: user(`Instruction: ${clip(input.instruction, 2000)}\n\n${draftBlock(input.text)}`),
-        maxTokens: 2500,
+        maxTokens: roomFor(input.text, 2500),
       };
     case 'translate':
       return {
         system: `You translate emails into ${languageName(input.target)}. Keep the meaning, tone, line breaks, names, numbers and links. ${PLAIN} ${DATA_RULE}`,
         messages: user(draftBlock(input.text)),
-        maxTokens: 2500,
+        maxTokens: roomFor(input.text, 2500),
       };
     case 'grammar':
       return {
         system: `You proofread emails. Correct spelling, grammar and punctuation only. Change as little as possible: keep the wording, style, language and line breaks. If nothing is wrong, return the text unchanged. ${PLAIN} ${DATA_RULE}`,
         messages: user(draftBlock(input.text)),
-        maxTokens: 2500,
+        maxTokens: roomFor(input.text, 2500),
       };
     case 'summary':
       return {

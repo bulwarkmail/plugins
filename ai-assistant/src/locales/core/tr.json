@@ -182,6 +182,7 @@
   "panel.steps.hide": "Ayrıntıları gizle",
   "panel.steps.title": "Bakıldı",
   "panel.limit": "Bakma işlemi tek bir yanıt için sınıra ulaşınca durdu. Eksik bir şey varsa devam etmesini isteyin.",
+  "panel.cut": "Yanıt eksik: uzunluk sınırına ulaştı.",
   "panel.steps.step": "Adım {n}",
   "panel.steps.more": "{count} tane daha",
   "panel.step.stopped": "durduruldu",

@@ -182,6 +182,7 @@
   "panel.steps.hide": "Nascondi dettagli",
   "panel.steps.title": "Consultato",
   "panel.limit": "La consultazione si è fermata al limite previsto per una risposta. Chieda di continuare se manca qualcosa.",
+  "panel.cut": "La risposta è incompleta: ha raggiunto il limite di lunghezza.",
   "panel.steps.step": "Passaggio {n}",
   "panel.steps.more": "altri {count}",
   "panel.step.stopped": "interrotto",

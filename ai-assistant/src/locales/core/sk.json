@@ -182,6 +182,7 @@
   "panel.steps.hide": "Skryť podrobnosti",
   "panel.steps.title": "Vyhľadané",
   "panel.limit": "Vyhľadávanie sa skončilo na limite pre jednu odpoveď. Ak niečo chýba, požiadajte o pokračovanie.",
+  "panel.cut": "Odpoveď je neúplná: dosiahla limit dĺžky.",
   "panel.steps.step": "Krok {n}",
   "panel.steps.more": "ďalších {count}",
   "panel.step.stopped": "zastavené",

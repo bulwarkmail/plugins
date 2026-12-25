@@ -10,6 +10,7 @@ import { undoHint } from '../src/ui/panel/Turns.jsx';
 import { chatKey, pendingKey, COMPOSER_CONTEXT_KEY } from '../src/lib/background.js';
 import { allStrings } from '../src/lib/i18n.js';
 import { DEFAULT_MODELS } from '../src/lib/config.js';
+import { MAX_INPUT_CHARS } from '../src/lib/prompts.js';
 
 // The chat panel next to the composer and next to an open message.
 
@@ -171,6 +172,35 @@ describe('the composer panel', () => {
     expect(screen.getByText('1 of 2 suggestions left')).toBeTruthy();
     await click(button('Replace'));
     await waitFor(() => expect(api.calls('composer.replaceBody')[0].args).toEqual(['c1', { text: 'The cat sat on teh mat' }]));
+  });
+
+  it('offers no replacement and no spelling fixes from an answer that ended at the length limit', async () => {
+    const api = makeApi({ body: 'Teh cat sat on teh mat', handlers: { 'proxy.fetch': async () => streamResponse(anthropicSse(['The cat'], { stop: 'max_tokens' })) } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Improve');
+    await settled();
+    expect(screen.getByText('The answer is incomplete: it reached the length limit.')).toBeTruthy();
+    expect(button('Replace message').disabled).toBe(true);
+    await quickAction('Fix spelling');
+    await settled();
+    expect(document.querySelectorAll('[data-cut]')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /Accept/ })).toBeNull();
+  });
+
+  it('asks for room for the whole draft, and refuses one that can\'t be sent whole', async () => {
+    const long = 'word '.repeat(2000).trim();
+    const api = makeApi({ body: long });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Improve');
+    await settled();
+    expect(sentPrompt(api).max_tokens).toBeGreaterThanOrEqual(long.length);
+    cleanup();
+    const tooLong = makeApi({ body: 'x'.repeat(MAX_INPUT_CHARS + 1) });
+    await mount(tooLong, { composerId: 'c2', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Improve');
+    await settled();
+    expect(screen.getByRole('alert').textContent).toContain('The text is too long for this model.');
+    expect(tooLong.calls('proxy.fetch')).toEqual([]);
   });
 
   it('retries a failed quick action with the same request', async () => {

@@ -182,6 +182,7 @@
   "panel.steps.hide": "Hide details",
   "panel.steps.title": "Looked up",
   "panel.limit": "Stopped looking things up at the limit for one answer. Ask to continue if something is missing.",
+  "panel.cut": "The answer is incomplete: it reached the length limit.",
   "panel.steps.step": "Step {n}",
   "panel.steps.more": "{count} more",
   "panel.step.stopped": "stopped",

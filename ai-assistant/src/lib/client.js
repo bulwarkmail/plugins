@@ -21,7 +21,8 @@ function isStream(body) {
  * { text, toolCalls }: the answer and the tools the model wants to call
  * (prompt.tools); with the Responses API also `raw`, the model's own items
  * of the turn, to send back with the tool results; with Anthropic also
- * `usage`, the request's token counts. Rejects with an
+ * `usage`, the request's token counts; `truncated: true` when the answer
+ * ended at the length limit, before it was finished. Rejects with an
  * AiError: `cancelled` when `signal` aborts (the text so far is in error.partial), `timeout`, `empty` when
  * nothing at all came back, or what the service said.
  */
@@ -43,6 +44,7 @@ export async function streamTurn(api, endpoint, prompt, {
   let final = null;
   // Anthropic: the token counts of the request, when the stream gave them.
   let usage = null;
+  let truncated = false;
 
   let stopWaiting;
   const stopped = new Promise((_, reject) => { stopWaiting = reject; });
@@ -100,6 +102,7 @@ export async function streamTurn(api, endpoint, prompt, {
         if (delta.text) emit(delta.text);
         if (delta.toolCalls) tools.add(delta.toolCalls);
         if (delta.usage) usage = { ...usage, ...delta.usage };
+        if (delta.truncated) truncated = true;
         if (delta.response) final = turnFromResponse(format, delta.response);
         if (delta.done) return true;
       }
@@ -129,6 +132,7 @@ export async function streamTurn(api, endpoint, prompt, {
         } else {
           emit(turn.text);
           toolCalls = turn.toolCalls;
+          truncated = turn.truncated === true;
         }
       } else {
         handle([...parser.feed(body), ...parser.end()]);
@@ -161,7 +165,7 @@ export async function streamTurn(api, endpoint, prompt, {
     if (format === 'responses') return responsesTurn(final, text, emit);
     const calls = toolCalls ?? tools.calls();
     if (!text.trim() && calls.length === 0) throw new AiError('empty');
-    return { text, toolCalls: calls, ...(usage ? { usage } : {}) };
+    return { text, toolCalls: calls, ...(usage ? { usage } : {}), ...(truncated ? { truncated } : {}) };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
@@ -179,15 +183,17 @@ function responsesTurn(final, text, emit) {
     if (final?.incomplete) throw new AiError('server', { detail: `incomplete: ${final.incomplete}` });
     throw new AiError('empty');
   }
-  return { text: answer, toolCalls: calls, ...(calls.length && final.raw?.length ? { raw: final.raw } : {}) };
+  return { text: answer, toolCalls: calls, ...(calls.length && final.raw?.length ? { raw: final.raw } : {}), ...(final?.incomplete ? { truncated: true } : {}) };
 }
 
 /**
  * Ask for a completion and stream the answer; resolves to the whole text.
  * For prompts without tools (the quick actions and the reader).
+ * onTruncated() is called when the text ended at the length limit.
  */
-export async function streamCompletion(api, endpoint, prompt, opts = {}) {
-  const { text } = await streamTurn(api, endpoint, prompt, opts);
+export async function streamCompletion(api, endpoint, prompt, { onTruncated, ...opts } = {}) {
+  const { text, truncated } = await streamTurn(api, endpoint, prompt, opts);
   if (!text.trim()) throw new AiError('empty');
+  if (truncated) onTruncated?.();
   return text;
 }

@@ -182,6 +182,7 @@
   "panel.steps.hide": "پنهان‌کردن جزئیات",
   "panel.steps.title": "بررسی شد",
   "panel.limit": "بررسی در سقف مجاز برای یک پاسخ متوقف شد. اگر چیزی کم است، بخواهید ادامه دهد.",
+  "panel.cut": "پاسخ ناقص است: به سقف طول رسید.",
   "panel.steps.step": "گام {n}",
   "panel.steps.more": "{count} مورد دیگر",
   "panel.step.stopped": "متوقف شد",

@@ -182,6 +182,7 @@
   "panel.steps.hide": "Ocultar detalhes",
   "panel.steps.title": "Consultado",
   "panel.limit": "A consulta parou no limite de uma resposta. Peça para continuar se faltar alguma coisa.",
+  "panel.cut": "A resposta está incompleta: atingiu o limite de comprimento.",
   "panel.steps.step": "Passo {n}",
   "panel.steps.more": "mais {count}",
   "panel.step.stopped": "parado",

@@ -11,7 +11,7 @@ import { useKeyHelp } from './useKeyHelp.js';
 import { emailForPrompt } from '../Reader.jsx';
 import { keepEdges } from '../../lib/draft.js';
 import { PREFS_KEY, ensureConsent, loadSetup, savePrefs } from '../../lib/assistant.js';
-import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix, passageBlock } from '../../lib/prompts.js';
+import { composerChatSystem, readerChatSystem, buildPrompt, contextSuffix, passageBlock, MAX_INPUT_CHARS } from '../../lib/prompts.js';
 import { loadPerson } from '../../lib/person.js';
 import { clock, userZone } from '../../lib/clock.js';
 import { historyMessages, runChat } from '../../lib/chat.js';
@@ -264,6 +264,8 @@ export function useAssistantChat(props) {
     const turn = { id: uid(), role: 'assistant', at, content: '', status: 'running', task: task ?? 'chat', show: show ?? 'chat', scope, source: src ?? '', steps: [], ...(task ? { input: taskInput ?? {} } : {}), ...(replyTo !== undefined ? { replyTo } : {}) };
     setTurns([...previous, ...marker, userTurn, turn]);
     try {
+      // A draft too long to go whole would come back without its end, and replace the draft.
+      if (mode === 'composer' && task && String(taskInput?.text ?? '').length > MAX_INPUT_CHARS) throw new AiError('too_long');
       if (!(await ensureConsent(api, endpoint, askConsent))) throw new AiError('declined');
       if (abort.signal.aborted) throw new AiError('cancelled');
       const onText = (full) => patchTurn(turn.id, { content: full });
@@ -272,6 +274,8 @@ export function useAssistantChat(props) {
       let spam = null;
       // Set when the answer had to stop looking things up (the round limit).
       let limited;
+      // Set when the answer ended at the length limit, before it was finished.
+      let cut = false;
       // `data`: what this one request carries as data in its system prompt
       // (Catch me up's mail and events), kept out of the transcript.
       // What the areas read for this one question of the chat (the mailbox overview): read now, and
@@ -282,7 +286,7 @@ export function useAssistantChat(props) {
       const now = clock(userZone(api, person?.timeZone));
       if (task) {
         const prompt = buildPrompt(task, { language: locale, extra, ...taskInput, ...(task === 'actions' ? { now } : {}) });
-        text = await streamCompletion(api, endpoint, prompt, { onText, signal: abort.signal });
+        text = await streamCompletion(api, endpoint, prompt, { onText, signal: abort.signal, onTruncated: () => { cut = true; } });
       } else {
         // What the user typed in this chat, and nothing else: an action can
         // tell an address the user gave from one the model took from a
@@ -353,10 +357,12 @@ export function useAssistantChat(props) {
           signal: abort.signal,
         });
         limited = out.limited;
+        cut = out.truncated === true;
         // Only mail this answer was given counts: `mail` (Catch me up's data) and what its lookups listed or read.
         ({ text, spam } = takeSpam(out.text, [...(mail?.given ?? []), ...mailSeen(ctx)], { held: mail?.held }));
       }
-      if (task === 'grammar') {
+      // A check that was cut off has no suggestions: the missing rest would look like a deletion.
+      if (task === 'grammar' && !cut) {
         const corrected = keepEdges(src, text) || src;
         const review = { segments: diffSuggestions(src, corrected), states: {} };
         patchTurn(turn.id, { content: text, status: 'done', review });
@@ -371,7 +377,7 @@ export function useAssistantChat(props) {
         }
       } else {
         // `finish`: what a request adds under the answer (Catch me up's cards).
-        patchTurn(turn.id, { content: finish ? finish(text, spam) : text, status: 'done', ...(limited ? { limited } : {}), ...(spam ? { spam } : {}) });
+        patchTurn(turn.id, { content: finish ? finish(text, spam) : text, status: 'done', ...(limited ? { limited } : {}), ...(cut ? { cut } : {}), ...(spam ? { spam } : {}) });
       }
     } catch (err) {
       const error = err instanceof AiError ? err : new AiError('unreachable', { detail: err?.message });

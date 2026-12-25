@@ -26,7 +26,8 @@ export async function copyWithToast(api, text) {
 
 /**
  * Run tasks one at a time, with streaming text, Stop and errors.
- * status: idle | running | done | stopped | error
+ * status: idle | running | done | stopped | error; `cut` with done: the
+ * answer ended at the length limit.
  *
  * `inlineConsent`: ask for the privacy notice in the plugin's own UI
  * (`consent` is set while it waits). Needed inside a plugin dialog, where
@@ -49,13 +50,15 @@ export function useTask(api, { inlineConsent = false } = {}) {
     const controller = new AbortController();
     current.current = controller;
     setState({ status: 'running', text: '', error: null, task });
+    let cut = false;
     try {
       const text = await runTask(api, task, input, {
         signal: controller.signal,
         ...(inlineConsent ? { askConsent } : {}),
+        onTruncated: () => { cut = true; },
         onText: (full) => { if (current.current === controller) setState((s) => ({ ...s, text: full })); },
       });
-      if (current.current === controller) setState({ status: 'done', text, error: null, task });
+      if (current.current === controller) setState({ status: 'done', text, error: null, task, cut });
       return text;
     } catch (err) {
       if (current.current !== controller) return null;
