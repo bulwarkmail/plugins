@@ -83,13 +83,12 @@ export function safeDomains(extra = []) {
 }
 
 function isFromSelf(email) {
-  return Array.isArray(email?.from) && email.from.some((s) => myAddresses.has(addressOf(s?.email).toLowerCase()));
+  return Array.isArray(email?.from) && email.from.length > 0 && email.from.every((s) => myAddresses.has(addressOf(s?.email).toLowerCase()));
 }
 
 /** The notice for a message, or none. */
 export function noticesFor(email) {
   if (!api || !email || coreLabelsSenders(api) || settings().warnOnIncoming === false) return [];
-  if (isFromSelf(email)) return [];
   const fails = settings().warnOnAuthFailure !== false ? authFailures(email) : [];
   if (fails.length > 0) {
     return [{
@@ -100,6 +99,7 @@ export function noticesFor(email) {
       text: t('notice.unverified_text', { checks: listOf(fails) }),
     }];
   }
+  if (isFromSelf(email)) return [];
   const safe = safeDomains();
   if (safe.length === 0 || externalSenders(email, safe).length === 0) return [];
   return [{ id: 'external', tone: 'warning', icon: 'alert-triangle', title: t('notice.external') }];
