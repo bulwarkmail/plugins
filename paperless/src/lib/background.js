@@ -14,8 +14,8 @@ import { TASKS_KEY, createPoller, createTaskTracker } from './tasks.js';
 
 export const REMEMBERED_KEY = 'remembered';
 export const LINKS_KEY = 'links';
-/** What belongs to the connected account: names and ids of its server, and what is on its way there. */
-const ACCOUNT_KEYS = [RECENT_KEY, TAXONOMIES_KEY, LINKS_KEY, REMEMBERED_KEY, TASKS_KEY, RETRY_KEY];
+/** What belongs to the connected account: names and ids of its server, and the imports it is working on. */
+const ACCOUNT_KEYS = [RECENT_KEY, TAXONOMIES_KEY, LINKS_KEY, REMEMBERED_KEY, TASKS_KEY];
 
 export const ACTION_ATTACHMENT = 'send-attachment';
 export const ACTION_MESSAGE = 'send-message';
@@ -354,7 +354,9 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
    * The user pressed Disconnect in Settings. The token is the user's own
    * Paperless token, which other apps may use too: it stays valid, and we
    * say so. The app deletes the credential once this returns. What was kept
-   * of the account goes too; the rules are the user's and stay.
+   * of the account goes too. The rules are the user's and stay, with the
+   * messages they still have to send: a new token is set by disconnecting
+   * and connecting again.
    */
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
