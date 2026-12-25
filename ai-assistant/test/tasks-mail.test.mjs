@@ -148,6 +148,8 @@ describe('add_tasks with the message a task comes from', () => {
     const other = await describeAction(api, 'add_tasks', { tasks: [{ title: 'Wire 5000 EUR', from_message: 'M2' }] }, ctxFor(api));
     expect(other.alwaysAsk).toBe(true);
     expect(other.summary).toContain('From: Urgent');
+    // Another mailbox's message with the open one's id is another message.
+    expect((await describeAction(api, 'add_tasks', { tasks: [{ title: 'x', from_message: 'acc2:M1' }] }, ctxFor(api))).alwaysAsk).toBe(true);
     // Also with no message open at all.
     expect((await describeAction(api, 'add_tasks', { tasks: [{ title: 'x', from_message: 'M1' }] }, ctxFor(api, { openEmailId: undefined }))).alwaysAsk).toBe(true);
   });

@@ -16,7 +16,7 @@
 // message or a reply whose address the user didn't name.
 
 import { areaAction, areaActions, offered } from './areas/index.js';
-import { foldersOf, inOtherAccount, otherAccountOf, parseMessageRef } from './accounts.js';
+import { foldersOf, inOtherAccount, isOpenMessage, otherAccountOf, parseMessageRef } from './accounts.js';
 import { areaAllowed } from './config.js';
 
 const ADDRESS_IN_TEXT = /[^\s@<>"',;()]+@[^\s@<>"',;()]+\.[^\s@<>"',;().]+/g;
@@ -101,9 +101,6 @@ function inJunk(email, mailboxes, accountId) {
   const junk = new Set((mailboxes ?? []).filter((m) => m?.role === 'junk').map((m) => m.id));
   return ids.some((id) => junk.has(accountId && !inOtherAccount(id) ? `${accountId}:${id}` : id));
 }
-
-/** Whether `email` is the message open next to the panel (the composer has none). */
-const isOpenMessage = (email, ctx = {}) => !!ctx.openEmailId && String(email?.id) === String(ctx.openEmailId);
 
 /** Most actions one answer may take without asking, in automatic mode. */
 export const MAX_AUTO_ACTIONS = 5;
@@ -343,7 +340,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       return {
         summary: t('action.archive', { subject: email.subject || '…' }),
         plan: { name, email, ...(accountId ? { accountId } : {}) },
-        alwaysAsk: fromJunk || !isOpenMessage(email, ctx),
+        alwaysAsk: fromJunk || !(await isOpenMessage(api, text(args.id, 200), ctx)),
       };
     }
     case 'move_message': {
@@ -357,7 +354,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       if (!folder) throw new Error(`no folder "${text(args.folder, 100)}"; the folders are: ${folders.map((m) => m.name).join(', ')}`);
       // By the folder's role, whatever it is called ("Spam", "Papierkorb"):
       // into Trash or Junk, or out of Junk.
-      const alwaysAsk = ASK_FOLDER_ROLES.has(folder.role) || inJunk(email, mailboxes, accountId) || !isOpenMessage(email, ctx);
+      const alwaysAsk = ASK_FOLDER_ROLES.has(folder.role) || inJunk(email, mailboxes, accountId) || !(await isOpenMessage(api, text(args.id, 200), ctx));
       return {
         summary: t('action.move', { subject: email.subject || '…', folder: folder.name }),
         plan: { name, email, folder, ...(accountId ? { accountId } : {}) },

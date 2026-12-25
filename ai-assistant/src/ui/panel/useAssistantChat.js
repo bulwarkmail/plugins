@@ -294,7 +294,7 @@ export function useAssistantChat(props) {
         // message a question is about, a highlighted passage), quick actions,
         // saved prompts and cards' texts never count.
         const userText = [...previous, userTurn].filter((x) => x.role === 'user' && x.typed === true).map((x) => x.label ?? '').join(' ');
-        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: using?.config ?? {}, prefs,
+        const ctx = { ...areasRef.current.toolsCtx, userText, inReplyToId: mode === 'composer' ? context?.inReplyToId : undefined, lookups, actions: actionMode, mode, openEmailId: mode === 'reader' ? contextEmail?.id : undefined, openEmailAccountId: mode === 'reader' ? contextEmail?.accountId : undefined, settingsName: t('app.nav.settings'), zone: now.zone, config: using?.config ?? {}, prefs,
           // What the user typed and who takes part in the open message: the
           // recipients they chose (draft_email, create_contact). A Reply-To
           // counts only as the sender or a recipient: a reply would go there

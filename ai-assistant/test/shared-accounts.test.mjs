@@ -147,6 +147,21 @@ describe('actions on a team mailbox\'s message', () => {
     expect((await describeAction(api, 'move_message', { id: 'g:1', folder: 'Inbox' }, ctx)).alwaysAsk).toBe(true);
   });
 
+  it('asks first when only its id is that of the open message', async () => {
+    const api = apiWith();
+    const asks = async (id, ctx) => [
+      (await describeAction(api, 'archive_message', { id }, ctx)).alwaysAsk,
+      (await describeAction(api, 'move_message', { id, folder: id === '1' ? 'Archive' : 'Clients' }, ctx)).alwaysAsk,
+    ];
+    // The user's own message "1" is open; the webmail names no account for it in a list of one account.
+    expect(await asks('1', { openEmailId: '1' })).toEqual([false, false]);
+    expect(await asks('g:1', { openEmailId: '1' })).toEqual([true, true]);
+    expect(await asks('g:1', { openEmailId: '1', openEmailAccountId: 'a' })).toEqual([true, true]);
+    // The team's message is the open one.
+    expect(await asks('g:1', { openEmailId: '1', openEmailAccountId: 'g' })).toEqual([false, false]);
+    expect(await asks('1', { openEmailId: '1', openEmailAccountId: 'g' })).toEqual([true, true]);
+  });
+
   it('tells the model when the webmail moves only the user\'s own mail', async () => {
     const api = apiWith({ handlers: { 'email.archive': async () => { throw new Error('email.archive: emailIds[0] must be a string of 1-256 characters'); } } });
     const { plan } = await describeAction(api, 'archive_message', { id: 'g:1' });
