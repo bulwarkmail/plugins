@@ -18,8 +18,11 @@ import {
   makeCa, makeLeaf, signedCms, signedCmsSha1, pem, opaqueMessage, OPAQUE_SIGNED,
 } from './helpers/test-certificates.mjs';
 import { smimeVerify } from '../src/smime-verify.js';
+import { smimeSignDetached } from '../src/smime-sign.js';
+import { smimeEncrypt } from '../src/smime-encrypt.js';
+import { wrapCmsAsSmimeMessage, wrapDetachedSignedMessage } from '../src/mime-builder.js';
 import { makeTrust } from '../src/trust.js';
-import { computeFingerprint } from '../src/certificate-utils.js';
+import { computeFingerprint, parseCertificatePemOrDer } from '../src/certificate-utils.js';
 import { saveTrusted, listTrusted, deleteTrusted } from '../src/key-storage.js';
 import { bannerRows } from '../src/ui.js';
 
@@ -58,7 +61,7 @@ beforeAll(async () => {
 
 beforeEach(() => { globalThis.indexedDB = fakeIndexedDB(); });
 
-function plugin({ raw, config } = {}) {
+function plugin({ raw, config, receivedAt } = {}) {
   const ks = fakeKeystore([{ certificate: fixture('cert.pem').toString(), key: fixture('key.pem').toString() }]);
   const api = fakeApi({
     id: 'smime',
@@ -68,6 +71,7 @@ function plugin({ raw, config } = {}) {
       ...ks.handlers,
       'jmap.fetchBlob': async () => raw,
       'config.get': async () => config ?? {},
+      'email.get': async (id) => (receivedAt ? { id, receivedAt } : null),
       'ui.rerenderEmail': async () => {},
       'ui.setActions': async () => {},
     },
@@ -93,6 +97,59 @@ async function trustIssuer(issuer) {
   await saveTrusted({ id: `issuer-${issuer.der.length}-${Math.random()}`, kind: 'issuer', certificate: issuer.der.buffer.slice(0), fingerprint: await computeFingerprint(issuer.der) });
 }
 
+// Signed first, then encrypted: what the reader makes of the signature inside.
+describe('a signature inside an encrypted message', () => {
+  const HEADERS = { from: { email: BOB }, to: [{ email: 'smime-test@example.com' }], subject: 'Minutes' };
+  const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+
+  /** Opens `inner`, encrypted (AES-CBC) to the fixture key, which the system store holds. */
+  async function openEncrypted(inner) {
+    const own = parseCertificatePemOrDer(fixture('cert.pem').toString()).toSchema(true).toBER(false);
+    const enveloped = await bytesOf(await smimeEncrypt(inner, [], own));
+    const raw = await bytesOf(wrapCmsAsSmimeMessage(enveloped, { ...HEADERS, smimeType: 'enveloped-data' }));
+    const { hooks } = plugin({ raw });
+    return hooks.onRenderEmailBody({ html: '', text: '' }, {
+      id: 'mail-1', contentType: 'application/pkcs7-mime; smime-type=enveloped-data', blobId: 'raw', from: [{ email: BOB }],
+    });
+  }
+
+  async function detached(shown = MESSAGE) {
+    const signature = await smimeSignDetached(MESSAGE, leaf.key.privateKey, leaf.der, []);
+    return bytesOf(wrapDetachedSignedMessage(shown, signature, HEADERS));
+  }
+
+  it('is checked when it is detached, and covers the content shown', async () => {
+    await trustIssuer(ca);
+    const result = await openEncrypted(await detached());
+    expect(result.text).toContain('The minutes are attached.');
+    expect(result.attachments).toEqual([]);
+    expect(result.blockExternalContent).toBeUndefined();
+    expect(result.verification).toMatchObject({ isEncrypted: true, decryptionSuccess: true, format: 'detached', signerVerified: true });
+    expect(tones(result.verification)).toEqual(['success', 'success']);
+  }, 30_000);
+
+  it.each([
+    ['on a folded line', 'Content-Type: application/pkcs7-mime; name="smime.p7m";\r\n smime-type=signed-data'],
+    ['left out', 'Content-Type: application/pkcs7-mime; name="smime.p7m"'],
+  ])('is checked and the text shown with the smime-type %s', async (_, contentType) => {
+    await trustIssuer(ca);
+    const b64 = Buffer.from(cms).toString('base64').match(/.{1,76}/g).join('\r\n');
+    const result = await openEncrypted(new TextEncoder().encode(`${contentType}\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64}\r\n`));
+    expect(result.text).toBe('The minutes are attached.\r\n');
+    expect(result.attachments).toEqual([]);
+    expect(result.verification).toMatchObject({ format: 'opaque', signerVerified: true });
+  }, 30_000);
+
+  it('reads as invalid when it is detached and does not match the content', async () => {
+    await trustIssuer(ca);
+    const other = new TextEncoder().encode('Content-Type: text/plain; charset=utf-8\r\n\r\nThe minutes are elsewhere.\r\n');
+    const result = await openEncrypted(await detached(other));
+    expect(result.verification).toMatchObject({ isSigned: true, signatureValid: false, cryptoValid: false });
+    expect(result.blockExternalContent).toBe(true);
+    expect(tones(result.verification)).toContain('destructive');
+  }, 30_000);
+});
+
 describe('a signer under a trusted issuer', () => {
   it('gets the trusted verdict when the user trusts the issuer', async () => {
     await trustIssuer(ca);
@@ -113,6 +170,12 @@ describe('a signer under a trusted issuer', () => {
     expect(o.rows.map((r) => r.tone)).toEqual(['success']);
   });
 
+  it('reads the other certificates of the admin setting when one is damaged', async () => {
+    const damaged = '-----BEGIN CERTIFICATE-----\nMIIBcTC\n-----END CERTIFICATE-----\n';
+    const o = await open(cms, BOB, { config: { trustedIssuers: `${damaged}${pem(ca.der)}` } });
+    expect(o.rows.map((r) => r.tone)).toEqual(['success']);
+  });
+
   it('loses the verdict on the next opening once the trusted issuer is removed', async () => {
     await trustIssuer(ca);
     expect((await open(cms, BOB)).rows.map((r) => r.tone)).toEqual(['success']);
@@ -120,6 +183,35 @@ describe('a signer under a trusted issuer', () => {
     const again = await open(cms, BOB);
     expect(again.rows).toEqual([expect.objectContaining({ tone: 'warning', text: 'Signature matches, signer not verified' })]);
     expect(again.status.trustReasons).toEqual(['issuer']);
+  });
+
+  it('keeps the verdict on mail that arrived before the certificate expired, and says so', async () => {
+    const daysAgo = (days) => new Date(Date.now() - days * DAY);
+    const older = await makeCa('Older CA', { notBefore: daysAgo(500) });
+    await trustIssuer(older);
+    const signed = await signedCms(MESSAGE, await makeLeaf(older, { cn: 'Bob', emails: [BOB], notBefore: daysAgo(400), notAfter: daysAgo(10) }));
+    const before = await open(signed, BOB, { receivedAt: daysAgo(20).toISOString() });
+    expect(before.rows.map((r) => r.tone)).toEqual(['success', 'info']);
+    expect(before.rows[1].text).toBe(manifest.locales.en['check.expiredSince']);
+    // It arrived later, or the host doesn't say when.
+    for (const receivedAt of [daysAgo(5).toISOString(), undefined]) {
+      expect((await open(signed, BOB, { receivedAt })).rows.map((r) => r.tone)).toEqual(['destructive']);
+    }
+    // The host gives another account's message with this id: its parts are not this one's.
+    const { hooks } = plugin({ raw: opaqueMessage(signed, BOB), receivedAt: daysAgo(20).toISOString() });
+    const other = await hooks.onRenderEmailBody({ html: '', text: '' }, {
+      id: 'mail-1', contentType: OPAQUE_SIGNED, blobId: 'raw', from: [{ email: BOB }], attachments: [{ type: 'application/pkcs7-mime', name: 'smime.p7m', blobId: 'here' }],
+    });
+    expect(other.verification).toMatchObject({ signatureValid: false, certExpired: true });
+  });
+
+  it('shows a short message whole, whatever its first bytes read as', async () => {
+    await trustIssuer(ca);
+    const header = 'Content-Type: text/html\r\n\r\n';
+    const html = 'x'.repeat(113 - header.length);
+    const o = await open(await signedCms(new TextEncoder().encode(header + html), leaf), BOB);
+    expect(o.result.html).toBe(html);
+    expect(o.rows.map((r) => r.tone)).toEqual(['success']);
   });
 
   it('is not verified when the mail comes from another address than the certificate names', async () => {

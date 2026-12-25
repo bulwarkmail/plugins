@@ -51,7 +51,8 @@ export function signatureChecks(status, t, locale) {
   // like verifyStatus does, rather than calling an expired certificate valid.
   const certExpired = status.certExpired ?? isExpired(cert.notAfter);
   const certNotYetValid = status.certNotYetValid ?? new Date(cert.notBefore).getTime() > Date.now();
-  if (certExpired) checks.push({ tone: 'bad', text: t('check.expired', { date: fmtDateTime(cert.notAfter, locale) }) });
+  if (status.certExpiredSince) checks.push({ tone: 'info', text: t('check.expiredSince') });
+  else if (certExpired) checks.push({ tone: 'bad', text: t('check.expired', { date: fmtDateTime(cert.notAfter, locale) }) });
   else if (certNotYetValid) checks.push({ tone: 'bad', text: t('check.notYetValid', { date: fmtDateTime(cert.notBefore, locale) }) });
   else checks.push({ tone: 'ok', text: t('check.validUntil', { date: fmtDate(cert.notAfter, locale) }) });
 
@@ -194,6 +195,7 @@ export function bannerRows(status, { t } = {}) {
       // No verdict yet (the guess from the header): nothing about it reads as checked.
       rows.push({ icon: 'signature', eyebrow, text: t('banner.signed'), tone: 'info' });
     }
+    if (status.signatureValid && status.certExpiredSince) rows.push({ icon: 'info-circle', eyebrow, text: t('check.expiredSince'), tone: 'info' });
   }
   // Only a part below the top level is signed: unverified, and the rest of the message is outside it.
   if (status.partlySigned) rows.push({ icon: 'alert-triangle', eyebrow: t('banner.signature'), text: t('banner.partlySigned'), tone: 'warning' });
@@ -340,9 +342,10 @@ export function makeUi(host, deps) {
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const { keyRecord } = await deps.importPkcs12(buf, p12pass, storagePass);
-        await deps.saveKeyRecord(keyRecord);
-        host.toast.success(keyRecord.email ? t('import.done', { email: keyRecord.email }) : t('import.doneNoEmail'));
+        const { keyRecords } = await deps.importPkcs12(buf, p12pass, storagePass);
+        for (const record of keyRecords) await deps.saveKeyRecord(record);
+        const email = [...new Set(keyRecords.map((r) => r.email).filter(Boolean))].join(', ');
+        host.toast.success(email ? t('import.done', { email }) : t('import.doneNoEmail'));
         await changed();
       } catch (err) {
         host.toast.error(t('import.failed', { error: errorMessage(t, err) }));
@@ -449,7 +452,8 @@ export function makeUi(host, deps) {
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const pem = deps.pemCertificates(new TextDecoder().decode(buf));
+        // The user picked this file: a damaged certificate in it is said, not left out.
+        const pem = deps.pemCertificates(new TextDecoder().decode(buf), (err) => { throw err; });
         const known = new Set(trusted.filter((r) => r.kind === 'issuer').map((r) => r.fingerprint));
         const added = [];
         // A CA with name constraints is refused: they aren't checked, so it would vouch beyond them.

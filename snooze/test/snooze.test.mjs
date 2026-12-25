@@ -161,6 +161,28 @@ describe('schedule', () => {
     expect(api.mail.get('m1').mailboxIds).toEqual(['inbox']);
   });
 
+  it('puts the keywords back when another plugin stopped the move', async () => {
+    const api = mailApi({ emails: { m1: { keywords: ['$seen'] } }, handlers: { 'email.move': async () => undefined } });
+    expect(await schedule(api, cfg, { emailIds: ['m1'], at })).toEqual({ done: 0, failed: 1 });
+    expect(api.mail.get('m1').keywords).toEqual(['$seen']);
+  });
+
+  it('keeps the due time of a message that is in the snooze folder although the move seemed to fail', async () => {
+    const lost = mailApi({ emails: { m1: {} }, handlers: { 'email.move': async () => { lost.mail.get('m1').mailboxIds = ['snz']; throw new Error('timed out'); } } });
+    // Bulwark gives the open message as it was before the move.
+    const stale = mailApi({ emails: { m1: {} }, handlers: { 'email.get': async () => ({ id: 'm1', keywords: [], mailboxIds: ['inbox'] }) } });
+    for (const api of [lost, stale]) {
+      expect(await schedule(api, cfg, { emailIds: ['m1'], at })).toEqual({ done: 1, failed: 0 });
+      expect(api.mail.get('m1')).toMatchObject({ keywords: ['snooze-20261221t0700'], mailboxIds: ['snz'] });
+    }
+  });
+
+  it('keeps the due time when nobody can say where the message is', async () => {
+    const api = mailApi({ emails: { m1: {} }, fail: (method) => { if (['email.move', 'email.list'].includes(method)) throw new Error('offline'); } });
+    expect(await schedule(api, cfg, { emailIds: ['m1'], at })).toEqual({ done: 0, failed: 1 });
+    expect(api.mail.get('m1').keywords).toEqual(['snooze-20261221t0700']);
+  });
+
   it('does not remove a keyword the message had before, when it was snoozed to that time already', async () => {
     const api = mailApi({
       emails: { m1: { keywords: ['snooze-20261221t0700'], mailboxIds: ['inbox'] } },
@@ -203,6 +225,17 @@ describe('bringBack', () => {
     expect(result).toEqual({ done: 1, failed: 0 });
     expect(api.mail.get('m1').mailboxIds).toEqual(['inbox']);
     expect(api.mail.get('m1').keywords).toEqual([]);
+  });
+
+  it('keeps the due time, and the read state, of a message whose move fails or is stopped', async () => {
+    const emails = { m1: { keywords: ['$seen', 'snooze-20261221t0700'], mailboxIds: ['snz'] } };
+    const refused = mailApi({ emails, fail: (method) => { if (method === 'email.move') throw new Error('too many moves'); } });
+    // Bulwark answers a move another plugin stopped like one that went through.
+    const stopped = mailApi({ emails, handlers: { 'email.move': async () => undefined } });
+    for (const api of [refused, stopped]) {
+      expect(await bringBack(api, cfg, { emailIds: ['m1'] })).toEqual({ done: 0, failed: 1 });
+      expect(api.mail.get('m1').keywords).toEqual(['$seen', 'snooze-20261221t0700']);
+    }
   });
 
   it('counts what failed and goes on', async () => {

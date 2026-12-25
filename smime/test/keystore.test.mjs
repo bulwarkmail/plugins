@@ -12,6 +12,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { fakeKeystore } from './helpers/fake-keystore.mjs';
 import { fakeIndexedDB } from './helpers/fake-indexeddb.mjs';
 import { buildAuthEnveloped, flipMacByte, parseCertificatePem } from './helpers/auth-enveloped.mjs';
+import { makeCa, makeLeaf } from './helpers/test-certificates.mjs';
 import { certValidNow, createOsKeys, keystoreCode, osKeyRecord, senderKeys } from '../src/os-keys.js';
 import { smimeSign, smimeSignDetached } from '../src/smime-sign.js';
 import { smimeVerify, smimeVerifyDetached } from '../src/smime-verify.js';
@@ -219,6 +220,15 @@ describe('choosing a sender key', () => {
   it('matches any address on an OS certificate, in any case', () => {
     const record = os({ email: 'first@example.com', emails: ['first@example.com', FROM] });
     expect(ids(senderKeys(FROM.toUpperCase(), [], [record]).signing)).toEqual(['os:a']);
+  });
+
+  it('matches any address on the certificate of an imported key, behind a key stored for the address', async () => {
+    const { der } = await makeLeaf(await makeCa('Example CA'), { emails: ['first@example.com', FROM] });
+    const both = imported({ id: 'both', email: 'first@example.com', certificate: der });
+    const { signing, encrypting } = senderKeys(FROM, [both], []);
+    expect(ids(signing)).toEqual(['both']);
+    expect(encrypting.id).toBe('both');
+    expect(ids(senderKeys(FROM, [both, imported()], []).signing)).toEqual(['imported', 'both']);
   });
 
   it('puts an expired OS key, or one just cancelled, behind the imported key', () => {

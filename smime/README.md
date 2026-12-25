@@ -41,8 +41,9 @@ material ever leaves the device.
   in any signature (RSA-PSS parameters included), also read "not verified".
   No root list is bundled, so mail
   signed under a public CA reads "signer not verified" until the user or the
-  admin adds that CA. Revocation is not checked (nothing is fetched), and the
-  details say so.
+  admin adds that CA. A certificate that has expired still counts for mail that
+  arrived while it was valid, and the notice says it has expired since.
+  Revocation is not checked (nothing is fetched), and the details say so.
 - **Recipient certificates.** Opening a signed message stores the signer's
   certificate for the From address only when the signer is verified and the
   certificate may encrypt (*Auto-save signer certificates*). At send time a

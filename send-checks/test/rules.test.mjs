@@ -149,6 +149,16 @@ describe('lists', () => {
   });
 });
 
+describe('long lists', () => {
+  it('keep every keyword and every pattern', () => {
+    const last = parseKeywords(Array.from({ length: 500 }, (_, i) => `word${i}`).join('\n'));
+    expect(findKeywords('about word499', last)).toEqual(['word499']);
+    const { rules, skipped } = parsePatterns(Array.from({ length: 80 }, (_, i) => `Rule ${i}: KD${i}-\\d{6}`).join('\n'));
+    expect(rules.length + skipped.length).toBe(80);
+    expect(rules[79].name).toBe('Rule 79');
+  });
+});
+
 describe('card numbers, review findings', () => {
   const nbsp = String.fromCharCode(0xa0);
   const thin = String.fromCharCode(0x2009);
@@ -158,6 +168,21 @@ describe('card numbers, review findings', () => {
     expect(findCards('4242 4242 4242 4242 12/30').map((c) => c.digits)).toEqual(['4242424242424242']);
     expect(findCards('4242 4242 4242 4242 123').map((c) => c.digits)).toEqual(['4242424242424242']);
     expect(findCards('Amex 3782 822463 10005 1234').map((c) => c.digits)).toEqual(['378282246310005']);
+  });
+
+  it('finds a card number after another number', () => {
+    expect(findCards('Order 25 4111 1111 1111 1111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('Order 2025 4111 1111 1111 1111 12/30').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('0025 4111 1111 1111 1111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('25 4111111111111111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('25 4111-1111-1111-1111').map((c) => c.digits)).toEqual(['4111111111111111']);
+    expect(findCards('7 3782 822463 10005').map((c) => c.digits)).toEqual(['378282246310005']);
+  });
+
+  it('leaves out order numbers next to each other', () => {
+    expect(findCards('Orders 10025 10026 10027 10028')).toEqual([]);
+    expect(findCards('Order 25 8000 0000 0000 0011')).toEqual([]);
+    expect(findCards('Order 25 4111 1111 1111 1112')).toEqual([]);
   });
 
   it('accepts no-break, thin and narrow spaces and Unicode dashes between the groups', () => {
@@ -238,6 +263,15 @@ describe('attachment types', () => {
   it('blocks by the last extension, so a double extension is caught', () => {
     expect(typeProblem({ name: 'invoice.pdf.exe' }, blocked, none)).toEqual({ reason: 'blocked', type: 'exe' });
     expect(typeProblem({ name: 'report.exe.txt' }, blocked, none)).toBeNull();
+  });
+
+  it('goes by the last extension also when it is long or unusual', () => {
+    const allowed = parseTypeList('pdf, docx');
+    expect(typeProblem({ name: 'invoice.pdf.application' }, none, allowed)).toEqual({ reason: 'not-allowed', type: 'application' });
+    expect(typeProblem({ name: 'invoice.pdf.appinstaller' }, none, allowed)).toEqual({ reason: 'not-allowed', type: 'appinstaller' });
+    expect(typeProblem({ name: 'invoice.pdf.c++' }, none, allowed)).toEqual({ reason: 'not-allowed', type: 'c++' });
+    expect(typeProblem({ name: 'invoice.pdf.2' }, none, allowed)).toBeNull();
+    expect(typeProblem({ name: 'setup.appinstaller' }, parseTypeList('appinstaller'), none)).toEqual({ reason: 'blocked', type: 'appinstaller' });
   });
 
   it('blocks a renamed program by its sniffed type', () => {

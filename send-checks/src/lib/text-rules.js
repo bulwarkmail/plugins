@@ -17,7 +17,6 @@
  */
 
 export const MAX_PATTERN_LENGTH = 200;
-export const MAX_RULES = 50;
 
 /** The entries of a list setting, without blank lines and comments. */
 export function listLines(value) {
@@ -31,11 +30,11 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The admin's keyword list as matchers. */
+/** The admin's keyword list as matchers, all of them. */
 export function parseKeywords(value) {
   const out = [];
   const seen = new Set();
-  for (const keyword of listLines(value).slice(0, MAX_RULES * 4)) {
+  for (const keyword of listLines(value)) {
     const key = keyword.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -225,13 +224,14 @@ export function patternProblem(source, flags = '') {
 }
 
 /**
- * The admin's pattern lines as { name, source, flags }. Broken or refused
+ * The admin's pattern lines as { name, source, flags }, all of them: the
+ * time budget (pattern-runner.js) is the only limit. Broken or refused
  * lines are left out and returned in `skipped` with their name and reason.
  */
 export function parsePatterns(value) {
   const rules = [];
   const skipped = [];
-  for (const line of listLines(value).slice(0, MAX_RULES)) {
+  for (const line of listLines(value)) {
     let name = '';
     let body = line;
     const named = /^([^:/]{1,60}?):\s+(.+)$/.exec(line);

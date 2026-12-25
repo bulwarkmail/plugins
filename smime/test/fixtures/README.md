@@ -30,6 +30,9 @@ encrypted to it. Nothing here protects anything.
   `any-eku-cert.pem`: certificates with those uses, for reading key usage. Their
   keys were thrown away
 - `expired-cert.pem`, `expired-key.pem`: valid in 2020 only
+- `password-pbes2.p12`, `password-3des.p12`: `cert.pem` and `key.pem` with the
+  password `пароль€`, encrypted with AES (PBES2) and with 3DES.
+  `password-latin1.p12`: AES, with the password `schlüssel` in Latin-1
 - `cbc-signed.p7m`: signed by `cert.pem`, then AES-256-CBC. `cbc-badsig.p7m`: the
   same with one content byte changed before encrypting, so the signature fails
 
@@ -71,6 +74,11 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout exp
   -not_before 20200101000000Z -not_after 20210101000000Z -subj "/CN=S-MIME Expired Test" \
   -addext "subjectAltName=email:smime-expired@example.com" -addext "keyUsage=critical,digitalSignature,keyAgreement" \
   -addext "extendedKeyUsage=emailProtection"
+# The passwords come from files: password.txt in UTF-8, password-latin1.txt in Latin-1, no line break.
+openssl pkcs12 -export -in cert.pem -inkey key.pem -out password-pbes2.p12 -passout file:password.txt -name "S-MIME Test"
+openssl pkcs12 -export -in cert.pem -inkey key.pem -out password-3des.p12 -passout file:password.txt -name "S-MIME Test" \
+  -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1
+openssl pkcs12 -export -in cert.pem -inkey key.pem -out password-latin1.p12 -passout file:password-latin1.txt -name "S-MIME Test"
 openssl cms -sign -binary -nodetach -in plain.eml -signer cert.pem -inkey key.pem -out signed.eml -md sha256
 openssl cms -encrypt -binary -aes256 -in signed.eml -out cbc-signed.p7m cert.pem
 # cbc-badsig.p7m: the same, with one byte of the signed content's DER flipped in signed.eml first.

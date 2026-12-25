@@ -4,9 +4,10 @@
  * that pass the Luhn check and start like a card a network issues, with a
  * length that network uses. Runs of one repeated digit, the digits of an
  * IBAN found in the same text and numbers after "+" or starting "00"
- * (international phone numbers) don't count. A run that doesn't pass as a
- * whole is tried again as its first 16 digits (4-4-4-4) or 15 (4-6-5), so
- * a card number followed by the expiry date or the security code is found.
+ * (international phone numbers, up to 15 digits after the "00") don't count. In a run that doesn't pass as
+ * a whole, each group of digits is tried as a card number and as the start
+ * of one written 4-4-4-4 or 4-6-5, so a card number is also found between
+ * an order number, the expiry date or the security code.
  */
 
 import { GROUP_DASHES, GROUP_SPACES } from './separators.js';
@@ -56,18 +57,26 @@ export function looksLikeCard(digits) {
 const SEP_CLASS = `[${GROUP_SPACES}${GROUP_DASHES}]`;
 /** A run of 13 or more digits, with at most one separator between two digits. */
 const RUN = new RegExp(`(?<![0-9.,${GROUP_DASHES}])[0-9](?:${SEP_CLASS}?[0-9]){12,}(?![0-9]|[.,][0-9])`, 'gu');
-const SEP = new RegExp(SEP_CLASS, 'u');
-const SPACE = new RegExp(`[${GROUP_SPACES}]`, 'u');
+const SEP = new RegExp(SEP_CLASS, 'gu');
 const DASH = new RegExp(`[${GROUP_DASHES}]`, 'u');
+const SHAPES = [[4, 4, 4, 4], [4, 6, 5]];
 
-/** The card number in a run of digit groups, or null: the whole run, else its 4-4-4-4 or 4-6-5 start. */
+/** The card number in a run of digit groups, or null: the whole run, else a part of it. */
 function cardIn(raw) {
   const groups = raw.split(SEP);
-  const lengths = groups.map((g) => g.length);
-  const candidates = [groups.join('')];
-  const startsWith = (shape) => lengths.length > shape.length && shape.every((len, i) => lengths[i] === len);
-  if (startsWith([4, 4, 4, 4])) candidates.push(groups.slice(0, 4).join(''));
-  if (startsWith([4, 6, 5])) candidates.push(groups.slice(0, 3).join(''));
+  const dashes = (raw.match(SEP) ?? []).map((s) => DASH.test(s));
+  // The groups from `at` on as one number, when spaces or dashes separate them, not both.
+  const joined = (at, count) => {
+    const between = dashes.slice(at, at + count - 1);
+    return between.every((d) => d === between[0]) ? groups.slice(at, at + count).join('') : '';
+  };
+  const candidates = [joined(0, groups.length)];
+  groups.forEach((group, at) => {
+    candidates.push(group);
+    for (const shape of SHAPES) {
+      if (shape.every((len, i) => groups[at + i]?.length === len)) candidates.push(joined(at, shape.length));
+    }
+  });
   return candidates.find((d) => looksLikeCard(d) && luhnOk(d)) ?? null;
 }
 
@@ -87,9 +96,7 @@ export function findCards(text, skip = []) {
     if (skip.some((r) => start < r.end && end > r.start)) continue;
     // A phone number: "+49 151 ..." (also "+ 49") or "0049 151 ...".
     const before = text.slice(Math.max(0, start - 2), start);
-    if (/\+\s?$/u.test(before) || raw.startsWith('00')) continue;
-    // Spaces or dashes, not both.
-    if (SPACE.test(raw) && DASH.test(raw)) continue;
+    if (/\+\s?$/u.test(before) || (raw.startsWith('00') && raw.replace(SEP, '').length <= 17)) continue;
     const digits = cardIn(raw);
     if (!digits) continue;
     out.push({ digits, start, end });

@@ -10,9 +10,10 @@ const decoder = new TextDecoder('utf-8', { fatal: false });
 /** Parse raw inner MIME bytes into { html, text, attachments }. */
 export function parseMime(bytes) {
   const text = binaryString(bytes);
-  const node = parseEntity(text);
+  const node = parseEntity(contentWithHeader(text));
   const out = { html: '', text: '', attachments: [] };
   collect(node, out);
+  keepShownCids(out);
   // Fallback for non-MIME inner content (e.g. messages signed/encrypted by
   // OpenSSL or older clients where the protected payload is raw text with no
   // Content-Type). If structured parsing produced no renderable body, surface
@@ -59,6 +60,11 @@ export function opaqueBody(bytes) {
   const node = parseEntity(binaryString(bytes));
   if (!readsOneWay(node, true) || !PKCS7_MIME.test(node.type)) return null;
   return { body: latin1Bytes(node.body), shape: shapeOf(node) };
+}
+
+/** The Content-Type of an entity's own header block, unfolded; '' when it has none. */
+export function entityContentType(bytes) {
+  return parseHeaders(splitHeader(binaryString(bytes))[0])['content-type'] || '';
 }
 
 /**
@@ -377,6 +383,15 @@ function parseEntity(raw, depth = 1, base = 0) {
   return node;
 }
 
+const MAIL_HEADER = /^(?:content-[a-z-]+|mime-version|message-id|received|return-path)[ \t]*:/im;
+
+// Signed or encrypted content for parseEntity. Text whose first paragraph only looks like a
+// header ("Note: ...") has none, which the blank line before it says.
+function contentWithHeader(text) {
+  const [header] = splitHeader(text);
+  return header && !MAIL_HEADER.test(header) ? `\r\n${text}` : text;
+}
+
 // An entity's header block and its body. The block is empty when the entity begins with
 // the blank line that ends it (RFC 2046 §5.1.1: such a part is text/plain), and when it
 // doesn't begin with a header field at all: content signed or encrypted without MIME
@@ -559,12 +574,24 @@ function collect(node, out) {
 
   // Leaf attachment
   const bytes = decodeBody(node);
+  const cid = (node.headers['content-id'] || '').replace(/^<|>$/g, '');
   out.attachments.push({
+    ...(cid ? { cid } : {}),
     name: filenameFor(node),
     type: type || 'application/octet-stream',
     size: bytes.length,
     dataUrl: bytesToDataUrl(bytes, type || 'application/octet-stream'),
   });
+}
+
+/**
+ * Leaves the cid only on the parts the HTML shows by it, as written there (the webmail looks
+ * it up the same way): the webmail takes a picture with a cid for one in the text and doesn't
+ * list it, and some mail programs write a Content-ID on ordinary attachments too.
+ */
+function keepShownCids(out) {
+  const shown = new Set(Array.from(out.html.matchAll(/\bcid:([^"'\s)<>]+)/gi), (m) => m[1]));
+  for (const att of out.attachments) if (!shown.has(att.cid)) delete att.cid;
 }
 
 // One body part after another, each starting on a line of its own.
