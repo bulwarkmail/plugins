@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.5.1 (2026-12-26)
+
+### Added
+- Sidecar: with `OIDC_AUDIENCE` set to Bulwark's client ID, it accepts only access tokens issued for Bulwark. Off by default, see the README
+
+### Changed
+- The sidecar's container runs as an ordinary user
+
+### Fixed
+- "Join as moderator" says what is missing when no JWT secret is set, and no longer tells an attendee that their session has run out
+
 ## 1.5.0 (2026-12-16)
 
 ### Changed

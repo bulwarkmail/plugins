@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.3.1 (2026-12-26)
+
+### Changed
+- Delivered parcels leave the list half a year after they were found, so the storage doesn't fill up
+
+### Fixed
+- When a parcel's link comes from the message itself, the tracking button names the site it opens
+- An unusual message can no longer slow down package tracking or turn it off
+- After switching accounts, only that account's parcels are shown, and none are copied to the other
+- The expected delivery day is right in every time zone
+
 ## 1.3.0 (2026-12-16)
 
 ### Changed

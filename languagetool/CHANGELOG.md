@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- After switching accounts, proofreading uses the dictionary, language and turned-off rules of the account you switched to
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed
