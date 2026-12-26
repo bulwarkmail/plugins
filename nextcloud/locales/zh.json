@@ -37,7 +37,7 @@
   "error.server": "Nextcloud 出错了。请稍后再试。",
   "error.cancelled": "已取消。",
   "error.switched": "你已切换到另一个邮件账户，因此操作已停止。",
-  "offload.switched": "{name} 未上传，因为你已切换到另一个邮件账户。该文件已不在邮件中。",
+  "offload.switched": "{name} 未上传，因为你已切换到另一个邮件账户。",
   "error.wrong_server": "管理员设置了另一个 Nextcloud 服务器。请重新连接。",
   "error.wrong_server_host": "管理员已将 Nextcloud 设置为 {host}。请连接到该服务器。",
   "error.login_expired": "登录耗时太久。请重新开始。",

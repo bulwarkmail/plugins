@@ -37,7 +37,7 @@
   "error.server": "Nextcloud'da bir hata oluştu. Daha sonra tekrar deneyin.",
   "error.cancelled": "İptal edildi.",
   "error.switched": "Başka bir posta hesabına geçtiniz, bu yüzden işlem durduruldu.",
-  "offload.switched": "Başka bir posta hesabına geçtiğiniz için {name} yüklenmedi. Dosya artık iletide değil.",
+  "offload.switched": "Başka bir posta hesabına geçtiğiniz için {name} yüklenmedi.",
   "error.wrong_server": "Yöneticiniz farklı bir Nextcloud sunucusu ayarladı. Yeniden bağlanın.",
   "error.wrong_server_host": "Yöneticiniz Nextcloud'u {host} olarak ayarladı. O sunucuya bağlanın.",
   "error.login_expired": "Giriş çok uzun sürdü. Baştan başlayın.",

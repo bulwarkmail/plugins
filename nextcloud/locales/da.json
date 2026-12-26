@@ -37,7 +37,7 @@
   "error.server": "Der opstod en fejl i Nextcloud. Prøv igen senere.",
   "error.cancelled": "Annulleret.",
   "error.switched": "Du skiftede til en anden mailkonto, så handlingen blev stoppet.",
-  "offload.switched": "{name} blev ikke uploadet, fordi du skiftede til en anden mailkonto. Filen er ikke længere i beskeden.",
+  "offload.switched": "{name} blev ikke uploadet, fordi du skiftede til en anden mailkonto.",
   "error.wrong_server": "Din administrator har valgt en anden Nextcloud-server. Forbind igen.",
   "error.wrong_server_host": "Din administrator har sat Nextcloud til {host}. Forbind til den server.",
   "error.login_expired": "Login tog for lang tid. Start forfra.",

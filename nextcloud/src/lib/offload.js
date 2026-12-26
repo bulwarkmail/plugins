@@ -103,8 +103,9 @@ async function canOffer(api, info) {
 /**
  * onBeforeBlobUpload. Undefined attaches the file as usual (or lets the
  * webmail refuse one that is too large). Closing the dialog leaves the file
- * out: an empty replacement makes the composer drop it. So does a switch to
- * another mail account, whose Nextcloud the file isn't for; a toast says so.
+ * out: an empty replacement makes the composer drop it. After a switch to
+ * another mail account, whose Nextcloud the file isn't for, it stays in the
+ * message as one that failed, and a toast says why.
  */
 export async function offerLargeUpload(api, fileId, info) {
   if (typeof fileId !== 'string' || !fileId || !info || !wantsOffer(api.plugin.settings, info)) return undefined;
@@ -117,7 +118,9 @@ export async function offerLargeUpload(api, fileId, info) {
   } catch (err) {
     if (!isSwitched(err)) throw err;
     api.toast.error(api.i18n.t('offload.switched', { name: info.name }));
-    return leftOut;
+    // The composer refuses an empty list of links and marks the file as
+    // failed: a Send that waits for it stops, and doesn't go without it.
+    return { ...leftOut, links: [] };
   }
 }
 

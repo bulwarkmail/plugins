@@ -37,7 +37,7 @@
   "error.server": "Nextcloud ha tingut un error. Torneu-ho a provar més tard.",
   "error.cancelled": "Cancel·lat.",
   "error.switched": "Heu canviat a un altre compte de correu i per això s'ha aturat.",
-  "offload.switched": "{name} no s'ha pujat perquè heu canviat a un altre compte de correu. Ja no és al missatge.",
+  "offload.switched": "{name} no s'ha pujat perquè heu canviat a un altre compte de correu.",
   "error.wrong_server": "L'administrador ha configurat un altre servidor de Nextcloud. Torneu a connectar-vos.",
   "error.wrong_server_host": "L'administrador ha configurat Nextcloud a {host}. Connecteu-vos a aquest servidor.",
   "error.login_expired": "L'inici de sessió ha trigat massa. Torneu a començar.",

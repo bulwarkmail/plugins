@@ -13,6 +13,8 @@ const connected = async () => [{ credentialId: 'nextcloud', origin: ORIGIN, user
 const SHARE = { usePassword: false, password: '', includePassword: false, expireDate: '' };
 const UPLOAD = { action: 'upload', share: SHARE };
 const leftOut = (fileId) => ({ externalAttachment: true, html: '', text: '', fileId });
+/** The composer takes no empty list of links: the file stays on its chip as failed, and Send stops. */
+const failed = (fileId) => ({ ...leftOut(fileId), links: [] });
 
 let batches = 0;
 /** What the webmail tells about one file, added together with `others`. */
@@ -160,14 +162,14 @@ describe('the large-file offer', () => {
         },
       } });
       await activate(api);
-      expect(await hooks.onBeforeBlobUpload('f1', info(50 * MB, { id: 'switched', others: files }))).toEqual(leftOut('f1'));
+      expect(await hooks.onBeforeBlobUpload('f1', info(50 * MB, { id: 'switched', others: files }))).toEqual(failed('f1'));
       // The composer goes on with the next file of the same drop.
-      expect(await hooks.onBeforeBlobUpload('f2', info(20 * MB, { id: 'switched', name: 'b.mp4', others: files }))).toEqual(leftOut('f2'));
+      expect(await hooks.onBeforeBlobUpload('f2', info(20 * MB, { id: 'switched', name: 'b.mp4', others: files }))).toEqual(failed('f2'));
       expect(requests.filter((r) => !r.includes('/cloud/user'))).toEqual([]);
       expect(told(api)).toEqual([expect.stringContaining('video.mp4 was not uploaded'), expect.stringContaining('b.mp4 was not uploaded')]);
     });
 
-    it('leaves the file out when its question was still open', async () => {
+    it('keeps the file as failed when its question was still open', async () => {
       let answer;
       const { api, requests } = apiWith({ extra: { 'ui.openDialog': () => new Promise((resolve) => { answer = resolve; }) } });
       await activate(api);
@@ -175,7 +177,7 @@ describe('the large-file offer', () => {
       while (!answer) await new Promise((r) => setTimeout(r, 0));
       await switchTo(api, 'b');
       answer(UPLOAD);
-      expect(await result).toEqual(leftOut('f1'));
+      expect(await result).toEqual(failed('f1'));
       expect(requests.filter((r) => /PUT|MKCOL|shares/.test(r))).toEqual([]);
       expect(told(api)).toHaveLength(1);
     });

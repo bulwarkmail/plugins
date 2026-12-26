@@ -37,7 +37,7 @@
   "error.server": "In Nextcloud ist ein Fehler aufgetreten. Versuchen Sie es später erneut.",
   "error.cancelled": "Abgebrochen.",
   "error.switched": "Sie haben zu einem anderen E-Mail-Konto gewechselt, deshalb wurde der Vorgang gestoppt.",
-  "offload.switched": "{name} wurde nicht hochgeladen, weil Sie zu einem anderen E-Mail-Konto gewechselt haben. Die Datei ist nicht mehr in der Nachricht.",
+  "offload.switched": "{name} wurde nicht hochgeladen, weil Sie zu einem anderen E-Mail-Konto gewechselt haben.",
   "error.wrong_server": "Ihre Administration hat einen anderen Nextcloud-Server festgelegt. Verbinden Sie sich erneut.",
   "error.wrong_server_host": "Ihre Administration hat Nextcloud auf {host} festgelegt. Verbinden Sie sich mit diesem Server.",
   "error.login_expired": "Die Anmeldung hat zu lange gedauert. Beginnen Sie noch einmal.",
