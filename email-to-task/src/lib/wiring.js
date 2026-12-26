@@ -2,6 +2,7 @@
 // src/index.js so they can be tested with a fake api.
 
 import { TASK_KEYWORD } from './mark-done.js';
+import { rememberLogin } from './task-store.js';
 
 export const SINGLE_SURFACES = ['message-row-actions', 'reader-actions'];
 export const BULK_SURFACE = 'message-bulk-actions';
@@ -50,6 +51,9 @@ export function createWiring(initialApi) {
   }
 
   const hooks = {
+    // Which login is active, for the links back to its messages.
+    onAppReady: ({ accountId } = {}) => rememberLogin(api, accountId),
+    onAccountSwitch: ({ accountId } = {}) => rememberLogin(api, accountId),
     onAction({ surface, actionId, context } = {}) {
       const accountId = context?.accountId;
       if (actionId === ACTION_ID && SINGLE_SURFACES.includes(surface)) {

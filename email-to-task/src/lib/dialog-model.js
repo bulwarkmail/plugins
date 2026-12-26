@@ -6,7 +6,7 @@ import { findDueDate } from './due-date.js';
 import { detectPriority } from './priority.js';
 import { messageLink, taskDescription, taskTitle, webmailBase } from './message.js';
 import { TARGETS, contextFor, loadAccounts, loadConfig, targetById } from './targets/index.js';
-import { forgetTask, loadPrefs, loadTasks, rememberTasks, savePrefs, taskKey, tasksFor } from './task-store.js';
+import { forgetTask, loadLogin, loadPrefs, loadTasks, rememberTasks, savePrefs, taskKey, tasksFor } from './task-store.js';
 import { markMessages } from './mark-done.js';
 import { TaskError, toTaskError } from './errors.js';
 
@@ -30,9 +30,9 @@ async function ownAccountId(api) {
   }
 }
 
-/** One message as a dialog item. `owner`: the team or shared account it is in, if any. */
-export function itemFor(email, { t, base, locale, withExcerpt, owner }) {
-  const link = base ? messageLink(base, email.id, owner) : '';
+/** One message as a dialog item. `login`: see messageLink. `owner`: the team or shared account it is in, if any. */
+export function itemFor(email, { t, base, locale, withExcerpt, login, owner }) {
+  const link = base ? messageLink(base, email.id, { login, owner }) : '';
   const due = findDueDate(email);
   return {
     emailId: email.id,
@@ -57,8 +57,8 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
   const t = (k, v) => api.i18n.t(k, v);
   const locale = api.i18n.getLocale?.() ?? 'en';
   const ids = [...new Set((emailIds ?? []).filter((id) => typeof id === 'string' && id))];
-  const [config, accounts, prefs, taskMap, bulwarkAvailable, own] = await Promise.all([
-    loadConfig(api), loadAccounts(api), loadPrefs(api), loadTasks(api), TARGETS[0].available(api), ownAccountId(api),
+  const [config, accounts, prefs, taskMap, bulwarkAvailable, own, login] = await Promise.all([
+    loadConfig(api), loadAccounts(api), loadPrefs(api), loadTasks(api), TARGETS[0].available(api), ownAccountId(api), loadLogin(api),
   ]);
   const base = webmailBase(location);
   const items = [];
@@ -76,7 +76,7 @@ export async function prepareDialog(api, { emailIds, accountId, location = globa
     }
     // A click names the account only when it is a team or shared one.
     const owner = own ? (email.accountId && email.accountId !== own ? email.accountId : undefined) : accountId;
-    const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false, owner });
+    const item = itemFor(email, { t, base, locale, withExcerpt: prefs.withExcerpt !== false, login, owner });
     item.accountId ??= accountId;
     item.existing = tasksFor(taskMap, taskKey(id, owner));
     items.push(item);

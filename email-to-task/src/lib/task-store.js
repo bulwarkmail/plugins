@@ -64,3 +64,20 @@ export async function savePrefs(api, patch) {
   await api.storage.set(PREFS_KEY, next);
   return next;
 }
+
+/** The webmail's id of the active login. Storage is kept per login, so what is read here is always the active one's. */
+export const LOGIN_KEY = 'login';
+
+export async function rememberLogin(api, id) {
+  if (typeof id !== 'string' || !id) return;
+  try { await api.storage.set(LOGIN_KEY, id); } catch { /* storage full or blocked: links name no login */ }
+}
+
+export async function loadLogin(api) {
+  try {
+    const id = await api.storage.get(LOGIN_KEY);
+    return typeof id === 'string' ? id : '';
+  } catch {
+    return '';
+  }
+}
