@@ -1,7 +1,7 @@
 {
   "id": "snooze",
   "name": "Snooze",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "author": "tioan",
   "description": "Put a message aside until a date and time. It comes back to your inbox, unread, when the time has come: a job on the mail server moves it back, so it works with the browser closed. Needs a job on the mail server that reads the same keyword.",
   "type": "ui-extension",

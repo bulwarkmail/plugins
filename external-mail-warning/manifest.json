@@ -1,7 +1,7 @@
 {
   "id": "external-mail-warning",
   "name": "External Mail Warning",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "author": "Bulwark Mail Community",
   "description": "Asks before you send outside your organisation and marks mail from outside it, with safe domains for everyone and for each user. The webmail's own warnings in Organisation > Security replace it: the plugin steps back for each one that is on.",
   "type": "hook",

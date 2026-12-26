@@ -1,7 +1,7 @@
 {
   "id": "reply-all-guardrail",
   "name": "Reply-all guardrail",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": "Bulwark Mail Community",
   "description": "Asks before a reply-all, or optionally any message, goes to more recipients than a limit you set.",
   "type": "hook",

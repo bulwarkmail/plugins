@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.2.2 (2026-12-26)
+
+### Changed
+- Your own category rules stay out of the filters of shared mailboxes. In a shared inbox, the tabs sort as with "When the inbox opens"
+
 ## 1.2.1 (2026-12-25)
 
 ### Fixed
