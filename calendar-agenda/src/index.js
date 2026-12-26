@@ -98,16 +98,22 @@ function schedule() {
   refreshTimer = setInterval(() => { void refresh(); }, minutes * 60_000);
 }
 
-async function applyPlace() {
+/** Which frame the webmail draws. It keeps this per account, and draws every place of an account that never said. */
+async function offerPlace() {
   const slot = place();
   await api.ui.setOfferedSlots(FRAME_SLOTS.includes(slot) ? [slot] : []);
   if (slot === 'side-panel') await api.ui.setSidePanel({ title: api.i18n.t('header.title'), icon: 'calendar' });
+}
+
+async function applyPlace() {
+  await offerPlace();
   showSection();
 }
 
-/** Another account: its stored agenda at once, then its events read again. */
+/** Another account: the chosen place, its stored agenda at once, then its events read again. */
 async function accountSwitched() {
   const current = ++turn;
+  offerPlace().catch((err) => api.log.warn('calendar-agenda: setOfferedSlots failed', err));
   const stored = (await api.storage.get(AGENDA_KEY)) ?? null;
   if (current !== turn) return;
   state = stored;
