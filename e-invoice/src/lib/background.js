@@ -16,6 +16,7 @@ import { oneLine } from './present.js';
 import { checkInvoice } from './check.js';
 import { FORWARDED_KEY, forwardToAccounting, messageKey } from './forward.js';
 import { createAutoForward } from './auto-forward.js';
+import { isDoubtful } from './sender-check.js';
 import { EINVOICE_KEYWORD, FOUND_KEY, SCANNED_KEY, remember } from './scan-cache.js';
 
 export const ACTION_SHOW = 'show-invoice';
@@ -271,10 +272,9 @@ export function createBackground(api, { openDialog, tag }) {
     }
   }
 
-  /** Whether the message is junk, phishing or deleted, by its keywords or folder. */
+  /** Whether the message is junk, phishing or deleted, or has sender checks against it. */
   async function isUnwanted(email) {
-    const keywords = new Set((email.keywords || []).map((k) => String(k).toLowerCase()));
-    if (keywords.has('$phishing') || (keywords.has('$junk') && !keywords.has('$notjunk'))) return true;
+    if (isDoubtful(email)) return true;
     const folders = await Promise.resolve(api.mailboxes.list()).catch(() => null) || [];
     return folders.some((f) => (f.role === 'junk' || f.role === 'trash') && (email.mailboxIds || []).includes(f.id));
   }
