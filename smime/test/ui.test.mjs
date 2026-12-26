@@ -243,6 +243,11 @@ describe('trusted issuers and certificates', () => {
     const issuers = await importing([issuing, root].map((c) => pem(c.der)).join('\n'));
     expect(issuers.emails).toEqual([]);
     expect(issuers.api.calls('toast.error')[0].args[0]).toBe('Certificate import failed: The certificate has no email address');
+    const addressed = await makeCa('Mail CA', { issuer: root, email: 'ca@example.org' });
+    expect((await importing([addressed, root].map((c) => pem(c.der)).join('\n'))).emails).toEqual([]);
+    const damaged = await importing([pem(bob.der), pem(new Uint8Array([1, 2, 3])), pem(carol.der)].join('\n'));
+    expect(damaged.emails).toEqual(['bob@example.org', 'carol@example.org']);
+    expect(damaged.api.calls('toast.error')[0].args[0]).toMatch(/^Certificate import failed: /);
   });
 
   it('imports a certificate authority from a PEM file as a trusted issuer', async () => {

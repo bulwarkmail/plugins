@@ -404,14 +404,18 @@ export function makeUi(host, deps) {
     }
 
     // The certificates in a picked file: a PEM file may hold several, a DER file holds one.
-    // A damaged certificate in it is said, not left out.
-    function readCertificates(buf) {
-      const pem = deps.pemCertificates(new TextDecoder().decode(buf), (err) => { throw err; });
-      return (pem.length ? pem : [buf]).map((der) => deps.parseCertificatePemOrDer(der));
+    // `onDamaged` gets the error of each one that can't be read.
+    function readCertificates(buf, onDamaged) {
+      const pem = deps.pemCertificates(new TextDecoder().decode(buf), onDamaged);
+      return (pem.length ? pem : [buf]).flatMap((der) => {
+        try { return [deps.parseCertificatePemOrDer(der)]; } catch (err) { onDamaged(err); return []; }
+      });
     }
 
-    // Everyone's certificate in the file. An issuer that comes along with a certificate it
-    // issued is left out, as is a certificate without an address.
+    // Everyone's certificate in the file. Left out are certificates without an address, and in
+    // a file with several the issuers, except a self-signed one that issued none of the others:
+    // people's own are often marked as an issuer's too. A damaged certificate doesn't keep the
+    // others out, and is said.
     async function importCertFile() {
       const file = certFileRef.current && certFileRef.current.files && certFileRef.current.files[0];
       if (!file) return;
@@ -419,15 +423,17 @@ export function makeUi(host, deps) {
       try {
         const buf = await file.arrayBuffer();
         const found = new Map();
-        for (const cert of readCertificates(buf)) {
+        let damaged = null;
+        for (const cert of readCertificates(buf, (err) => { damaged ??= err; })) {
           const der = cert.toSchema(true).toBER(false);
           const info = await deps.extractCertificateInfo(cert, der);
           found.set(info.fingerprint, { der, info, isCa: deps.issuerCapabilities(cert).isCa });
         }
         const all = [...found.values()];
-        const people = all.filter((c) => c.info.emailAddresses[0]
-          && !(c.isCa && all.some((other) => other.info.issuer === c.info.subject && other.info.subject !== c.info.subject)));
-        if (people.length === 0) throw new Error(t('certificates.noEmail'));
+        const isIssuer = ({ isCa, info }) => isCa && all.length > 1
+          && (info.issuer !== info.subject || all.some((other) => other.info.issuer === info.subject && other.info.subject !== info.subject));
+        const people = all.filter((c) => c.info.emailAddresses[0] && !isIssuer(c));
+        if (people.length === 0) throw damaged ?? new Error(t('certificates.noEmail'));
         for (const { der, info } of people) {
           await deps.forgetCertificateAnswers?.(info.fingerprint);
           await deps.savePublicCert({
@@ -443,6 +449,7 @@ export function makeUi(host, deps) {
           });
         }
         host.toast.success(t('certificates.imported', { email: [...new Set(people.flatMap((c) => c.info.emailAddresses))].join(', ') }));
+        if (damaged) host.toast.error(t('certificates.importFailed', { error: errorMessage(t, damaged) }));
         await refresh();
       } catch (err) {
         host.toast.error(t('certificates.importFailed', { error: errorMessage(t, err) }));
@@ -475,7 +482,8 @@ export function makeUi(host, deps) {
         const added = [];
         // A CA with name constraints is refused: they aren't checked, so it would vouch beyond them.
         let constrained = false;
-        for (const cert of readCertificates(buf)) {
+        // The user picked this file: a damaged certificate in it is said, not left out.
+        for (const cert of readCertificates(buf, (err) => { throw err; })) {
           const caps = deps.issuerCapabilities(cert);
           if (caps.constrained && caps.isCa) constrained = true;
           if (!caps.canIssue) continue;
