@@ -1,7 +1,7 @@
 {
   "id": "translate",
   "name": "Translate",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "author": "Bulwark Mail Community",
   "description": "Translate messages in another language into yours, through the translation service your administrator set up for this server.",
   "type": "hook",

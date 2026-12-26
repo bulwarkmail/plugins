@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.2.1 (2026-12-26)
+
+### Fixed
+- Birthday events in a calendar somebody shares with you are left alone. Your own birthdays go into your own calendar
+- Switching accounts during a sync no longer writes one account's birthdays into the other's calendar, and the sidebar shows the birthdays of the account you use
+
+Birthday events an earlier version put into a shared calendar stay there: delete them by hand if you don't want them.
+
 ## 1.2.0 (2026-12-16)
 
 ### Added

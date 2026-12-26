@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.6.1 (2026-12-26)
+
+### Fixed
+- A message no longer shows the translation of another mailbox's message with the same id
+- After you change the target language, messages are translated into the new one instead of showing the old translation
+
 ## 1.6.0 (2026-12-16)
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "id": "quick-notes",
   "name": "Quick Notes",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": "Bulwark Mail Community",
   "description": "A note on any message, shown above it and kept in this browser.",
   "type": "sidebar-app",

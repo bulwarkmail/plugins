@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.4.1 (2026-12-26)
+
+### Fixed
+- A note stays with its message: messages of two mailboxes that share an id no longer share one note. A note written before this version still shows on both until you edit it
+- After switching accounts, the notes of the other account are gone from the messages
+
 ## 1.4.0 (2026-12-16)
 
 ### Added
