@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- A new banner that shows the plugin itself
+
 ## 0.1.5 (2026-12-26)
 
 Fixes for failed moves, missing settings and the clock.
