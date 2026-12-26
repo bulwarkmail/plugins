@@ -4,8 +4,8 @@ import { drawTiles, layOut } from '../lib/map.js';
 import { readTile } from '../lib/vector-tile.js';
 
 const h = React.createElement;
-const WIDTH = 360;
-const HEIGHT = 210;
+const WIDTH = 320;
+const HEIGHT = 170;
 const TILES = 'https://tiles.openfreemap.org';
 export const PLANE = 'M12 2c1.1 0 2 .9 2 2v5l8 5v2.5l-8-2.5v5l2 1.5V22l-4-1-4 1v-1.5L10 19v-5l-8 2.5V14l8-5V4c0-1.1.9-2 2-2z';
 const STYLE = `.flight-map{--land:#f0f2ec;--water:#bcdcee;--border:#c3cabd;--country:#8b9385;--city:#59605a}

@@ -36,7 +36,7 @@ export default {
       const flights = shown.get(keyOf(context.emailId, context.accountId)) ?? shown.get(keyOf(context.emailId))
         ?? flightsIn(await host.email.get(context.emailId, context.accountId));
       if (!flights.length) return;
-      await host.ui.openDialog({ title: host.i18n.t('plugin.name'), slot: 'plugin-dialog', extraProps: { flights }, width: 360, anchor: 'trigger' });
+      await host.ui.openDialog({ title: host.i18n.t('plugin.name'), slot: 'plugin-dialog', extraProps: { flights }, width: 320, anchor: 'trigger' });
     },
   },
 };

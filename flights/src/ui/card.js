@@ -23,7 +23,7 @@ function Pair({ start, end, middle }) {
 function Place({ place }) {
   return h(React.Fragment, null,
     h(Text, null, place.city),
-    h('div', { style: { fontSize: '2rem', lineHeight: 1.15, fontWeight: 700 } }, place.code),
+    h('div', { style: { fontSize: '1.625rem', lineHeight: 1.15, fontWeight: 700 } }, place.code),
     place.terminal ? h(Text, { tone: 'muted' }, t('card.terminal', { name: place.terminal })) : null);
 }
 
@@ -60,10 +60,10 @@ function Flight({ flight }) {
       from, to, locale, position: live?.position ?? null, progress: live?.state === 'landed' ? 1 : 0,
       label: t('notice.route', { from: from.city, to: to.city }),
     }) : null,
-    h('div', { style: { padding: 16 } }, h(Stack, { gap: 3 },
+    h('div', { style: { padding: 12 } }, h(Stack, { gap: 2 },
       h(Pair, {
         start: h(React.Fragment, null,
-          h('div', { style: { fontSize: '1.125rem', fontWeight: 600 } }, view.airline || view.name),
+          h('div', { style: { fontSize: '1rem', fontWeight: 600 } }, view.airline || view.name),
           view.airline ? h(Text, { tone: 'muted' }, view.name) : null),
         end: live ? h('div', { role: 'status' },
           h(Text, { tone: 'muted' }, t('card.status')),
@@ -71,7 +71,7 @@ function Flight({ flight }) {
       }),
       view.hasRoute ? h(React.Fragment, null, h(Divider), h(Pair, {
         start: h(Place, { place: from }), end: h(Place, { place: to }),
-        middle: h('svg', { viewBox: '0 0 24 24', width: 28, height: 28, 'aria-hidden': true, style: { flexShrink: 0, alignSelf: 'center', transform: `rotate(${document.dir === 'rtl' ? -90 : 90}deg)` } },
+        middle: h('svg', { viewBox: '0 0 24 24', width: 22, height: 22, 'aria-hidden': true, style: { flexShrink: 0, alignSelf: 'center', transform: `rotate(${document.dir === 'rtl' ? -90 : 90}deg)` } },
           h('path', { d: PLANE, fill: 'var(--color-muted-foreground)' })),
       })) : null,
       h(Divider),
