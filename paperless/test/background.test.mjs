@@ -309,6 +309,28 @@ describe('rules on new mail', () => {
     expect(await a.storage.get(PROCESSED_KEY)).toEqual(['e1']);
   });
 
+  it.each([
+    ['failed DMARC', { auth: { spf: { result: 'pass' }, dmarc: { result: 'fail' } } }],
+    ['failed SPF without a DMARC pass', { auth: { spf: { result: 'fail' } } }],
+    ['has an SPF softfail and nothing that passes', { auth: { spf: { result: 'softfail' } } }],
+    ['is marked as phishing', { keywords: ['$phishing'] }],
+  ])('leaves a message alone that %s', async (_what, extra) => {
+    const { api: a, uploads } = api({ extra: { 'email.get': async () => ({ ...view, ...extra }) } });
+    await a.storage.set(RULES_KEY, [rule]);
+    expect(await createBackground(a, { setTimer: noTimer }).onNewEmail({ ...view, hasAttachment: true })).toBeNull();
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('email.getRaw')).toHaveLength(0);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+  });
+
+  it('sends forwarded mail that passes DMARC though SPF fails', async () => {
+    const auth = { spf: { result: 'fail' }, dkim: { result: 'pass' }, dmarc: { result: 'pass' } };
+    const { api: a, uploads } = api({ extra: { 'email.get': async () => ({ ...view, auth }) } });
+    await a.storage.set(RULES_KEY, [rule]);
+    await createBackground(a, { setTimer: noTimer }).onNewEmail({ ...view, hasAttachment: true });
+    expect(uploads).toHaveLength(1);
+  });
+
   it('sends a message again that could not go through, only what is missing, and says so once', async () => {
     let time = Date.parse('2026-10-14T10:00:00Z');
     let answer = () => proxyResponse('', { status: 503 });

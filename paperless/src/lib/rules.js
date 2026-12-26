@@ -40,17 +40,19 @@ export function normalizeRules(list) {
   return (Array.isArray(list) ? list : []).map(normalizeRule).filter(Boolean).slice(0, MAX_RULES);
 }
 
-/** Does a sender pattern fit an address? "bob@x.org" exact, "@x.org" / "x.org" the domain and its subdomains, else part of name or address. */
+/**
+ * Does a sender pattern fit an address? "bob@x.org" exact, "@x.org" / "x.org" the domain and its
+ * subdomains, else part of the address. The display name is free text anyone can set.
+ */
 export function senderMatches(pattern, sender) {
   const p = String(pattern || '').trim().toLowerCase();
   if (!p) return false;
   const email = String(sender?.email || '').trim().toLowerCase();
-  const name = String(sender?.name || '').trim().toLowerCase();
   const domain = email.includes('@') ? email.slice(email.lastIndexOf('@') + 1) : '';
   if (/^[^@\s]+@[^@\s]+$/.test(p)) return email === p;
   const bareDomain = p.startsWith('@') ? p.slice(1) : (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(p) ? p : '');
   if (bareDomain) return !!domain && (domain === bareDomain || domain.endsWith(`.${bareDomain}`));
-  return email.includes(p) || name.includes(p);
+  return email.includes(p);
 }
 
 /**
