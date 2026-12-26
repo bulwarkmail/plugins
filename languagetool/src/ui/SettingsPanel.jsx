@@ -52,7 +52,7 @@ export function SettingsPanel(props) {
   useEffect(() => {
     void reload();
     const offStorage = api.storage.onChange?.(({ key }) => {
-      if (key === KEYS.prefs || key === KEYS.dictionary) void reload();
+      if (Object.values(KEYS).includes(key)) void reload();
     });
     const offConfig = api.config.onChange?.((config) => { void reload(config); });
     return () => { offStorage?.(); offConfig?.(); };

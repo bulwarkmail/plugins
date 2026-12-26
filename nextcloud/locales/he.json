@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud במצב תחזוקה. נסו שוב מאוחר יותר.",
   "error.server": "אירעה שגיאה ב-Nextcloud. נסו שוב מאוחר יותר.",
   "error.cancelled": "בוטל.",
+  "error.switched": "עברתם לחשבון דואר אחר, ולכן הפעולה הופסקה.",
+  "offload.switched": "{name} לא הועלה כי עברתם לחשבון דואר אחר.",
   "error.wrong_server": "מנהל המערכת הגדיר שרת Nextcloud אחר. התחברו שוב.",
   "error.wrong_server_host": "מנהל המערכת הגדיר את Nextcloud ל-{host}. התחברו לשרת הזה.",
   "error.login_expired": "הכניסה ארכה יותר מדי זמן. התחילו מחדש.",

@@ -6,16 +6,16 @@ import { createElement as h, useMemo, useRef, useState } from 'react';
 import {
   Alert, EmptyState, Button, ListRow, Page, ProgressBar, RowAction, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer, useSlotProps,
 } from '@plugin-host/ui';
-import { getApi } from '../lib/host.js';
 import { createClient } from '../lib/client.js';
 import { discardUpload } from '../lib/chunked.js';
-import { NcError, errorText } from '../lib/errors.js';
+import { NcError, errorText, isSwitched } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
 import { attachToNewMessage, canDownload, createFolder, downloadToComputer } from '../lib/files.js';
 import { accountName } from '../lib/account.js';
 import { uploadInto } from '../lib/save.js';
 import { ConnectionEmpty, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
+import { PerLogin } from './per-login.js';
 
 /** On a phone the toolbar folds its labels and the search: the app says which device it is. */
 function useNarrow() {
@@ -45,7 +45,10 @@ function UploadRow({ api, job, onResume, onCancel, onDiscard }) {
 }
 
 export function FilesPage() {
-  const api = getApi();
+  return h(PerLogin, { render: (api) => h(Files, { api }) });
+}
+
+function Files({ api }) {
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn) : null), [connection.conn]);
   if (connection.status !== 'connected' || !client) {
@@ -71,8 +74,15 @@ function FilesBrowser({ api, client, connection }) {
   const uploadQueue = useRef(Promise.resolve());
   const browser = useBrowser({ api, client, path, reloadKey, onError: connection.report });
 
+  // The page of the account before is gone by then, so a toast says it, once.
+  const told = useRef(false);
+  const tellSwitched = (err) => {
+    if (!told.current) api.toast.error(errorText(t, err));
+    told.current = true;
+  };
   const fail = (err) => {
     if (err instanceof NcError && err.code === 'cancelled') return;
+    if (isSwitched(err)) { tellSwitched(err); return; }
     connection.report(err);
     api.toast.error(errorText(t, err));
   };
@@ -94,6 +104,7 @@ function FilesBrowser({ api, client, connection }) {
       setReloadKey((k) => k + 1);
     } catch (err) {
       if (err instanceof NcError && err.code === 'cancelled') update(job.id, { state: 'paused' });
+      else if (isSwitched(err)) tellSwitched(err);
       else { connection.report(err); update(job.id, { state: 'error', error: err }); }
     } finally {
       controllers.current.delete(job.id);

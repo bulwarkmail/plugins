@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud 正處於維護模式。請稍後再試。",
   "error.server": "Nextcloud 發生錯誤。請稍後再試。",
   "error.cancelled": "已取消。",
+  "error.switched": "你已切換到另一個郵件帳號，因此操作已停止。",
+  "offload.switched": "{name} 未上傳，因為你已切換到另一個郵件帳號。",
   "error.wrong_server": "管理員設定了另一個 Nextcloud 伺服器。請重新連線。",
   "error.wrong_server_host": "管理員已將 Nextcloud 設定為 {host}。請連線到該伺服器。",
   "error.login_expired": "登入花費太久。請重新開始。",

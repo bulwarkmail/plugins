@@ -5,7 +5,10 @@
 import { readPrefs } from './config.js';
 import { MAX_DICTIONARY_WORDS, addWord, cleanWord, removeWord } from './words.js';
 
-export const KEYS = { prefs: 'prefs', dictionary: 'dictionary' };
+export const KEYS = { prefs: 'prefs', dictionary: 'dictionary', switched: 'switched' };
+
+/** Another mail account is active, whose choices these are now: every frame hears of it and reads them. */
+export const noteSwitch = (api) => api.storage.set(KEYS.switched, Date.now());
 
 async function get(api, key) {
   try {

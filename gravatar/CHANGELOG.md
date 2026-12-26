@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.5.1 (2026-12-26)
+
+### Changed
+- Needs Bulwark 1.26.0 or later
+
+### Fixed
+- When Gravatar doesn't answer, the picture is looked up again after a few minutes instead of a day
+- Switching accounts no longer mixes the remembered addresses of two accounts
+
 ## 1.5.0 (2026-12-16)
 
 ### Changed

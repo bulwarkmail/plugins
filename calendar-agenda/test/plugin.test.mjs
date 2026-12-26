@@ -95,6 +95,17 @@ describe('the place setting', () => {
     expect((await api.storage.get(AGENDA_KEY)).events.map((e) => e.id)).toEqual(['b']);
   });
 
+  it('says for the account switched to which place to draw, which the webmail keeps per account', async () => {
+    const api = apiFor({ position: 'Top banner' });
+    const plugin = await loadPlugin('calendar-agenda', api);
+    await plugin.activate();
+    const before = api.calls('ui.setOfferedSlots').length;
+    api.switchAccount('b');
+    plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(api.calls('ui.setOfferedSlots').slice(before).map((c) => c.args[0])).toEqual([['app-top-banner']]);
+  });
+
   it('opens the event of a clicked row, and the agenda view when the calendar can\'t take it', async () => {
     const api = apiFor();
     const plugin = await loadPlugin('calendar-agenda', api);

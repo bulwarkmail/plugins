@@ -8,6 +8,7 @@ import {
 } from './connection.js';
 import { PapraError, errorText } from './errors.js';
 import { readForSaving } from './documents.js';
+import { noteLogin, ownApi } from './login.js';
 
 export const ACTION_ATTACH = 'from-papra';
 export const ACTION_SAVE_ATTACHMENT = 'save-attachment';
@@ -29,25 +30,28 @@ export function createBackground(api) {
   /**
    * Settings has a row of ours only while there is something to do there:
    * Connect, or the organization to save to when there are several. The
-   * connected account itself the app lists, with its own Disconnect.
+   * connected account itself the app lists, with its own Disconnect. The
+   * webmail keeps the offer per mail account.
+   * `own`, here and below: the api of the account the work is for (ownApi).
    */
-  function offerSlots(next = connection) {
+  async function offerSlots(own, next = connection) {
+    if (!(await own.isActive())) return;
     connection = next;
     const row = next?.state !== 'connected' || organizationCount > 1;
-    return Promise.resolve(api.ui.setOfferedSlots?.(row ? ALL_SLOTS : DIALOG_SLOTS)).catch(() => {});
+    await Promise.resolve(own.ui.setOfferedSlots?.(row ? ALL_SLOTS : DIALOG_SLOTS)).catch(() => {});
   }
 
-  async function organizationsOf(client) {
+  async function organizationsOf(own, client) {
     const list = await client.organizations();
-    organizationCount = list.length;
-    await rememberOrganizations(api, list);
+    if (await own.isActive()) organizationCount = list.length;
+    await rememberOrganizations(own, list);
     return list;
   }
 
-  async function refresh({ gone = false } = {}) {
-    const current = await resolveConnection(api, { gone });
-    if (current.state === 'connected') await organizationsOf(clientFor(api, current)).catch(() => {});
-    await offerSlots(current);
+  async function refresh({ gone = false, own = ownApi(api) } = {}) {
+    const current = await resolveConnection(own, { gone });
+    if (current.state === 'connected') await organizationsOf(own, clientFor(own, current)).catch(() => {});
+    await offerSlots(own, current);
     return current;
   }
 
@@ -55,25 +59,26 @@ export function createBackground(api) {
    * A connected state. Without one the app's Connect dialog opens right
    * away: it names the plugin and the server, so no dialog of ours first.
    */
-  async function ensureConnection() {
-    const current = await resolveConnection(api);
+  async function ensureConnection(own) {
+    const current = await resolveConnection(own);
     if (current.state === 'connected') return current;
-    await offerSlots(current);
-    const result = await connectPersonal(api, current.suggestedServer);
+    await offerSlots(own, current);
+    const result = await connectPersonal(own, current.suggestedServer);
     if (!result.connected) {
       if (result.error) throw result.error;
       return null;
     }
-    organizationCount = (await rememberedOrganizations(api)).length;
-    await offerSlots(result.connection);
+    organizationCount = (await rememberedOrganizations(own)).length;
+    await offerSlots(own, result.connection);
     return result.connection;
   }
 
   async function attachFromPapra(composerId) {
+    const own = ownApi(api);
     try {
-      const current = await ensureConnection();
+      const current = await ensureConnection(own);
       if (!current) return 0;
-      const result = await api.ui.openDialog({
+      const result = await own.ui.openDialog({
         title: t('picker.title'),
         slot: 'plugin-dialog',
         extraProps: { view: 'picker', composerId, base: current.base },
@@ -95,18 +100,19 @@ export function createBackground(api) {
    * with Papra on the way.
    */
   async function save(item) {
+    const own = ownApi(api);
     try {
-      const current = await ensureConnection();
+      const current = await ensureConnection(own);
       if (!current) return null;
-      const client = clientFor(api, current);
-      let organizations = await rememberedOrganizations(api);
-      const fresh = organizationsOf(client);
+      const client = clientFor(own, current);
+      let organizations = await rememberedOrganizations(own);
+      const fresh = organizationsOf(own, client);
       if (!organizations.length) organizations = await fresh;
-      else fresh.then(() => offerSlots()).catch(() => {});
+      else fresh.then(() => offerSlots(own)).catch(() => {});
       if (!organizations.length) throw new PapraError('error.no_organization');
-      let organizationId = chooseOrganization(organizations, await storedOrganization(api));
+      let organizationId = chooseOrganization(organizations, await storedOrganization(own));
       if (organizations.length > 1) {
-        const choice = await api.ui.openDialog({
+        const choice = await own.ui.openDialog({
           title: t('save.action'),
           slot: 'plugin-dialog',
           extraProps: { view: 'save', kind: item.kind, name: item.name || '', organizations, organizationId },
@@ -114,9 +120,9 @@ export function createBackground(api) {
         });
         if (!choice || !organizations.some((o) => o.id === choice.organizationId)) return null;
         organizationId = choice.organizationId;
-        await rememberOrganization(api, organizationId);
+        await rememberOrganization(own, organizationId);
       }
-      const file = await readForSaving(api, item);
+      const file = await readForSaving(own, item);
       try {
         const doc = await client.upload(organizationId, file);
         api.toast.success(t('save.done', { name: doc.name }));
@@ -152,8 +158,9 @@ export function createBackground(api) {
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
-    void forgetAccount(api);
-    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true }).catch(() => {}); }, ms);
+    const own = ownApi(api);
+    void forgetAccount(own);
+    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true, own }).catch(() => {}); }, ms);
   }
 
   /** The menu entries, in the current language. */
@@ -166,23 +173,34 @@ export function createBackground(api) {
     await Promise.all(calls.map((p) => Promise.resolve(p).catch((err) => api.log?.warn?.('setup failed', err?.message))));
   }
 
-  /** Start: offer what the last state allows at once, then look at the server once the page has settled. */
+  /** Offer what the active account's last state allows at once, then look at the server once the page has settled. */
+  async function offerForLogin() {
+    const own = ownApi(api);
+    connection = null;
+    const remembered = await rememberedConnection(own);
+    organizationCount = (await rememberedOrganizations(own)).length;
+    if (remembered) await offerSlots(own, remembered);
+    setTimeout(() => { void refresh({ own }).catch(() => {}); }, remembered ? REFRESH_AFTER_MS : 0);
+  }
+
+  async function accountSwitched() {
+    await noteLogin(api, { switched: true });
+    await offerForLogin();
+  }
+
   async function start() {
     await registerUi();
-    const remembered = await rememberedConnection(api);
-    organizationCount = (await rememberedOrganizations(api)).length;
-    if (remembered) await offerSlots(remembered);
+    await offerForLogin();
     // The settings page connects in its own frame: follow it.
     api.storage.onChange?.(CONNECTION_KEY, ({ value, removed }) => {
       if (removed || !value || value.state === connection?.state) return;
-      void offerSlots(value.state === 'connected' ? { state: 'connected', base: value.base, credentialId: PERSONAL } : value);
+      void offerSlots(ownApi(api), value.state === 'connected' ? { state: 'connected', base: value.base, credentialId: PERSONAL } : value);
     });
     api.storage.onChange?.(ORGANIZATIONS_KEY, ({ value }) => {
       const count = Array.isArray(value) ? value.length : 0;
-      if (count !== organizationCount) { organizationCount = count; void offerSlots(); }
+      if (count !== organizationCount) { organizationCount = count; void offerSlots(ownApi(api)); }
     });
-    setTimeout(() => { void refresh().catch(() => {}); }, remembered ? REFRESH_AFTER_MS : 0);
   }
 
-  return { onAction, onDisconnect, registerUi, refresh, save, start, attachFromPapra };
+  return { accountSwitched, onAction, onDisconnect, registerUi, refresh, save, start, attachFromPapra };
 }

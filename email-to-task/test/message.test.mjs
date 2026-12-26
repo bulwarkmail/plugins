@@ -32,7 +32,9 @@ describe('links back to the message', () => {
 
   it('builds the /mail/message/<id> link the app understands', () => {
     expect(messageLink('https://mail.example.com', 'M a/b')).toBe('https://mail.example.com/mail/message/M%20a%2Fb');
-    expect(messageLink('https://mail.example.com', 'M1', 'team a')).toBe('https://mail.example.com/mail/message/M1?owner=team%20a');
+    expect(messageLink('https://mail.example.com', 'M1', { owner: 'team a' })).toBe('https://mail.example.com/mail/message/M1?owner=team%20a');
+    expect(messageLink('https://mail.example.com', 'M1', { login: 'me@example.com@mail.example.com', owner: 'team' }))
+      .toBe('https://mail.example.com/mail/message/M1?account=me%40example.com%40mail.example.com&owner=team');
   });
 });
 

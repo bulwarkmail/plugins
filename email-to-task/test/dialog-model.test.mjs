@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { checkExisting, createTasks, prepareDialog } from '../src/lib/dialog-model.js';
 import { TASK_KEYWORD } from '../src/lib/mark-done.js';
+import { createWiring } from '../src/lib/wiring.js';
 
 const LOCATION = { origin: 'http://localhost:3100', pathname: '/plugin-sandbox' };
 
@@ -40,6 +41,17 @@ describe('prepareDialog', () => {
     const a = api({ emails: { M1: { ...EMAILS.M1, accountId: 'team' }, M2: { ...EMAILS.M2, accountId: 'me' } }, own: 'me' });
     const s = await prepareDialog(a, { emailIds: ['M1', 'M2'], location: LOCATION });
     expect(s.items.map((i) => i.link)).toEqual(['http://localhost:3100/mail/message/M1?owner=team', 'http://localhost:3100/mail/message/M2']);
+  });
+
+  it('names the login in the link, after a switch the one switched to', async () => {
+    const a = api();
+    const { hooks } = createWiring(a);
+    const link = async () => (await prepareDialog(a, { emailIds: ['M1'], location: LOCATION })).items[0].link;
+    await hooks.onAppReady({ accountId: 'ada@mail.example' });
+    expect(await link()).toBe('http://localhost:3100/mail/message/M1?account=ada%40mail.example');
+    a.switchAccount('b');
+    await hooks.onAccountSwitch({ accountId: 'bob@mail.example', previousAccountId: 'ada@mail.example' });
+    expect(await link()).toBe('http://localhost:3100/mail/message/M1?account=bob%40mail.example');
   });
 
   it('offers Bulwark tasks only when the server has them', async () => {

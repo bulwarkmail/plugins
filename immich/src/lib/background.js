@@ -5,6 +5,7 @@ import {
   CONNECTION_KEY, PERSONAL, clientFor, connectPersonal, rememberedConnection, resolveConnection,
 } from './connection.js';
 import { errorText } from './errors.js';
+import { noteLogin, ownApi } from './login.js';
 import { saveAttachment } from './media.js';
 import { forgetRecent } from './recent.js';
 
@@ -24,15 +25,20 @@ export function createBackground(api) {
   const t = (key, vars) => api.i18n.t(key, vars);
   let connection = null;
 
-  /** Settings shows its Connect row only while there is nothing to disconnect (the app lists the account). */
-  function offerSlots(next) {
+  /**
+   * Settings shows its Connect row only while there is nothing to disconnect
+   * (the app lists the account). The webmail keeps the offer per mail account.
+   * `own`, here and below: the api of the account the work is for (ownApi).
+   */
+  async function offerSlots(own, next) {
+    if (!(await own.isActive())) return;
     connection = next;
     const slots = next?.state === 'connected' ? DIALOG_SLOTS : ALL_SLOTS;
-    return Promise.resolve(api.ui.setOfferedSlots?.(slots)).catch(() => {});
+    await Promise.resolve(own.ui.setOfferedSlots?.(slots)).catch(() => {});
   }
 
-  async function refresh({ gone = false } = {}) {
-    await offerSlots(await resolveConnection(api, { gone }));
+  async function refresh({ gone = false, own = ownApi(api) } = {}) {
+    await offerSlots(own, await resolveConnection(own, { gone }));
     return connection;
   }
 
@@ -40,25 +46,26 @@ export function createBackground(api) {
    * A connected state. Without one the app's Connect dialog opens right
    * away: it names the plugin and the server, so no dialog of ours first.
    */
-  async function ensureConnection() {
-    const current = await resolveConnection(api);
-    await offerSlots(current);
+  async function ensureConnection(own) {
+    const current = await resolveConnection(own);
+    await offerSlots(own, current);
     if (current.state === 'connected') return current;
-    const result = await connectPersonal(api, current.suggestedServer);
+    const result = await connectPersonal(own, current.suggestedServer);
     if (!result.connected) {
       if (result.error) throw result.error;
       return null;
     }
-    await offerSlots(result.connection);
+    await offerSlots(own, result.connection);
     return result.connection;
   }
 
   /** The picker for one composer; it attaches there and says how many it did. */
   async function attachFromImmich(composerId) {
+    const own = ownApi(api);
     try {
-      const current = await ensureConnection();
+      const current = await ensureConnection(own);
       if (!current) return 0;
-      const result = await api.ui.openDialog({
+      const result = await own.ui.openDialog({
         title: t('picker.title'),
         slot: 'plugin-dialog',
         extraProps: { view: 'picker', composerId, base: current.base },
@@ -74,10 +81,11 @@ export function createBackground(api) {
   }
 
   async function save(ctx) {
+    const own = ownApi(api);
     try {
-      const current = await ensureConnection();
+      const current = await ensureConnection(own);
       if (!current) return null;
-      const result = await saveAttachment(api, clientFor(api, current), ctx);
+      const result = await saveAttachment(own, clientFor(own, current), ctx);
       api.toast.success(t(result.duplicate ? 'save.duplicate' : 'save.done', { name: result.name }));
       return result;
     } catch (err) {
@@ -103,8 +111,9 @@ export function createBackground(api) {
   function onDisconnect({ credentialId } = {}) {
     if (credentialId !== PERSONAL) return;
     api.toast.info(t('disconnect.key_kept'));
-    void forgetRecent(api);
-    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true }).catch(() => {}); }, ms);
+    const own = ownApi(api);
+    void forgetRecent(own);
+    for (const ms of DISCONNECT_CHECKS_MS) setTimeout(() => { void refresh({ gone: true, own }).catch(() => {}); }, ms);
   }
 
   /** The menu entries, in the current language. */
@@ -120,18 +129,29 @@ export function createBackground(api) {
     await Promise.all(calls.map((p) => Promise.resolve(p).catch((err) => api.log?.warn?.('setup failed', err?.message))));
   }
 
-  /** Start: offer what the last state allows at once, then look at the server once the page has settled. */
+  /** Offer what the active account's last state allows at once, then look at the server once the page has settled. */
+  async function offerForLogin() {
+    const own = ownApi(api);
+    connection = null;
+    const remembered = await rememberedConnection(own);
+    if (remembered) await offerSlots(own, remembered);
+    setTimeout(() => { void refresh({ own }).catch(() => {}); }, remembered ? REFRESH_AFTER_MS : 0);
+  }
+
+  async function accountSwitched() {
+    await noteLogin(api, { switched: true });
+    await offerForLogin();
+  }
+
   async function start() {
     await registerUi();
-    const remembered = await rememberedConnection(api);
-    if (remembered) await offerSlots(remembered);
+    await offerForLogin();
     // The settings page connects in its own frame: follow it.
     api.storage.onChange?.(CONNECTION_KEY, ({ value, removed }) => {
       if (removed || !value) return;
-      if (value.state !== connection?.state) void offerSlots(value.state === 'connected' ? { state: 'connected', base: value.base, credentialId: PERSONAL } : value);
+      if (value.state !== connection?.state) void offerSlots(ownApi(api), value.state === 'connected' ? { state: 'connected', base: value.base, credentialId: PERSONAL } : value);
     });
-    setTimeout(() => { void refresh().catch(() => {}); }, remembered ? REFRESH_AFTER_MS : 0);
   }
 
-  return { onAction, onDisconnect, registerUi, refresh, save, start, attachFromImmich };
+  return { accountSwitched, onAction, onDisconnect, registerUi, refresh, save, start, attachFromImmich };
 }

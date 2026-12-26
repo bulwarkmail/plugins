@@ -4,7 +4,7 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { SettingsPanel } from '../src/ui/SettingsPanel.jsx';
-import { savePrefs } from '../src/lib/prefs.js';
+import { noteSwitch, savePrefs, setDictionary } from '../src/lib/prefs.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
 // The settings section: where text goes, the lock, the dictionary and rules.
@@ -32,6 +32,14 @@ describe('the settings section', () => {
     await show({ allowPublicApi: true });
     expect(screen.getByTestId('lt-status').textContent).toContain('api.languagetool.org');
     expect(screen.getByRole('link', { name: 'languagetool.org' }).getAttribute('href')).toBe('https://languagetool.org');
+  });
+
+  it("shows another account's own dictionary after a switch", async () => {
+    const api = await show({ serverUrl: 'http://languagetool:8010' }, { before: (a) => setDictionary(a, ['Anna']) });
+    expect(screen.getByText('Anna')).toBeTruthy();
+    api.switchAccount('b');
+    await act(async () => { await noteSwitch(api); });
+    expect(screen.queryByText('Anna')).toBeNull();
   });
 
   it('says when nothing is set up', async () => {

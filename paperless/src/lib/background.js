@@ -5,6 +5,7 @@ import { createClient } from './client.js';
 import { PERSONAL, RECENT_KEY, SHARED, TAXONOMIES_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from './connection.js';
 import { errorText, mayPass, toPaperlessError } from './errors.js';
 import { documentLink, titleSearchLink } from './links.js';
+import { noteLogin, ownApi } from './login.js';
 import {
   PROCESSED_KEY, RETRY_KEY, RETRY_MAX_AGE_MS, RULES_KEY, cleanRetries, findRule, markProcessed, normalizeRules, retryDelay,
 } from './rules.js';
@@ -105,12 +106,13 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   /**
    * A connected state. Without one the app's Connect dialog opens right
    * away: it names the plugin and the server, so no dialog of ours first.
+   * `own`, here and below: the api of the account the work is for (ownApi).
    */
-  async function ensureConnection() {
-    const connection = await resolveConnection(api);
+  async function ensureConnection(own) {
+    const connection = await resolveConnection(own);
     if (connection.state === 'connected') return connection;
     if (connection.state === 'error') throw connection.error;
-    const result = await connectPersonal(api, connection.suggestedServer);
+    const result = await connectPersonal(own, connection.suggestedServer);
     if (!result.connected) {
       if (result.error) throw result.error;
       return null;
@@ -122,8 +124,8 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
    * Upload the chosen items and follow the tasks. `error` is the first
    * failure, `left` the keys of the items that may go through later.
    */
-  async function uploadAll(connection, groups, choice) {
-    const client = clientFor(api, connection);
+  async function uploadAll(own, connection, groups, choice) {
+    const client = clientFor(own, connection);
     const plan = plannedUploads(groups, choice);
     const left = [];
     let sent = 0;
@@ -131,13 +133,16 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     for (const [n, { item, doc }] of plan.entries()) {
       try {
         const taskId = await client.upload(doc);
-        await tracker.add({ taskId, name: doc.title || item.name, base: connection.base, credentialId: connection.credentialId });
         sent++;
+        // Sent also when it can't be followed: the tasks are kept with the account.
+        if (await own.isActive()) {
+          await tracker.add({ taskId, name: doc.title || item.name, base: connection.base, credentialId: connection.credentialId }).catch(() => {});
+        }
       } catch (err) {
         firstError ||= err;
         // A bad token or a full disk won't get better for the next file.
         const key = toPaperlessError(err).key;
-        const stop = ['error.token', 'error.full', 'error.forbidden', 'error.not_connected', 'error.rate_limit'].includes(key);
+        const stop = ['error.token', 'error.full', 'error.forbidden', 'error.not_connected', 'error.rate_limit', 'error.switched'].includes(key);
         if (mayPass(err)) left.push(...plan.slice(n, stop ? undefined : n + 1).map((p) => p.item.key));
         if (stop) break;
       }
@@ -150,16 +155,17 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   }
 
   /** Upload what the user picked. */
-  async function upload(connection, groups, choice) {
-    const { sent, failed, error } = await uploadAll(connection, groups, choice);
+  async function upload(own, connection, groups, choice) {
+    const { sent, failed, error } = await uploadAll(own, connection, groups, choice);
     if (error) toastError(error);
     return { sent, failed };
   }
 
   async function sendFlow(collect) {
+    const own = ownApi(api);
     let connection;
     try {
-      connection = await ensureConnection();
+      connection = await ensureConnection(own);
       if (!connection) return null;
     } catch (err) {
       toastError(err);
@@ -167,7 +173,7 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     }
     let groups;
     try {
-      groups = await collect();
+      groups = await collect(own);
     } catch (err) {
       toastError(err);
       return null;
@@ -176,18 +182,24 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
       api.toast.info(t('send.nothing'));
       return null;
     }
-    const choice = await api.ui.openDialog({
-      title: t('dialog.title'),
-      slot: 'plugin-dialog',
-      extraProps: { view: 'send', groups: forDialog(groups), connection },
-      width: 640,
-    });
+    let choice;
+    try {
+      choice = await own.ui.openDialog({
+        title: t('dialog.title'),
+        slot: 'plugin-dialog',
+        extraProps: { view: 'send', groups: forDialog(groups), connection },
+        width: 640,
+      });
+    } catch (err) {
+      toastError(err);
+      return null;
+    }
     if (!choice || !Array.isArray(choice.selected) || choice.selected.length === 0) return null;
     if (choice.remember && choice.senderEmail) {
-      const remembered = (await api.storage.get(REMEMBERED_KEY).catch(() => null)) || {};
-      await api.storage.set(REMEMBERED_KEY, rememberChoice(remembered, choice.senderEmail, choice)).catch(() => {});
+      const remembered = (await own.storage.get(REMEMBERED_KEY).catch(() => null)) || {};
+      await own.storage.set(REMEMBERED_KEY, rememberChoice(remembered, choice.senderEmail, choice)).catch(() => {});
     }
-    return upload(connection, groups, choice);
+    return upload(own, connection, groups, choice);
   }
 
   /**
@@ -195,20 +207,21 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
    * picked documents to that message (it asks to connect first when needed).
    */
   async function attachFromPaperless(composerId) {
-    let connection;
+    const own = ownApi(api);
+    let result;
     try {
-      connection = await ensureConnection();
+      const connection = await ensureConnection(own);
       if (!connection) return 0;
+      result = await own.ui.openDialog({
+        title: t('page.title'),
+        slot: 'plugin-dialog',
+        extraProps: { view: 'browse', composerId, connection },
+        width: 900,
+      });
     } catch (err) {
       toastError(err);
       return 0;
     }
-    const result = await api.ui.openDialog({
-      title: t('page.title'),
-      slot: 'plugin-dialog',
-      extraProps: { view: 'browse', composerId, connection },
-      width: 900,
-    });
     const attached = Number(result?.attached) || 0;
     if (attached) api.toast.success(t('composer.attached', { count: attached }));
     return attached;
@@ -221,14 +234,14 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
       return attachFromPaperless(ctx.composerId);
     }
     if (actionId === ACTION_ATTACHMENT && ctx.emailId && ctx.blobId) {
-      return sendFlow(() => collectAttachment(api, ctx));
+      return sendFlow((own) => collectAttachment(own, ctx));
     }
     if (actionId === ACTION_MESSAGE && ctx.emailId) {
-      return sendFlow(async () => [await collectMessage(api, ctx.emailId, ctx.accountId)]);
+      return sendFlow(async (own) => [await collectMessage(own, ctx.emailId, ctx.accountId)]);
     }
     if (actionId === ACTION_BULK && Array.isArray(ctx.emailIds) && ctx.emailIds.length) {
       if (ctx.emailIds.length > 25) api.toast.warning(t('send.bulk_limit', { count: 25 }));
-      return sendFlow(() => collectMessages(api, ctx.emailIds));
+      return sendFlow((own) => collectMessages(own, ctx.emailIds));
     }
     void surface;
     return null;
@@ -241,18 +254,18 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     turn = run.catch(() => {});
     return run;
   };
-  const readRetries = async () => cleanRetries(await api.storage.get(RETRY_KEY).catch(() => null));
+  const readRetries = async (own) => cleanRetries(await own.storage.get(RETRY_KEY).catch(() => null));
 
   /**
    * Change a message's entry in the retry list, or take it out (null). An
-   * entry that is gone, as after a switch to another account, stays gone.
+   * entry that is gone stays gone.
    */
-  const changeRetry = (emailId, change) => inTurn(async () => {
-    const list = await readRetries();
+  const changeRetry = (own, emailId, change) => inTurn(async () => {
+    const list = await readRetries(own);
     const entry = list.find((e) => e.emailId === emailId);
     if (!entry) return;
     const next = change(entry);
-    if (next !== entry) await api.storage.set(RETRY_KEY, list.flatMap((e) => (e === entry ? next ?? [] : e)));
+    if (next !== entry) await own.storage.set(RETRY_KEY, list.flatMap((e) => (e === entry ? next ?? [] : e)));
   });
 
   /** Messages a rule is sending right now. */
@@ -261,23 +274,24 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   /**
    * Send what the rule names of a message in the retry list. It leaves the
    * list when it is sent or can't be; the user is told of the first failure
-   * and when the rule gives up.
+   * and when the rule gives up. After a switch to another account it waits
+   * in the list for its own.
    */
-  async function runRule(entry, rule) {
+  async function runRule(own, entry, rule) {
     let result = null;
     let error = null;
     let again = false;
     let left = entry.items;
     sending.add(entry.emailId);
     try {
-      const connection = await resolveConnection(api);
-      clientFor(api, connection); // says why when there is no connection
-      const group = await collectMessage(api, entry.emailId);
+      const connection = await resolveConnection(own);
+      clientFor(own, connection); // says why when there is no connection
+      const group = await collectMessage(own, entry.emailId);
       const items = group.items
         .filter((i) => (rule.what === 'message' ? i.kind === 'eml' : i.kind === 'file' && i.support === 'yes'))
         .filter((i) => !entry.items || entry.items.includes(i.key));
       if (items.length) {
-        const done = await uploadAll(connection, [group], {
+        const done = await uploadAll(own, connection, [group], {
           selected: items.map((i) => i.key), correspondent: rule.correspondent, documentType: rule.documentType,
           storagePath: rule.storagePath, tags: rule.tags,
         });
@@ -291,8 +305,9 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     } finally {
       sending.delete(entry.emailId);
     }
+    if (error && !(await own.isActive())) return result;
     again &&= now() - entry.since < RETRY_MAX_AGE_MS;
-    await changeRetry(entry.emailId, (e) => (again ? { ...e, items: left } : null)).catch(() => {});
+    await changeRetry(own, entry.emailId, (e) => (again ? { ...e, items: left } : null)).catch(() => {});
     if (error && (entry.tries === 1 || !again)) {
       const why = [errorText(t, error), again ? t('rules.retry') : ''].filter(Boolean).join(' ');
       await tell({ title: t('failed.title'), body: `${entry.name || t('send.no_subject')}: ${why}`, tag: 'rule-failed', error: true });
@@ -303,24 +318,25 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   /** A rule the user switched on sends matching new mail without a dialog. */
   async function onNewEmail(email) {
     if (!email?.id) return null;
-    const rules = await api.storage.get(RULES_KEY).catch(() => null);
+    const own = ownApi(api);
+    const rules = await own.storage.get(RULES_KEY).catch(() => null);
     const rule = findRule(rules, email);
     if (!rule) return null;
     // Marked before it is sent, so another tab leaves it alone. The entry in
     // the retry list stays until it is sent.
     const entry = await inTurn(async () => {
-      const processed = await api.storage.get(PROCESSED_KEY).catch(() => null);
+      const processed = await own.storage.get(PROCESSED_KEY).catch(() => null);
       const mark = markProcessed(processed, email.id);
       if (!mark.added) return null;
-      await api.storage.set(PROCESSED_KEY, mark.list);
+      await own.storage.set(PROCESSED_KEY, mark.list);
       const added = {
         emailId: email.id, ruleId: rule.id, name: String(email.subject || '').slice(0, 200), items: null,
         since: now(), tries: 1, nextAt: now() + retryDelay(1),
       };
-      await api.storage.set(RETRY_KEY, [...await readRetries(), added]).catch(() => {});
+      await own.storage.set(RETRY_KEY, [...await readRetries(own), added]).catch(() => {});
       return added;
     });
-    return entry ? runRule(entry, rule) : null;
+    return entry ? runRule(own, entry, rule) : null;
   }
 
   /** Try the messages again that a rule could not send, when their time has come. */
@@ -328,13 +344,14 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   async function retryRules() {
     if (retrying) return;
     retrying = true;
+    const own = ownApi(api);
     try {
       const isDue = (e) => e.nextAt <= now() && !sending.has(e.emailId);
-      for (const { emailId } of (await readRetries()).filter(isDue)) {
-        const rules = normalizeRules(await api.storage.get(RULES_KEY).catch(() => null));
+      for (const { emailId } of (await readRetries(own)).filter(isDue)) {
+        const rules = normalizeRules(await own.storage.get(RULES_KEY).catch(() => null));
         let entry = null;
         let rule = null;
-        await changeRetry(emailId, (e) => {
+        await changeRetry(own, emailId, (e) => {
           if (!isDue(e)) return e;
           rule = rules.find((r) => r.enabled && r.id === e.ruleId) ?? null;
           // Switched off or deleted since: no longer wanted.
@@ -343,7 +360,7 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
           entry = { ...e, tries, nextAt: now() + retryDelay(tries) };
           return entry;
         });
-        if (entry) await runRule(entry, rule);
+        if (entry) await runRule(own, entry, rule);
       }
     } finally {
       retrying = false;
@@ -366,8 +383,9 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
 
   async function forgetAccount() {
     // With the administrator's token in use, what is kept is of that account.
-    if ((await rememberedConnection(api))?.mode === SHARED) return;
-    for (const key of ACCOUNT_KEYS) await api.storage.remove(key);
+    const own = ownApi(api);
+    if ((await rememberedConnection(own))?.mode === SHARED) return;
+    for (const key of ACCOUNT_KEYS) await own.storage.remove(key);
   }
 
   async function onNotificationClick({ tag } = {}) {
@@ -394,5 +412,11 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     if (open.length) poller.start();
   }
 
-  return { onAction, onDisconnect, onNewEmail, onNotificationClick, registerUi, resume, retryRules, tracker, poller, sendFlow, upload, reportDone };
+  /** Another account: its frames start anew, and its open imports are followed. */
+  async function accountSwitched() {
+    await noteLogin(api, { switched: true });
+    await resume();
+  }
+
+  return { accountSwitched, onAction, onDisconnect, onNewEmail, onNotificationClick, registerUi, resume, retryRules, tracker, poller, sendFlow, upload, reportDone };
 }

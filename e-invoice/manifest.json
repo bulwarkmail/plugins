@@ -1,7 +1,7 @@
 {
   "id": "e-invoice",
   "name": "E-Invoices",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Bulwark Mail Community",
   "description": "Shows XRechnung and ZUGFeRD / Factur-X invoices as a readable invoice, checks that their sums add up, prints them, and forwards them to your accounting address in one click. Reads the invoice from the XML attachment or from the XML inside the PDF.",
   "type": "ui-extension",

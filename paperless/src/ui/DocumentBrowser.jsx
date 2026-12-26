@@ -6,6 +6,7 @@ import {
 import { getApi, t, formatDate } from './host.js';
 import { Failed, NotConnected, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
 import { RECENT_KEY } from '../lib/connection.js';
+import { errorText, isSwitched } from '../lib/errors.js';
 import { attachDocuments, attachToComposer, downloadDocument } from '../lib/documents.js';
 
 const nameOf = (list, id) => list?.find((x) => x.id === id)?.name || '';
@@ -153,6 +154,12 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
   const pickedDocs = [...picked.values()];
   const filtered = !isDefault({ ...filters, text: '' });
 
+  const failed = (err) => {
+    setActionError(err);
+    // The page of the account before is gone by then; a dialog says it itself.
+    if (isSwitched(err) && !inDialog) api.toast.error(errorText(t, err));
+  };
+
   const attach = async (docs) => {
     setProgress({ current: 1, total: docs.length });
     setActionError(null);
@@ -173,7 +180,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
       }
       if (inDialog) close();
     } catch (err) {
-      setActionError(err);
+      failed(err);
     } finally {
       setProgress(null);
     }
@@ -185,7 +192,7 @@ export function DocumentBrowser({ onClose, inDialog = false, composerId = '', co
     try {
       await downloadDocument(api, client, doc);
     } catch (err) {
-      setActionError(err);
+      failed(err);
     } finally {
       setProgress(null);
     }

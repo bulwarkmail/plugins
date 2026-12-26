@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.4.1 (2026-12-26)
+
+### Fixed
+- After switching accounts, nothing of the first account's Paperless stays on screen, and nothing is sent with the wrong sign-in
+- A rule tries a message again after a passing failure instead of skipping it
+- All documents you ticked are attached, also those from an earlier search
+- The details you pick in the send dialog stay when the lists arrive late
+- Attachment names with umlauts and other letters arrive as they are
+- Disconnect removes what was kept in the browser, and one failed lookup no longer asks for the token again
+
 ## 1.4.0 (2026-12-16)
 
 ### Changed

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- After switching accounts, photos go to the Immich of the account you use
+- Attachments of shared mailboxes can be saved, and albums others shared with you are listed
+- Photo dates in the picker are right in every time zone
+- Disconnect removes the names kept in the browser, and one failed lookup no longer asks for the key again
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed

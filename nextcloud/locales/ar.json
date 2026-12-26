@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud في وضع الصيانة. حاول لاحقًا.",
   "error.server": "حدث خطأ في Nextcloud. حاول لاحقًا.",
   "error.cancelled": "تم الإلغاء.",
+  "error.switched": "لقد انتقلت إلى حساب بريد آخر، لذلك أُوقفت العملية.",
+  "offload.switched": "لم يُرفع {name} لأنك انتقلت إلى حساب بريد آخر.",
   "error.wrong_server": "حدّد المسؤول خادم Nextcloud مختلفًا. اتصل مرة أخرى.",
   "error.wrong_server_host": "حدّد المسؤول Nextcloud على {host}. اتصل بذلك الخادم.",
   "error.login_expired": "استغرق تسجيل الدخول وقتًا طويلًا. ابدأ من جديد.",

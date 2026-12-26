@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { SlotPropsContext } from '@plugin-host/ui';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { composeLine, nextFullHour } from '../src/lib/compose.js';
+import { composeLine, inlineHtml, nextFullHour } from '../src/lib/compose.js';
 import { setApi } from '../src/host.js';
 import { ComposeDialog } from '../src/ui/compose-time.jsx';
 import plugin from '../src/index.js';
@@ -20,6 +20,11 @@ describe('compose logic', () => {
       .toBe('15:00 Berlin / 09:00 New York');
     expect(composeLine({ date: '2026-10-14', time: '15:00', fromZone: 'America/New_York', zones: ['Europe/Berlin'], locale: 'de' }))
       .toBe('21:00 Berlin');
+  });
+  it('goes to the composer as bare text: no paragraph, and nothing the editor would show as an entity', () => {
+    expect(inlineHtml('3:00\u00a0p.\u00a0m. Madrid / 9:00 Lima')).toBe('3:00 p. m. Madrid / 9:00 Lima');
+    const line = composeLine({ date: '2026-10-14', time: '15:00', fromZone: 'Europe/Madrid', zones: ['Europe/Madrid', 'America/New_York'], locale: 'es-u-hc-h12' });
+    expect(inlineHtml(line)).not.toMatch(/[&<>\u00a0]/);
   });
   it('gives nothing without zones or a time', () => {
     expect(composeLine({ date: '2026-10-14', time: '15:00', fromZone: 'UTC', zones: [] })).toBe('');
@@ -70,7 +75,7 @@ describe('composer Options entry and dialog', () => {
     await type(byLabel(ui.container, 'Date'), '2026-10-14');
     await type(byLabel(ui.container, 'Time in Berlin'), '15:00');
     await click(button(ui.container, 'Insert'));
-    expect(api.calls('composer.replaceSelection')).toEqual([{ method: 'composer.replaceSelection', args: ['composer-42', { text: '15:00 Berlin / 09:00 New York' }] }]);
+    expect(api.calls('composer.replaceSelection')).toEqual([{ method: 'composer.replaceSelection', args: ['composer-42', { html: '15:00 Berlin / 09:00 New York' }] }]);
     expect(onResult).toHaveBeenCalledWith('15:00 Berlin / 09:00 New York');
     await ui.unmount();
   });

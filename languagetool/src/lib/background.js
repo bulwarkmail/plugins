@@ -19,7 +19,7 @@ import { CREDENTIALS, endpointFor, readAdmin } from './config.js';
 import { LT_LANGUAGES } from './languages.js';
 import { createCache } from './cache.js';
 import { createBudget, ignoreKey, runCheck } from './checker.js';
-import { KEYS, addToDictionary, disableRule, loadAll } from './prefs.js';
+import { KEYS, addToDictionary, disableRule, loadAll, noteSwitch } from './prefs.js';
 import { wordMatcher } from './words.js';
 
 export const CHECKER_ID = 'languagetool';
@@ -166,7 +166,7 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
     api.host?.onFeaturesChange?.(() => recheck());
     // The settings section (or another tab) changed the choices or the dictionary.
     unsubscribe.push(api.storage.onChange(({ key }) => {
-      if (key !== KEYS.prefs && key !== KEYS.dictionary) return;
+      if (!Object.values(KEYS).includes(key)) return;
       void refreshPrefs().then((changed) => { if (changed) recheck(); }).catch(() => {});
     }));
     // The administrator changed the setup.
@@ -176,11 +176,13 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
     return handle;
   }
 
+  const onAccountSwitch = () => noteSwitch(api);
+
   function dispose() {
     for (const off of unsubscribe.splice(0)) {
       try { off?.(); } catch { /* already gone */ }
     }
   }
 
-  return { activate, check, onAction, dispose, get handle() { return handle; }, get admin() { return admin; } };
+  return { activate, check, onAccountSwitch, onAction, dispose, get handle() { return handle; }, get admin() { return admin; } };
 }

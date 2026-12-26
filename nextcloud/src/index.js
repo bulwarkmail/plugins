@@ -10,7 +10,8 @@ import {
   CONNECTION_KEY, getConnection, onDisconnect as cleanUpAccount, rememberedConnection,
 } from './lib/connection.js';
 import { createClient } from './lib/client.js';
-import { NcError, errorText } from './lib/errors.js';
+import { NcError, errorText, isSwitched } from './lib/errors.js';
+import { noteLogin, ownApi } from './lib/login.js';
 import { offerLargeUpload } from './lib/offload.js';
 import { emlName } from './lib/save.js';
 import { applyPickerResult } from './lib/picker-result.js';
@@ -49,23 +50,28 @@ export async function offerSlots(api, connected) {
   await Promise.resolve(api.ui.setOfferedSlots?.(connected ? CONNECTED_SLOTS : ALL_SLOTS)).catch(() => {});
 }
 
-/** The connection as seen last, then as the server has it once the page settled. */
-async function followConnection(api) {
-  const remembered = await rememberedConnection(api);
-  if (remembered) await offerSlots(api, remembered.connected);
-  api.storage.onChange?.(CONNECTION_KEY, ({ value }) => { void offerSlots(api, value?.connected === true); });
+/**
+ * The active account's connection as seen last, then as the server has it
+ * once the page settled. The webmail keeps the offer per mail account.
+ */
+async function offerForLogin(api) {
+  const own = ownApi(api);
+  const remembered = await rememberedConnection(own);
+  if (remembered) await offerSlots(own, remembered.connected);
   setTimeout(() => {
-    void getConnection(api).then((conn) => offerSlots(api, !!conn), () => {});
+    void getConnection(own).then((conn) => offerSlots(own, !!conn), () => {});
   }, remembered ? 8000 : 0);
 }
 
 export async function activate(api) {
+  await noteLogin(api);
   bg = api;
   setApi(api);
   await registerActions(api).catch((err) => api.log.warn('setActions failed', err));
   api.i18n.onLocaleChange(() => { void registerActions(api).catch(() => {}); });
   api.plugin.onSettingsChange?.((settings) => { void registerTalk(api, settings).catch(() => {}); });
-  await followConnection(api).catch(() => {});
+  api.storage.onChange?.(CONNECTION_KEY, ({ value }) => { void offerSlots(api, value?.connected === true); });
+  await offerForLogin(api).catch(() => {});
 }
 
 /**
@@ -135,12 +141,26 @@ export async function onAction(api, { surface, actionId, context } = {}) {
 }
 
 export const hooks = {
-  onAction: (payload) => (bg ? onAction(bg, payload) : undefined),
+  onAction: async (payload) => {
+    if (!bg) return undefined;
+    try {
+      return await onAction(ownApi(bg), payload);
+    } catch (err) {
+      if (!isSwitched(err)) throw err;
+      bg.toast.error(errorText(bg.i18n.t, err));
+      return undefined;
+    }
+  },
+  onAccountSwitch: async () => {
+    if (!bg) return;
+    await noteLogin(bg, { switched: true });
+    await offerForLogin(bg).catch(() => {});
+  },
   onBeforeBlobUpload: (fileId, info) => (bg ? offerLargeUpload(bg, fileId, info) : undefined),
   // Disconnect in Settings: the app waits for this (5 s), then deletes the credential.
-  onDisconnect: async (payload) => { if (bg) await cleanUpAccount(bg, payload).catch(() => {}); },
+  onDisconnect: async (payload) => { if (bg) await cleanUpAccount(ownApi(bg), payload).catch(() => {}); },
   // Removed by the user (or the administrator while the app is open): the same clean-up.
-  onUninstall: async () => { if (bg) await cleanUpAccount(bg).catch(() => {}); },
+  onUninstall: async () => { if (bg) await cleanUpAccount(ownApi(bg)).catch(() => {}); },
 };
 
 export const slots = {

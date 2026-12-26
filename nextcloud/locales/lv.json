@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud ir apkopes režīmā. Mēģiniet vēlāk.",
   "error.server": "Nextcloud radās kļūda. Mēģiniet vēlāk.",
   "error.cancelled": "Atcelts.",
+  "error.switched": "Jūs pārslēdzāties uz citu pasta kontu, tāpēc darbība tika apturēta.",
+  "offload.switched": "{name} netika augšupielādēts, jo jūs pārslēdzāties uz citu pasta kontu.",
   "error.wrong_server": "Administrators iestatīja citu Nextcloud serveri. Savienojiet vēlreiz.",
   "error.wrong_server_host": "Administrators iestatīja Nextcloud uz {host}. Savienojieties ar šo serveri.",
   "error.login_expired": "Pierakstīšanās ilga pārāk ilgi. Sāciet no jauna.",

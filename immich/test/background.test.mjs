@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground } from '../src/lib/background.js';
+import { noteLogin } from '../src/lib/login.js';
 import { activate, hooks, slots } from '../src/index.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
@@ -169,6 +170,33 @@ describe('connection state', () => {
     await createBackground(a).onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'invoice.pdf', type: 'application/pdf' } });
     expect(uploads).toHaveLength(0);
     expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(['Immich only takes photos and videos, not invoice.pdf.']);
+  });
+});
+
+describe('a switch to another mail account', () => {
+  it('stops a save that has not gone out yet, and says so', async () => {
+    const { api: a, uploads } = api({ extra: { 'email.getAttachment': async () => {
+      a.switchAccount('b');
+      await bg.accountSwitched();
+      return { name: 'beach.jpg', type: 'image/jpeg', size: 1, data: new Uint8Array([1]).buffer };
+    } } });
+    const bg = createBackground(a);
+    await noteLogin(a);
+    await bg.onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'beach.jpg' } });
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual([manifest.locales.en['error.switched']]);
+  });
+
+  it('offers the settings row by what the other account has, as the webmail keeps it per account', async () => {
+    const { api: a } = api();
+    const bg = createBackground(a);
+    await a.storage.set('connection', { state: 'connected', base: BASE });
+    await bg.start();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
+    a.switchAccount('b');
+    await a.storage.set('connection', { state: 'disconnected', suggestedServer: '' });
+    await bg.accountSwitched();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
   });
 });
 

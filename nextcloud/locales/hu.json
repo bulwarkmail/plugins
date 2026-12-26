@@ -36,6 +36,8 @@
   "error.maintenance": "A Nextcloud karbantartási módban van. Próbáld újra később.",
   "error.server": "Hiba történt a Nextcloudban. Próbáld újra később.",
   "error.cancelled": "Megszakítva.",
+  "error.switched": "Másik levelezőfiókra váltottál, ezért a művelet leállt.",
+  "offload.switched": "{name} nem lett feltöltve, mert másik levelezőfiókra váltottál.",
   "error.wrong_server": "A rendszergazda másik Nextcloud-szervert állított be. Csatlakozz újra.",
   "error.wrong_server_host": "A rendszergazda ezt a Nextcloud-szervert állította be: {host}. Ehhez csatlakozz.",
   "error.login_expired": "A bejelentkezés túl sokáig tartott. Kezdd újra.",

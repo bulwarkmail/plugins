@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud je v režimu údržby. Zkuste to později.",
   "error.server": "V Nextcloudu došlo k chybě. Zkuste to později.",
   "error.cancelled": "Zrušeno.",
+  "error.switched": "Přepnuli jste na jiný poštovní účet, proto byla akce zastavena.",
+  "offload.switched": "{name} se nenahrál, protože jste přepnuli na jiný poštovní účet.",
   "error.wrong_server": "Správce nastavil jiný server Nextcloudu. Připojte se znovu.",
   "error.wrong_server_host": "Správce nastavil Nextcloud na {host}. Připojte se k tomuto serveru.",
   "error.login_expired": "Přihlášení trvalo příliš dlouho. Začněte znovu.",

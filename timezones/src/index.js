@@ -9,7 +9,7 @@
 // list of people on the settings page.
 
 import { getApi, locale, t, userZone } from './host.js';
-import { loadAddressZones } from './lib/address-zones.js';
+import { SWITCHED_KEY, loadAddressZones } from './lib/address-zones.js';
 import { clockSection, untilNextMinute } from './lib/clock.js';
 import { eventZones, outsideHoursWarning } from './lib/event.js';
 import { senderNotice, senderTime } from './lib/sender.js';
@@ -53,6 +53,11 @@ export const hooks = {
     if (typeof composerId !== 'string' || !composerId) return;
     // Not awaited: the host times hooks out, the dialog stays open longer.
     void Promise.resolve(openComposeDialog(api, composerId)).catch(() => {});
+  },
+
+  /** Another mail account: the settings page lists its people. */
+  onAccountSwitch() {
+    void Promise.resolve(getApi()?.storage.set(SWITCHED_KEY, Date.now())).catch(() => {});
   },
 
   /** Adds "Outside 08:00–20:00 for …" to the event form's warnings. */

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- Automatic forwarding sends each invoice once, also with Bulwark open in several tabs, tries again after a failure and says when it gives up
+- All invoices of a message are forwarded when only the invoice file is sent
+- Nothing is forwarded from messages marked as junk or phishing
+- An attachment that couldn't be downloaded is looked at again later
+- Each account keeps its own invoice records after a switch
+- Large PDF files are read quickly
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed

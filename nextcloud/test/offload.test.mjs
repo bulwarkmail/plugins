@@ -13,6 +13,8 @@ const connected = async () => [{ credentialId: 'nextcloud', origin: ORIGIN, user
 const SHARE = { usePassword: false, password: '', includePassword: false, expireDate: '' };
 const UPLOAD = { action: 'upload', share: SHARE };
 const leftOut = (fileId) => ({ externalAttachment: true, html: '', text: '', fileId });
+/** The composer takes no empty list of links: the file stays on its chip as failed, and Send stops. */
+const failed = (fileId) => ({ ...leftOut(fileId), links: [] });
 
 let batches = 0;
 /** What the webmail tells about one file, added together with `others`. */
@@ -22,7 +24,7 @@ function info(size, { tooLarge = null, others = [], id = `b${++batches}`, name =
 }
 
 /** An api with a small Nextcloud behind it; `answers` are the dialog's, in order. */
-function apiWith({ settings = {}, answers = [], accounts = connected, share, progress = async () => true, config = {} } = {}) {
+function apiWith({ settings = {}, answers = [], accounts = connected, share, progress = async () => true, config = {}, extra = {} } = {}) {
   const queue = [...answers];
   const requests = [];
   const api = fakeApi({
@@ -42,6 +44,7 @@ function apiWith({ settings = {}, answers = [], accounts = connected, share, pro
         if (init.method === 'PROPFIND') return proxyResponse('<d:multistatus xmlns:d="DAV:"></d:multistatus>', { status: 207 });
         return proxyResponse('', { status: 201 });
       },
+      ...extra,
     },
   });
   return { api, requests };
@@ -140,6 +143,44 @@ describe('the large-file offer', () => {
     expect(await offerLargeUpload(api, 'f1', info(50 * MB))).toEqual(leftOut('f1'));
     expect(requests.some((r) => r.includes('/shares'))).toBe(false);
     expect(requests.at(-1)).toBe('DELETE /remote.php/dav/files/alice/Up/f1.mp4');
+  });
+
+  describe('when another mail account becomes active meanwhile', () => {
+    const switchTo = async (api, id) => {
+      api.switchAccount(id);
+      await hooks.onAccountSwitch({ accountId: id, previousAccountId: 'a' });
+    };
+    const told = (api) => api.calls('toast.error').map((c) => c.args[0]);
+
+    it('stops the upload and says so, and sends nothing more under the other one', async () => {
+      const files = [{ name: 'b.mp4', size: 20 * MB, tooLarge: null }];
+      const { api, requests } = apiWith({ answers: [UPLOAD, UPLOAD], extra: {
+        // Between the question and the upload.
+        'upfiles.get': async (id) => {
+          await switchTo(api, 'b');
+          return Object.assign(new Blob([new Uint8Array(3)]), { name: `${id}.mp4` });
+        },
+      } });
+      await activate(api);
+      expect(await hooks.onBeforeBlobUpload('f1', info(50 * MB, { id: 'switched', others: files }))).toEqual(failed('f1'));
+      // The composer goes on with the next file of the same drop.
+      expect(await hooks.onBeforeBlobUpload('f2', info(20 * MB, { id: 'switched', name: 'b.mp4', others: files }))).toEqual(failed('f2'));
+      expect(requests.filter((r) => !r.includes('/cloud/user'))).toEqual([]);
+      expect(told(api)).toEqual([expect.stringContaining('video.mp4 was not uploaded'), expect.stringContaining('b.mp4 was not uploaded')]);
+    });
+
+    it('keeps the file as failed when its question was still open', async () => {
+      let answer;
+      const { api, requests } = apiWith({ extra: { 'ui.openDialog': () => new Promise((resolve) => { answer = resolve; }) } });
+      await activate(api);
+      const result = hooks.onBeforeBlobUpload('f1', info(50 * MB));
+      while (!answer) await new Promise((r) => setTimeout(r, 0));
+      await switchTo(api, 'b');
+      answer(UPLOAD);
+      expect(await result).toEqual(failed('f1'));
+      expect(requests.filter((r) => /PUT|MKCOL|shares/.test(r))).toEqual([]);
+      expect(told(api)).toHaveLength(1);
+    });
   });
 
   it('is the onBeforeBlobUpload hook', async () => {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- After switching accounts, documents go to the Papra of the account you use
+- Try again works when the organizations couldn't be loaded
+- Disconnect removes what was kept in the browser, and one failed lookup no longer asks for the token again
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed

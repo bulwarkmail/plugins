@@ -2,11 +2,14 @@
 // used, switch to another one, disconnect.
 
 import { createElement as h } from 'react';
-import { getApi } from '../lib/host.js';
 import { ConnectionSettings, useConnection } from './connection-ui.js';
+import { PerLogin } from './per-login.js';
 
 export function SettingsSection() {
-  const api = getApi();
+  return h(PerLogin, { render: (api) => h(Connection, { api }) });
+}
+
+function Connection({ api }) {
   const connection = useConnection(api);
   return h(ConnectionSettings, { api, connection });
 }
