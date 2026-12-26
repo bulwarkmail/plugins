@@ -37,7 +37,7 @@ const isRateLimit = (err) => /at most \d+ forwards a minute/.test(String(err?.me
 /**
  * `findInvoice(email)`: { invoice, source } or null, throws when a file
  * couldn't be read. `onInvoice(email)`: the message holds one.
- * `isUnwanted(email)`: junk, phishing or deleted. `enqueue(work)`: runs
+ * `isUnwanted(email)`: not to be forwarded on its own. `enqueue(work)`: runs
  * after the work before it.
  */
 export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enqueue }) {

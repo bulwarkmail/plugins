@@ -68,13 +68,15 @@ describe('background', () => {
     expect(auto.calls('email.forward')).toHaveLength(1);
   });
 
-  it('does not forward junk, phishing or deleted messages on its own', async () => {
+  it('does not forward junk, deleted or unverified messages on its own', async () => {
     const mail = {
       junkFolder: { mailboxIds: ['junk'] },
       trashFolder: { mailboxIds: ['trash'] },
       markedJunk: { keywords: ['$Junk'] },
       markedPhishing: { keywords: ['$phishing', '$notjunk'] },
       markedNotJunk: { keywords: ['$junk', '$notjunk'] },
+      failedDmarc: { auth: { spf: { result: 'pass' }, dmarc: { result: 'fail' } } },
+      softfail: { auth: { spf: { result: 'softfail' }, dmarc: { result: 'none' } } },
       ordinary: {},
     };
     const api = await start({
@@ -90,7 +92,7 @@ describe('background', () => {
     await vi.waitFor(() => expect(forwarded()).toContain('ordinary'));
     expect(forwarded()).toEqual(['markedNotJunk', 'ordinary']);
     // They still get their tag.
-    expect(api.calls('email.setKeyword')).toHaveLength(6);
+    expect(api.calls('email.setKeyword')).toHaveLength(8);
   });
 
   describe('forwarding on its own', () => {

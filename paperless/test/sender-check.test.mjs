@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isDoubtful } from '../src/lib/sender-check.js';
 
@@ -25,4 +26,8 @@ describe('the sender check', () => {
     expect(isDoubtful({ auth })).toBe(false);
   });
 
+  it('is the same file in paperless and e-invoice', () => {
+    const file = (plugin) => readFileSync(new URL(`../../${plugin}/src/lib/sender-check.js`, import.meta.url), 'utf8');
+    expect(file('e-invoice')).toBe(file('paperless'));
+  });
 });
