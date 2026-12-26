@@ -7,6 +7,9 @@
 ### Changed
 - Your own category rules stay out of the filters of shared mailboxes. In a shared inbox, the tabs sort as with "When the inbox opens"
 
+### Fixed
+- After switching accounts, the settings page shows the account you switched to, and saves for that one
+
 ## 1.2.1 (2026-12-25)
 
 ### Fixed

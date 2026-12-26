@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.4.1 (2026-12-26)
+
+### Added
+- Files the mail server is too small for can be attached as well: the plugin offers to upload them to Nextcloud, whatever their size
+- Shared files are a list at the end of the message that looks like your Nextcloud, with its name, colour, logo and file icons, and a Download button per file that starts the download at once. Several files share one line with their number, total size and expiry date
+
+### Changed
+- Large files upload while you go on writing, with the progress on the attachment. Before, the dialog stayed in front of the message until the upload was done
+- Files attached together are asked about once
+- The file picker offers only a link for files over 25 MB, which it can't attach as a copy
+- Needs Bulwark 1.26.0 or later
+
+### Fixed
+- After switching accounts, nothing of the first account's Nextcloud stays on screen. An upload still running stops and says so, and the file stays in the message marked as failed
+- A link is never made without the password you asked for
+- Resuming an upload never replaces a file that took its name meanwhile, and doesn't send a finished file again when only sharing had failed
+- Folders open and uploads work for Nextcloud users with an apostrophe in their name
+- Messages of shared mailboxes and messages with long subjects can be saved to Nextcloud
+- Disconnect removes the file and album names kept in the browser, and one failed lookup no longer counts as disconnected
+
 ## 1.4.0 (2026-12-25)
 
 ### Added

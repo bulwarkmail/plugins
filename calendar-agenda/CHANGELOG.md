@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.5.1 (2026-12-26)
+
+### Fixed
+- After switching accounts, the agenda shows the events of the account you use, in the one place you chose for it
+- Events and settings changed while the agenda loads show up at once
+
 ## 1.5.0 (2026-12-16)
 
 ### Changed

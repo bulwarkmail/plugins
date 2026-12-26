@@ -1,7 +1,7 @@
 {
   "id": "languagetool",
   "name": "LanguageTool",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "Bulwark Mail Community",
   "description": "Underlines spelling, grammar and style mistakes while you write, with suggestions to fix them. Sends the text you write to the LanguageTool server your administrator set up. Nothing is sent while a message is to be signed or encrypted.",
   "type": "ui-extension",

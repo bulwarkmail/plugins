@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.3.1 (2026-12-26)
+
+### Fixed
+- The link in a new task opens the message in the right account, also with several accounts signed in and for shared mailboxes. Links in older tasks stay as they are
+- A message shows as made into a task only in the mailbox it is in
+- After changing the task service, the projects of the service you chose last are listed
+
 ## 1.3.0 (2026-12-16)
 
 ### Added

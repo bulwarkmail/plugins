@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.2.1 (2026-12-26)
+
+### Fixed
+- The time line goes to the cursor instead of a paragraph of its own
+- Working hours from 0 to 24 give no warning for an event over midnight
+- After switching accounts, the settings list the people of the account you switched to
+
 ## 1.2.0 (2026-12-16)
 
 ### Changed

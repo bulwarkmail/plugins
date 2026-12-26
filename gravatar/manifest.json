@@ -1,7 +1,7 @@
 {
   "id": "gravatar",
   "name": "Gravatar avatars",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "Bulwark Mail Community",
   "description": "Shows the Gravatar picture of people who have one, in the message list and the reader.",
   "type": "hook",

@@ -1,7 +1,7 @@
 {
   "id": "calendar-agenda",
   "name": "Calendar agenda",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "Bulwark Mail Community",
   "description": "Shows an agenda of your upcoming calendar events in the sidebar, beside a message, in a side panel or in a bar at the top.",
   "type": "sidebar-app",
