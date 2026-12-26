@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- Every keyword on the list is checked. Keywords after the 200th were left out
+- A keyword of several words is found across line breaks and extra spaces, and a card number right after another number
+- A file with an unusual last extension no longer passes the list of allowed types
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed

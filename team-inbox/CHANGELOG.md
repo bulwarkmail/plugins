@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- After switching to another login, the plugin follows it: address, groups and badges are those of the login you use
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed

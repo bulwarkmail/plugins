@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 2.6.1 (2026-12-26)
+
+### Changed
+- Undo is offered only where it brings everything back
+- Text from messages and files is kept apart from your request more strictly
+- Catch me up says when it left out older unread mail, and doesn't count a run that couldn't read the inbox
+
+### Fixed
+- Changing and deleting events works, an event counts as added only when the webmail created it, and an event over several days shows on each of them
+- Times are shown and inserted in the time zone of your settings
+- A rewrite, translation or grammar check that was cut off is no longer offered as the complete text, and a result never replaces text you wrote meanwhile
+- Messages and tasks of team and shared mailboxes belong to the right mailbox. For an invitation there, the assistant sends you to the message to answer it
+- Each account has its own chats after a switch, and earlier chats stay when a new one can't be stored
+- Batches leave out Trash and Junk, and changing one postal address of a contact keeps the others
+- With composers open in several tabs, the assistant uses the message of the one you write in
+
 ## 2.6.0 (2026-12-16)
 
 ### Changed

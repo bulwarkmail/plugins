@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.4.1 (2026-12-26)
+
+### Fixed
+- The question lists and counts the people who would get the reply, also when the message has a Reply-To address
+
 ## 1.4.0 (2026-12-16)
 
 ### Changed
