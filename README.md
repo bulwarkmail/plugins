@@ -148,6 +148,26 @@ tagged commit, and a reviewer approves each version before it is published.
    git push origin main
    git push origin smime@1.4.0
    ```
+5. When the Publish workflow is green, review the version and approve it:
+
+   ```
+   npm run directory -- show smime@1.4.0
+   npm run directory -- approve smime@1.4.0 --sha256 <hash> --notes "What you checked"
+   ```
+
+   `show` prints the checks, the permissions and what changed, and unpacks the
+   bundle next to the version before it. Read the code there; `approve` takes
+   the hash `show` printed and waits until the version is live. `reject` takes
+   the same options. A reviewer can also decide under
+   https://extensions.bulwarkmail.org/admin/submissions.
+
+`npm run directory` starts the Official extensions workflow in
+bulwarkmail/extensions-directory. It needs only the GitHub CLI, signed in as
+the person who allowed it, and works for the plugins of the Bulwark
+organization that the Publish workflow submitted. The right runs out after 180
+days; a super admin allows it again under
+https://extensions.bulwarkmail.org/admin/tokens. The runs are public, so keep
+private things out of the notes.
 
 The Publish workflow then checks that the plugin is in publish.json, that the
 manifest has the tag's version and that the commit is on main, runs the
@@ -159,9 +179,12 @@ on the run but is still submitted.
 
 publish.json lists the folders that are published and the ones that are not,
 with the reason. A new plugin goes into one of the two, or CI fails. Before
-its first release, a directory admin adds a trusted publisher for it:
-repository bulwarkmail/plugins, workflow `.github/workflows/publish.yml`,
-environment `extensions`, the folder name as subpath, tags only.
+its first release, once it is on main, reserve its name. This also lets the
+Publish workflow submit it:
+
+```
+npm run directory -- reserve flights
+```
 
 A plugin that uses the UI kit (`@plugin-host/ui`), the composer API or the
 other plugin features of webmail 1.15.0 needs `"minAppVersion": "1.15.0"`
