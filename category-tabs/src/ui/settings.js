@@ -7,7 +7,7 @@ import {
   Select, SettingRow, Stack, Switch, TagInput, Text,
 } from '@plugin-host/ui';
 import { BUILT_IN, ICONS, defaultConfig, normalizeConfig, tabLabel } from '../lib/rules.js';
-import { SWITCHED_KEY, loadOverrides, read, save as store, watch } from '../lib/store.js';
+import { ACCOUNT_KEY, accountId, loadOverrides, read, save as store, watch } from '../lib/store.js';
 
 /** Wait after the last change before saving, so typing a name saves once. */
 export const SAVE_DELAY_MS = 500;
@@ -81,12 +81,16 @@ export function makeSettings(React, api) {
     const [sieve, setSieve] = useState(true);
     const pending = useRef(null);
     const latest = useRef({ config: null, overrides: {} });
+    // The account the settings on screen are of.
+    const account = useRef(null);
 
     useEffect(() => {
       let live = true;
       const load = async () => {
         // Drawn as soon as storage answers; the Sieve check follows.
         void api.sieve.isSupported().then((supported) => { if (live) setSieve(!!supported); }, () => { if (live) setSieve(false); });
+        // First, so a switch while the rest is read shows below.
+        account.current = await accountId(api);
         const [stored, pins] = await Promise.all([read(api, 'config'), loadOverrides(api)]);
         if (!live) return;
         const next = normalizeConfig(stored);
@@ -95,8 +99,10 @@ export function makeSettings(React, api) {
         setOverrides(pins);
       };
       void load();
-      // Another account: its own settings, and a change not saved yet isn't for it.
-      const stopSwitch = api.storage.onChange(SWITCHED_KEY, () => {
+      // Another account: its own settings, and a change not saved yet isn't
+      // for it. Another tab that switches to this account changes nothing here.
+      const stopSwitch = api.storage.onChange(ACCOUNT_KEY, ({ value }) => {
+        if (value?.id === account.current) return;
         clearTimeout(pending.current);
         pending.current = null;
         setOpen(null);
@@ -130,9 +136,13 @@ export function makeSettings(React, api) {
       if (!pending.current) return;
       clearTimeout(pending.current);
       pending.current = null;
+      const { config: shownConfig, overrides: shownOverrides } = latest.current;
+      const shownAccount = account.current;
       try {
-        await store(api, 'config', latest.current.config);
-        await store(api, 'senderOverrides', latest.current.overrides);
+        // Switched just now: they aren't this account's.
+        if (await accountId(api) !== shownAccount) return;
+        await store(api, 'config', shownConfig);
+        await store(api, 'senderOverrides', shownOverrides);
       } catch {
         api.toast.error(t('error.save'));
       }

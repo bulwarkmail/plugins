@@ -6,7 +6,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { makeSettings, SAVE_DELAY_MS } from '../src/ui/settings.js';
 import { defaultConfig } from '../src/lib/rules.js';
-import { SWITCHED_KEY, loadConfig, save, shareSettings } from '../src/lib/store.js';
+import { loadConfig, noteAccount, save, shareSettings } from '../src/lib/store.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -58,6 +58,7 @@ describe('category-tabs settings', () => {
     vi.useFakeTimers();
     const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
     const named = (label) => { const c = defaultConfig(); return { ...c, tabs: [...c.tabs, { ...c.tabs[1], id: 'own', label, custom: true }] }; };
+    await noteAccount(api);
     await api.storage.set('config', named('Of a'));
     api.switchAccount('b');
     await api.storage.set('config', named('Of b'));
@@ -66,10 +67,34 @@ describe('category-tabs settings', () => {
     // Not saved yet when the account changes.
     fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
     api.switchAccount('b');
-    await act(async () => { await api.storage.set(SWITCHED_KEY, 1); });
+    await act(async () => { await noteAccount(api, { switched: true }); });
     expect(screen.queryByText('Of a')).toBeNull();
     expect(screen.getByText('Of b')).toBeTruthy();
     expect(await saved(api)).toEqual(named('Of b'));
+  });
+
+  it('saves nothing into an account switched to a moment ago', async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
+    await noteAccount(api);
+    await act(async () => { render(React.createElement(makeSettings(React, api))); });
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    // The background has not said so yet.
+    api.switchAccount('b');
+    await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS); });
+    expect(api.storageOf('b')).toEqual({});
+  });
+
+  it('keeps a change being made when another tab switches to the same account', async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
+    await noteAccount(api);
+    await act(async () => { render(React.createElement(makeSettings(React, api))); });
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    vi.setSystemTime(Date.now() + 1000);
+    await act(async () => { await noteAccount(api, { switched: true }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS); });
+    expect((await loadConfig(api)).tabs.find((x) => x.id === 'social').enabled).toBe(false);
   });
 
   it('moves a tab with Move up and Move down instead of order numbers', async () => {

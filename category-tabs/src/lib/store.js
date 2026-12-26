@@ -30,8 +30,19 @@ export function watch(api, key, fn) {
   return () => { for (const stop of stops) stop?.(); };
 }
 
-/** Written by the background after a switch to another account: the settings page reads that account's. */
-export const SWITCHED_KEY = 'switched';
+/** Names the account whose storage this is: `{ id, at }`. Written by the background, so the settings page hears of a switch. */
+export const ACCOUNT_KEY = 'account';
+
+export async function accountId(api) {
+  return (await api.storage.get(ACCOUNT_KEY))?.id ?? null;
+}
+
+/** For the background, at start and after each switch. */
+export async function noteAccount(api, { switched = false } = {}) {
+  const known = await accountId(api);
+  if (known && !switched) return;
+  await api.storage.set(ACCOUNT_KEY, { id: known ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`, at: Date.now() });
+}
 
 /** The account's tabs and mode, null when none were saved yet. */
 export async function savedConfig(api) {
