@@ -65,10 +65,11 @@ async function make({ cn, email, issuer, publicKey, signingKey, extensions, notB
  * A certificate authority, self-signed unless `issuer` (another makeCa result) signs it.
  * `ca: false` leaves the CA flag out; `keyUsage` replaces keyCertSign + cRLSign;
  * `nameConstraints` (a domain) adds a non-critical name constraints extension permitting it.
+ * `email` goes into the subject.
  * `algorithm` is a WebCrypto key algorithm (ECDSA P-256 unless given; see rsaKey).
  */
 export async function makeCa(cn, {
-  issuer, ca = true, pathLen, keyUsage: bits = ['keyCertSign', 'cRLSign'], notBefore, notAfter, nameConstraints, algorithm = EC,
+  issuer, ca = true, pathLen, keyUsage: bits = ['keyCertSign', 'cRLSign'], notBefore, notAfter, nameConstraints, email, algorithm = EC,
 } = {}) {
   const key = await crypto.subtle.generateKey(algorithm, false, ['sign', 'verify']);
   const extensions = [basicConstraints(ca, pathLen), ...(bits ? [keyUsage(bits)] : [])];
@@ -81,7 +82,7 @@ export async function makeCa(cn, {
     }));
   }
   const made = await make({
-    cn, issuer, publicKey: key.publicKey, signingKey: issuer ? issuer.key.privateKey : key.privateKey, extensions, notBefore, notAfter,
+    cn, email, issuer, publicKey: key.publicKey, signingKey: issuer ? issuer.key.privateKey : key.privateKey, extensions, notBefore, notAfter,
   });
   return { key, ...made };
 }

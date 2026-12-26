@@ -55,13 +55,36 @@ const NOTED = /Bulwark[^\r\n]*\s+-----BEGIN CMS-----/;
 /** Whether `text` holds an encrypted draft as it is stored: the note, then the CMS. */
 export const holdsSealedDraft = (text) => typeof text === 'string' && NOTED.test(text);
 
+/** The text body of a draft that holds a CMS, or undefined. */
+const sealedText = (email) => ((email && email.textBody) || [])
+  .map((part) => (part && part.partId ? email.bodyValues?.[part.partId]?.value : undefined))
+  .find((text) => armoredCms(text));
+
 /** The PEM text of the CMS in a draft's text body, or null for a draft the plugin didn't encrypt. */
-export function draftCms(email) {
-  for (const part of (email && email.textBody) || []) {
-    const found = armoredCms(part && part.partId ? email.bodyValues?.[part.partId]?.value : undefined);
-    if (found) return found;
-  }
-  return null;
+export const draftCms = (email) => armoredCms(sealedText(email));
+
+/** The note above the CMS, in the language the draft was saved in. */
+export const draftNote = (email) => (sealedText(email) ?? '').split('-----BEGIN CMS-----')[0].trim();
+
+const HTML_ARMOR = /-----BEGIN CMS-----[\s\S]*?-----END CMS-----/;
+const SEALED_PART = /^[0-9a-f-]{36}\.p7m$/i;
+
+// The CMS in the composer's HTML is one line per <br> or paragraph. The paragraphs it begins
+// and ends in stay whole.
+const tagsAround = (html) => (html.match(/<[^>]*>/g) || []).filter((tag) => !/^<br\b/i.test(tag)).join('')
+  .replace(/<(\w+)[^>]*><\/\1>/g, '');
+
+/**
+ * What the user added in a composer that holds an encrypted draft as it is stored: `draft`
+ * without the note, the CMS and the encrypted parts.
+ */
+export function writtenBeside(draft, note) {
+  return {
+    ...draft,
+    body: String(draft.body || '').replace(ARMOR, '').replace(note, '').trim(),
+    htmlBody: typeof draft.htmlBody === 'string' ? draft.htmlBody.replace(HTML_ARMOR, tagsAround).replace(note, '') : undefined,
+    attachments: (draft.attachments || []).filter((att) => !(att.type === PART_TYPE && SEALED_PART.test(att.name))),
+  };
 }
 
 /** What draftContent wrote, or null when the bytes are something else. */
