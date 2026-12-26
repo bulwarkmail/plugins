@@ -220,6 +220,31 @@ describe('trusted issuers and certificates', () => {
     expect(certs).toEqual([]);
   });
 
+  it('imports everyone\'s certificate from a file with several, and leaves their issuers alone', async () => {
+    const root = await makeCa('Example Root');
+    const issuing = await makeCa('Example Mail CA', { issuer: root });
+    const bob = await makeLeaf(issuing, { cn: 'Bob', emails: ['bob@example.org'] });
+    const carol = await makeLeaf(null, { cn: 'Carol', emails: ['carol@example.org'] });
+    const importing = async (file) => {
+      const api = fakeApi();
+      const certs = [];
+      const { d } = certDeps({ savePublicCert: async (c) => { certs.push(c); } });
+      const { SettingsSection } = makeUi(api, d);
+      await act(async () => { render(React.createElement(SettingsSection)); });
+      await pickFile(api, 'Certificate file', file);
+      cleanup();
+      return { api, emails: certs.map((c) => c.email) };
+    };
+    const chain = await importing([bob, issuing, root].map((c) => pem(c.der)).join('\n'));
+    expect(chain.emails).toEqual(['bob@example.org']);
+    const people = await importing([bob, carol, bob].map((c) => pem(c.der)).join('\n'));
+    expect(people.emails).toEqual(['bob@example.org', 'carol@example.org']);
+    expect(people.api.calls('toast.success')[0].args[0]).toBe('Imported certificate for bob@example.org, carol@example.org');
+    const issuers = await importing([issuing, root].map((c) => pem(c.der)).join('\n'));
+    expect(issuers.emails).toEqual([]);
+    expect(issuers.api.calls('toast.error')[0].args[0]).toBe('Certificate import failed: The certificate has no email address');
+  });
+
   it('imports a certificate authority from a PEM file as a trusted issuer', async () => {
     const ca = await makeCa('Example Corp Mail CA');
     const api = fakeApi();

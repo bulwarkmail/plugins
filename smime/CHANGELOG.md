@@ -9,6 +9,7 @@
 - An encrypted message with Bcc recipients goes out as separate copies: one for To and Cc, and one for each Bcc recipient. Sent keeps the first, without the Bcc list. It can't be scheduled, and Undo isn't available for it
 
 ### Fixed
+- A recipient's certificate can be imported from a file with several certificates: everyone's certificate in it is imported, and the issuers of a chain are left out
 - The SHA-256 fingerprint in the certificate details wraps instead of running past the panel #87
 
 ## 1.7.0 (2026-12-16)

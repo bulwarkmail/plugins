@@ -403,30 +403,46 @@ export function makeUi(host, deps) {
       await changed();
     }
 
+    // The certificates in a picked file: a PEM file may hold several, a DER file holds one.
+    // A damaged certificate in it is said, not left out.
+    function readCertificates(buf) {
+      const pem = deps.pemCertificates(new TextDecoder().decode(buf), (err) => { throw err; });
+      return (pem.length ? pem : [buf]).map((der) => deps.parseCertificatePemOrDer(der));
+    }
+
+    // Everyone's certificate in the file. An issuer that comes along with a certificate it
+    // issued is left out, as is a certificate without an address.
     async function importCertFile() {
       const file = certFileRef.current && certFileRef.current.files && certFileRef.current.files[0];
       if (!file) return;
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const cert = deps.parseCertificatePemOrDer(buf);
-        const der = cert.toSchema(true).toBER(false);
-        const info = await deps.extractCertificateInfo(cert, der);
-        const email = (info.emailAddresses[0] || '').toLowerCase();
-        if (!email) throw new Error(t('certificates.noEmail'));
-        await deps.forgetCertificateAnswers?.(info.fingerprint);
-        await deps.savePublicCert({
-          id: deps.generateUUID(),
-          email,
-          certificate: der,
-          issuer: info.issuer,
-          subject: info.subject,
-          notBefore: info.notBefore,
-          notAfter: info.notAfter,
-          fingerprint: info.fingerprint,
-          source: 'manual',
-        });
-        host.toast.success(t('certificates.imported', { email: info.emailAddresses.join(', ') }));
+        const found = new Map();
+        for (const cert of readCertificates(buf)) {
+          const der = cert.toSchema(true).toBER(false);
+          const info = await deps.extractCertificateInfo(cert, der);
+          found.set(info.fingerprint, { der, info, isCa: deps.issuerCapabilities(cert).isCa });
+        }
+        const all = [...found.values()];
+        const people = all.filter((c) => c.info.emailAddresses[0]
+          && !(c.isCa && all.some((other) => other.info.issuer === c.info.subject && other.info.subject !== c.info.subject)));
+        if (people.length === 0) throw new Error(t('certificates.noEmail'));
+        for (const { der, info } of people) {
+          await deps.forgetCertificateAnswers?.(info.fingerprint);
+          await deps.savePublicCert({
+            id: deps.generateUUID(),
+            email: info.emailAddresses[0].toLowerCase(),
+            certificate: der,
+            issuer: info.issuer,
+            subject: info.subject,
+            notBefore: info.notBefore,
+            notAfter: info.notAfter,
+            fingerprint: info.fingerprint,
+            source: 'manual',
+          });
+        }
+        host.toast.success(t('certificates.imported', { email: [...new Set(people.flatMap((c) => c.info.emailAddresses))].join(', ') }));
         await refresh();
       } catch (err) {
         host.toast.error(t('certificates.importFailed', { error: errorMessage(t, err) }));
@@ -448,22 +464,18 @@ export function makeUi(host, deps) {
       await refresh();
     }
 
-    // A PEM file may hold several certificates; a DER file holds one. Only certificates
-    // that may issue certificates are kept as issuers.
+    // Only certificates that may issue certificates are kept as issuers.
     async function importIssuerFile() {
       const file = issuerFileRef.current && issuerFileRef.current.files && issuerFileRef.current.files[0];
       if (!file) return;
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        // The user picked this file: a damaged certificate in it is said, not left out.
-        const pem = deps.pemCertificates(new TextDecoder().decode(buf), (err) => { throw err; });
         const known = new Set(trusted.filter((r) => r.kind === 'issuer').map((r) => r.fingerprint));
         const added = [];
         // A CA with name constraints is refused: they aren't checked, so it would vouch beyond them.
         let constrained = false;
-        for (const der of pem.length ? pem : [buf]) {
-          const cert = deps.parseCertificatePemOrDer(der);
+        for (const cert of readCertificates(buf)) {
           const caps = deps.issuerCapabilities(cert);
           if (caps.constrained && caps.isCa) constrained = true;
           if (!caps.canIssue) continue;
