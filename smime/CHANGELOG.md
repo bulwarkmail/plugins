@@ -2,16 +2,30 @@
 
 ## Unreleased
 
+## 1.8.0 (2026-12-26)
+
 ### Added
-- While Encrypt is ticked, drafts are saved encrypted to your own certificate, the newest one after a renewal. The new setting Encrypt drafts turns that off. The server keeps the subject and the recipients, and the text and the attachments only as AuthEnvelopedData with AES-GCM. Bulwark opens such a draft again with your key, and doesn't open one that was changed on the server. Other mail programs and apps show a note instead of the text, and sending the draft from them sends the encrypted text; `openssl cms -decrypt` opens it with your key. What is sent is the message as you wrote it. The plugin now asks for `email:blob-write`, to upload a draft's encrypted attachments. Deleting a key says that drafts encrypted to it won't open any more. What you write in the composer of a draft that didn't open is saved as a new draft, encrypted if you have a key, otherwise only after you agree to save it unencrypted
+- Drafts are saved encrypted to your own certificate while Encrypt is ticked, by @betschki. The subject and the recipients stay readable on the server, and other mail apps show only a note. Turn it off with "Encrypt drafts" in the settings. The plugin asks for one more permission for this, to upload a draft's encrypted attachments (`email:blob-write`)
+- Bcc recipients of an encrypted message each get a copy of their own, so nobody can see which other certificates it was encrypted to. Such a message can't be scheduled or undone, and Sent doesn't list the Bcc recipients
+- What you write in a draft that couldn't be opened is saved as a new draft: encrypted if you have a key, otherwise only after you agree
+- A file with several certificates brings in the certificate of each person
 
 ### Changed
-- An encrypted message with Bcc recipients goes out as separate copies: one for To and Cc, and one for each Bcc recipient. Sent keeps the first, without the Bcc list. It can't be scheduled, and Undo isn't available for it
-- The message after a send says that the mail was signed, without the signature format
+- A signature inside an encrypted message is checked and shown
+- A No to storing a recipient's certificate can be taken back
+- Times follow the 12 or 24 hour clock chosen in Bulwark
 
 ### Fixed
-- A recipient's certificate can be imported from a file with several certificates: everyone's certificate in it is imported, and the issuers of a chain are left out. A damaged one doesn't keep the others out
 - The SHA-256 fingerprint in the certificate details wraps instead of running past the panel #87
+- Encrypted and signed messages from more mail apps show their text, and pictures inside the text appear
+- A message signed before its certificate ran out reads as valid
+- Signed or decrypted plain text is shown whole. A first paragraph that looked like a header was left out
+- A certificate with several addresses works for each of them, for you and for recipients
+- Certificate files open with passwords that have umlauts and other letters
+- One damaged certificate among the trusted issuers no longer makes every signature read as invalid, and the issuers stay when the administrator's settings can't be read for a moment
+- A message never shows the signature result of another mailbox's message
+- After a lost answer, a second send is recognised as the same message
+- Stored signature results no longer fill the plugin's storage
 
 ## 1.7.0 (2026-12-16)
 

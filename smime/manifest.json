@@ -1,7 +1,7 @@
 {
   "id": "smime",
   "name": "S/MIME",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "author": "Bulwark Mail Community",
   "description": "Signs and encrypts the mail you send with S/MIME, and checks the signed and encrypted mail you receive. Your private keys stay encrypted in this browser.",
   "type": "ui-extension",
