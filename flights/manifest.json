@@ -1,7 +1,7 @@
 {
   "id": "flights",
   "name": "Flights",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Bulwark",
   "description": "Shows the flights in your mail on a map, with times, terminal and live status.",
   "type": "ui-extension",
