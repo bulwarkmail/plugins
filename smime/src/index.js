@@ -773,9 +773,7 @@ async function onComposeSend(req) {
       title: t('compose.encrypt'), message: refusedText(refused), confirmLabel: t('banner.tryAgain'),
     })) refused = await send();
 
-    const how = encrypt && sign ? 'signedEncrypted'
-      : encrypt ? 'encrypted'
-        : useDetachedSignature() ? 'signedDetached' : 'signedOpaque';
+    const how = !encrypt ? 'signed' : sign ? 'signedEncrypted' : 'encrypted';
     if (refused.length > 0) host.toast.error(refusedText(refused));
     if (progress.unknown.size > 0) host.toast.warning(t('bcc.unknown', { emails: [...progress.unknown].join(', ') }));
     if (refused.length === 0 && progress.unknown.size === 0) {

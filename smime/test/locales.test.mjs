@@ -73,7 +73,7 @@ describe('translations', () => {
     }
     // The send toast's key is put together from the outcome.
     for (const when of ['sent', 'scheduled']) {
-      for (const how of ['signedEncrypted', 'encrypted', 'signedDetached', 'signedOpaque']) used.add(`${when}.${how}`);
+      for (const how of ['signedEncrypted', 'encrypted', 'signed']) used.add(`${when}.${how}`);
     }
     expect(used.size).toBeGreaterThan(100);
     expect([...used].filter((k) => !(k in en))).toEqual([]);

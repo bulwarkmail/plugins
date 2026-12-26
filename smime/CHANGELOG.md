@@ -7,6 +7,7 @@
 
 ### Changed
 - An encrypted message with Bcc recipients goes out as separate copies: one for To and Cc, and one for each Bcc recipient. Sent keeps the first, without the Bcc list. It can't be scheduled, and Undo isn't available for it
+- The message after a send says that the mail was signed, without the signature format
 
 ### Fixed
 - A recipient's certificate can be imported from a file with several certificates: everyone's certificate in it is imported, and the issuers of a chain are left out. A damaged one doesn't keep the others out
