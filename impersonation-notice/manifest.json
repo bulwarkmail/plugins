@@ -1,7 +1,7 @@
 {
   "id": "impersonation-notice",
   "name": "Impersonation notice",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "author": "Bulwark Mail Community",
   "description": "Shows a banner at the top of the app while the session is a Stalwart master-user sign-in to someone else's account, with a button back to the platform. Admins set the button's address and the banner's text.",
   "type": "hook",
