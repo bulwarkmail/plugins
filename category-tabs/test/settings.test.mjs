@@ -6,7 +6,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { makeSettings, SAVE_DELAY_MS } from '../src/ui/settings.js';
 import { defaultConfig } from '../src/lib/rules.js';
-import { loadConfig, save, shareSettings } from '../src/lib/store.js';
+import { SWITCHED_KEY, loadConfig, save, shareSettings } from '../src/lib/store.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -52,6 +52,24 @@ describe('category-tabs settings', () => {
     const config = await saved(api);
     expect(config.tabs.find((x) => x.id === 'social').enabled).toBe(false);
     expect(screen.getByRole('button', { name: /Social Hidden/ })).toBeTruthy();
+  });
+
+  it("shows and saves another account's own tabs after a switch", async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
+    const named = (label) => { const c = defaultConfig(); return { ...c, tabs: [...c.tabs, { ...c.tabs[1], id: 'own', label, custom: true }] }; };
+    await api.storage.set('config', named('Of a'));
+    api.switchAccount('b');
+    await api.storage.set('config', named('Of b'));
+    api.switchAccount('a');
+    await act(async () => { render(React.createElement(makeSettings(React, api))); });
+    // Not saved yet when the account changes.
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    api.switchAccount('b');
+    await act(async () => { await api.storage.set(SWITCHED_KEY, 1); });
+    expect(screen.queryByText('Of a')).toBeNull();
+    expect(screen.getByText('Of b')).toBeTruthy();
+    expect(await saved(api)).toEqual(named('Of b'));
   });
 
   it('moves a tab with Move up and Move down instead of order numbers', async () => {

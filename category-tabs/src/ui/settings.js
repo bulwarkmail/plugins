@@ -7,7 +7,7 @@ import {
   Select, SettingRow, Stack, Switch, TagInput, Text,
 } from '@plugin-host/ui';
 import { BUILT_IN, ICONS, defaultConfig, normalizeConfig, tabLabel } from '../lib/rules.js';
-import { loadOverrides, read, save as store, watch } from '../lib/store.js';
+import { SWITCHED_KEY, loadOverrides, read, save as store, watch } from '../lib/store.js';
 
 /** Wait after the last change before saving, so typing a name saves once. */
 export const SAVE_DELAY_MS = 500;
@@ -84,7 +84,7 @@ export function makeSettings(React, api) {
 
     useEffect(() => {
       let live = true;
-      void (async () => {
+      const load = async () => {
         // Drawn as soon as storage answers; the Sieve check follows.
         void api.sieve.isSupported().then((supported) => { if (live) setSieve(!!supported); }, () => { if (live) setSieve(false); });
         const [stored, pins] = await Promise.all([read(api, 'config'), loadOverrides(api)]);
@@ -93,7 +93,15 @@ export function makeSettings(React, api) {
         latest.current = { config: next, overrides: pins };
         setConfig(next);
         setOverrides(pins);
-      })();
+      };
+      void load();
+      // Another account: its own settings, and a change not saved yet isn't for it.
+      const stopSwitch = api.storage.onChange(SWITCHED_KEY, () => {
+        clearTimeout(pending.current);
+        pending.current = null;
+        setOpen(null);
+        void load();
+      });
       // A move in the message list adds a sender while the page is open.
       const stopPins = watch(api, 'senderOverrides', async () => {
         const pins = await loadOverrides(api);
@@ -112,6 +120,7 @@ export function makeSettings(React, api) {
         live = false;
         stopPins();
         stopConfig();
+        stopSwitch?.();
       };
     }, []);
 

@@ -10,7 +10,7 @@ import {
   buildSieveSection, buildTabDefs, hasSieveSection, isEmptied, keywordsOf, sieveSectionOf, spliceSieveSection,
   tabLabel,
 } from './rules.js';
-import { loadConfig, loadOverrides, save, savedConfig, shareSettings, watch } from './store.js';
+import { SWITCHED_KEY, loadConfig, loadOverrides, save, savedConfig, shareSettings, watch } from './store.js';
 
 /** How long onUninstall may spend taking keywords off mail (the host allows 5 s). */
 const UNINSTALL_BUDGET_MS = 4000;
@@ -412,6 +412,7 @@ export function createBackground(api, { startWaitMs = START_WAIT_MS, retryMs = R
     /** Another account: its own tabs right away, its script after the wait. */
     async onAccountSwitch() {
       turn += 1;
+      void Promise.resolve(api.storage.set(SWITCHED_KEY, Date.now())).catch(() => {});
       // Folder and account ids are another login's from here on.
       ownAccount = '';
       sharedInboxes.clear();

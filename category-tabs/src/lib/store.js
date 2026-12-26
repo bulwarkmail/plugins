@@ -30,6 +30,9 @@ export function watch(api, key, fn) {
   return () => { for (const stop of stops) stop?.(); };
 }
 
+/** Written by the background after a switch to another account: the settings page reads that account's. */
+export const SWITCHED_KEY = 'switched';
+
 /** The account's tabs and mode, null when none were saved yet. */
 export async function savedConfig(api) {
   const stored = await read(api, 'config');
