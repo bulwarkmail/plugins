@@ -183,6 +183,23 @@ that changes a few things a plugin may assume:
   per-row hooks) get 300 ms. A slower answer doesn't hold the list: the rows
   show without it, and the plugin's result replaces them when it comes.
 
+**Switching mail accounts.** Users can be signed in to several accounts, and
+the host answers every call for the one that is active at that moment:
+`api.storage`, `api.email`, the accounts behind `api.proxy`, also
+`setOfferedSlots` and `setSidebarSection`, which are kept per account. The
+background frame and open pages, panels and dialogs live on when the user
+switches, so:
+
+- Handle `onAccountSwitch` in the background: load that account's data and
+  say again which slots you offer. An account that never said draws them all.
+- Hooks don't reach slot frames. Write a changed value to a storage key in the
+  hook and follow it with `api.storage.onChange` in the slot, which then
+  starts anew.
+- Before each step of work that takes a while (an upload in parts, several
+  requests), check that the account it began under is still active, or it goes
+  on as the other one. An id kept in storage tells them apart.
+  `paperless/src/lib/login.js` does all of this.
+
 **Stopping and removal.** There is no `deactivate`. When a plugin is turned
 off or removed, the host destroys its frames and drops everything it
 registered: hooks, actions, day labels, pages, inbox tabs, open dialogs and
@@ -2044,7 +2061,8 @@ await api.composer.attach(composerId, { blobId, name, type, size })             
   selection that holds the signature or the quoted message is refused.
 - Each change is one step in the editor's history: one Ctrl+Z takes it back.
 - `text` becomes one paragraph per line; `html` goes through the same cleaning
-  as `compose.open` bodies. At most 60 changes a minute.
+  as `compose.open` bodies. To put a few words at the caret, inside the
+  paragraph, pass them as `html` without a tag around them. At most 60 changes a minute.
 - `addFileLinks` is for files on a file service the message links to instead
   of carrying them. The webmail draws them as one block at the end of the
   message, above a quoted original: a row per file with a Download button that
