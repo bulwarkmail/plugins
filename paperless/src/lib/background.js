@@ -9,6 +9,7 @@ import { noteLogin, ownApi } from './login.js';
 import {
   PROCESSED_KEY, RETRY_KEY, RETRY_MAX_AGE_MS, RULES_KEY, cleanRetries, findRule, markProcessed, normalizeRules, retryDelay,
 } from './rules.js';
+import { isDoubtful } from './sender-check.js';
 import { collectAttachment, collectMessage, collectMessages, forDialog, plannedUploads } from './send.js';
 import { rememberChoice } from './suggest.js';
 import { TASKS_KEY, createPoller, createTaskTracker } from './tasks.js';
@@ -271,6 +272,13 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
   /** Messages a rule is sending right now. */
   const sending = new Set();
 
+  /** Junk, phishing, deleted or with sender checks against it. */
+  async function leftAlone(own, view) {
+    if (isDoubtful(view)) return true;
+    const folders = await Promise.resolve(own.mailboxes.list()).catch(() => null) || [];
+    return folders.some((f) => (f.role === 'junk' || f.role === 'trash') && (view.mailboxIds || []).includes(f.id));
+  }
+
   /**
    * Send what the rule names of a message in the retry list. It leaves the
    * list when it is sent or can't be; the user is told of the first failure
@@ -286,8 +294,13 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     try {
       const connection = await resolveConnection(own);
       clientFor(own, connection); // says why when there is no connection
-      const group = await collectMessage(own, entry.emailId);
-      const items = group.items
+      // The event's summary has no sender checks; the message itself does. It is read
+      // at each try, since it can be marked or moved in between, and before
+      // anything else of it is fetched.
+      const view = await own.email.get(entry.emailId);
+      if (!view) throw new Error('email.get: no message with that id');
+      const group = await leftAlone(own, view) ? null : await collectMessage(own, entry.emailId);
+      const items = (group?.items ?? [])
         .filter((i) => (rule.what === 'message' ? i.kind === 'eml' : i.kind === 'file' && i.support === 'yes'))
         .filter((i) => !entry.items || entry.items.includes(i.key));
       if (items.length) {

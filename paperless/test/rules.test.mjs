@@ -7,12 +7,13 @@ const mail = (email, subject = 'Invoice 10/2026', extra = {}) => ({
 const on = (raw) => normalizeRule({ enabled: true, enabledAt: Date.parse('2026-10-14T09:00:00Z'), ...raw });
 
 describe('senderMatches', () => {
-  it('reads an address, a domain or a part of the name', () => {
+  it('reads an address, a domain or a part of the address, never the display name', () => {
     expect(senderMatches('billing@acme.com', { email: 'Billing@ACME.com' })).toBe(true);
     expect(senderMatches('billing@acme.com', { email: 'sales@acme.com' })).toBe(false);
     expect(senderMatches('@acme.com', { email: 'x@mail.acme.com' })).toBe(true);
     expect(senderMatches('acme.com', { email: 'x@notacme.com' })).toBe(false);
-    expect(senderMatches('stadtwerke', { name: 'Stadtwerke Hildesheim', email: 'noreply@sw-hi.de' })).toBe(true);
+    expect(senderMatches('stadtwerke', { name: 'Stadtwerke Hildesheim', email: 'noreply@sw-hi.de' })).toBe(false);
+    expect(senderMatches('stadtwerke', { email: 'noreply@stadtwerke-hi.de' })).toBe(true);
   });
 });
 
