@@ -59,7 +59,8 @@ import {
 import { unlockedDecryptMaps, forgetRebuiltKeys } from './session-keys.js';
 import { certValidNow, createOsKeys, keystoreCode, keystoreStops, senderKeys } from './os-keys.js';
 import {
-  PART_TYPE, draftContent, sealedDraft, draftCms, parseDraftContent, openedDraft, armoredCms, holdsSealedDraft,
+  PART_TYPE, draftContent, sealedDraft, draftCms, draftNote, parseDraftContent, openedDraft, armoredCms, holdsSealedDraft,
+  writtenBeside,
 } from './drafts.js';
 
 const t = translator(host);
@@ -1385,6 +1386,11 @@ async function attachmentBytes(att) {
 // message, gets Encrypt ticked: the webmail doesn't say which composer a draft was opened in.
 const openedDrafts = new Map();
 const REMEMBERED_DRAFTS = 50;
+// The encrypted drafts that didn't open in this page, by id, with the note each is stored under.
+const unopenedDrafts = new Map();
+// The composers that hold such a draft, by id. What the user writes there is saved as a new
+// draft, so the encrypted one (`original`) stays as it is.
+const besideDrafts = new Map();
 // The drafts an encrypted one is about to replace, by id, and the composers whose saved
 // version is encrypted by now.
 const replacedDrafts = new Map();
@@ -1459,6 +1465,12 @@ function rememberOpenedDraft(email) {
   openedDrafts.delete(email.id);
   openedDrafts.set(email.id, messageOf(email));
   if (openedDrafts.size > REMEMBERED_DRAFTS) openedDrafts.delete(openedDrafts.keys().next().value);
+}
+
+function rememberUnopenedDraft(email) {
+  unopenedDrafts.delete(email.id);
+  unopenedDrafts.set(email.id, draftNote(email));
+  if (unopenedDrafts.size > REMEMBERED_DRAFTS) unopenedDrafts.delete(unopenedDrafts.keys().next().value);
 }
 
 /** Whether the draft `draftId` is saved encrypted. */
@@ -1549,6 +1561,8 @@ function forgetDrafts() {
   draftFiles.clear();
   draftToasts.clear();
   openedDrafts.clear();
+  unopenedDrafts.clear();
+  besideDrafts.clear();
   replacedDrafts.clear();
 }
 
@@ -1582,9 +1596,8 @@ async function draftToSave(draft, note) {
   // The composer holds a draft that couldn't be opened: the note and the CMS, not the
   // text. Saving that would take the place of the draft on the server.
   const problem = await unopenedDraft(draft.body);
-  if (problem) {
-    draftToast(draft.composerId, problem);
-    return refusedDraft(draft, note);
+  if (problem || unopenedDrafts.has(draft.draftId) || besideDrafts.has(draft.composerId)) {
+    return draftBeside(draft, problem ?? 'banner.undecryptable', note);
   }
   await tickForDraft(draft.composerId, draft.draftId);
   if (settings().encryptDrafts === false || !(await encryptTicked(draft))) {
@@ -1593,6 +1606,10 @@ async function draftToSave(draft, note) {
   }
   const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
   if (!record) throw new NoDraftKeyError();
+  return sealDraft(draft, note, record);
+}
+
+async function sealDraft(draft, note, record) {
   const parts = (draft.attachments || []).map((att) => draftPart(att, record));
   const content = draftContent(draft, parts.map((p) => p.name));
   const cms = await blobToBytes(await smimeAuthEncrypt(content, [record.certificate], useAes128()));
@@ -1601,6 +1618,60 @@ async function draftToSave(draft, note) {
     replacedDrafts.set(draft.draftId, { subject: draft.subject || '', composerId: draft.composerId });
   }
   return sealedDraft(draft, note, cms, uploaded);
+}
+
+/**
+ * What the user writes in the composer of a draft that couldn't be opened, as a new draft:
+ * encrypted with a key and Encrypt ticked, otherwise only once they agreed to plain text.
+ */
+async function draftBeside(draft, problem, note) {
+  const id = draft.composerId ?? draft.draftId;
+  let beside = besideDrafts.get(id);
+  if (!beside) {
+    beside = { original: draft.draftId, note: unopenedDrafts.get(draft.draftId) ?? note };
+    besideDrafts.set(id, beside);
+    if (besideDrafts.size > REMEMBERED_DRAFTS) besideDrafts.delete(besideDrafts.keys().next().value);
+  }
+  const written = writtenBeside(draft, beside.note);
+  if (draft.draftId === beside.original) {
+    if (!written.body && written.attachments.length === 0) {
+      draftToast(draft.composerId, problem);
+      return refusedDraft(draft, note);
+    }
+    written.draftId = undefined;
+  }
+  const record = await draftKey(parseAddr(draft.fromEmail || '').email.toLowerCase());
+  if (record) {
+    await tickEncrypt(host, composeDeps, draft.composerId);
+    if ((await intentFor(draft.composerId, composeDeps)).encrypt) {
+      const sealed = await sealDraft(written, note, record);
+      if (!beside.told) host.toast.info(t('draft.beside'));
+      beside.told = true;
+      return sealed;
+    }
+  }
+  if (!(await agreedToPlain(beside, written.body))) return refusedDraft(draft, note);
+  encryptingComposers.delete(draft.composerId);
+  return written;
+}
+
+/**
+ * Whether the user agreed to save `text` without encryption. After a No, only a second save of
+ * the same text asks again: that is closing the composer or "Try again", not the autosave
+ * while typing. An answer that comes after the save gave up counts for the next save.
+ */
+async function agreedToPlain(beside, text) {
+  if (beside.plain) return true;
+  if (!beside.question) {
+    const again = beside.declined === undefined || beside.declined === text;
+    beside.declined = text;
+    if (!again) return false;
+    beside.question = Promise.resolve(host.ui.confirm({ title: t('draft.plain'), message: t('draft.beside') }))
+      .then((yes) => { beside.plain = yes === true; })
+      .finally(() => { beside.question = null; });
+  }
+  await beside.question;
+  return !!beside.plain;
 }
 
 // Not the draft this plugin saved: AuthEnvelopedData's tag shows that nobody changed it
@@ -1698,9 +1769,11 @@ async function onBeforeEditDraft(email) {
         ...(att.disposition ? { disposition: att.disposition } : {}),
       };
     })));
+    unopenedDrafts.delete(email.id);
     rememberOpenedDraft(email);
     return openedDraft(email, content, attachments);
   } catch (err) {
+    rememberUnopenedDraft(email);
     const known = DRAFT_OPEN_ERRORS.find(([type]) => err instanceof type);
     if (!known) host.log.warn('S/MIME: opening an encrypted draft failed', err);
     const text = known?.[1] ?? DRAFT_SYSTEM_ERRORS[keystoreCode(err)];
