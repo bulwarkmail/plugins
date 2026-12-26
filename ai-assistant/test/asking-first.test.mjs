@@ -15,9 +15,10 @@ import { AssistantPanel } from '../src/ui/Panel.jsx';
 //
 // Always asks: a move to Trash or Junk (by the folder's role, whatever its
 // name), moving or archiving a message other than the open one (in the
-// composer every message), a new contact whose address the user didn't
-// name. Lookups, marks, new events and tasks, and moves of the open message
-// to an ordinary folder keep following the mode.
+// composer every message), a new contact whose address or phone number the
+// user didn't name, an event with a web address they didn't type. Lookups,
+// marks, other new events and tasks, and moves of the open message to an
+// ordinary folder keep following the mode.
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(cleanup);

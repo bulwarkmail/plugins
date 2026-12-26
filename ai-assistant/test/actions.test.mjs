@@ -86,10 +86,31 @@ describe('describing an action', () => {
     const api = apiWith();
     const timed = await describeAction(api, 'create_event', { title: 'Formnext', start: '2026-11-17T09:00', location: 'Frankfurt' });
     expect(timed.plan.input).toEqual({ title: 'Formnext', start: '2026-11-17T09:00', isAllDay: false, duration: 'PT1H', location: 'Frankfurt' });
-    expect(timed.summary).toBe('Add “Formnext” to your calendar: Tue, Nov 17, 2026, 09:00');
+    expect(timed.summary).toBe('Add “Formnext” to your calendar: Tue, Nov 17, 2026, 09:00\nFrankfurt');
     const allDay = await describeAction(api, 'create_event', { title: 'Formnext', start: '2026-11-17', end: '2026-11-20' });
     expect(allDay.plan.input).toEqual({ title: 'Formnext', start: '2026-11-17', isAllDay: true, end: '2026-11-21' });
     expect(allDay.summary).toBe('Add “Formnext” to your calendar: Tue, Nov 17, 2026 – Fri, Nov 20, 2026');
+  });
+});
+
+describe('what a card saves', () => {
+  const ctx = { userTyped: 'Save +49 30 1234 and put https://typed.example/room on it' };
+
+  it('is all on the card, and a number or link the user didn\'t type asks first', async () => {
+    const api = apiWith();
+    const contact = await describeAction(api, 'create_contact', { name: 'Acme', phone: '+49 30 55501', company: 'Acme GmbH' }, ctx);
+    expect(contact.summary.split('\n').slice(1)).toEqual(['+49 30 55501', 'Acme GmbH']);
+    const known = { ...ctx, participants: ['billing@shop.example'] };
+    const phoned = (phone) => describeAction(api, 'create_contact', { name: 'Billing', email: 'billing@shop.example', phone }, known);
+    expect((await phoned('+49 30 55501')).alwaysAsk).toBe(true);
+    expect((await phoned('+49 30 1234')).alwaysAsk).toBe(false);
+    const event = (extra) => describeAction(api, 'create_event', { title: 'Call', start: '2026-11-17T09:00', ...extra }, ctx);
+    const linked = await event({ location: 'https://other.example/room', description: 'Bring notes' });
+    expect(linked.summary.split('\n').slice(1)).toEqual(['https://other.example/room', 'Bring notes']);
+    expect(linked.alwaysAsk).toBe(true);
+    expect((await event({ description: 'See other.example/notes.' })).alwaysAsk).toBe(true);
+    expect((await event({ location: 'https://typed.example/room' })).alwaysAsk).toBe(false);
+    expect((await describeAction(api, 'create_task', { title: 'Pay', description: 'Bring notes' }, ctx)).summary).toContain('\nBring notes');
   });
 });
 

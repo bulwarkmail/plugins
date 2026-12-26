@@ -16,6 +16,7 @@
 // message or a reply whose address the user didn't name.
 
 import { areaAction, areaActions, offered } from './areas/index.js';
+import { typedByUser } from './areas/actions.js';
 import { foldersOf, inOtherAccount, isOpenMessage, otherAccountOf, parseMessageRef } from './accounts.js';
 import { areaAllowed } from './config.js';
 
@@ -31,6 +32,19 @@ export function knownRecipient(address, ctx = {}) {
   const people = (ctx.participants ?? []).map((a) => String(a).toLowerCase());
   return typedAddresses(ctx).includes(wanted) || people.includes(wanted);
 }
+
+/** Web addresses in a text: with a scheme or www., or a host with a path. */
+const LINK_IN_TEXT = /(?:\bhttps?:\/\/|\bwww\.)[^\s<>"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s<>"']*/gi;
+const linksIn = (value) => (String(value ?? '').match(LINK_IN_TEXT) ?? []).map((a) => a.replace(/[.,;:!?)\]]+$/, '').toLowerCase());
+
+/** Whether one of the texts holds a web address the user didn't type in the chat. */
+const hasUntypedLink = (ctx, ...values) => {
+  const typed = new Set(linksIn(ctx?.userTyped));
+  return values.some((value) => linksIn(value).some((link) => !typed.has(link)));
+};
+
+/** A card's text: what is done, then every further value it saves, a line each. */
+const withDetails = (line, ...details) => [line, ...details.filter(Boolean)].join('\n');
 
 /** A display name as compared: no surrounding quotes, one space, any case. */
 const plainName = (name) => String(name ?? '').normalize('NFKC').replace(/^["'\s]+|["'\s]+$/g, '').replace(/\s+/g, ' ').toLowerCase();
@@ -400,7 +414,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       if (location) input.location = location;
       if (description) input.description = description;
       const shownEnd = allDay ? end : (end ?? null);
-      return { summary: t('action.create_event', { title, when: formatWhen(locale, start, shownEnd, allDay) }), plan: { name, input } };
+      const summary = withDetails(t('action.create_event', { title, when: formatWhen(locale, start, shownEnd, allDay) }), location, description);
+      // A web address the user didn't type is confirmed first.
+      return { summary, plan: { name, input }, alwaysAsk: hasUntypedLink(ctx, title, location, description) };
     }
     case 'create_task': {
       const title = text(args.title);
@@ -414,7 +430,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       const summary = due
         ? t('action.create_task_due', { title, due: formatWhen(locale, due, null, DATE_RE.test(due)) })
         : t('action.create_task', { title });
-      return { summary, plan: { name, input } };
+      return { summary: withDetails(summary, description), plan: { name, input } };
     }
     case 'create_contact': {
       const fullName = text(args.name, 200);
@@ -446,7 +462,10 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
         const shown = (ctx.people ?? []).filter((p) => String(p?.email ?? '').toLowerCase() === email.toLowerCase()).map((p) => plainName(p.name)).filter(Boolean);
         if (shown.length && !shown.includes(plainName(fullName))) alwaysAsk = true;
       }
-      return { summary: t('action.create_contact', { who: email ? `${fullName} <${email}>` : fullName }), plan: { name, card }, alwaysAsk };
+      // So does a phone number the user didn't type.
+      if (phone && !typedByUser({ userText: ctx.userTyped }, phone)) alwaysAsk = true;
+      const summary = withDetails(t('action.create_contact', { who: email ? `${fullName} <${email}>` : fullName }), phone, company);
+      return { summary, plan: { name, card }, alwaysAsk };
     }
     case 'draft_reply': {
       if (!ctx.openEmailId) throw new Error('a reply can be opened only for the open message');
