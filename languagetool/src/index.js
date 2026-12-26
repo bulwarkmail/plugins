@@ -17,6 +17,11 @@ export default {
     background = createBackground(api);
     await background.activate();
   },
+  hooks: {
+    onAccountSwitch() {
+      void background?.onAccountSwitch().catch(() => {});
+    },
+  },
   slots: {
     // The room the section takes until its choices are read; after that the
     // host remembers its height.
