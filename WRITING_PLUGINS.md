@@ -2834,10 +2834,12 @@ runs for files the mail server is too small for. The second argument says so,
 for plugins with `email:blob-read`:
 
 ```js
-onBeforeBlobUpload(fileId, { name, type, size, tooLarge, limit, batch }) {
+onBeforeBlobUpload(fileId, { name, type, size, tooLarge, limit, batch, accountId }) {
   // tooLarge: null, 'file' (over the limit per file) or 'total' (no room left in the message)
   // limit: that limit in bytes
   // batch: { id, files: [{ name, size, tooLarge }] }, everything attached in one go: ask once for all
+  // accountId: the signed-in account the message is written from, null when it isn't known. After a
+  //   switch it can be another one than the active account
 }
 ```
 
