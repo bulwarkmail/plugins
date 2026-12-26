@@ -246,9 +246,12 @@ describe('deleting an event', () => {
 describe('tags', () => {
   it('by the tag\'s name, and undo puts the keyword back as it was', async () => {
     const api = apiWith();
-    const { summary, alwaysAsk, done } = await run(api, 'tag_message', { id: 'M1', tag: 'urgent' });
+    const { summary, alwaysAsk, done } = await run(api, 'tag_message', { id: 'M1', tag: 'urgent' }, ctxFor(api, { openEmailId: 'M1' }));
     expect(summary).toBe('Tag “Team offsite” with Urgent');
     expect(alwaysAsk).toBe(false);
+    for (const name of ['tag_message', 'untag_message']) {
+      expect((await describeAction(api, name, { id: 'M1', tag: 'urgent' }, ctxFor(api, { openEmailId: 'M2' }))).alwaysAsk).toBe(true);
+    }
     expect(api.calls('email.updateKeywords').map((c) => c.args)).toEqual([['M1', { '$label:red': true }]]);
     await undoAction(api, done.undo);
     expect(api.calls('email.updateKeywords').at(-1).args).toEqual(['M1', { '$label:red': false }]);
