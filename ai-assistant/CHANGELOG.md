@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- A new banner that shows the plugin itself
+
 ## 2.6.1 (2026-12-26)
 
 ### Changed

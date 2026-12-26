@@ -17,7 +17,7 @@
     "media/screenshots/2-confirm-dark.webp"
   ],
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "configSchema": {
     "ibanAction": {
       "type": "select",

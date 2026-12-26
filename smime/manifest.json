@@ -26,7 +26,7 @@
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-signed.webp",
     "media/screenshots/2-signed-dark.webp",

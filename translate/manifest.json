@@ -20,7 +20,7 @@
     "media/screenshots/2-translated.webp"
   ],
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "settingsSchema": {
     "targetLanguage": {
       "type": "select",
