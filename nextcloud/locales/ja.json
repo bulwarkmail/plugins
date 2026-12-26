@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud はメンテナンス中です。しばらくしてからお試しください。",
   "error.server": "Nextcloud でエラーが発生しました。しばらくしてからお試しください。",
   "error.cancelled": "キャンセルしました。",
+  "error.switched": "別のメールアカウントに切り替えたため、中止しました。",
+  "offload.switched": "別のメールアカウントに切り替えたため、{name} はアップロードされませんでした。ファイルはメッセージから外れています。",
   "error.wrong_server": "管理者が別の Nextcloud サーバーを設定しました。もう一度接続してください。",
   "error.wrong_server_host": "管理者が Nextcloud のサーバーを {host} に設定しました。そのサーバーに接続してください。",
   "error.login_expired": "サインインに時間がかかりすぎました。最初からやり直してください。",

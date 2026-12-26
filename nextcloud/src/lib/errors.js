@@ -18,8 +18,13 @@ export class NcError extends Error {
 export const ERROR_CODES = [
   'not_connected', 'auth', 'forbidden', 'share_forbidden', 'not_found', 'exists', 'quota', 'too_large',
   'locked', 'rate_limited', 'timeout', 'unreachable', 'blocked', 'maintenance', 'server', 'cancelled',
-  'wrong_server', 'login_expired', 'bad_answer', 'rejected', 'attach_refused', 'mail_rate_limited', 'mail_upload', 'unknown',
+  'wrong_server', 'login_expired', 'bad_answer', 'rejected', 'attach_refused', 'mail_rate_limited', 'mail_upload', 'switched', 'unknown',
 ];
+
+/** Another mail account became active: what was running for the one before stops. */
+export const switchedError = () => new NcError('switched');
+
+export const isSwitched = (err) => err instanceof NcError && err.code === 'switched';
 
 // The proxy marks its own refusals with x-bulwark-proxy-error.
 const PROXY_CODES = {
@@ -97,6 +102,7 @@ export function errorFromException(err, signal) {
  * not Nextcloud's fault, so they get their own messages.
  */
 export function mailError(err, signal) {
+  if (isSwitched(err)) return err;
   if (signal?.aborted) return new NcError('cancelled');
   const message = String(err?.message ?? err ?? '');
   if (/rate.?limit|too many requests|429/i.test(message)) return new NcError('mail_rate_limited');

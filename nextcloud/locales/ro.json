@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud este în modul de întreținere. Încercați din nou mai târziu.",
   "error.server": "Nextcloud a întâmpinat o eroare. Încercați din nou mai târziu.",
   "error.cancelled": "Anulat.",
+  "error.switched": "Ați trecut la alt cont de e-mail, așa că operațiunea a fost oprită.",
+  "offload.switched": "{name} nu a fost încărcat, deoarece ați trecut la alt cont de e-mail. Fișierul nu mai este în mesaj.",
   "error.wrong_server": "Administratorul a setat alt server Nextcloud. Conectați-vă din nou.",
   "error.wrong_server_host": "Administratorul a setat Nextcloud la {host}. Conectați-vă la acel server.",
   "error.login_expired": "Autentificarea a durat prea mult. Începeți din nou.",

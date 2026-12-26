@@ -2,9 +2,11 @@
 // `view` prop picks what it shows; every view but "account" needs a
 // connection first. Buttons go in the host's footer (DialogButtons).
 
-import { createElement as h, useMemo } from 'react';
+import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import { getApi } from '../lib/host.js';
 import { createClient } from '../lib/client.js';
+import { errorText, switchedError } from '../lib/errors.js';
+import { onOtherLogin, ownApi } from '../lib/login.js';
 import { useConnection } from './connection-ui.js';
 import { AccountDialog, ConnectionDialogBody } from './account-dialog.js';
 import { PickerDialog } from './picker-dialog.js';
@@ -24,7 +26,15 @@ export function registerView(name, component) {
 }
 
 export function PluginDialog(props) {
-  const api = getApi();
+  const [api] = useState(() => ownApi(getApi(), props.login));
+  const latest = useRef(props);
+  latest.current = props;
+  // It is about the account it was opened for, so it closes with a switch to another one.
+  useEffect(() => onOtherLogin(api, () => {
+    // The background says it for each file of the offer.
+    if (props.view !== 'offload') api.toast.error(errorText(api.i18n.t, switchedError()));
+    latest.current.onResult?.(null);
+  }), [api]); // eslint-disable-line react-hooks/exhaustive-deps
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn) : null), [connection.conn]);
   if (props.view === 'account') return h(AccountDialog, { api, connection, onResult: props.onResult });

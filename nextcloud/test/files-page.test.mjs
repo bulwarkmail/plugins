@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 // The Nextcloud page: an empty state with Connect before connecting, then
 // the Files app layout (toolbar with the path and actions, file rows).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { setApi } from '../src/lib/host.js';
+import { noteLogin } from '../src/lib/login.js';
+import { PluginDialog } from '../src/ui/dialog.js';
 import { FilesPage } from '../src/ui/files-page.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
@@ -72,6 +74,105 @@ describe('the Nextcloud page', () => {
   });
 });
 
+
+describe('a switch to another mail account', () => {
+  /** Alice's Nextcloud for account a; account b has none, or Bob's. */
+  function twoAccounts({ bob = false, onPut } = {}) {
+    let active = 'a';
+    const user = () => (active === 'a' ? 'alice' : bob ? 'bob' : null);
+    const sent = [];
+    const late = [];
+    const api = fakeApi({
+      translations: manifest.locales,
+      handlers: {
+        'config.get': async () => ({ serverUrl: ORIGIN }),
+        'proxy.accounts': async () => (user() ? [{ credentialId: 'nextcloud', origin: ORIGIN, username: user(), connected: true }] : []),
+        'proxy.fetch': async (id, url, init) => {
+          const as = user();
+          sent.push({ as, method: init?.method ?? 'GET', path: decodeURIComponent(new URL(url).pathname) });
+          if (!as) return { ...proxyResponse('', { status: 404 }), proxyError: 'no_credential' };
+          if (url.includes('/cloud/user')) return proxyResponse(JSON.stringify({ ocs: { data: { id: as, displayname: as } } }));
+          if (init?.method === 'PUT' && onPut) return onPut(url);
+          if (init?.method === 'PROPFIND') {
+            const body = LISTING.replaceAll('alice', as).replaceAll('notes.txt', `${as}.txt`);
+            if (late.hold) return new Promise((resolve) => { late.push(() => resolve(proxyResponse(body, { status: 207 }))); });
+            return proxyResponse(body, { status: 207 });
+          }
+          return proxyResponse('{}');
+        },
+      },
+    });
+    setApi(api);
+    const switchTo = async (id) => {
+      active = id;
+      api.switchAccount(id);
+      await act(async () => { await noteLogin(api, { switched: true }); });
+    };
+    return { api, sent, late, switchTo };
+  }
+
+  it("takes the files and the user off the page and shows the other account's", async () => {
+    const { api, switchTo } = twoAccounts({ bob: true });
+    await noteLogin(api);
+    await act(async () => { render(React.createElement(FilesPage)); });
+    await screen.findByText('alice.txt');
+    await switchTo('b');
+    await screen.findByText('bob.txt');
+    expect(screen.queryByText('alice.txt')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'alice' })).toBeNull();
+    expect(JSON.stringify(api.storageOf('b'))).not.toContain('alice');
+  });
+
+  it('keeps an answer that comes in late off the page and out of the other account', async () => {
+    const { api, late, switchTo } = twoAccounts();
+    await noteLogin(api);
+    late.hold = true;
+    await act(async () => { render(React.createElement(FilesPage)); });
+    await waitFor(() => expect(late).toHaveLength(1));
+    await switchTo('b');
+    await act(async () => { late[0](); });
+    await screen.findByText("Nextcloud isn't connected");
+    expect(screen.queryByText('alice.txt')).toBeNull();
+    expect(JSON.stringify(api.storageOf('b'))).not.toContain('alice');
+  });
+
+  it('stops the uploads that have not gone out, and says so once', async () => {
+    const puts = [];
+    const { api, sent, switchTo } = twoAccounts({ bob: true, onPut: () => new Promise((resolve) => { puts.push(resolve); }) });
+    await noteLogin(api);
+    await act(async () => { render(React.createElement(FilesPage)); });
+    await screen.findByText('alice.txt');
+    const files = ['one', 'two', 'three'].map((name) => new File([name], name));
+    await act(async () => { fireEvent.change(screen.getByTestId('nc-upload-input'), { target: { files } }); });
+    await waitFor(() => expect(puts).toHaveLength(1));
+    await switchTo('b');
+    await act(async () => { puts[0](proxyResponse('', { status: 201 })); });
+    await waitFor(() => expect(api.calls('toast.error')).toHaveLength(1));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(sent.filter((r) => r.method === 'PUT')).toEqual([{ as: 'alice', method: 'PUT', path: '/remote.php/dav/files/alice/one' }]);
+    expect(sent.filter((r) => r.as === 'bob' && r.path.includes('alice'))).toEqual([]);
+    expect(api.calls('toast.error').map((c) => c.args[0])).toEqual([manifest.locales.en['error.switched']]);
+  });
+
+  it('closes a dialog of the account before', async () => {
+    const { api, switchTo } = twoAccounts({ bob: true });
+    await noteLogin(api);
+    const onResult = vi.fn();
+    await act(async () => { render(React.createElement(PluginDialog, { view: 'picker', composerId: 'c1', onResult })); });
+    await screen.findByText('alice.txt');
+    await switchTo('b');
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(null));
+  });
+
+  it('leaves the page alone when another tab switches to the account shown here', async () => {
+    const { api } = twoAccounts();
+    await noteLogin(api);
+    await act(async () => { render(React.createElement(FilesPage)); });
+    const row = await screen.findByText('alice.txt');
+    await act(async () => { await noteLogin(api, { switched: true }); });
+    expect(screen.getByText('alice.txt')).toBe(row);
+  });
+});
 
 describe('multi-file uploads', () => {
   function deferredUploads() {

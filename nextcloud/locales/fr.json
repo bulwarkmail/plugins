@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud est en mode maintenance. Réessayez plus tard.",
   "error.server": "Nextcloud a rencontré une erreur. Réessayez plus tard.",
   "error.cancelled": "Annulé.",
+  "error.switched": "Vous êtes passé à un autre compte de messagerie, l'opération a donc été arrêtée.",
+  "offload.switched": "{name} n'a pas été envoyé, car vous êtes passé à un autre compte de messagerie. Le fichier n'est plus dans le message.",
   "error.wrong_server": "Votre administrateur a défini un autre serveur Nextcloud. Reconnectez-vous.",
   "error.wrong_server_host": "Votre administrateur a défini Nextcloud sur {host}. Connectez-vous à ce serveur.",
   "error.login_expired": "La connexion a pris trop de temps. Recommencez.",

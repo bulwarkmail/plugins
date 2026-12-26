@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud در حالت نگهداری است. بعداً دوباره امتحان کنید.",
   "error.server": "Nextcloud با خطا مواجه شد. بعداً دوباره امتحان کنید.",
   "error.cancelled": "لغو شد.",
+  "error.switched": "به حساب ایمیل دیگری رفتید، بنابراین این کار متوقف شد.",
+  "offload.switched": "{name} بارگذاری نشد، چون به حساب ایمیل دیگری رفتید. این فایل دیگر در پیام نیست.",
   "error.wrong_server": "مدیر شما سرور Nextcloud دیگری تنظیم کرده است. دوباره متصل شوید.",
   "error.wrong_server_host": "مدیر شما Nextcloud را روی {host} تنظیم کرده است. به آن سرور متصل شوید.",
   "error.login_expired": "ورود بیش از حد طول کشید. از نو شروع کنید.",

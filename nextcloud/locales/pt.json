@@ -36,6 +36,8 @@
   "error.maintenance": "O Nextcloud está em modo de manutenção. Tente mais tarde.",
   "error.server": "O Nextcloud teve um erro. Tente mais tarde.",
   "error.cancelled": "Cancelado.",
+  "error.switched": "Você mudou para outra conta de e-mail, por isso a operação foi interrompida.",
+  "offload.switched": "{name} não foi enviado porque você mudou para outra conta de e-mail. O arquivo não está mais na mensagem.",
   "error.wrong_server": "Seu administrador definiu outro servidor Nextcloud. Conecte de novo.",
   "error.wrong_server_host": "Seu administrador definiu o Nextcloud em {host}. Conecte a esse servidor.",
   "error.login_expired": "O login demorou demais. Comece de novo.",

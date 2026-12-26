@@ -6,8 +6,9 @@
 import { createClient } from './client.js';
 import { discardUpload } from './chunked.js';
 import { adminServer, getConnection, storedAccount } from './connection.js';
-import { NcError } from './errors.js';
+import { NcError, isSwitched, switchedError } from './errors.js';
 import { fileLink } from './links.js';
+import { ownApi } from './login.js';
 import { uploadFolder } from './paths.js';
 import { uploadInto } from './save.js';
 import { themeOf } from './theme.js';
@@ -67,7 +68,8 @@ export function progressTo(api, fileId, controller, now = Date.now) {
 
 /**
  * What the user chose for the files added in one go, by the batch's id: one
- * question for all of them. More files can come while the first still upload.
+ * question for all of them, and one account they go to. More files can come
+ * while the first still upload.
  */
 const choices = new Map();
 const MAX_CHOICES = 50;
@@ -78,14 +80,14 @@ function ask(api, props) {
 
 function choiceFor(api, info) {
   const id = info.batch?.id;
-  if (id && choices.has(id)) return choices.get(id);
+  if (id && choices.has(id)) return choices.get(id).choice;
   const files = (info.batch?.files ?? [info]).filter((file) => wantsOffer(api.plugin.settings, file));
   const choice = ask(api, {
     files: files.map(({ name, size }) => ({ name, size })),
     limit: files.some((file) => file.tooLarge) ? info.limit || 0 : null,
   });
   if (id) {
-    choices.set(id, choice);
+    choices.set(id, { api, choice });
     if (choices.size > MAX_CHOICES) choices.delete(choices.keys().next().value);
   }
   return choice;
@@ -101,18 +103,33 @@ async function canOffer(api, info) {
 /**
  * onBeforeBlobUpload. Undefined attaches the file as usual (or lets the
  * webmail refuse one that is too large). Closing the dialog leaves the file
- * out: an empty replacement makes the composer drop it.
+ * out: an empty replacement makes the composer drop it. So does a switch to
+ * another mail account, whose Nextcloud the file isn't for; a toast says so.
  */
 export async function offerLargeUpload(api, fileId, info) {
   if (typeof fileId !== 'string' || !fileId || !info || !wantsOffer(api.plugin.settings, info)) return undefined;
-  if (!(await canOffer(api, info))) return undefined;
+  const asked = choices.get(info.batch?.id);
+  const own = asked?.api ?? ownApi(api);
   const leftOut = { externalAttachment: true, html: '', text: '', fileId };
+  try {
+    if (!asked && !(await canOffer(own, info))) return undefined;
+    return await offload(own, fileId, info, leftOut);
+  } catch (err) {
+    if (!isSwitched(err)) throw err;
+    api.toast.error(api.i18n.t('offload.switched', { name: info.name }));
+    return leftOut;
+  }
+}
+
+/** Ask, upload and share, with `api` for the account the file goes to. Throws switchedError() once that isn't the active one. */
+async function offload(api, fileId, info, leftOut) {
   let choice = await choiceFor(api, info);
   const done = {};
   const controller = new AbortController();
   const onProgress = progressTo(api, fileId, controller);
   for (;;) {
     if (choice?.action === 'attach') return undefined;
+    if (!(await api.isActive())) throw switchedError();
     if (choice?.action !== 'upload') return leftOut;
     let client = null;
     let file = null;
@@ -130,6 +147,7 @@ export async function offerLargeUpload(api, fileId, info) {
         if (client && file) await cleanUp(api, client, file, done);
         return leftOut;
       }
+      if (!(await api.isActive())) throw switchedError();
       const problem = err instanceof NcError ? err : new NcError('unknown');
       // The file is gone from Nextcloud: the next try uploads it again.
       if (problem.code === 'not_found') done.path = undefined;

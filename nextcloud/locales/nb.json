@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud er i vedlikeholdsmodus. Prøv igjen senere.",
   "error.server": "Nextcloud fikk en feil. Prøv igjen senere.",
   "error.cancelled": "Avbrutt.",
+  "error.switched": "Du byttet til en annen e-postkonto, så handlingen ble stoppet.",
+  "offload.switched": "{name} ble ikke lastet opp fordi du byttet til en annen e-postkonto. Filen er ikke lenger i meldingen.",
   "error.wrong_server": "Administratoren din har valgt en annen Nextcloud-server. Koble til på nytt.",
   "error.wrong_server_host": "Administratoren din har satt Nextcloud til {host}. Koble til den serveren.",
   "error.login_expired": "Påloggingen tok for lang tid. Start på nytt.",

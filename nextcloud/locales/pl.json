@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud jest w trybie konserwacji. Spróbuj później.",
   "error.server": "W Nextcloud wystąpił błąd. Spróbuj później.",
   "error.cancelled": "Anulowano.",
+  "error.switched": "Przełączono na inne konto pocztowe, dlatego działanie zostało zatrzymane.",
+  "offload.switched": "Plik {name} nie został przesłany, ponieważ przełączono na inne konto pocztowe. Nie ma go już w wiadomości.",
   "error.wrong_server": "Administrator ustawił inny serwer Nextcloud. Połącz się ponownie.",
   "error.wrong_server_host": "Administrator ustawił Nextcloud na {host}. Połącz się z tym serwerem.",
   "error.login_expired": "Logowanie trwało zbyt długo. Zacznij od nowa.",

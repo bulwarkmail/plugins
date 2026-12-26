@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud staat in onderhoudsmodus. Probeer het later opnieuw.",
   "error.server": "Er ging iets mis in Nextcloud. Probeer het later opnieuw.",
   "error.cancelled": "Geannuleerd.",
+  "error.switched": "Je bent naar een ander e-mailaccount overgeschakeld, daarom is dit gestopt.",
+  "offload.switched": "{name} is niet geüpload omdat je naar een ander e-mailaccount bent overgeschakeld. Het bestand staat niet meer in het bericht.",
   "error.wrong_server": "Je beheerder heeft een andere Nextcloud-server ingesteld. Koppel opnieuw.",
   "error.wrong_server_host": "Je beheerder heeft Nextcloud ingesteld op {host}. Koppel met die server.",
   "error.login_expired": "Het aanmelden duurde te lang. Begin opnieuw.",

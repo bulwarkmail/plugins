@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud가 유지 관리 모드입니다. 나중에 다시 시도하세요.",
   "error.server": "Nextcloud에서 오류가 발생했습니다. 나중에 다시 시도하세요.",
   "error.cancelled": "취소되었습니다.",
+  "error.switched": "다른 메일 계정으로 전환하여 작업이 중지되었습니다.",
+  "offload.switched": "다른 메일 계정으로 전환하여 {name}을(를) 업로드하지 못했습니다. 이 파일은 더 이상 메일에 없습니다.",
   "error.wrong_server": "관리자가 다른 Nextcloud 서버를 설정했습니다. 다시 연결하세요.",
   "error.wrong_server_host": "관리자가 Nextcloud를 {host}(으)로 설정했습니다. 해당 서버에 연결하세요.",
   "error.login_expired": "로그인이 너무 오래 걸렸습니다. 처음부터 다시 시작하세요.",

@@ -36,6 +36,8 @@
   "error.maintenance": "Nextcloud is in maintenance mode. Try again later.",
   "error.server": "Nextcloud ran into an error. Try again later.",
   "error.cancelled": "Cancelled.",
+  "error.switched": "You switched to another mail account, so this was stopped.",
+  "offload.switched": "{name} was not uploaded because you switched to another mail account. It is no longer in the message.",
   "error.wrong_server": "Your administrator set a different Nextcloud server. Connect again.",
   "error.wrong_server_host": "Your administrator set Nextcloud to {host}. Connect to that server.",
   "error.login_expired": "The sign-in took too long. Start again.",
