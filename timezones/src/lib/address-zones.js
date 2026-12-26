@@ -4,6 +4,8 @@
 import { isValidZone } from './zones.js';
 
 export const STORAGE_KEY = 'addressZones';
+/** Written by the background after a switch to another mail account: the frames read that account's zones. */
+export const SWITCHED_KEY = 'switched';
 export const MAX_ENTRIES = 500;
 
 export function normaliseAddress(address) {

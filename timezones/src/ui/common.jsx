@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Combobox, Field, Row, Stack } from '@plugin-host/ui';
 import { getApi, t, userZone } from '../host.js';
-import { STORAGE_KEY, loadAddressZones, setAddressZone } from '../lib/address-zones.js';
+import { STORAGE_KEY, SWITCHED_KEY, loadAddressZones, setAddressZone } from '../lib/address-zones.js';
 import { readSettings } from '../lib/settings.js';
 import { knownZones, zoneCity } from '../lib/zones.js';
 
@@ -21,7 +21,8 @@ export function useSettings() {
 
 /**
  * The zones set for people, with a setter that saves them. Follows changes
- * made in the plugin's other frames and tabs (api.storage.onChange).
+ * made in the plugin's other frames and tabs, and a switch to another mail
+ * account (api.storage.onChange).
  */
 export function useAddressZones() {
   const [zones, setZones] = useState({});
@@ -34,7 +35,7 @@ export function useAddressZones() {
       if (live) { setZones(map); setLoaded(true); }
     });
     void load();
-    const off = api.storage.onChange?.(STORAGE_KEY, () => { void load(); });
+    const off = api.storage.onChange?.(({ key }) => { if (key === STORAGE_KEY || key === SWITCHED_KEY) void load(); });
     return () => { live = false; if (typeof off === 'function') off(); };
   }, []);
   const save = useCallback(async (address, zone) => {
