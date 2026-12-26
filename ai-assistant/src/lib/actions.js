@@ -343,7 +343,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
     return { summary, plan: { ...plan, name, area: area.area }, alwaysAsk };
   }
   const t = api.i18n.t;
-  // (archive, move, contacts, draft_reply and draft_email set alwaysAsk
+  // (archive, move, mark, contacts, events, draft_reply and draft_email set alwaysAsk
   // where they need it; the other core actions follow the mode.)
   const locale = api.i18n?.getLocale?.() ?? 'en';
   switch (name) {
@@ -394,7 +394,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       // same id names another message in the user's own.
       const mailboxes = await foldersOrNull(api);
       const accountId = mailboxes ? otherAccountOf(email, mailboxes) : undefined;
-      return { summary: parts.join(' · '), plan: { name, email, read, starred, ...(accountId ? { accountId } : {}) } };
+      // As for archive and move: only the open message follows the mode.
+      const alwaysAsk = !(await isOpenMessage(api, text(args.id, 200), ctx));
+      return { summary: parts.join(' · '), plan: { name, email, read, starred, ...(accountId ? { accountId } : {}) }, alwaysAsk };
     }
     case 'create_event': {
       const title = text(args.title);

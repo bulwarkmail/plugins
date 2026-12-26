@@ -21,7 +21,7 @@ import { areaAllowed, batchLimit, settingsChangesAllowed } from '../config.js';
 import { validZone, wallIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { contactParts } from '../widgets.js';
-import { foldersOf, messageRef, otherAccountOf, parseMessageRef } from '../accounts.js';
+import { foldersOf, isOpenMessage, messageRef, otherAccountOf, parseMessageRef } from '../accounts.js';
 import { LEFT_OUT_ROLES, hasMailQuery } from './context-search.js';
 import EN from '../../locales/actions/en.json';
 
@@ -529,7 +529,7 @@ function tagAction(name, on) {
     },
     icon: on ? 'tag' : 'tag-off',
     available: (ctx) => actionOn(ctx, 'tags') && capOf(ctx, 'tags'),
-    async describe(api, args) {
+    async describe(api, args, ctx) {
       const email = await messageFor(api, args.id);
       const tag = await tagFor(api, args.tag);
       const keyword = `$label:${tag.id}`;
@@ -538,7 +538,8 @@ function tagAction(name, on) {
       const summary = api.i18n.t(on ? 'do.tag.add' : 'do.tag.remove', { subject: email.subject || '…', tag: tag.label || tag.id });
       // Tagged in its account: the same id names another message in the user's own.
       const accountId = await otherAccountFor(api, email);
-      return { summary, plan: { id: email.id, ...(accountId ? { accountId } : {}), keyword, had, label: tag.label || tag.id, subject: email.subject ?? '' } };
+      const alwaysAsk = !(await isOpenMessage(api, text(args.id, 200), ctx));
+      return { summary, plan: { id: email.id, ...(accountId ? { accountId } : {}), keyword, had, label: tag.label || tag.id, subject: email.subject ?? '' }, alwaysAsk };
     },
     async perform(api, plan) {
       await api.email.updateKeywords(plan.id, { [plan.keyword]: on }, ...(plan.accountId ? [plan.accountId] : []));

@@ -14,10 +14,10 @@ import { AssistantPanel } from '../src/ui/Panel.jsx';
 // what reached the host.
 //
 // Always asks: a move to Trash or Junk (by the folder's role, whatever its
-// name), moving or archiving a message other than the open one (in the
+// name), moving, archiving, marking or tagging a message other than the open one (in the
 // composer every message), a new contact whose address or phone number the
 // user didn't name, an event with a web address they didn't type. Lookups,
-// marks, other new events and tasks, and moves of the open message to an
+// other new events and tasks, and marks and moves of the open message to an
 // ordinary folder keep following the mode.
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -148,8 +148,15 @@ describe('moving and archiving, in automatic mode', () => {
     expect(await outcome(api, 'archive_message', 'email.archive')).toBe('done');
   });
 
-  it('marking another message runs without a question (control)', async () => {
+  it('marking another message waits for the OK', async () => {
     const api = makeApi({ turns: [toolCall('mark_message', { id: 'M9', read: true })] });
+    await ask(await mount(api));
+    expect(await outcome(api, 'mark_message', 'email.setKeyword')).toBe('waiting');
+    expect(api.calls('email.setKeyword')).toEqual([]);
+  });
+
+  it('marking the open message runs without a question (control)', async () => {
+    const api = makeApi({ turns: [toolCall('mark_message', { id: 'M1', read: true })] });
     await ask(await mount(api));
     expect(await outcome(api, 'mark_message', 'email.setKeyword')).toBe('done');
   });
