@@ -1346,6 +1346,9 @@ async function onRenderEmailBody(body, ctx) {
 // without the plain text that can't be saved: the save fails, and the composer keeps the
 // text and says it isn't saved.
 const DRAFT_SAVE_MS = 4000;
+// While a dialog of the plugin's is open those 5 seconds don't run, for up to 10 minutes from
+// the start of the hook. A save waits this long for an answer.
+const DRAFT_ANSWER_MS = 9 * 60_000;
 // An upload stays on the server for an hour (Stalwart's uploadTtl) unless a message uses
 // it. An attachment's encrypted part is uploaded again after half that.
 const DRAFT_PART_MS = 30 * 60_000;
@@ -1473,23 +1476,22 @@ function rememberUnopenedDraft(email) {
   if (unopenedDrafts.size > REMEMBERED_DRAFTS) unopenedDrafts.delete(unopenedDrafts.keys().next().value);
 }
 
-/** Whether the draft `draftId` is saved encrypted. */
-async function savedEncrypted(draftId) {
-  if ((await composeDeps.listKeyRecords()).length === 0) return false;
+/** The text of the draft a composer's first save replaces, unless that draft was opened in this page. */
+async function replacedText({ composerId, draftId }) {
+  if (!composerId || !draftId || savingComposers.has(composerId) || openedDrafts.has(draftId)) return '';
   const saved = await within(REPLACED_DRAFT_MS, Promise.resolve(host.email.get(draftId))).catch(() => null);
-  return holdsSealedDraft(saved?.text);
+  return saved?.text ?? '';
 }
 
 /**
  * Tick Encrypt in the composer whose save replaces the encrypted draft `draftId`: one opened
- * from it, or one the webmail moved to another place or window, which has a new id there.
+ * from it, or one the webmail moved to another place or window, which has a new id there
+ * (`replaced`: the text of the draft on the server).
  */
-async function tickForDraft(composerId, draftId) {
+async function tickForDraft(composerId, draftId, replaced) {
   if (!composerId) return;
-  const first = !savingComposers.has(composerId);
   savingComposers.add(composerId);
-  if (!openedDrafts.has(draftId)
-    && !(first && draftId && !(await intentFor(composerId, composeDeps)).encrypt && await savedEncrypted(draftId))) return;
+  if (!openedDrafts.has(draftId) && !holdsSealedDraft(replaced)) return;
   await tickEncrypt(host, composeDeps, composerId);
   openedDrafts.delete(draftId);
 }
@@ -1581,7 +1583,8 @@ async function onBeforeDraftAutoSave(draft) {
   if (!draft || typeof draft !== 'object' || !(await isCapable())) return undefined;
   const note = t('draft.note');
   try {
-    return await within(DRAFT_SAVE_MS, draftToSave(draft, note));
+    const saved = await within(DRAFT_SAVE_MS, draftToSave(draft, note));
+    return typeof saved === 'function' ? await within(DRAFT_ANSWER_MS, saved()) : saved;
   } catch (err) {
     host.log.warn('S/MIME: draft not encrypted, so not saved', err);
     // Out of time (a large attachment), the work goes on and the next save finds it done:
@@ -1591,7 +1594,10 @@ async function onBeforeDraftAutoSave(draft) {
   }
 }
 
-/** The draft as it goes to the server, or undefined to save it as it is. */
+/**
+ * The draft as it goes to the server, undefined to save it as it is, or a function that asks
+ * the user first and gives the draft then.
+ */
 async function draftToSave(draft, note) {
   // The composer holds a draft that couldn't be opened: the note and the CMS, not the
   // text. Saving that would take the place of the draft on the server.
@@ -1599,7 +1605,10 @@ async function draftToSave(draft, note) {
   if (problem || unopenedDrafts.has(draft.draftId) || besideDrafts.has(draft.composerId)) {
     return draftBeside(draft, problem ?? 'banner.undecryptable', note);
   }
-  await tickForDraft(draft.composerId, draft.draftId);
+  // The same in a composer that came from another window, where this page saw nothing open.
+  const replaced = await replacedText(draft);
+  if (await unopenedDraft(replaced) === 'banner.undecryptable') return draftBeside(draft, 'banner.undecryptable', note);
+  await tickForDraft(draft.composerId, draft.draftId, replaced);
   if (settings().encryptDrafts === false || !(await encryptTicked(draft))) {
     encryptingComposers.delete(draft.composerId);
     return undefined;
@@ -1650,24 +1659,36 @@ async function draftBeside(draft, problem, note) {
       return sealed;
     }
   }
-  if (!(await agreedToPlain(beside, written.body))) return refusedDraft(draft, note);
-  encryptingComposers.delete(draft.composerId);
-  return written;
+  return async () => {
+    if (!(await agreedToPlain(beside, writtenState(written)))) return refusedDraft(draft, note);
+    encryptingComposers.delete(draft.composerId);
+    return written;
+  };
 }
 
+/** What the user can change in a composer. The ids of its attachments change with every save. */
+const writtenState = (draft) => JSON.stringify([
+  draft.to, draft.cc, draft.bcc, draft.subject, draft.fromEmail, draft.body, draft.htmlBody,
+  draft.attachments.map((att) => [att.name, att.size]),
+]);
+
 /**
- * Whether the user agreed to save `text` without encryption. After a No, only a second save of
- * the same text asks again: that is closing the composer or "Try again", not the autosave
- * while typing. An answer that comes after the save gave up counts for the next save.
+ * Whether the user agreed to save without encryption. After a No, only a second save of the
+ * same message (`state`) asks again: that is closing the composer or "Try again", not the
+ * autosave while typing. An answer that comes after the save gave up counts for the next save.
  */
-async function agreedToPlain(beside, text) {
+async function agreedToPlain(beside, state) {
   if (beside.plain) return true;
   if (!beside.question) {
-    const again = beside.declined === undefined || beside.declined === text;
-    beside.declined = text;
+    const again = beside.declined === undefined || beside.declined === state;
+    beside.declined = state;
     if (!again) return false;
     beside.question = Promise.resolve(host.ui.confirm({ title: t('draft.plain'), message: t('draft.beside') }))
-      .then((yes) => { beside.plain = yes === true; })
+      .then((yes) => { beside.plain = yes === true; }, (err) => {
+        // Not asked, so not a No: another dialog of the plugin's is open.
+        beside.declined = undefined;
+        host.log.warn('S/MIME: could not ask whether to save a draft unencrypted', err);
+      })
       .finally(() => { beside.question = null; });
   }
   await beside.question;

@@ -144,7 +144,8 @@ material ever leaves the device.
   sent. What is written there is saved as a new draft without the note and the
   encrypted text: encrypted with any key of yours, otherwise only after a
   question whether to save it unencrypted. After a No the save fails, and
-  closing the composer asks again. When the attachments take longer than the webmail waits, a message says so and the next try opens the draft. A key that
+  closing the composer asks again. When the attachments take longer than the
+  webmail waits, a message says so and the next try opens the draft. A key that
   can only sign is never the one a draft is encrypted to. Attachments the
   composer uploads are on the server in plain text until they expire (Stalwart's
   `uploadTtl`, one hour by default), as they have to be for the send. The

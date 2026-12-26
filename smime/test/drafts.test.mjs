@@ -558,7 +558,10 @@ describe('writing in the composer of a draft that did not open', () => {
   it('saves nothing after a No, and asks again when the same text is saved again', async () => {
     const { api, hooks, saved } = await unopened({ keyless: true, confirm: async () => false });
     const more = composer(saved, { body: `${saved.body}${TYPED} on` });
-    for (const [next, asked] of [[composer(saved), 1], [more, 1], [more, 2]]) {
+    // As in the webmail, each save gives the attachments new ids.
+    const other = { ...more, subject: 'Other plans', attachments: draft().attachments };
+    const later = { ...other, attachments: [{ ...other.attachments[0], draftAttachmentId: 'a2' }] };
+    for (const [next, asked] of [[composer(saved), 1], [more, 1], [other, 1], [later, 2]]) {
       const refused = await hooks.onBeforeDraftAutoSave(next);
       expect(refused.to).toBeNull();
       expect(JSON.stringify(refused)).not.toContain(TYPED);
@@ -566,16 +569,46 @@ describe('writing in the composer of a draft that did not open', () => {
     }
   });
 
-  it('saves nothing before the question is answered, and goes by the answer with the next save', async () => {
+  // The webmail's 5 seconds don't run while the dialog is open, up to 10 minutes.
+  it('waits for the answer, and gives up before the webmail does', async () => {
     let answer;
     const { api, hooks, saved } = await unopened({ keyless: true, confirm: () => new Promise((resolve) => { answer = resolve; }) });
-    const started = Date.now();
-    expect((await hooks.onBeforeDraftAutoSave(composer(saved))).to).toBeNull();
-    expect(Date.now() - started).toBeLessThan(4900);
-    answer(true);
-    expect((await hooks.onBeforeDraftAutoSave(composer(saved))).body).toBe(TYPED);
-    expect(api.calls('ui.confirm')).toHaveLength(1);
+    const timers = globalThis.setTimeout;
+    const waits = [];
+    let soon = false;
+    globalThis.setTimeout = (run, ms, ...args) => {
+      if (ms > 4000) waits.push(ms);
+      return timers(run, ms > 4000 && soon ? 20 : ms, ...args);
+    };
+    try {
+      let done = false;
+      const first = hooks.onBeforeDraftAutoSave(composer(saved)).then((result) => { done = true; return result; });
+      await new Promise((resolve) => { timers(resolve, 4300); });
+      expect(done).toBe(false);
+      answer(true);
+      expect((await first).body).toBe(TYPED);
+
+      soon = true;
+      const late = composer(saved, { composerId: 'two' });
+      expect((await hooks.onBeforeDraftAutoSave(late)).to).toBeNull();
+      expect(Math.max(...waits)).toBeLessThan(9.5 * 60_000);
+      answer(true);
+      expect((await hooks.onBeforeDraftAutoSave(late)).body).toBe(TYPED);
+      expect(api.calls('ui.confirm')).toHaveLength(2);
+    } finally {
+      globalThis.setTimeout = timers;
+    }
   }, 15_000);
+
+  // The other window's page saw the draft fail to open, this one didn't.
+  it('asks also in a composer that came from another window without the note and the text', async () => {
+    const saved = await plugin().hooks.onBeforeDraftAutoSave(draft());
+    globalThis.indexedDB = fakeIndexedDB();
+    const { api, hooks } = plugin({ savedDraft: () => ({ text: saved.body }), confirm: async () => true });
+    const next = await hooks.onBeforeDraftAutoSave(composer(saved, { body: TYPED, attachments: [] }));
+    expect(next).toMatchObject({ body: TYPED, draftId: undefined });
+    expect(api.calls('ui.confirm')).toHaveLength(1);
+  });
 
   it('asks before it saves unencrypted when the user unticked Encrypt there', async () => {
     const { api, hooks, saved } = await unopened({ confirm: async () => false });
