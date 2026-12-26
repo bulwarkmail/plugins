@@ -152,11 +152,12 @@ export function useTaxonomies(client) {
   }, [base]);
   const load = useCallback(async () => {
     if (!client) return;
+    const api = getApi();
     setError(null);
     try {
       const lists = await client.taxonomies();
       setTax(lists);
-      void getApi().storage.set(TAXONOMIES_KEY, { base: client.base, lists }).catch(() => {});
+      void api.storage.set(TAXONOMIES_KEY, { base: client.base, lists }).catch(() => {});
     } catch (err) {
       setError(err);
     }

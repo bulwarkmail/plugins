@@ -81,6 +81,11 @@ export function errorFromResponse(res) {
   return new PaperlessError('error.unexpected', { detail: `HTTP ${status}` }, status);
 }
 
+/** Another mail account became active: what was running for the one before stops. */
+export const switchedError = () => new PaperlessError('error.switched');
+
+export const isSwitched = (err) => err instanceof PaperlessError && err.key === 'error.switched';
+
 /** Any thrown value as a PaperlessError (host API failures, timeouts, bugs). */
 export function toPaperlessError(err) {
   if (err instanceof PaperlessError) return err;

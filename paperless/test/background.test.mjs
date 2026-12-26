@@ -3,6 +3,7 @@ import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground, LINKS_KEY, REMEMBERED_KEY } from '../src/lib/background.js';
 import { RULES_KEY, PROCESSED_KEY, RETRY_KEY, RETRY_MAX_AGE_MS } from '../src/lib/rules.js';
 import { TASKS_KEY } from '../src/lib/tasks.js';
+import { noteLogin } from '../src/lib/login.js';
 import { activate, hooks, slots } from '../src/index.js';
 
 const BASE = 'https://dms.example.com';
@@ -137,6 +138,68 @@ describe('send flow', () => {
     expect(result).toEqual({ sent: 0, failed: 2 });
     expect(a.calls('proxy.fetch').filter((c) => c.args[1].endsWith('post_document/'))).toHaveLength(1);
     expect(a.calls('toast.error')[0].args[0]).toBe('error.token');
+  });
+});
+
+describe('a switch to another mail account while files are sent', () => {
+  const rule = { id: 'r', from: '@acme.example', enabled: true, enabledAt: Date.parse('2026-10-14T09:00:00Z'), what: 'attachments', tags: [] };
+
+  /** The switch comes while the first upload is under way. */
+  async function switching(extra) {
+    const uploads = [];
+    const { api: a } = api({ ...extra, extra: {
+      'proxy.fetch': async (cred, url) => {
+        if (url.endsWith('/api/ui_settings/')) return proxyResponse('{}');
+        uploads.push(url);
+        if (uploads.length === 1) {
+          a.switchAccount('b');
+          await bg.accountSwitched();
+        }
+        return proxyResponse(`"${TASK}"`);
+      },
+    } });
+    const bg = createBackground(a, { setTimer: noTimer });
+    await noteLogin(a);
+    return { a, bg, uploads };
+  }
+
+  it('sends no further file under the other account, and says so', async () => {
+    const { a, bg, uploads } = await switching({ dialog: { selected: ['e1:0', 'e1:eml'] } });
+    expect(await bg.onAction({ actionId: 'send-message', context: { emailId: 'e1' } })).toEqual({ sent: 1, failed: 1 });
+    expect(uploads).toHaveLength(1);
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(['error.switched']);
+    expect(Object.keys(a.storageOf('b'))).toEqual(['login']);
+  });
+
+  it('sends nothing when the switch came while the dialog was open', async () => {
+    const { api: a, uploads } = api({ extra: { 'ui.openDialog': async () => { a.switchAccount('b'); await bg.accountSwitched(); return { selected: ['e1:0'] }; } } });
+    const bg = createBackground(a, { setTimer: noTimer });
+    await noteLogin(a);
+    expect(await bg.onAction({ actionId: 'send-message', context: { emailId: 'e1' } })).toEqual({ sent: 0, failed: 1 });
+    expect(uploads).toHaveLength(0);
+  });
+
+  it("keeps a rule's message for its own account, without an error", async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    const { api: a, uploads } = api({ extra: { 'email.getRaw': async () => {
+      if (!switched) { switched = true; a.switchAccount('b'); await bg.accountSwitched(); }
+      return rawMail;
+    } } });
+    let switched = false;
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+    await noteLogin(a);
+    await a.storage.set(RULES_KEY, [rule]);
+    await bg.onNewEmail({ ...view, hasAttachment: true });
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('notifications.show')).toHaveLength(0);
+    time += 3600_000;
+    await bg.retryRules();
+    expect(uploads).toHaveLength(0);
+    a.switchAccount('a');
+    await bg.accountSwitched();
+    await bg.retryRules();
+    expect(uploads).toHaveLength(1);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
   });
 });
 
