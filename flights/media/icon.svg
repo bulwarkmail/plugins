@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="grain-flight" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="53" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 0.22 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <linearGradient id="bg-flight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0284C7"/>
+      <stop offset="1" stop-color="#075985"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg-flight)"/>
+  <rect width="256" height="256" rx="48" fill="white" filter="url(#grain-flight)"/>
+  <g transform="translate(64,64) scale(5.333)" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2c1.1 0 2 .9 2 2v5l8 5v2.5l-8-2.5v5l2 1.5V22l-4-1-4 1v-1.5L10 19v-5l-8 2.5V14l8-5V4c0-1.1.9-2 2-2z" transform="rotate(45 12 12)"/>
+  </g>
+</svg>

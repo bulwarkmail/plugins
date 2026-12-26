@@ -25,6 +25,7 @@ with the tools to build and test them:
 | [email-to-task](email-to-task/) | Turns a message into a task in Bulwark, Vikunja, Todoist or a CalDAV list, with a link back and a due date from the text | `email:read` `email:write` `email:render-takeover` `tasks:read` `tasks:write` `http:proxy` `ui:message-list` `ui:toolbar` `ui:observe` `ui:keyboard` `admin:config` |
 | [external-link-warning](external-link-warning/) | Asks before opening links to domains that aren't on a trusted list, and can check links with the company's service or Google Safe Browsing | `http:proxy` |
 | [external-mail-warning](external-mail-warning/) | Retired: Bulwark 1.19 does this itself (Organisation > Security). Asks before sending outside your safe domains and marks mail from outside with a notice | `email:read` `email:send` `identity:read` `ui:email-banner` |
+| [flights](flights/) | The flights in a mail on a card with a map, times and the live position; no key needed |
 | [gravatar](gravatar/) | Sender pictures from Gravatar | `email:read` `http:fetch` |
 | [hello-world](hello-world/) | The smallest example: logs app and mail events to the console | `email:read` |
 | [immich](immich/) | Attach photos and videos from Immich in the composer and save the ones you receive to Immich | `http:proxy` `admin:config` `email:read` `email:blob-read` `email:blob-write` `ui:composer-toolbar` `ui:settings-section` |
