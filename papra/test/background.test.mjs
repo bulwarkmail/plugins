@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground } from '../src/lib/background.js';
+import { noteLogin } from '../src/lib/login.js';
 import { ORGANIZATION_KEY, chooseOrganization } from '../src/lib/connection.js';
 import { MAX_ATTACH_BYTES, attachDocuments, emlName } from '../src/lib/documents.js';
 import { activate, hooks, slots } from '../src/index.js';
@@ -210,6 +211,33 @@ describe('From Papra', () => {
     expect(a.calls('composer.attach')[0].args).toEqual(['c1', { blobId: 'b-a.pdf', name: 'a.pdf', type: 'application/pdf', size: 1 }]);
     await expect(attachDocuments(a, client, 'o1', 'c1', [{ id: 'd2', name: 'big.zip', size: MAX_ATTACH_BYTES + 1 }])).rejects.toMatchObject({ key: 'error.attach_too_large' });
     expect(downloads).toEqual([['o1', 'd1']]);
+  });
+});
+
+describe('a switch to another mail account', () => {
+  it('stops a save that has not gone out yet, and says so', async () => {
+    const { api: a, uploads } = api({ extra: { 'email.getAttachment': async () => {
+      a.switchAccount('b');
+      await bg.accountSwitched();
+      return { name: 'lease.pdf', type: 'application/pdf', size: 1, data: new Uint8Array([1]).buffer };
+    } } });
+    const bg = createBackground(a);
+    await noteLogin(a);
+    await bg.onAction({ actionId: 'save-attachment', context: { emailId: 'e1', blobId: 'b1', name: 'lease.pdf' } });
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual([manifest.locales.en['error.switched']]);
+  });
+
+  it('offers the settings row by what the other account has, as the webmail keeps it per account', async () => {
+    const { api: a } = api();
+    const bg = createBackground(a);
+    await a.storage.set('connection', { state: 'connected', base: BASE });
+    await bg.start();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog']);
+    a.switchAccount('b');
+    await a.storage.set('connection', { state: 'disconnected', suggestedServer: '' });
+    await bg.accountSwitched();
+    expect(a.calls('ui.setOfferedSlots').at(-1).args[0]).toEqual(['plugin-dialog', 'settings-section']);
   });
 });
 

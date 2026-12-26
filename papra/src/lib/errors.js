@@ -77,6 +77,11 @@ export function errorFromResponse(res) {
   return new PapraError('error.unexpected', { detail: `HTTP ${status}` }, status);
 }
 
+/** Another mail account became active: what was running for the one before stops. */
+export const switchedError = () => new PapraError('error.switched');
+
+export const isSwitched = (err) => err instanceof PapraError && err.key === 'error.switched';
+
 /** Any thrown value as a PapraError (host API failures, timeouts, bugs). */
 export function toPapraError(err) {
   if (err instanceof PapraError) return err;
