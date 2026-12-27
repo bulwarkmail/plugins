@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Security
+- An invoice whose sender checks failed is no longer forwarded on its own. You can still forward it yourself
+
 ## 1.1.2 (2026-12-27)
 
 ### Changed
