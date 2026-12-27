@@ -14,6 +14,7 @@
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.22.2",
+  "icon": "media/icon.svg",
   "banner": "media/banner.webp",
   "settingsSchema": {
     "timeZone": {

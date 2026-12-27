@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- An icon of its own
+
 ## 1.2.3 (2026-12-27)
 
 ### Changed
