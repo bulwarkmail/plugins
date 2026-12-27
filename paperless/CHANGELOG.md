@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.4.3 (2026-12-27)
+
 ### Security
 - Rules leave out junk, phishing and mail whose sender checks failed, and compare the sender's address only, not the name shown with it
 
