@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+- The assistant shows everything it is about to save, and asks before it saves a phone number or a link you didn't type
+- In automatic mode it asks before marking or tagging a message you don't have open
+
 ## 2.6.2 (2026-12-26)
 
 ### Changed
