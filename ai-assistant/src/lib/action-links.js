@@ -1,9 +1,27 @@
-// Match explicit links first so the card keeps the scheme. A bare host
-// may also have a port, path, query or fragment. Leave email addresses
-// to the separate recipient check.
+import { topLevelDomains } from './top-level-domains.js';
+
+// Only bare hosts need a domain check. Explicit links and addresses
+// keep their spelling, including the scheme and any port or path.
 const explicit = /(?:(?:[a-z][a-z0-9+.-]{0,31}:)?\/\/|mailto:|tel:|sms:|www\.)[^\s<>"'`]+/;
-const host = /(?<![\p{L}\p{M}\p{N}.@-])(?:(?:[\p{L}\p{M}\p{N}-]+\.)+(?:xn--[a-z0-9-]+|[\p{L}\p{M}]{2,})|(?:\d{1,3}\.){3}\d{1,3})(?![\p{L}\p{M}\p{N}@-])(?::\d+)?(?:[/?#][^\s<>"'`]*)?/u;
-const LINK_IN_TEXT = new RegExp(`${explicit.source}|${host.source}`, 'giu');
+const address = /(?<![\p{L}\p{N}])[\p{L}\p{M}\p{N}._%+-]{1,64}@[\p{L}\p{M}\p{N}.-]+\.[\p{L}\p{M}\p{N}-]+/u;
+const host = /(?<![\p{L}\p{M}\p{N}.@-])((?:[\p{L}\p{M}\p{N}-]+\.)+(?:xn--[a-z0-9-]+|[\p{L}\p{M}]{2,})|(?:\d{1,3}\.){3}\d{1,3})(?![\p{L}\p{M}\p{N}@-])(?::\d+)?(?:[/?#][^\s<>"'`]*)?/u;
+const LINK_IN_TEXT = new RegExp(`${explicit.source}|${address.source}|${host.source}`, 'giu');
+const ambiguous = new Set(['md', 'sh', 'py', 'rs', 'pl', 'ps', 'java', 'zip', 'mov', 'so', 'is']);
+
+function isBareLink(name, suffix) {
+  const portOrPath = suffix.startsWith(':') || suffix.startsWith('/');
+  if (/^[\d.]+$/.test(name)) return portOrPath;
+
+  let tld = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  if (/[^a-z0-9-]/.test(tld)) {
+    // Compare international names with the ASCII spelling in the root zone.
+    try { tld = new URL('https://x.' + tld).hostname.slice(2); } catch { return false; }
+  }
+  if (!topLevelDomains.has(tld)) return false;
+  if (portOrPath || suffix.startsWith('?')) return true;
+  // Common extensions and short abbreviations such as Co.KG and M.Sc.
+  return !ambiguous.has(tld) && !/^[a-z]{1,2}\.(kg|sc)$/i.test(name);
+}
 
 function linksIn(value) {
   const text = String(value ?? '');
@@ -19,7 +37,8 @@ function linksIn(value) {
         break;
       }
     }
-    links.push(link);
+    const name = match[1];
+    if (!name || isBareLink(name, link.slice(name.length))) links.push(link);
   }
   return links;
 }

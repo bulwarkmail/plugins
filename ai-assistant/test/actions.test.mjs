@@ -108,7 +108,7 @@ describe('what a card saves', () => {
     const linked = await event({ location: 'https://other.example/room', description: 'Bring notes' });
     expect(linked.summary.split('\n').slice(1)).toEqual(['https://other.example/room', 'Bring notes']);
     expect(linked.alwaysAsk).toBe(true);
-    expect((await event({ description: 'See other.example/notes.' })).alwaysAsk).toBe(true);
+    expect((await event({ description: 'See other.example.org/notes.' })).alwaysAsk).toBe(true);
     expect((await event({ location: 'https://typed.example/room' })).alwaysAsk).toBe(false);
     expect((await describeAction(api, 'create_task', { title: 'Pay', description: 'Bring notes' }, ctx)).summary).toContain('\nBring notes');
   });

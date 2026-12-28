@@ -448,7 +448,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       // message) asks first, and so does one without an address to check.
       // A participant's address saved under another name than the message
       // shows for it (ctx.people) asks too; one the user typed doesn't.
-      let alwaysAsk = !email || !knownRecipient(email, ctx) || hasUntypedLink(ctx, fullName, email, phone, company);
+      let alwaysAsk = !email || !knownRecipient(email, ctx) || hasUntypedLink(ctx, fullName, phone, company);
       if (!alwaysAsk && !typedAddresses(ctx).includes(email.toLowerCase())) {
         const shown = (ctx.people ?? []).filter((p) => String(p?.email ?? '').toLowerCase() === email.toLowerCase()).map((p) => plainName(p.name)).filter(Boolean);
         if (shown.length && !shown.includes(plainName(fullName))) alwaysAsk = true;

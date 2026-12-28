@@ -102,3 +102,40 @@ it('shows links in the subject and full text when saving a template', async () =
   expect(action.summary).toContain(subject);
   expect(action.summary).toContain(link);
 });
+
+it.each([
+  ['Review report.pdf', false],
+  ['Check invoice.docx and budget.xlsx', false],
+  ['Thanks, I received report.pdf and notes.md.', false],
+  ['Attached photo.jpg and archive.tar.gz.', false],
+  ['Upgrade to 1.2.3.4', false],
+  ['Release v2.0.rc', false],
+  ['Use Node.js and Next.js', false],
+  ['Müller & Co.KG', false],
+  ['Meet Dr.Müller', false],
+  ['Max Mustermann, M.Sc.', false],
+  ['Done.Please check', false],
+  ['notes.md build.sh test.py lib.rs setup.pl doc.ps Main.java archive.zip clip.mov lib.so This.is', false],
+  ['notes.md#section', false],
+  ['1.2.3.4?version=5', false],
+  ['example.invalid', false],
+  ['example.xn--unknown', false],
+  ['example.ORG', true],
+  ['example.kg', true],
+  ['example.sc', true],
+  ['site.md:8443', true],
+  ['site.sh/help', true],
+  ['site.zip?download=1', true],
+  ['1.2.3.4:443', true],
+  ['1.2.3.4/help', true],
+  ['https://1.2.3.4', true],
+  ['https://example.invalid', true],
+  ['www.example.md', true],
+  ['//example.zip', true],
+  ['alex.smith@example.org', true],
+  ['See report.pdf and example.org', true],
+])('checks task text for links in automatic mode, case %#', async (title, ask) => {
+  const api = fakeApi({ translations: allStrings() });
+  const action = await describeAction(api, 'create_task', { title }, { actions: 'auto' });
+  expect(action.alwaysAsk).toBe(ask);
+});
