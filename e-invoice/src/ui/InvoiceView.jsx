@@ -15,7 +15,7 @@ function fromBase64(b64) {
   return out;
 }
 
-function Party({ title, party }) {
+function Party({ title, party, narrow }) {
   if (!party) return null;
   return (
     <Stack gap={2}>
@@ -24,7 +24,12 @@ function Party({ title, party }) {
         <Text weight="medium">{party.name}</Text>
         {party.lines.map((line, i) => <Text key={i} tone="muted">{line}</Text>)}
       </Stack>
-      {party.details.length > 0 && (
+      {narrow ? party.details.map((d) => (
+        <Row key={d.label} gap={1} align="baseline" justify="between">
+          <Text tone="muted" size="xs">{d.label}</Text>
+          <Text>{d.value}</Text>
+        </Row>
+      )) : party.details.length > 0 && (
         <DetailList>
           {party.details.map((d) => <DetailRow key={d.label} label={d.label}>{d.value}</DetailRow>)}
         </DetailList>
@@ -51,6 +56,14 @@ export function InvoiceView({ invoice, source, email, onResult }) {
   const { t, has, locale } = i18n();
   const p = useMemo(() => present(invoice, { t, has, locale, source }), [invoice, source, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   const checks = useMemo(() => checkInvoice(invoice), [invoice]);
+  const phone = useMemo(() => window.matchMedia?.('(max-width: 639px)'), []);
+  const [narrow, setNarrow] = useState(phone?.matches);
+  useEffect(() => {
+    const resize = () => setNarrow(phone.matches);
+    phone?.addEventListener('change', resize);
+    return () => phone?.removeEventListener('change', resize);
+  }, [phone]);
+  const Parties = narrow ? Stack : Row;
   const [forwarded, setForwarded] = useState(null);
   const [busy, setBusy] = useState(false);
   const [address, setAddress] = useState('');
@@ -140,15 +153,15 @@ export function InvoiceView({ invoice, source, email, onResult }) {
         </Stack>
       )}
 
-      <Row fill gap={6} align="start">
-        <Party title={t('section.seller')} party={p.seller} />
-        <Party title={t('section.buyer')} party={p.buyer} />
-      </Row>
+      <Parties fill gap={6} align="start">
+        <Party narrow={narrow} title={t('section.seller')} party={p.seller} />
+        <Party narrow={narrow} title={t('section.buyer')} party={p.buyer} />
+      </Parties>
       {(p.payee || p.shipTo) && (
-        <Row fill gap={6} align="start">
-          {p.payee ? <Party title={t('section.payee')} party={p.payee} /> : <div />}
-          {p.shipTo ? <Party title={t('section.ship_to')} party={p.shipTo} /> : <div />}
-        </Row>
+        <Parties fill gap={6} align="start">
+          {p.payee ? <Party narrow={narrow} title={t('section.payee')} party={p.payee} /> : null}
+          {p.shipTo ? <Party narrow={narrow} title={t('section.ship_to')} party={p.shipTo} /> : null}
+        </Parties>
       )}
 
       <Stack gap={1}>
