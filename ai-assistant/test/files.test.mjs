@@ -147,6 +147,16 @@ describe('the actions', () => {
     expect(api.calls('files.attach').at(-1).args).toEqual([['n1'], { newDraft: { to: ['x@example.com'], subject: 'Notes' } }]);
   });
 
+  it('shows the subject and body links when attaching to a new message', async () => {
+    const api = makeApi();
+    await seen(api);
+    const subject = 'https://example.org/notes';
+    const body = 'https://example.org/details';
+    const { summary } = await describeAction(api, 'attach_file', { ids: ['n1'], subject, body }, ctxWith());
+    expect(summary).toContain(subject);
+    expect(summary).toContain(body);
+  });
+
   it('creates a Markdown file without asking in automatic mode, in a folder it names', async () => {
     const api = makeApi({ 'files.create': async (input) => ({ file: { ...NOTES, id: 'new', name: input.name, path: '/Documents' } }) });
     await seen(api);
@@ -195,14 +205,14 @@ describe('the actions', () => {
     await expect(describeAction(api, 'move_file', { id: 'bob:x' }, ctxWith())).rejects.toThrow(/shared with the user/);
   });
 
-  it('saves the open message\'s attachments into a folder', async () => {
+  it('asks before saving the open message\'s attachments into a folder', async () => {
     const api = makeApi({
       'email.get': async () => ({ id: 'M1', attachments: [{ blobId: 'b1', name: 'invoice.pdf', inline: false }, { blobId: 'b2', name: 'logo.png', inline: true }] }),
       'files.saveAttachments': async () => ({ saved: [{ ...NOTES, id: 's1', name: 'invoice.pdf', path: '/Documents' }], stopped: [] }),
     });
     await seen(api);
     const { summary, plan, alwaysAsk } = await describeAction(api, 'save_attachments', { folderId: 'docs' }, ctxWith({ openEmailId: 'M1' }));
-    expect(alwaysAsk).toBe(false);
+    expect(alwaysAsk).toBe(true);
     expect(summary).toBe('Save “invoice.pdf” in “Documents”?');
     await performAction(api, plan);
     expect(api.calls('files.saveAttachments').at(-1).args).toEqual(['M1', ['b1'], 'docs', undefined]);

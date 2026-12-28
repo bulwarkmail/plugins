@@ -40,3 +40,65 @@ it.each([
   expect(action.summary).toContain(url);
   expect((await describe('Save ' + url)).alwaysAsk).toBe(false);
 });
+
+it.each([
+  ['_https://example.org_', 'https://example.org'],
+  ['__https://example.org__', 'https://example.org'],
+  ['_https://example.org?a=1_', 'https://example.org?a=1'],
+  ['__www.example.org__', 'www.example.org'],
+  ['[read](example.org:8443/notes)', 'example.org:8443/notes'],
+  ['example.org'], ['docs.example.org'], ['example.org?q=read'], ['example.org#notes'],
+  ['192.0.2.1/notes'], ['example.xn--p1ai/notes'], ['пример.рф/notes'],
+  ['ftp://example.org'], ['webcal://example.org'], ['file:///notes.txt'],
+  ['mailto:alex@example.org?subject=notes'], ['//example.org'], ['//example.org:8443/notes'],
+])('shows the link when confirming a Markdown file, case %#', async (content, url = content) => {
+  const api = fakeApi({ translations: allStrings() });
+  const describe = (userTyped) => describeAction(api, 'create_file', { name: 'Notes.md', content }, {
+    actions: 'auto', userTyped, files: { flags: { on: true, write: true } },
+  });
+  const action = await describe('Save my notes');
+  expect(action.alwaysAsk).toBe(true);
+  expect(action.summary.split('\n').slice(1)).toEqual([url]);
+  expect((await describe('Save ' + url)).alwaysAsk).toBe(false);
+});
+
+it('asks about the exact path and query in the event link', async () => {
+  const api = fakeApi({ translations: allStrings() });
+  const action = await describeAction(api, 'create_event', {
+    title: 'Meeting', start: '2026-11-03', location: 'https://example.org/Room?id=A',
+  }, { actions: 'auto', userTyped: 'https://example.org/room?id=a' });
+  expect(action.alwaysAsk).toBe(true);
+});
+
+it('treats a contact address as an email address', async () => {
+  const api = fakeApi({ translations: allStrings() });
+  const email = 'alex.smith@team.example.org';
+  const action = await describeAction(api, 'create_contact', { name: 'Alex Smith', email }, {
+    actions: 'auto', participants: [email],
+  });
+  expect(action.alwaysAsk).toBe(false);
+});
+
+it.each([
+  ['Hello {{note}}', { note: 'Read '.repeat(20) + link }],
+  ['https://{{host}}/Notes', { host: 'example.org' }],
+])('shows the filled link before inserting a template, case %#', async (body, values) => {
+  const api = fakeApi({ translations: allStrings(), handlers: {
+    'templates.get': async () => ({ id: 'tpl', name: 'Read', body }),
+  } });
+  const action = await describeAction(api, 'insert_template', { id: 'tpl', values }, {
+    actions: 'auto', chatTemplates: true, chatComposerId: 'C',
+  });
+  expect(action.alwaysAsk).toBe(true);
+  expect(action.summary).toContain(link);
+});
+
+it('shows links in the subject and full text when saving a template', async () => {
+  const api = fakeApi({ translations: allStrings(), handlers: { 'templates.list': async () => [] } });
+  const subject = 'https://example.org/Subject';
+  const action = await describeAction(api, 'save_template', {
+    name: 'Read', subject, body: 'Read '.repeat(350) + link,
+  }, { actions: 'auto', chatTemplates: true });
+  expect(action.summary).toContain(subject);
+  expect(action.summary).toContain(link);
+});

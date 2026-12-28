@@ -151,7 +151,7 @@ export default {
         const template = await templateById(api, args.id);
         const values = cleanValues(args.values);
         const shown = Object.entries(values).map(([k, v]) => `${k}: “${excerpt(v, 80)}”`).join(', ');
-        const links = untypedLinks(ctx, template.body);
+        const links = untypedLinks(ctx, fillTemplate(template.body, values), ...Object.values(values));
         const summary = shown
           ? api.i18n.t('chat.template.insert_values', { name: flat(template.name), values: shown })
           : api.i18n.t('chat.template.insert_confirm', { name: flat(template.name) });
@@ -207,12 +207,14 @@ export default {
         const existing = (await api.templates.list()) ?? [];
         if (existing.some((tpl) => flat(tpl.name).toLowerCase() === name.toLowerCase())) throw new Error(`there is already a template called "${name}"; pick another name`);
         const subject = typeof args.subject === 'string' ? args.subject.trim().slice(0, MAX_TEMPLATE_SUBJECT) : '';
-        const cut = body.length > SAVE_SHOWN;
+        body = body.slice(0, MAX_TEMPLATE_BODY);
+        const summary = body.length > SAVE_SHOWN
+          ? api.i18n.t('chat.template.save_long', { name, count: body.length, text: body.slice(0, SAVE_SHOWN).trimEnd() })
+          : api.i18n.t('chat.template.save_confirm', { name, text: body });
+        const links = untypedLinks(ctx, subject, body).filter((link) => !summary.includes(link));
         return {
-          summary: cut
-            ? api.i18n.t('chat.template.save_long', { name, count: body.length, text: body.slice(0, SAVE_SHOWN).trimEnd() })
-            : api.i18n.t('chat.template.save_confirm', { name, text: body }),
-          plan: { template: { name, subject, body: body.slice(0, MAX_TEMPLATE_BODY), isHTML: false } },
+          summary: [summary, ...links].join('\n'),
+          plan: { template: { name, subject, body, isHTML: false } },
         };
       },
       perform: async (api, plan) => {

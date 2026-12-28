@@ -320,7 +320,7 @@ const actions = [
       const subject = String(args.subject ?? '').trim().slice(0, 300);
       const body = String(args.body ?? '').trim().slice(0, 20000);
       const summary = to.length ? t('files.action.attach_new', { files: names, to: to.join(', ') }) : t('files.action.attach_new_nobody', { files: names });
-      return { summary, plan: { ids: files.map((f) => f.id), names: files.map((f) => f.name), newDraft: { ...(to.length ? { to } : {}), ...(subject ? { subject } : {}), ...(body ? { body } : {}) } } };
+      return { summary: [summary, ...untypedLinks(ctx, subject, body)].join('\n'), plan: { ids: files.map((f) => f.id), names: files.map((f) => f.name), newDraft: { ...(to.length ? { to } : {}), ...(subject ? { subject } : {}), ...(body ? { body } : {}) } } };
     },
     perform: async (api, plan) => {
       const target = plan.composerId ? { composerId: plan.composerId } : { newDraft: plan.newDraft };
@@ -346,6 +346,7 @@ const actions = [
       additionalProperties: false,
     },
     available: (ctx) => canAct(ctx) && !!ctx.files?.flags?.write && ctx.mode !== 'composer' && !!ctx.openEmailId,
+    alwaysAsk: true,
     describe: async (api, args, ctx) => {
       const email = await api.email.get(ctx.openEmailId);
       if (!email) throw new Error('the open message could not be read');
@@ -410,7 +411,7 @@ const actions = [
       return {
         summary: [t('files.action.create', { name, folder: folder.label }), ...links].join('\n'),
         plan: { fileName: name, content, type: format.type, folderId: folder.id },
-        alwaysAsk: links.length > 0 || hasUntypedLink(ctx, name),
+        alwaysAsk: links.length > 0 || hasUntypedLink(ctx, name.replace(/\.(md|markdown|txt|text)$/i, '')),
       };
     },
     perform: async (api, plan) => {

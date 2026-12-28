@@ -278,6 +278,9 @@ the message doesn't show where a reply would go. A contact for the sender
 or a recipient also asks first when it would be saved under another name
 than the one the message shows for that address.
 
+The assistant also asks before adding a link you didn't type to a task,
+event, contact, draft, template, file or folder.
+
 Actions are off until a user turns them on. The administrator decides
 how far users may go (off, ask first, or automatic) in the plugin's
 admin settings. The model is told to act only when you ask or agree,
@@ -411,7 +414,7 @@ With actions on it can also:
 
 - **attach files** to the message you write, or to a new message. This
   always asks first and the card names the files and the recipients;
-- **save attachments** of the open message into a folder;
+- **save attachments** of the open message into a folder, always asking first;
 - **create a note**, a Markdown or plain text file, in a folder you name,
   and **create folders**. A name that is taken gets a number, nothing is
   overwritten;
