@@ -26,8 +26,8 @@ function Party({ title, party, narrow }) {
       </Stack>
       {narrow ? party.details.map((d) => (
         <Row key={d.label} gap={1} align="baseline" justify="between">
-          <Text tone="muted" size="xs">{d.label}</Text>
-          <Text>{d.value}</Text>
+          <Text tone="muted" size="xs" className="min-w-0">{d.label}</Text>
+          <Text className="min-w-0">{d.value}</Text>
         </Row>
       )) : party.details.length > 0 && (
         <DetailList>
@@ -64,6 +64,7 @@ export function InvoiceView({ invoice, source, email, onResult }) {
     return () => phone?.removeEventListener('change', resize);
   }, [phone]);
   const Parties = narrow ? Stack : Row;
+  const emptyColumn = narrow ? null : <div />;
   const [forwarded, setForwarded] = useState(null);
   const [busy, setBusy] = useState(false);
   const [address, setAddress] = useState('');
@@ -159,8 +160,8 @@ export function InvoiceView({ invoice, source, email, onResult }) {
       </Parties>
       {(p.payee || p.shipTo) && (
         <Parties fill gap={6} align="start">
-          {p.payee ? <Party narrow={narrow} title={t('section.payee')} party={p.payee} /> : null}
-          {p.shipTo ? <Party narrow={narrow} title={t('section.ship_to')} party={p.shipTo} /> : null}
+          {p.payee ? <Party narrow={narrow} title={t('section.payee')} party={p.payee} /> : emptyColumn}
+          {p.shipTo ? <Party narrow={narrow} title={t('section.ship_to')} party={p.shipTo} /> : emptyColumn}
         </Parties>
       )}
 
