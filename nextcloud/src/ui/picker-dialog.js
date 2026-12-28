@@ -91,7 +91,7 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   };
 
   const shareLinks = async () => {
-    if (!showShare) { setShowShare(true); return; }
+    if (!showShare) { setError(null); setShowShare(true); return; }
     if (passwordMissing(share)) return;
     setError(null);
     setBusy({ kind: 'share' });
@@ -125,24 +125,33 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   const linksButton = { id: 'links', label: showShare ? t('picker.createLinks') : t('picker.shareLinks'), variant: linksFirst ? 'primary' : 'secondary', disabled: none || !!busy || (showShare && passwordMissing(share)), busy: busy?.kind === 'share' };
   const buttons = [
     { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
-    ...(linksFirst ? [attachButton, linksButton] : [linksButton, attachButton]),
+    ...(showShare
+      ? [{ id: 'files', icon: 'arrow-left', label: t('browser.allFiles'), variant: 'secondary', disabled: !!busy }, linksButton]
+      : linksOnly ? [attachButton, linksButton] : [linksButton, attachButton]),
   ];
   const click = (id) => {
     if (id === 'cancel') {
       if (busy) abortRef.current?.abort();
       else { dropLinks(); onResult(null); }
+    } else if (id === 'files') {
+      setError(null);
+      setShowShare(false);
     } else if (id === 'attach') void attach();
     else if (id === 'links') void shareLinks();
   };
 
   const fraction = busy?.kind === 'attach' && busy.total ? busy.loaded / busy.total : null;
   return h(Stack, { gap: 3 },
-    h(Row, { gap: 2, wrap: false }, ...browserBar({ api, browser, path, onNavigate: navigate, compact: true })),
-    h(BrowserList, { api, browser, mode: 'files', selected, onNavigate: navigate, onToggle: toggle }),
+    // The host keeps the footer fixed while the body scrolls. Give the
+    // options and any refusal their own step, even in a very long folder.
+    showShare ? h(Heading, { level: 4 }, t('share.options')) : h(Stack, { gap: 3 },
+      h(Row, { gap: 2, wrap: false }, ...browserBar({ api, browser, path, onNavigate: navigate, compact: true })),
+      h(BrowserList, { api, browser, mode: 'files', selected, onNavigate: navigate, onToggle: toggle })),
+
     // What is picked, once something is (the title already says what to do).
     entries.length ? h(Text, { tone: 'muted', size: 'xs' }, t('picker.selected', { count: entries.length, size: formatSize(total, locale) })) : null,
     linksOnly && !showShare ? h(Text, { tone: 'muted', size: 'xs' }, errorText(t, new NcError('too_large'))) : null,
-    showShare ? h(Stack, { gap: 3 }, h(Heading, { level: 4 }, t('share.options')), h(ShareOptions, { api, client, value: share, onChange: setShare })) : null,
+    showShare ? h(ShareOptions, { api, client, value: share, onChange: setShare }) : null,
     busy?.kind === 'attach' ? h(Stack, { gap: 2 },
       h(Text, { size: 'xs' }, t('picker.downloading', { name: busy.name ?? '', index: (busy.index ?? 0) + 1, count: busy.count ?? 1 })),
       h(ProgressBar, { value: fraction, label: t('picker.progress') })) : null,

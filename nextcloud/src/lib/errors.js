@@ -122,7 +122,8 @@ export function needsSignIn(err) {
  */
 export function errorText(t, err) {
   const e = err instanceof NcError ? err : errorFromException(err);
+  if (e.code === 'share_forbidden' && e.detail) return e.detail;
   const text = t(`error.${ERROR_CODES.includes(e.code) ? e.code : 'unknown'}`);
-  const withDetail = ['forbidden', 'share_forbidden', 'rejected', 'unknown', 'bad_answer', 'mail_upload'].includes(e.code) && e.detail;
+  const withDetail = ['forbidden', 'rejected', 'unknown', 'bad_answer', 'mail_upload'].includes(e.code) && e.detail;
   return withDetail ? `${text} (${e.detail})` : text;
 }

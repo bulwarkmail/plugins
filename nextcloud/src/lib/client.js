@@ -39,7 +39,12 @@ export async function ocs(api, origin, path, init = {}, opts = {}) {
     headers: { ...OCS_HEADERS, ...(init.headers ?? {}) },
     responseType: 'text',
   }, opts);
-  return parseJson(res.body)?.ocs?.data;
+  const answer = parseJson(res.body)?.ocs;
+  // Some servers report a refusal in the OCS envelope with HTTP 200.
+  if (opts.kind === 'share' && (answer?.meta?.status === 'failure' || Number(answer?.meta?.statuscode) >= 400)) {
+    throw errorFromResponse({ ...res, ok: false, status: answer.meta.statuscode }, opts);
+  }
+  return answer?.data;
 }
 
 /**

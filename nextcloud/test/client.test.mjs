@@ -55,6 +55,11 @@ describe('the Nextcloud client', () => {
     await expect(createClient(a, conn).share('/x')).rejects.toMatchObject({ code: 'share_forbidden', detail: 'Public link sharing is disabled by the administrator' });
   });
 
+  it('keeps the share refusal when the HTTP response succeeded', async () => {
+    const a = api(async () => proxyResponse(JSON.stringify({ ocs: { meta: { status: 'failure', statuscode: 403, message: 'A password is required.' }, data: [] } })));
+    await expect(createClient(a, conn).share('/x')).rejects.toMatchObject({ code: 'share_forbidden', detail: 'A password is required.' });
+  });
+
   it('downloads small files in one piece and large ones as a stream', async () => {
     const small = api(async () => proxyResponse(new Uint8Array([1, 2, 3]).buffer));
     expect([...await createClient(small, conn).download({ path: '/a', size: 3 })]).toEqual([1, 2, 3]);
