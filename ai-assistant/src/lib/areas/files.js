@@ -13,6 +13,7 @@
 //   { flags: filesFlags(), composerId: string | null, endpoint, mentioned: [FileInfo] }
 // Reads share the context area's budget per request (CONTEXT_BUDGET).
 
+import { hasUntypedLink, untypedLinks } from '../action-links.js';
 import { has } from '../caps.js';
 import { areaAllowed, isOfficialOpenAI } from '../config.js';
 import { LOCAL_IMAGE_SIDE, MAX_READ_CHARS, READ_CHARS, SPENT, budgetOf, canSeeImages, defuse, imageStandIn, statusSentence } from './context.js';
@@ -388,24 +389,29 @@ const actions = [
     available: (ctx) => canAct(ctx) && !!ctx.files?.flags?.write,
     // Overwriting asks first, whatever the user's mode.
     alwaysAsk: (args) => !!args?.replaceId,
-    describe: async (api, args) => {
+    describe: async (api, args, ctx) => {
       const t = api.i18n.t;
       const content = String(args.content ?? '');
       if (!content.trim()) throw new Error('content is empty');
       if (content.length > 500_000) throw new Error('content is too long (at most 500000 characters)');
+      const links = untypedLinks(ctx, content);
       if (args.replaceId) {
         const file = ownFile(await fileFor(api, args.replaceId));
         if (file.kind === 'folder') throw new Error(`"${file.name}" is a folder`);
         if (!/\.(md|markdown|txt|text)$/i.test(file.name) && !/^text\/(plain|markdown)/i.test(file.mimeType ?? '')) throw new Error(`only text and Markdown files can be replaced; "${file.name}" is not one`);
         const type = /\.(md|markdown)$/i.test(file.name) ? 'text/markdown' : 'text/plain';
-        return { summary: t('files.action.replace', { name: file.name }), plan: { replace: file.id, fileName: file.name, content, type } };
+        return { summary: [t('files.action.replace', { name: file.name }), ...links].join('\n'), plan: { replace: file.id, fileName: file.name, content, type } };
       }
       const format = NAME_FORMATS[args.format] ?? (/\.txt$/i.test(String(args.name ?? '')) ? NAME_FORMATS.text : NAME_FORMATS.markdown);
       let name = String(args.name ?? '').trim().slice(0, 200);
       if (!name) throw new Error('give a file name');
       if (!/\.(md|markdown|txt|text)$/i.test(name)) name += format.ext;
       const folder = await folderLabel(api, t, folderArg(args));
-      return { summary: t('files.action.create', { name, folder: folder.label }), plan: { fileName: name, content, type: format.type, folderId: folder.id } };
+      return {
+        summary: [t('files.action.create', { name, folder: folder.label }), ...links].join('\n'),
+        plan: { fileName: name, content, type: format.type, folderId: folder.id },
+        alwaysAsk: links.length > 0 || hasUntypedLink(ctx, name),
+      };
     },
     perform: async (api, plan) => {
       if (plan.replace) {
@@ -429,11 +435,11 @@ const actions = [
       additionalProperties: false,
     },
     available: (ctx) => canAct(ctx) && !!ctx.files?.flags?.write,
-    describe: async (api, args) => {
+    describe: async (api, args, ctx) => {
       const name = String(args.name ?? '').trim().slice(0, 200);
       if (!name) throw new Error('give the folder a name');
       const parent = await folderLabel(api, api.i18n.t, args.parentId ? String(args.parentId) : null);
-      return { summary: api.i18n.t('files.action.create_folder', { name, folder: parent.label }), plan: { folderName: name, parentId: parent.id } };
+      return { summary: api.i18n.t('files.action.create_folder', { name, folder: parent.label }), plan: { folderName: name, parentId: parent.id }, alwaysAsk: hasUntypedLink(ctx, name) };
     },
     perform: async (api, plan) => {
       const folder = await api.files.createFolder({ name: plan.folderName, parentId: plan.parentId });

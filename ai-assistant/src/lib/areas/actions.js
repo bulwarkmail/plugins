@@ -16,6 +16,7 @@
 // This file must not import ../actions.js or ../tools.js: they import the
 // areas, and the cycle would leave this module's export undefined.
 
+import { hasUntypedLink } from '../action-links.js';
 import { has } from '../caps.js';
 import { areaAllowed, batchLimit, settingsChangesAllowed } from '../config.js';
 import { validZone, wallIn } from '../clock.js';
@@ -466,9 +467,8 @@ const updateEvent = {
     // changes: other people take part in it (they read its title, place and
     // description, and a new time moves the meeting in their calendars), it
     // is in a calendar someone shared, the user is listed but not as its
-    // owner, or the view can't tell. An event of the user alone follows the
-    // mode.
-    const alwaysAsk = !(await ownsAlone(api, event));
+    // owner, or the view can't tell.
+    const alwaysAsk = hasUntypedLink(ctx, patch.title, patch.location, patch.description) || !(await ownsAlone(api, event));
     return { summary, plan: { id: event.id, title: patch.title ?? event.title ?? '', patch, before }, alwaysAsk };
   },
   async perform(api, plan) {

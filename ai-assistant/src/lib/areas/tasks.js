@@ -16,6 +16,7 @@
 // This file must not import ../actions.js or ../tools.js: they import the
 // areas, and the cycle would leave this module's export undefined.
 
+import { hasUntypedLink } from '../action-links.js';
 import { areaAllowed } from '../config.js';
 import { dateIn } from '../clock.js';
 import { clip } from '../prompts.js';
@@ -496,7 +497,8 @@ const addTasks = {
     // A to-do from a message other than the open one is shown first, as archiving such a message is.
     const fromOpen = await Promise.all(tasks.map((x) => !x.mail || isOpenMessage(api, messageRef(x.mail.id, x.mail.accountId), ctx)));
     const otherMail = fromOpen.includes(false);
-    return { summary: [t('todo.act.add'), ...lines].join('\n'), plan: { tasks }, alwaysAsk: otherMail || readOthers(ctx) };
+    const links = hasUntypedLink(ctx, ...tasks.flatMap(({ input }) => [input.title, input.description]));
+    return { summary: [t('todo.act.add'), ...lines].join('\n'), plan: { tasks }, alwaysAsk: links || otherMail || readOthers(ctx) };
   },
   async perform(api, plan) {
     const made = [];
@@ -591,7 +593,7 @@ const updateTask = {
     return {
       summary: [t('todo.act.change', { title: task.title || '…' }), ...lines].join('\n'),
       plan: { id: task.id, title: patch.title ?? task.title ?? '', patch, before: oneWay ? null : before },
-      alwaysAsk: oneWay || readOthers(ctx),
+      alwaysAsk: oneWay || readOthers(ctx) || hasUntypedLink(ctx, patch.title, patch.description),
     };
   },
   async perform(api, plan) {
