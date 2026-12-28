@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { allStrings } from '../src/lib/i18n.js';
 import { describeAction } from '../src/lib/actions.js';
-import { actionCaps } from '../src/lib/areas/actions.js';
+import { actionCaps, typedByUser } from '../src/lib/areas/actions.js';
 
 // A contact change that adds an address the user didn't type in the chat
 // points it out on the card ("New address from a message"). An address
@@ -35,6 +35,17 @@ describe('the "new address" line on a contact change', () => {
     ['in other capitals', 'Ann is now Ann@Example.org.'],
   ])('leaves out an address the user typed whole, %s (control)', async (_how, typed) => {
     expect(await linesFor(typed)).not.toContain(NOTE);
+  });
+});
+
+describe('a number the user typed', () => {
+  it.each([
+    ['as typed', '+49 170 1234567', 'her number is +49 170 1234567', true],
+    ['written another way', '+49 170 1234567', 'Ann: +49 (170) 123-4567, since 2026', true],
+    ['made of the digits of other numbers', '6081', 'as of 2026 use room 0815', false],
+    ['inside a longer number', '1234567', 'order 91234567', false],
+  ])('counts only whole: %s', (_how, number, typed, counts) => {
+    expect(typedByUser({ userText: typed }, number)).toBe(counts);
   });
 });
 

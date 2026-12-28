@@ -20,7 +20,10 @@ function paperless() {
       'admin.getConfig': () => '',
       'proxy.accounts': () => [{ credentialId: 'personal', scope: 'user', origin: BASE, connected: true }],
       'proxy.fetch': (_cred, url) => {
-        if (url.includes('/api/documents/?')) return proxyResponse(JSON.stringify({ count: DOCS.length, next: null, results: DOCS }));
+        if (url.includes('/api/documents/?')) {
+          const results = DOCS.filter((d) => !url.includes('contract') || d.title === 'Contract');
+          return proxyResponse(JSON.stringify({ count: results.length, next: null, results }));
+        }
         if (/\/api\/documents\/\d+\/download\//.test(url)) {
           return { status: 200, ok: true, headers: { 'content-type': 'application/pdf' }, body: new Uint8Array([37, 80, 68, 70]).buffer };
         }
@@ -74,6 +77,28 @@ describe('Paperless documents from the composer', () => {
     ]);
     expect(api.calls('compose.open')).toHaveLength(0);
     expect(onClose).toHaveBeenCalledWith(1);
+  });
+
+  it('attaches what was ticked before another search too', async () => {
+    const api = paperless();
+    setApi(api);
+    const onClose = vi.fn();
+    view = await mount({ inDialog: true, composerId: 'c-9', onClose });
+    const tick = (n) => act(async () => { view.container.querySelectorAll('[role="listitem"] [role="checkbox"]')[n].click(); });
+    await tick(0);
+    const search = view.container.querySelector('[role="search"] input');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(search, 'contract');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 350)); });
+    await settle();
+    expect(view.container.querySelectorAll('[role="listitem"]')).toHaveLength(1);
+    await tick(0);
+    await act(async () => { button(view.container, 'browse.attach_here_count').click(); });
+    await settle();
+    expect(api.calls('composer.attach').map((c) => c.args[1].name)).toEqual(['invoice.pdf', 'contract.pdf']);
+    expect(onClose).toHaveBeenCalledWith(2);
   });
 
   it('still opens a new message from the plain browser', async () => {

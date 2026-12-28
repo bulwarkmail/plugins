@@ -36,14 +36,21 @@ export async function attachEntries(api, client, entries, { onAttach, onProgress
   return attached;
 }
 
-/** Share each file with a public, read-only link. */
-export async function shareEntries(client, entries, { password = '', expireDate = '', includePassword = false } = {}) {
+/**
+ * Share each file with a public, read-only link. `made` (path -> share)
+ * keeps the links across tries: a file in it isn't shared again.
+ */
+export async function shareEntries(client, entries, { password = '', expireDate = '', includePassword = false, made = new Map(), signal } = {}) {
   const links = [];
   for (const entry of entries) {
-    const share = await client.share(entry.path, { password, expireDate });
+    if (signal?.aborted) throw new NcError('cancelled');
+    const share = made.get(entry.path) ?? await client.share(entry.path, { password, expireDate });
+    made.set(entry.path, share);
     links.push({
       id: randomId(),
       name: entry.name,
+      type: entry.type ?? '',
+      isFolder: entry.isFolder === true,
       size: entry.isFolder ? 0 : entry.size,
       url: share.url,
       password: password || '',
@@ -51,5 +58,6 @@ export async function shareEntries(client, entries, { password = '', expireDate 
       expireDate: expireDate || '',
     });
   }
+  if (signal?.aborted) throw new NcError('cancelled');
   return links;
 }

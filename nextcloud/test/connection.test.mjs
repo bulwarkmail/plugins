@@ -3,6 +3,7 @@ import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import {
   adminServer, approveServer, getConnection, startLoginFlow, pollLoginFlow, disconnect,
 } from '../src/lib/connection.js';
+import { readListing, writeListing } from '../src/lib/places.js';
 
 const ORIGIN = 'https://cloud.example.com';
 
@@ -71,6 +72,30 @@ describe('Login Flow v2 through the proxy', () => {
     expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/login/v2/poll`, token: 't' }, { sleep: async () => {} })).toBe(true);
   });
 
+  it('keeps polling after one that got no answer', async () => {
+    const answers = [
+      () => { throw new Error('Network request failed'); },
+      () => proxyResponse('', { status: 502 }),
+      () => proxyResponse('', { status: 429 }),
+      () => proxyResponse({ captured: true }),
+    ];
+    const api = fakeApi({ handlers: { 'proxy.fetch': async () => answers.shift()() } });
+    expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/p`, token: 't' }, { sleep: async () => {} })).toBe(true);
+  });
+
+  it('is done when the poll that got the app password lost its answer', async () => {
+    const polls = [proxyResponse('', { status: 404 }), null, proxyResponse('', { status: 404 })];
+    const api = fakeApi({ handlers: { 'proxy.fetch': async (_cred, url) => {
+      if (url.includes('/cloud/user')) return proxyResponse(JSON.stringify({ ocs: { data: { id: 'alice' } } }));
+      const res = polls.shift();
+      if (!res) throw new Error('Network error');
+      return res;
+    } } });
+    expect(await pollLoginFlow(api, { endpoint: `${ORIGIN}/login/v2/poll`, token: 't' }, { sleep: async () => {} })).toBe(true);
+    // Only the poll after the lost one is checked.
+    expect(api.calls('proxy.fetch').filter((c) => c.args[1].includes('/cloud/user'))).toHaveLength(1);
+  });
+
   it('gives up when the flow expired', async () => {
     let clock = 0;
     const api = fakeApi({ handlers: { 'proxy.fetch': async () => proxyResponse('', { status: 404 }) } });
@@ -99,6 +124,23 @@ describe('the connection', () => {
   it('is null without a connected account', async () => {
     const api = fakeApi({ handlers: { 'proxy.accounts': async () => [{ ...account, connected: false }] } });
     expect(await getConnection(api, { fixedServer: null })).toBeNull();
+  });
+
+  it('stays connected when the account lookup failed, until the proxy has no credential', async () => {
+    let answer = proxyResponse(JSON.stringify({ ocs: { data: { id: 'alice' } } }));
+    const api = fakeApi({ handlers: { 'proxy.accounts': async () => [], 'proxy.fetch': async () => answer } });
+    const conn = { origin: ORIGIN, username: 'alice@example.org', userId: 'alice', displayName: 'Alice Example' };
+    await api.storage.set('connection', { connected: true, conn });
+    await api.storage.set(`user:${ORIGIN}:alice@example.org`, { userId: 'alice', displayName: 'Alice Example' });
+    expect(await getConnection(api, { fixedServer: null })).toEqual(conn);
+
+    answer = proxyResponse('', { status: 503 });
+    await expect(getConnection(api, { fixedServer: null })).rejects.toMatchObject({ code: 'maintenance' });
+    expect(await api.storage.get('connection')).toEqual({ connected: true, conn });
+
+    answer = { ...proxyResponse('', { status: 404 }), proxyError: 'no_credential' };
+    expect(await getConnection(api, { fixedServer: null })).toBeNull();
+    expect(await api.storage.get('connection')).toEqual({ connected: false });
   });
 
   it('looks up the Nextcloud user id once and caches it', async () => {
@@ -133,5 +175,26 @@ describe('the connection', () => {
     const [, url, init] = api.calls('proxy.fetch')[0].args;
     expect([url, init.method]).toEqual([`${ORIGIN}/ocs/v2.php/core/apppassword?format=json`, 'DELETE']);
     expect(api.calls('proxy.disconnect')).toHaveLength(1);
+  });
+
+  it('keeps no folders of an account that was disconnected', async () => {
+    const api = fakeApi({ handlers: {
+      'proxy.accounts': async () => [account],
+      'proxy.fetch': async () => proxyResponse('{}'),
+      'proxy.disconnect': async () => true,
+    } });
+    await writeListing(api, { origin: ORIGIN, userId: 'alice' }, '/', [{ path: '/a.pdf' }]);
+    await writeListing(api, { origin: ORIGIN, userId: 'alice' }, '/Docs', []);
+    await api.storage.set('pickerPath', '/Docs');
+    await api.storage.set('saveFolder', '/Docs');
+    await disconnect(api);
+    expect(await api.storage.keys()).toEqual(['connection']);
+  });
+
+  it('shows a remembered folder only to the account that listed it', async () => {
+    const api = fakeApi();
+    await writeListing(api, { origin: ORIGIN, userId: 'alice' }, '/', [{ path: '/a.pdf' }]);
+    expect(await readListing(api, { origin: ORIGIN, userId: 'alice' }, '/')).toEqual([{ path: '/a.pdf' }]);
+    expect(await readListing(api, { origin: ORIGIN, userId: 'bob' }, '/')).toBeNull();
   });
 });

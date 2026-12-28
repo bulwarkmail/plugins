@@ -20,6 +20,8 @@ const MAX_COMPOSERS = 50;
 
 /** composerId -> { sign, encrypt } the user chose in that composer. */
 const chosen = new Map();
+/** The composers where the user clicked Encrypt: nothing else changes it there. */
+const encryptClicked = new Set();
 
 /** The Options entries for an intent. `ready` is false without a key. */
 export function composeActions({ intent, ready, detached, t }) {
@@ -56,8 +58,12 @@ export async function intentFor(composerId, deps) {
 
 /** The composer was sent: its choice goes. */
 export function forgetComposer(composerId) {
-  if (composerId) chosen.delete(composerId);
+  chosen.delete(composerId);
+  encryptClicked.delete(composerId);
 }
+
+/** Whether this composer has a choice of its own, not the defaults. */
+export const hasChoice = (composerId) => chosen.has(composerId);
 
 async function hasKey(deps) {
   try { return (await deps.listKeyRecords()).length > 0 || deps.mayHaveOsKeys?.() === true; } catch { return false; }
@@ -87,16 +93,28 @@ export async function handleComposeAction(host, deps, { surface, actionId, conte
   const composerId = context?.composerId;
   if (!composerId) return true;
   const current = await intentFor(composerId, deps);
-  const next = { ...current, [actionId]: !current[actionId] };
+  if (actionId === 'encrypt') encryptClicked.add(composerId);
+  await choose(host, deps, composerId, { ...current, [actionId]: !current[actionId] });
+  return true;
+}
+
+async function choose(host, deps, composerId, next) {
   chosen.delete(composerId);
   chosen.set(composerId, next);
-  while (chosen.size > MAX_COMPOSERS) chosen.delete(chosen.keys().next().value);
-  await host.ui.setActionState(OPTIONS_SURFACE, 'sign', { composerId, checked: next.sign, description: signDescription(next, deps.detached(), t) });
+  while (chosen.size > MAX_COMPOSERS) forgetComposer(chosen.keys().next().value);
+  await host.ui.setActionState(OPTIONS_SURFACE, 'sign', { composerId, checked: next.sign, description: signDescription(next, deps.detached(), translator(host)) });
   await host.ui.setActionState(OPTIONS_SURFACE, 'encrypt', { composerId, checked: next.encrypt });
-  return true;
+}
+
+/** Tick Encrypt in a composer whose message was meant to be encrypted, unless the user clicked it there. */
+export async function tickEncrypt(host, deps, composerId) {
+  if (!composerId || encryptClicked.has(composerId)) return;
+  const current = await intentFor(composerId, deps);
+  if (!current.encrypt || !chosen.has(composerId)) await choose(host, deps, composerId, { ...current, encrypt: true });
 }
 
 /** Tests. */
 export function resetComposers() {
   chosen.clear();
+  encryptClicked.clear();
 }

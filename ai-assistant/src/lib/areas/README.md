@@ -70,6 +70,8 @@ all areas returned), once the chat is ready). It returns any of:
   empty: { text?, actions: [{ id, label, icon, run, busy? }] } | null,  // the empty transcript: its text, and buttons to start (Catch me up)
   privacyParts: ['ctx.privacy'],  // locale keys of sentences the privacy notice adds
   again: [{ id, matches?: (userTurn) => boolean, run: (noted, { text }) => void }],  // how to ask a request again whose data is not in the transcript (below)
+  busy: boolean,               // gathers data for a request: the input shows Stop, as while an answer runs
+  cancel: [() => void],        // called on Stop and when another request is sent: drops what is being gathered
 }
 ```
 

@@ -28,6 +28,11 @@ describe('content without headers', () => {
     expect(text.trim()).toBe('Only the body.');
   });
 
+  it('shows a first paragraph that starts with a word and a colon', () => {
+    const { text } = parseMime(enc('Achtung: Treffen verschoben\r\n\r\nZweiter Absatz\r\n'));
+    expect(text).toBe('Achtung: Treffen verschoben\r\n\r\nZweiter Absatz\r\n');
+  });
+
   it('reads content that starts with a line holding a colon further in as text too', () => {
     const { text } = parseMime(enc('Dear Bob, one thing: call me.\r\n\r\nThanks.\r\n'));
     expect(text).toContain('Dear Bob, one thing: call me.');

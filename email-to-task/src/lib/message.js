@@ -22,9 +22,16 @@ export function webmailBase(location) {
   return `${location.origin}${base}`;
 }
 
-/** A link that opens the message in the webmail, as "Copy link" makes it. */
-export function messageLink(base, emailId) {
-  return `${base}/mail/message/${encodeURIComponent(emailId)}`;
+/**
+ * A link that opens the message in the webmail, as "Copy link" makes it.
+ * `login`: the webmail's id of the login it is read with; without it the
+ * link opens nothing while several logins are signed in. `owner`: the team
+ * or shared account the message is in.
+ */
+export function messageLink(base, emailId, { login, owner } = {}) {
+  const query = Object.entries({ account: login, owner }).filter(([, value]) => value)
+    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
+  return `${base}/mail/message/${encodeURIComponent(emailId)}${query ? `?${query}` : ''}`;
 }
 
 function sender(email) {

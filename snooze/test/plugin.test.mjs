@@ -46,9 +46,11 @@ function load(api) {
 const METHOD_PERMISSION = {
   'mailboxes.list': 'email:read',
   'email.get': 'email:read',
+  'email.list': 'email:read',
   'email.updateKeywords': 'email:write',
   'email.move': 'email:write',
   'config.get': null,
+  'config.onChange': null,
   'ui.setActions': null,
   'ui.openDialog': null,
   'ui.refreshRowBadges': null,
@@ -225,6 +227,54 @@ describe('snoozing', () => {
     expect(api.calls('email.updateKeywords')).toHaveLength(0);
   });
 
+  describe('when the settings of the admin can not be read', () => {
+    const mailboxes = [{ id: 'inbox', name: 'Inbox', role: 'inbox', parentId: null }, { id: 'snz', name: 'Snooze', role: null, parentId: null }];
+    const snooze = (plugin) => plugin.hooks.onAction({ surface: 'reader-actions', actionId: 'snooze', context: { emailId: 'm1' } });
+    /** `answers`: what each read gives; an Error fails it, the last one stays. */
+    function withAnswers(answers) {
+      const left = [...answers];
+      return setup({ mailboxes, handlers: {
+        'config.get': async () => {
+          const answer = left.length > 1 ? left.shift() : left[0];
+          if (answer instanceof Error) throw answer;
+          return answer;
+        },
+        'ui.openDialog': async () => ({ at: dueAt }),
+      } });
+    }
+    const down = new Error('no network');
+
+    it('reads them again at the click', async () => {
+      const { api, plugin } = withAnswers([down, { keywordPrefix: 'wv-' }]);
+      await plugin.activate(api);
+      await snooze(plugin);
+      expect(api.mail.get('m1').keywords).toEqual(['$seen', 'wv-20261221t0700']);
+      expect(api.calls('ui.setActions').at(-1).args[1][0].label).toBe('Snooze…');
+      expect(api.calls('ui.setActions').filter((c) => c.args[0] === 'reader-actions').at(-1).args[1][0].notKeyword).toBe('wv-*');
+    });
+
+    it('uses the last ones read, and changes nothing without any', async () => {
+      for (const later of [down, {}]) {
+        const { api, plugin } = withAnswers([{ keywordPrefix: 'wv-' }, later]);
+        await plugin.activate(api);
+        await snooze(plugin);
+        expect(api.mail.get('m1').keywords).toEqual(['$seen', 'wv-20261221t0700']);
+      }
+      const { api, plugin } = withAnswers([down]);
+      await plugin.activate(api);
+      await snooze(plugin);
+      expect(toast(api, 'error')).toEqual([manifest.locales.en['toast.noSettings']]);
+      expect(api.calls('email.updateKeywords')).toHaveLength(0);
+    });
+  });
+
+  it('follows the admin settings while it runs', async () => {
+    const { api, plugin } = setup();
+    await plugin.activate(api);
+    api.changeConfig({ keywordPrefix: 'wv-' });
+    expect(plugin.hooks.onEmailListItemRender([], { email: { keywords: ['wv-20261221t0700'] } })).toHaveLength(1);
+  });
+
   it('says how many worked when some did not', async () => {
     const { api, plugin } = setup({ emails: { m1: {}, m3: {} } });
     await plugin.activate(api);
@@ -342,6 +392,16 @@ describe('the badge', () => {
     await custom.plugin.activate(custom.api);
     expect(custom.plugin.hooks.onEmailListItemRender([], { email: { keywords: ['wv-20261221t0700'] } })).toHaveLength(1);
     expect(custom.plugin.hooks.onEmailListItemRender([], { email: { keywords: ['snooze-20261221t0700'] } })).toBeUndefined();
+  });
+
+  it('writes the time by the clock the user chose, also after a change', async () => {
+    const { api, plugin } = berlin({ timeFormat: '24h' });
+    await plugin.activate(api);
+    const badge = () => plugin.hooks.onEmailListItemRender([], { email: { keywords: ['snooze-20261221t1700'] } })[0];
+    expect(badge().label).toMatch(/18:00$/);
+    api.setLocale('en', { timeFormat: '12h' });
+    expect(badge().label).toMatch(/6:00\sPM$/);
+    expect(api.calls('ui.refreshRowBadges')).toHaveLength(1);
   });
 
   it('writes the time in the language of the user', async () => {

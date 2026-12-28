@@ -124,6 +124,16 @@ function cleanModel(value) {
   return typeof value === 'string' ? value.trim().slice(0, 200) : '';
 }
 
+/**
+ * The model the user typed for the administrator's service `provider`, or ''.
+ * `prefs.modelFor` is the service it was typed for; without it, it goes with
+ * the service the user picked (or any, when they picked none).
+ */
+export function chosenModel(prefs = {}, provider) {
+  const typedFor = prefs.modelFor ?? prefs.provider;
+  return !typedFor || typedFor === provider ? cleanModel(prefs.model) : '';
+}
+
 /** The services the administrator set up, in a fixed order. */
 export function adminProviders(config = {}) {
   const out = [];
@@ -205,7 +215,7 @@ export function userKeysAllowed(config = {}) {
  * The endpoint to use, or null when nothing is set up.
  *
  * config:   the plugin's admin config (non-secret fields)
- * prefs:    the user's choices ({ provider, model, useOwn, own: { provider, baseUrl, model } })
+ * prefs:    the user's choices ({ provider, model, modelFor, useOwn, own: { provider, baseUrl, model } })
  * accounts: api.proxy.accounts()
  */
 export function resolveEndpoint({ config = {}, prefs = {}, accounts = [] } = {}) {
@@ -241,7 +251,7 @@ export function resolveEndpoint({ config = {}, prefs = {}, accounts = [] } = {})
     credentialId: ADMIN_CREDENTIALS[pick.provider],
     baseUrl: pick.baseUrl,
     origin: originOf(pick.baseUrl),
-    model: cleanModel(prefs.model) || pick.model || DEFAULT_MODELS[pick.provider],
+    model: chosenModel(prefs, pick.provider) || pick.model || DEFAULT_MODELS[pick.provider],
     own: false,
     ...(pick.provider === 'openai' ? { api: openaiApi(config, pick.baseUrl) } : {}),
     ...(Object.keys(headers).length ? { headers } : {}),

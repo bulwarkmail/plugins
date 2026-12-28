@@ -74,6 +74,11 @@ export function errorFromResponse(res) {
   return new ImmichError('error.unexpected', { detail: `HTTP ${status}` }, status);
 }
 
+/** Another mail account became active: what was running for the one before stops. */
+export const switchedError = () => new ImmichError('error.switched');
+
+export const isSwitched = (err) => err instanceof ImmichError && err.key === 'error.switched';
+
 /** Any thrown value as an ImmichError (host API failures, timeouts, bugs). */
 export function toImmichError(err) {
   if (err instanceof ImmichError) return err;

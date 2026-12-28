@@ -37,11 +37,13 @@ export async function attachAssets(api, client, composerId, assets, { onProgress
  * Save one attachment of a message to Immich. The message's date stands in
  * for a photo without its own. Resolves to { name, id, duplicate }.
  */
-export async function saveAttachment(api, client, { emailId, blobId, name, type }) {
+export async function saveAttachment(api, client, { emailId, accountId, blobId, name, type }) {
   if (!isMedia(name, type)) throw new ImmichError('error.not_media', { name: name || '' });
+  // A message in a team or shared mailbox is read from that account.
+  const account = accountId ? [accountId] : [];
   const [view, file] = await Promise.all([
-    api.email.get(emailId).catch(() => null),
-    api.email.getAttachment(emailId, blobId),
+    api.email.get(emailId, ...account).catch(() => null),
+    api.email.getAttachment(emailId, blobId, ...account),
   ]);
   const fileName = file?.name || name || 'photo';
   const fileType = mediaType(fileName, file?.type || type);

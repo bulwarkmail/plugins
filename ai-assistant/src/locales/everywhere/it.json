@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Un pannello accanto a queste viste. Il suo pulsante o Alt+A lo apre.",
   "brief.label": "Aggiornami",
   "brief.unread": "Non letti da {time}",
+  "brief.more": "Sono stati esaminati solo i messaggi più recenti. Potrebbero esserci e-mail non lette meno recenti.",
   "brief.today": "Oggi",
   "brief.no_events": "Oggi non hai nulla in calendario.",
   "brief.tasks": "Attività in scadenza",

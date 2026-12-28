@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.2.4 (2026-12-27)
+
+### Changed
+- An icon of its own
+
+## 1.2.3 (2026-12-27)
+
+### Changed
+- A new banner that shows the plugin itself
+
+## 1.2.2 (2026-12-26)
+
+### Changed
+- Your own category rules stay out of the filters of shared mailboxes. In a shared inbox, the tabs sort as with "When the inbox opens"
+
+### Fixed
+- Sorting as mail arrives never replaces your filter script with an empty one any more. The plugin writes its rules only when it has read your filters, keeps scripts written by hand and tries again later when the server didn't answer
+- Your tabs and moved senders are kept with your account, so they are the same in every browser and are still there after you sign in again
+- Switching accounts shows the tabs of the account you switch to, and one account's rules never end up in another's filters
+- Switching back to sorting as mail arrives keeps the category marks on your mail
+- After switching accounts, the settings page shows the account you switched to, and saves for that one
+
 ## 1.2.0 (2026-12-16)
 
 ### Changed

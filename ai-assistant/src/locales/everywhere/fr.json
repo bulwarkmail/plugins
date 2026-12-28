@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Un panneau à côté de ces vues. Son bouton ou Alt+A l’ouvre.",
   "brief.label": "Faire le point",
   "brief.unread": "Non lus depuis {time}",
+  "brief.more": "Seuls les messages les plus récents ont été parcourus. Il peut rester des e-mails non lus plus anciens.",
   "brief.today": "Aujourd’hui",
   "brief.no_events": "Rien dans votre agenda aujourd’hui.",
   "brief.tasks": "Tâches à échéance",

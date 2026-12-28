@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "חלונית לצד התצוגות האלה. הכפתור שלה או Alt+A פותחים אותה.",
   "brief.label": "עדכן אותי",
   "brief.unread": "לא נקראו מאז {time}",
+  "brief.more": "נבדקו רק ההודעות החדשות ביותר. ייתכן שיש דואר ישן יותר שלא נקרא.",
   "brief.today": "היום",
   "brief.no_events": "אין כלום ביומן היום.",
   "brief.tasks": "משימות לביצוע",

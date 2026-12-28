@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Checkbox, DateField, DialogButtons, Field, LinkButton, Row, Stack, Text, Textarea, TimeField } from '@plugin-host/ui';
 import { getApi, t, locale } from '../host.js';
-import { composeLine, nextFullHour } from '../lib/compose.js';
+import { composeLine, inlineHtml, nextFullHour } from '../lib/compose.js';
 import { zoneCity } from '../lib/zones.js';
 import { ZoneField, useSettings } from './common.jsx';
 
@@ -80,7 +80,7 @@ export function ComposeDialog({ onResult, composerId }) {
   const insert = async () => {
     setBusy(true);
     let ok = false;
-    try { ok = (await getApi()?.composer.replaceSelection(composerId, { text })) !== false; } catch { ok = false; }
+    try { ok = (await getApi()?.composer.replaceSelection(composerId, { html: inlineHtml(text) })) !== false; } catch { ok = false; }
     setBusy(false);
     if (ok) onResult?.(text);
     else setStatus('insertFailed');

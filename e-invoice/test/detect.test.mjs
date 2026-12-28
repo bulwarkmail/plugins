@@ -9,6 +9,7 @@ const cii = fixture('zugferd-cii.xml');
 
 function reader(files) {
   const read = vi.fn(async (blobId) => {
+    if (blobId === 'large') throw new Error('email.getAttachment: it is larger than 26214400 bytes');
     if (!(blobId in files)) throw new Error('no such blob');
     return files[blobId].buffer;
   });
@@ -48,18 +49,25 @@ describe('findInvoice', () => {
     expect(read.mock.calls).toEqual([['x']]);
   });
 
-  it('finds nothing in a plain PDF, an order XML or a picture, and skips files that fail to load', async () => {
+  it('finds nothing in a plain PDF, an order XML, a picture or a file the host finds too large', async () => {
     const read = reader({
       p: enc('%PDF-1.4\n%%EOF'),
       o: enc('<?xml version="1.0"?><Order xmlns="urn:oasis:names:specification:ubl:schema:xsd:Order-2"/>'),
     });
     expect(await findInvoice([
-      { blobId: 'gone', name: 'lost.xml', type: 'application/xml', size: 1 },
+      { blobId: 'large', name: 'large.xml', type: 'application/xml', size: 1 },
       { blobId: 'p', name: 'scan.pdf', type: 'application/pdf', size: 1 },
       { blobId: 'o', name: 'order.xml', type: 'application/xml', size: 1 },
       { blobId: 'i', name: 'photo.jpg', type: 'image/jpeg', size: 1 },
     ], read)).toBeNull();
     expect(read).not.toHaveBeenCalledWith('i');
+  });
+
+  it('skips a file that fails to load, and says so when no other holds an invoice', async () => {
+    const lost = { blobId: 'gone', name: 'lost.xml', type: 'application/xml', size: 1 };
+    const read = reader({ x: enc(ubl), p: enc('%PDF-1.4\n%%EOF') });
+    expect((await findInvoice([lost, { blobId: 'x', name: 'r.xml', type: 'text/xml', size: 1 }], read)).source.blobId).toBe('x');
+    await expect(findInvoice([lost, { blobId: 'p', name: 'scan.pdf', type: 'application/pdf', size: 1 }], read)).rejects.toThrow();
   });
 
   it('leaves out files too large to be an invoice', () => {

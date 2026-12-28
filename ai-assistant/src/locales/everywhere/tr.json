@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Bu görünümlerin yanında bir panel. Düğmesi veya Alt+A açar.",
   "brief.label": "Beni bilgilendir",
   "brief.unread": "{time} tarihinden beri okunmamış",
+  "brief.more": "Yalnızca en yeni iletilere bakıldı. Daha eski okunmamış e-postalar olabilir.",
   "brief.today": "Bugün",
   "brief.no_events": "Bugün takviminizde bir şey yok.",
   "brief.tasks": "Süresi gelen görevler",

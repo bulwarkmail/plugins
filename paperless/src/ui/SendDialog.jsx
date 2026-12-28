@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox, DialogButtons, Field, Input, LinkButton, Row, Skeleton, Stack, Text } from '@plugin-host/ui';
 import { getApi, t, formatSize } from './host.js';
 import { Failed, PickOne, TagPicker, useConnection, useTaxonomies } from './common.jsx';
@@ -38,7 +38,11 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
   const [remember, setRemember] = useState(true);
   const [duplicates, setDuplicates] = useState({});
 
-  // Suggestions once the lists are in.
+  // Fields the user has set: a suggestion leaves them alone.
+  const touched = useRef(new Set());
+  const byUser = (field, set) => (value) => { touched.current.add(field); set(value); };
+
+  // Suggestions once the lists are in, and again when newer ones come.
   useEffect(() => {
     if (!tax) return;
     let cancelled = false;
@@ -49,10 +53,16 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
       const s = suggestMetadata({ sender: sender || {}, text }, tax, sender ? remembered : {});
       if (cancelled) return;
       setSuggestion(s);
-      setCorrespondent(sender ? s.correspondent : null);
-      setDocumentType(s.documentType);
-      setStoragePath(s.storagePath);
-      setTags(s.tags);
+      // What the user picked stays, unless Paperless no longer has it.
+      const has = (list, id) => list.some((x) => Number(x.id) === id);
+      const fill = (field, set, value, list) => set((now) => {
+        if (!touched.current.has(field)) return value;
+        return Array.isArray(now) ? now.filter((id) => has(list, id)) : has(list, now) ? now : null;
+      });
+      fill('correspondent', setCorrespondent, sender ? s.correspondent : null, tax.correspondents);
+      fill('documentType', setDocumentType, s.documentType, tax.documentTypes);
+      fill('storagePath', setStoragePath, s.storagePath, tax.storagePaths);
+      fill('tags', setTags, s.tags, tax.tags);
     })();
     return () => { cancelled = true; };
   }, [tax]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,13 +97,16 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
   const single = selected.size === 1 ? items.find((i) => selected.has(i.key)) : null;
   useEffect(() => { setTitle(single ? single.title : ''); }, [single?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Without the lists there is nothing to file by: wait for them, unless they failed to load.
+  const ready = selected.size > 0 && !!client && (suggestion !== null || !!taxError);
   const submit = () => {
-    if (!selected.size || !client) return;
+    if (!ready) return;
     onResult?.({
       selected: [...selected],
       title: single ? title : '',
       correspondent, documentType, storagePath, tags,
-      remember: !!(remember && sender?.email),
+      // Nothing was offered to choose from: what is remembered stays.
+      remember: !!(suggestion && remember && sender?.email),
       senderEmail: sender?.email || '',
     });
   };
@@ -106,7 +119,7 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
   const buttons = [
     { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
     ...(found.length === 1 ? [{ id: 'open', label: t('browse.open_in_paperless'), variant: 'secondary' }] : []),
-    { id: 'send', label: selected.size > 1 ? t('send.button_count', { count: selected.size }) : t('send.button'), variant: 'primary', disabled: !selected.size || !client },
+    { id: 'send', label: selected.size > 1 ? t('send.button_count', { count: selected.size }) : t('send.button'), variant: 'primary', disabled: !ready },
   ];
   const onButton = (id) => {
     if (id === 'cancel') onResult?.(null);
@@ -163,12 +176,12 @@ export function SendDialog({ groups = [], connection: initialConnection, onResul
       {!tax && !taxError && <Skeleton lines={4} label={t('common.loading')} />}
       {tax && (
         <>
-          <PickOne label={t('field.correspondent')} items={tax.correspondents} value={correspondent} onChange={setCorrespondent} />
-          <PickOne label={t('field.document_type')} items={tax.documentTypes} value={documentType} onChange={setDocumentType} />
+          <PickOne label={t('field.correspondent')} items={tax.correspondents} value={correspondent} onChange={byUser('correspondent', setCorrespondent)} />
+          <PickOne label={t('field.document_type')} items={tax.documentTypes} value={documentType} onChange={byUser('documentType', setDocumentType)} />
           {tax.storagePaths.length > 0 && (
-            <PickOne label={t('field.storage_path')} items={tax.storagePaths} value={storagePath} onChange={setStoragePath} />
+            <PickOne label={t('field.storage_path')} items={tax.storagePaths} value={storagePath} onChange={byUser('storagePath', setStoragePath)} />
           )}
-          <TagPicker tags={tax.tags} value={tags} onChange={setTags} />
+          <TagPicker tags={tax.tags} value={tags} onChange={byUser('tags', setTags)} />
           {suggestion?.source === 'remembered' && <Text tone="muted">{t('send.remembered_note')}</Text>}
           {sender?.email && (
             <Checkbox checked={remember} onChange={setRemember} label={t('send.remember', { sender: sender.email })} />

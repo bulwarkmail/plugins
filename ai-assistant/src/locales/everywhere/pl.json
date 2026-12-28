@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Panel obok tych widoków. Otwiera go jego przycisk lub Alt+A.",
   "brief.label": "Co nowego",
   "brief.unread": "Nieprzeczytane od {time}",
+  "brief.more": "Przejrzano tylko najnowsze wiadomości. Mogą istnieć starsze nieprzeczytane wiadomości.",
   "brief.today": "Dziś",
   "brief.no_events": "Dziś nie masz nic w kalendarzu.",
   "brief.tasks": "Zadania do wykonania",

@@ -13,3 +13,8 @@ updates:
       - "/*"
     schedule:
       interval: weekly
+
+  - package-ecosystem: docker
+    directory: /jitsi-meet/server
+    schedule:
+      interval: weekly

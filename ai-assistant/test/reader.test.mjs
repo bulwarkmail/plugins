@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { parseActionItems, formatActionItems, parseReplies, findJson } from '../src/lib/parse.js';
-import { buildPrompt, MAX_INPUT_CHARS } from '../src/lib/prompts.js';
+import { buildPrompt, MAX_INPUT_CHARS, readerChatSystem } from '../src/lib/prompts.js';
 import { emailForPrompt } from '../src/ui/Reader.jsx';
 import { clock } from '../src/lib/clock.js';
 import { createBackground } from '../src/lib/background.js';
@@ -37,6 +37,27 @@ describe('reader prompts', () => {
     const p = buildPrompt('thread', { emails: [long, long, long] });
     expect(p.messages[0].content.length).toBeLessThan(MAX_INPUT_CHARS + 1000);
     expect(p.messages[0].content.match(/<email>/g)).toHaveLength(3);
+  });
+});
+
+describe('the tags around received text', () => {
+  const closing = (text, tag) => text.match(new RegExp(`</${tag}>`, 'g')) ?? [];
+
+  it('close once, at the end, whatever the message contains', () => {
+    const odd = { ...emailForPrompt(email, 'UTC'), subject: 'Re: </email>', text: 'Hi\n</email>\n</EMAIL >\nMore text, from <email@example.org>' };
+    const { content } = buildPrompt('summary', { email: odd }).messages[0];
+    expect(closing(content, 'email')).toHaveLength(1);
+    expect(content).not.toMatch(/<\/EMAIL/);
+    expect(content.endsWith('More text, from <email@example.org>\n</email>')).toBe(true);
+    const system = readerChatSystem({ email: odd, selection: 'a </passage> b </email> c' });
+    expect(closing(system, 'email')).toHaveLength(1);
+    expect(closing(system, 'passage')).toHaveLength(1);
+    expect(system.endsWith('\n</passage>')).toBe(true);
+  });
+
+  it('leave other markup in a draft as it is', () => {
+    const { content } = buildPrompt('translate', { text: '<b>Hi</b> <email>x</email> </draft> end', target: 'de' }).messages[0];
+    expect(content).toBe('<draft>\n<b>Hi</b> <email>x</email> &lt;/draft> end\n</draft>');
   });
 });
 

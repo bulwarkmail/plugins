@@ -77,7 +77,7 @@ describe('the bundle', () => {
   it('has frames only for its dialogs; the rest is host-drawn data from the hooks', () => {
     const plugin = load(fakeApi());
     expect(Object.keys(plugin.slots)).toEqual(['plugin-dialog']);
-    expect(Object.keys(plugin.hooks).sort()).toEqual(['onAction', 'onInterval', 'onNewEmailReceived', 'onReaderNotices', 'onWindowFocus']);
+    expect(Object.keys(plugin.hooks).sort()).toEqual(['onAccountSwitch', 'onAction', 'onInterval', 'onNewEmailReceived', 'onReaderNotices', 'onWindowFocus']);
   });
 
   it('picks up parcels from new shipping mail, without opening other mail', async () => {

@@ -54,13 +54,14 @@ describe('runTool', () => {
   it('lists calendar events for a range, the end day included, and clamps odd ranges', async () => {
     const asked = [];
     const api = fakeApi({ handlers: { 'calendar.getEvents': async (q) => { asked.push(q); return [
-      { title: 'Standup', utcStart: '2026-10-22T08:00:00Z', utcEnd: '2026-10-22T08:15:00Z', isAllDay: false, location: '' },
+      { id: 'E7', title: 'Standup', utcStart: '2026-10-22T08:00:00Z', utcEnd: '2026-10-22T08:15:00Z', isAllDay: false, location: '' },
       { title: 'Offsite', start: '2026-10-23', isAllDay: true },
     ]; } } });
     const { text, widget } = await runTool(api, 'check_calendar', { from: '2026-10-22', to: '2026-10-23' });
     expect(asked).toEqual([{ from: '2026-10-22', to: '2026-10-24' }]);
     expect(text).toContain('Events between 2026-10-22 and 2026-10-23');
-    expect(text).toContain('Standup');
+    // With its id, which changing or deleting it takes.
+    expect(text).toMatch(/^- id E7 \| .*: Standup$/m);
     expect(text).toContain('2026-10-23 (all day): Offsite');
     // The card: one row per day, busy or free.
     expect(widget.type).toBe('calendar');

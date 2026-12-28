@@ -81,6 +81,11 @@ export function errorFromResponse(res) {
   return new PaperlessError('error.unexpected', { detail: `HTTP ${status}` }, status);
 }
 
+/** Another mail account became active: what was running for the one before stops. */
+export const switchedError = () => new PaperlessError('error.switched');
+
+export const isSwitched = (err) => err instanceof PaperlessError && err.key === 'error.switched';
+
 /** Any thrown value as a PaperlessError (host API failures, timeouts, bugs). */
 export function toPaperlessError(err) {
   if (err instanceof PaperlessError) return err;
@@ -92,6 +97,14 @@ export function toPaperlessError(err) {
   if (/network|failed to fetch/i.test(message)) return new PaperlessError('error.unreachable');
   // First line only: a stack trace is no use to the user.
   return new PaperlessError('error.unexpected', { detail: oneLine(message.split(/\r?\n/)[0]) });
+}
+
+const PASSING = new Set(['error.unreachable', 'error.timeout', 'error.unavailable', 'error.server', 'error.rate_limit', 'error.proxy',
+  'error.not_connected', 'error.token', 'error.shared_token', 'error.full']);
+
+/** Whether the same request may work later: a server that is down, a token to renew, a full disk. */
+export function mayPass(err) {
+  return PASSING.has(toPaperlessError(err).key);
 }
 
 /** The message for an error, in the user's language. */

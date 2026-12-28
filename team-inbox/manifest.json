@@ -1,7 +1,7 @@
 {
   "id": "team-inbox",
   "name": "Team inbox",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "author": "Bulwark",
   "description": "Assign messages in team mailboxes to a member and mark them done, with \"Assigned to me\" and \"Open\" filters. Everyone in the team sees the same state.",
   "type": "ui-extension",
@@ -16,7 +16,7 @@
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-list.webp",
     "media/screenshots/2-list-dark.webp",

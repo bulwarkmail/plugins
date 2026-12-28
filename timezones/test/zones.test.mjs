@@ -77,7 +77,11 @@ describe('working hours', () => {
     expect(isOutsideHours(at('2026-10-14T12:00:00Z'), at('2026-10-14T13:00:00Z'), ny)).toBe(false);
   });
   it('warns when it runs over midnight', () => {
-    expect(isOutsideHours(at('2026-10-14T12:00:00Z'), at('2026-10-15T12:00:00Z'), ny, 0, 24)).toBe(true);
+    expect(isOutsideHours(at('2026-10-14T12:00:00Z'), at('2026-10-15T12:00:00Z'), ny, 0, 23)).toBe(true);
+    expect(isOutsideHours(at('2026-10-15T03:30:00Z'), at('2026-10-15T04:30:00Z'), ny, 1, 24)).toBe(true); // 23:30-00:30
+  });
+  it('never warns when every hour is a working hour', () => {
+    expect(isOutsideHours(at('2026-10-15T03:30:00Z'), at('2026-10-15T04:30:00Z'), ny, 0, 24)).toBe(false); // 23:30-00:30
   });
   it('uses the hours it is given', () => {
     expect(isOutsideHours(at('2026-10-14T13:00:00Z'), at('2026-10-14T14:00:00Z'), ny, 10, 18)).toBe(true);

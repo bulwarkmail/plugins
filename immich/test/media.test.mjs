@@ -54,6 +54,16 @@ describe('saveAttachment', () => {
     expect(uploads[0]).toMatchObject({ name: 'beach.JPG', type: 'image/jpeg', takenAt: '2026-09-09T09:00:00Z' });
   });
 
+  it('reads a message of a shared mailbox from its account', async () => {
+    const api = fakeApi({ handlers: {
+      'email.get': async () => null,
+      'email.getAttachment': async () => ({ name: 'a.jpg', type: 'image/jpeg', size: 1, data: new Uint8Array([7]).buffer }),
+    } });
+    await saveAttachment(api, client(), { emailId: 'e1', accountId: 'team-1', blobId: 'b1', name: 'a.jpg', type: 'image/jpeg' });
+    expect(api.calls('email.get')[0].args).toEqual(['e1', 'team-1']);
+    expect(api.calls('email.getAttachment')[0].args).toEqual(['e1', 'b1', 'team-1']);
+  });
+
   it("refuses a file that isn't a photo or video before reading it", async () => {
     const api = fakeApi();
     await expect(saveAttachment(api, client(), { emailId: 'e1', blobId: 'b1', name: 'invoice.pdf', type: 'application/pdf' }))

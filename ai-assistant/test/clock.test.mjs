@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, clock, dateIn, userZone, whenIn } from '../src/lib/clock.js';
+import { formatEvents } from '../src/lib/tools.js';
 import { calendarWidget } from '../src/lib/widgets.js';
 
 // "Today" for the model is the user's date in their own time zone. The UTC
@@ -69,6 +70,18 @@ describe('the calendar card', () => {
     ], { from: '2026-10-30', to: '2026-10-31', zone: 'Europe/Berlin' });
     expect(w.days.find((d) => d.date === '2026-10-30').events.map((e) => e.title)).toEqual(['Lunch']);
     expect(w.days.find((d) => d.date === '2026-10-31').events.map((e) => e.title)).toEqual(['Late call']);
+  });
+
+  it('puts an event over several days on each of them, the end excluded', () => {
+    const titles = (events, from, to) => calendarWidget(events, { from, to, zone: 'Europe/Berlin' }).days.map((d) => d.events.map((e) => e.title));
+    // Monday to Wednesday, begun before the range asked for.
+    const vacation = { title: 'Vacation', start: '2026-11-02T00:00:00', duration: 'P3D', isAllDay: true };
+    expect(titles([vacation], '2026-11-03', '2026-11-05')).toEqual([['Vacation'], ['Vacation'], []]);
+    expect(formatEvents([vacation], { from: '2026-11-03', to: '2026-11-05' })).toContain('- 2026-11-02 to 2026-11-04 (all day): Vacation');
+    // 22:00 to 06:00 in Berlin, and one that ends at midnight there.
+    const night = { title: 'Night', utcStart: '2026-11-02T21:00:00Z', utcEnd: '2026-11-03T05:00:00Z' };
+    const party = { title: 'Party', utcStart: '2026-11-03T19:00:00Z', utcEnd: '2026-11-03T23:00:00Z' };
+    expect(titles([night, party], '2026-11-02', '2026-11-04')).toEqual([['Night'], ['Night', 'Party'], []]);
   });
 
   it('keeps an all-day event on its date', () => {

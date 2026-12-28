@@ -58,10 +58,12 @@ describe('message references', () => {
 describe('searching a team mailbox', () => {
   it('searches the named account\'s inbox and lists its messages with the account', async () => {
     const api = apiWith();
-    const { text } = await runTool(api, 'search_mail', { text: 'request', account: 'info@example.org' });
+    const { text, widget } = await runTool(api, 'search_mail', { text: 'request', account: 'info@example.org' });
     expect(api.calls('email.search').map((c) => c.args[0])).toEqual([{ text: 'request', mailboxId: 'g:inbox', limit: 5 }]);
     expect(text).toContain('Messages in info@example.org, folder Inbox matching');
     expect(text).toContain('- id g:1 |');
+    // The card's read button asks for it by the same id.
+    expect(widget.items.map((m) => m.id)).toEqual(['g:1']);
   });
 
   it('searches another folder of it by name', async () => {
@@ -145,6 +147,21 @@ describe('actions on a team mailbox\'s message', () => {
     const ctx = { openEmailId: '1' };
     expect((await describeAction(api, 'archive_message', { id: 'g:1' }, ctx)).alwaysAsk).toBe(true);
     expect((await describeAction(api, 'move_message', { id: 'g:1', folder: 'Inbox' }, ctx)).alwaysAsk).toBe(true);
+  });
+
+  it('asks first when only its id is that of the open message', async () => {
+    const api = apiWith();
+    const asks = async (id, ctx) => [
+      (await describeAction(api, 'archive_message', { id }, ctx)).alwaysAsk,
+      (await describeAction(api, 'move_message', { id, folder: id === '1' ? 'Archive' : 'Clients' }, ctx)).alwaysAsk,
+    ];
+    // The user's own message "1" is open; the webmail names no account for it in a list of one account.
+    expect(await asks('1', { openEmailId: '1' })).toEqual([false, false]);
+    expect(await asks('g:1', { openEmailId: '1' })).toEqual([true, true]);
+    expect(await asks('g:1', { openEmailId: '1', openEmailAccountId: 'a' })).toEqual([true, true]);
+    // The team's message is the open one.
+    expect(await asks('g:1', { openEmailId: '1', openEmailAccountId: 'g' })).toEqual([false, false]);
+    expect(await asks('1', { openEmailId: '1', openEmailAccountId: 'g' })).toEqual([true, true]);
   });
 
   it('tells the model when the webmail moves only the user\'s own mail', async () => {

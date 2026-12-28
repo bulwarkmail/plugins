@@ -66,6 +66,27 @@ describe('collect', () => {
     expect(none.items.map((i) => [i.kind, i.selected])).toEqual([['eml', true]]);
   });
 
+  it('reads messages of a shared mailbox from their account', async () => {
+    const api = fakeApi({ handlers: {
+      'email.get': async () => ({ ...view, accountId: 'team-1' }),
+      'email.getRaw': async () => raw([]),
+      'email.getAttachment': async () => ({ name: 'a.pdf', type: 'application/pdf', size: 4, data: enc('%PDF').buffer }),
+    } });
+    await collectAttachment(api, { emailId: 'e1', accountId: 'team-1', blobId: 'b1' });
+    await collectMessage(api, 'e1', 'team-1');
+    // A selection in the list comes without the account.
+    await collectMessages(api, ['e2']);
+    expect(api.calls('email.getAttachment')[0].args).toEqual(['e1', 'b1', 'team-1']);
+    expect(api.calls('email.get').map((c) => c.args)).toEqual([['e1', 'team-1'], ['e1', 'team-1'], ['e2']]);
+    expect(api.calls('email.getRaw').map((c) => c.args)).toEqual([['e1', 'team-1'], ['e2', 'team-1']]);
+  });
+
+  it('sends no other message in place of one it may not read', async () => {
+    const api = fakeApi({ handlers: { 'email.get': async () => null, 'email.getRaw': async () => raw([]) } });
+    await expect(collectMessages(api, ['e1'])).rejects.toThrow('no message');
+    expect(api.calls('email.getRaw')).toHaveLength(0);
+  });
+
   it('bulk reads at most 25 messages and reports progress', async () => {
     const api = fakeApi({ handlers: { 'email.get': async () => view, 'email.getRaw': async () => raw([]) } });
     const progress = [];

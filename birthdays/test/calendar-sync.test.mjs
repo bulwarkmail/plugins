@@ -4,7 +4,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import {
   calendarErrorText, keyFromDescription, loadManagedEvents, markerFor, planSync, syncCalendar,
 } from '../src/lib/calendar-sync.js';
-import { CALENDAR_KEY, LOCK_KEY, createBackground } from '../src/lib/background.js';
+import { CALENDAR_KEY, LOCK_KEY, SWITCH_WAIT_MS, createBackground } from '../src/lib/background.js';
 import { daysBetween } from '../src/lib/dates.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
@@ -24,6 +24,7 @@ function fakeCalendar(initial = []) {
   return {
     events,
     handlers: {
+      'calendar.listCalendars': async () => [{ id: 'own', name: 'Calendar', isDefault: true, isTasksOnly: false }],
       'calendar.getEvents': async ({ from, to }) => {
         expect(daysBetween(from, to)).toBeLessThanOrEqual(366);
         return [...events.values()]
@@ -153,6 +154,26 @@ describe('syncCalendar', () => {
     expect([...cal.events.values()].map((e) => e.start).sort()).toEqual(['2026-10-20', '2027-03-01']);
   });
 
+  it('leaves birthday events in a calendar of another account alone and adds its own to the user\'s calendar', async () => {
+    const theirs = [
+      { id: 'team:e1', title: 'Ada B.’s birthday', description: desc(ada), start: '2026-10-20' },
+      { id: 'team:e2', title: 'Zoe’s birthday', description: desc({ key: 'zoe' }), start: '2026-11-02' },
+    ];
+    const cal = fakeCalendar(theirs);
+    const api = fakeApi({ translations: manifest.locales, handlers: {
+      ...cal.handlers,
+      'calendar.listCalendars': async () => [
+        { id: 'team:c1', isDefault: true, isTasksOnly: false },
+        { id: 'tasks', isDefault: false, isTasksOnly: true },
+        { id: 'mine', isDefault: false, isTasksOnly: false },
+      ],
+    } });
+    await syncCalendar(api, { birthdays: [ada], today: TODAY, enabled: true });
+    expect(api.calls('calendar.createEvent').map((c) => c.args[0].calendarId)).toEqual(['mine']);
+    await syncCalendar(api, { birthdays: [], today: TODAY, enabled: false });
+    expect([...cal.events.values()]).toEqual(theirs);
+  });
+
   it('calls beat before every change, to renew the lock', async () => {
     const cal = fakeCalendar([{ id: 'stale', title: 'x', description: desc({ key: 'gone' }), start: '2026-11-01' }]);
     const api = fakeApi({ translations: manifest.locales, handlers: cal.handlers });
@@ -217,6 +238,34 @@ describe('background calendar sync', () => {
     state.contacts = [];
     await bg.run();
     expect(starts(cal)).toEqual([]);
+  });
+
+  it('stops at an account switch and then works with the other account\'s contacts and calendar', async () => {
+    const other = fakeCalendar([{ id: 'zoe1', title: 'Zoe’s birthday', description: desc({ key: 'zoe' }), start: '2026-11-02' }]);
+    const own = fakeCalendar();
+    let active = own;
+    let switched = null;
+    const { api, bg, state, clock } = setup({ calendar: own, extra: Object.fromEntries(Object.keys(own.handlers).map((method) => [method, async (...args) => {
+      const answer = await active.handlers[method](...args);
+      // The user switches while the first event is being added.
+      if (method === 'calendar.createEvent' && !switched) {
+        active = other;
+        // The other account has a storage of its own.
+        await api.storage.remove(LOCK_KEY);
+        state.contacts = [card('zoe', 'Zoe', '--11-02'), card('max', 'Max', '--12-01')];
+        switched = bg.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+      }
+      return answer;
+    }])) });
+    await bg.run();
+    await switched;
+    expect(starts(own)).toEqual(['Ada’s birthday@2026-10-20']);
+    expect(other.events.size).toBe(1);
+    clock.now = new Date(clock.now.getTime() + SWITCH_WAIT_MS + 1000);
+    await vi.advanceTimersByTimeAsync(SWITCH_WAIT_MS + 1000);
+    await flush();
+    expect(starts(other)).toEqual(['Max’s birthday@2026-12-01', 'Zoe’s birthday@2026-11-02']);
+    expect(starts(own)).toEqual(['Ada’s birthday@2026-10-20']);
   });
 
   it('leaves the calendar alone when the setting was never on', async () => {

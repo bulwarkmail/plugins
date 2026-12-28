@@ -14,17 +14,19 @@
  *   - A badge with the due time on every snoozed row.
  */
 const api = require('@plugin-host');
-import { readConfig, readPrefs } from './lib/config.js';
+import { configOf, readConfig, readPrefs } from './lib/config.js';
 import { dueOf, keywordPattern } from './lib/keyword.js';
 import { bringBack, schedule, SnoozeError } from './lib/snooze.js';
 import { formatWhen } from './lib/time.js';
 import { makeDialog } from './lib/ui.js';
 
 // ─── State of the background frame ──────────────────────────
-let cfg = { folder: 'Snooze', prefix: 'snooze-' };
+let cfg = configOf({});
+let cfgRead = null; // the admin's settings last read; null until they were
 let prefs = readPrefs(api);
 
 const t = (key, vars) => api.i18n.t(key, vars);
+const whenText = (at, options) => formatWhen(at, prefs.zone, prefs.locale, { ...options, hour12: prefs.hour12 });
 
 // ─── Slots ──────────────────────────────────────────────────
 export const slots = {
@@ -50,10 +52,21 @@ async function publishActions(pluginApi) {
   await pluginApi.ui.setActions('message-bulk-actions', [snooze, bringBackAction]);
 }
 
+/** Takes on the admin's settings; the actions and badges follow the keyword prefix. */
+async function useConfig(pluginApi, next) {
+  if (!next) return;
+  cfgRead = next;
+  const changed = next.prefix !== cfg.prefix;
+  cfg = next;
+  if (!changed) return;
+  await publishActions(pluginApi);
+  await pluginApi.ui.refreshRowBadges?.();
+}
+
 function report(result, total, at) {
   if (result.failed === 0) {
     api.toast.success(at
-      ? t('toast.snoozed', { when: formatWhen(at, prefs.zone, prefs.locale, { long: true }) })
+      ? t('toast.snoozed', { when: whenText(at, { long: true }) })
       : t('toast.broughtBack'));
   } else if (result.done === 0) {
     api.toast.error(t('toast.failed'));
@@ -67,6 +80,8 @@ function explain(error) {
     api.toast.error(t('toast.noFolder', { folder: error.detail }));
   } else if (error instanceof SnoozeError && error.code === 'no-inbox') {
     api.toast.error(t('toast.noInbox'));
+  } else if (error instanceof SnoozeError && error.code === 'no-settings') {
+    api.toast.error(t('toast.noSettings'));
   } else {
     api.log.error('snooze failed', error);
     api.toast.error(t('toast.failed'));
@@ -103,6 +118,9 @@ export const hooks = {
     if (!emailIds.length || !['snooze', 'change', 'bring-back'].includes(actionId)) return;
     const accountId = context.accountId;
     try {
+      const now = await readConfig(api, cfgRead);
+      if (!now) throw new SnoozeError('no-settings');
+      await useConfig(api, now);
       if (actionId === 'bring-back') {
         report(await bringBack(api, cfg, { emailIds, accountId }), emailIds.length, null);
       } else {
@@ -124,8 +142,8 @@ export const hooks = {
       ...badges,
       {
         key: 'snooze',
-        label: formatWhen(at, prefs.zone, prefs.locale),
-        title: t('badge.title', { when: formatWhen(at, prefs.zone, prefs.locale, { long: true }) }),
+        label: whenText(at),
+        title: t('badge.title', { when: whenText(at, { long: true }) }),
         icon: 'alarm-snooze',
         color: 'var(--color-info)',
       },
@@ -135,12 +153,17 @@ export const hooks = {
 
 // ─── Activate ───────────────────────────────────────────────
 export async function activate(pluginApi) {
-  cfg = await readConfig(pluginApi);
+  cfgRead = await readConfig(pluginApi);
+  cfg = cfgRead ?? configOf({});
   prefs = readPrefs(pluginApi);
   await publishActions(pluginApi);
-  // The labels follow the language; the badges follow the user's zone.
+  pluginApi.config?.onChange?.((admin) => {
+    useConfig(pluginApi, configOf(admin)).catch((error) => pluginApi.log.warn('actions not renewed', error?.message ?? error));
+  });
+  // The labels follow the language; the badges follow the user's zone and clock.
   pluginApi.i18n.onLocaleChange(() => {
     prefs = readPrefs(pluginApi);
+    pluginApi.ui.refreshRowBadges?.();
     publishActions(pluginApi).catch((error) => pluginApi.log.warn('actions not renewed', error?.message ?? error));
   });
   pluginApi.plugin.onSettingsChange(() => {

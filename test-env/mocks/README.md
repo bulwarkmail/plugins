@@ -251,7 +251,7 @@ with a wrong one `"Invalid API key"`.
 | --- | --- |
 | `GET /server/ping`, `/server/version`, `/server/features` | `{"res":"pong"}`, version 2.3.1, features with smart search on; no key needed |
 | `GET /users/me` | Alice Example, `alice@example.org` |
-| `GET /albums` | Two albums, `assets` empty, `assetCount` set |
+| `GET /albums` | The user's own album, or with `?shared=true` the one shared with them; `assets` empty, `assetCount` set |
 | `GET /albums/{id}` | The album with its `assets` (the 2.x behaviour); `?withoutAssets=true` leaves them out |
 | `POST /search/metadata` | JSON `{page, size, albumIds?, originalFileName?, order?}`: newest first, file name substring match, `assets.nextPage` as a string or null |
 | `POST /search/smart` | Same shape, `query` matched against keywords and file name; empty query gives 400 |

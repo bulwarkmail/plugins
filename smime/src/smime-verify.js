@@ -14,15 +14,17 @@ import { arraysEqual, toArrayBuffer, toHex } from './util.js';
  * Verify a CMS SignedData structure and extract the encapsulated content.
  * `trust` (trust.js makeTrust) decides whether the signer is verified; without it
  * nobody is. `chain` holds the message's other certificates (DER), which a stored signer
- * certificate keeps for building its path again later.
+ * certificate keeps for building its path again later. `receivedAt` gives the Date the
+ * message arrived, or null: asked for a certificate that has expired, which counts when
+ * it was valid then.
  * @returns { mimeBytes: Uint8Array, status: SmimeStatus, chain: ArrayBuffer[] }
  */
-export async function smimeVerify(cmsBytes, fromHeader, trust) {
+export async function smimeVerify(cmsBytes, fromHeader, trust, receivedAt) {
   const contentInfo = parseContentInfo(cmsBytes);
   const signedData = extractSignedData(contentInfo);
 
   const innerContent = extractInnerContent(signedData);
-  const status = await verifyStatus(signedData, { signer: 0, checkChain: false }, fromHeader, trust);
+  const status = await verifyStatus(signedData, { signer: 0, checkChain: false }, fromHeader, trust, receivedAt);
 
   return { mimeBytes: innerContent, status, chain: await otherCertificates(signedData) };
 }
@@ -31,19 +33,19 @@ export async function smimeVerify(cmsBytes, fromHeader, trust) {
  * Verify a detached signature over the signed entity's raw bytes.
  * @returns { mimeBytes: Uint8Array, status: SmimeStatus, chain: ArrayBuffer[] }
  */
-export async function smimeVerifyDetached(signatureDer, entityBytes, fromHeader, trust) {
+export async function smimeVerifyDetached(signatureDer, entityBytes, fromHeader, trust, receivedAt) {
   const signedData = extractSignedData(parseContentInfo(signatureDer));
   // pkijs checks embedded eContent in preference to the data we pass, so a
   // CMS carrying its own content would vouch for that, not the shown part.
   if (signedData.encapContentInfo?.eContent) throw new Error('Detached signature carries its own content');
 
   // Retry with CRLF line endings in case a relay stripped the CRs.
-  let status = await verifyStatus(signedData, { signer: 0, checkChain: false, data: toArrayBuffer(entityBytes) }, fromHeader, trust);
+  let status = await verifyStatus(signedData, { signer: 0, checkChain: false, data: toArrayBuffer(entityBytes) }, fromHeader, trust, receivedAt);
   const canonical = toCrlf(entityBytes);
   // Compare the digest result alone: with an expired certificate signatureValid
   // is false either way, and the LF attempt would report changed content.
   if (!status.cryptoValid && canonical) {
-    const retry = await verifyStatus(signedData, { signer: 0, checkChain: false, data: toArrayBuffer(canonical) }, fromHeader, trust);
+    const retry = await verifyStatus(signedData, { signer: 0, checkChain: false, data: toArrayBuffer(canonical) }, fromHeader, trust, receivedAt);
     if (retry.cryptoValid) status = retry;
   }
 
@@ -58,7 +60,16 @@ async function otherCertificates(signedData) {
     .map((c) => c.toSchema(true).toBER(false));
 }
 
-async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
+// When the signer's certificate has to be valid: now, or once it has expired, when the
+// message arrived.
+async function checkTime(cert, receivedAt) {
+  const now = new Date();
+  if (!receivedAt || !(now > cert.notAfter.value)) return now;
+  const at = await receivedAt();
+  return at && !(at < cert.notBefore.value) && !(at > cert.notAfter.value) ? at : now;
+}
+
+async function verifyStatus(signedData, verifyParams, fromHeader, trust, receivedAt) {
   const signerCert = await extractSignerCertificate(signedData);
   if (!signerCert) {
     return {
@@ -96,7 +107,7 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
   const certDer = signerCert.toSchema(true).toBER(false);
   const certInfo = await extractCertificateInfo(signerCert, certDer);
 
-  const now = new Date();
+  const now = await checkTime(signerCert, receivedAt);
   const notBefore = new Date(certInfo.notBefore);
   const notAfter = new Date(certInfo.notAfter);
   const certExpired = now > notAfter;
@@ -136,7 +147,7 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
 
   const intact = signatureValid && !certExpired && !certNotYetValid;
   const trusted = intact
-    ? await evaluateSigner({ signedData, signerCert, fingerprint: certInfo.fingerprint, addresses, fromEmail: fromHeader, trust })
+    ? await evaluateSigner({ signedData, signerCert, fingerprint: certInfo.fingerprint, addresses, fromEmail: fromHeader, trust, now })
     : { verified: false, reasons: [] };
 
   return {
@@ -157,6 +168,8 @@ async function verifyStatus(signedData, verifyParams, fromHeader, trust) {
     verifyError,
     certExpired,
     certNotYetValid,
+    // Valid when the message arrived, but not any more.
+    certExpiredSince: !certExpired && new Date() > notAfter,
     fromEmail: fromHeader || undefined,
   };
 }
@@ -198,21 +211,9 @@ function extractInnerContent(signedData) {
     throw new Error('No encapsulated content in SignedData (detached signature not supported)');
   }
 
-  if (eContent instanceof asn1js.OctetString) {
-    const children = eContent.valueBlock.value;
-    if (children?.length) {
-      const chunks = children.map((c) => new Uint8Array(c.valueBlock.valueHexView));
-      const total = chunks.reduce((sum, c) => sum + c.length, 0);
-      const result = new Uint8Array(total);
-      let offset = 0;
-      for (const chunk of chunks) {
-        result.set(chunk, offset);
-        offset += chunk.length;
-      }
-      return result;
-    }
-    return new Uint8Array(eContent.valueBlock.valueHexView);
-  }
+  // getValue() is what pkijs verifies: the chunks of a constructed string joined, else the
+  // bytes as they are, also where they happen to parse as ASN.1 themselves.
+  if (eContent instanceof asn1js.OctetString) return new Uint8Array(eContent.getValue());
 
   throw new Error('Unable to extract content from SignedData');
 }

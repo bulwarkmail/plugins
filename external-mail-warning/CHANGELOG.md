@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.7.2 (2026-12-26)
+
+### Changed
+- A new banner that shows the plugin itself
+
+## 1.7.1 (2026-12-26)
+
+### Fixed
+- Mail that claims to come from your own address and fails its sender checks gets the notice too
+
 ## 1.7.0 (2026-12-16)
 
 ### Changed

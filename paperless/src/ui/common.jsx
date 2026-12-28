@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Combobox, ErrorState, Field } from '@plugin-host/ui';
 import { getApi, t, hostOf } from './host.js';
-import { CONNECTION_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from '../lib/connection.js';
+import { CONNECTION_KEY, TAXONOMIES_KEY, clientFor, connectPersonal, rememberedConnection, resolveConnection } from '../lib/connection.js';
 import { errorText } from '../lib/errors.js';
-
-/** The taxonomies seen last (names and matching rules, no documents). */
-export const TAXONOMIES_KEY = 'taxonomies';
 
 /**
  * The connection: `initial` (handed over by the background) or the state
@@ -155,11 +152,12 @@ export function useTaxonomies(client) {
   }, [base]);
   const load = useCallback(async () => {
     if (!client) return;
+    const api = getApi();
     setError(null);
     try {
       const lists = await client.taxonomies();
       setTax(lists);
-      void getApi().storage.set(TAXONOMIES_KEY, { base: client.base, lists }).catch(() => {});
+      void api.storage.set(TAXONOMIES_KEY, { base: client.base, lists }).catch(() => {});
     } catch (err) {
       setError(err);
     }

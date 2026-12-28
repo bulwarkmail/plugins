@@ -1,7 +1,7 @@
 {
   "id": "email-stats",
   "name": "Email stats",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "author": "Bulwark Mail Community",
   "description": "Counts the messages you open, send and receive, in the mail sidebar.",
   "type": "sidebar-app",
@@ -12,7 +12,7 @@
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-sidebar.webp",
     "media/screenshots/2-sidebar-dark.webp"

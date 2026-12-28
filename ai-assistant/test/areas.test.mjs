@@ -10,7 +10,7 @@ import { AREAS } from '../src/lib/areas/index.js';
 import { caps, has } from '../src/lib/caps.js';
 import { areaAllowed, batchLimit, imagesAllowed, memoryAllowed, settingsChangesAllowed } from '../src/lib/config.js';
 import { composerChatSystem, readerChatSystem, SAFETY_RULE } from '../src/lib/prompts.js';
-import { activeMenu } from '../src/ui/panel/InputMenu.jsx';
+import { activeMenu, withoutTrigger } from '../src/ui/panel/InputMenu.jsx';
 
 // The extension points of the 2.2 areas: lookups and actions in
 // src/lib/areas, the panel's parts in src/ui/panel/areas.
@@ -258,6 +258,12 @@ describe('the trigger of an input menu', () => {
     expect(activeMenu(menus, 'ask @ann')).toMatchObject({ query: 'ann', start: 4 });
     expect(activeMenu(menus, 'mail@example')).toBeNull();
     expect(activeMenu(menus, 'ask @ann ')).toBeNull();
+  });
+
+  it('takes only its own words out of the text when an entry is picked', () => {
+    const text = 'Two points:\n\n  1. the date\n  2. the price\n\nask @ann about it';
+    const start = text.indexOf('@ann');
+    expect(withoutTrigger(text, { start, end: start + 4 })).toBe('Two points:\n\n  1. the date\n  2. the price\n\nask about it');
   });
 });
 

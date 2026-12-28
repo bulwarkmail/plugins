@@ -1,7 +1,7 @@
 {
   "id": "spam-score",
   "name": "Spam Score",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Bulwark Mail Community",
   "description": "Adds the spam filter's score and the sender checks (SPF, DKIM, DMARC) to a message's details, as your mail server reports them.",
   "type": "hook",
@@ -12,7 +12,7 @@
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-details.webp",
     "media/screenshots/2-details-dark.webp"

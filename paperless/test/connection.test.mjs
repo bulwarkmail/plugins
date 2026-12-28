@@ -39,6 +39,22 @@ describe('resolveConnection', () => {
     expect(await resolveConnection(api)).toEqual({ state: 'disconnected', suggestedServer: 'https://dms.example.com' });
   });
 
+  it('stays connected when the account lookup failed, until the proxy has no token', async () => {
+    let me = proxyResponse('{"user":{"username":"anna"}}');
+    const seen = { state: 'connected', mode: 'personal', base: 'https://p.example' };
+    const api = fakeApi({ handlers: { 'config.get': async () => ({}), 'proxy.accounts': () => [], 'proxy.fetch': () => me } });
+    await api.storage.set('connection', seen);
+    expect(await resolveConnection(api)).toEqual({ ...seen, credentialId: 'personal' });
+
+    me = proxyResponse('', { status: 503 });
+    expect(await resolveConnection(api)).toMatchObject({ state: 'error', error: { key: 'error.unavailable' } });
+    expect(await api.storage.get('connection')).toEqual(seen);
+
+    me = refused('no_credential');
+    expect((await resolveConnection(api)).state).toBe('disconnected');
+    expect((await api.storage.get('connection')).state).toBe('disconnected');
+  });
+
   it('does not ask for a shared token without a server, and reports a broken shared token', async () => {
     const none = fakeApi({ handlers: { 'config.get': async () => ({}), 'proxy.accounts': () => [] } });
     expect(await resolveConnection(none)).toEqual({ state: 'disconnected', suggestedServer: '' });

@@ -16,7 +16,8 @@
 // message or a reply whose address the user didn't name.
 
 import { areaAction, areaActions, offered } from './areas/index.js';
-import { foldersOf, inOtherAccount, otherAccountOf, parseMessageRef } from './accounts.js';
+import { typedByUser } from './areas/actions.js';
+import { foldersOf, inOtherAccount, isOpenMessage, otherAccountOf, parseMessageRef } from './accounts.js';
 import { areaAllowed } from './config.js';
 
 const ADDRESS_IN_TEXT = /[^\s@<>"',;()]+@[^\s@<>"',;()]+\.[^\s@<>"',;().]+/g;
@@ -31,6 +32,19 @@ export function knownRecipient(address, ctx = {}) {
   const people = (ctx.participants ?? []).map((a) => String(a).toLowerCase());
   return typedAddresses(ctx).includes(wanted) || people.includes(wanted);
 }
+
+/** Web addresses in a text: with a scheme or www., or a host with a path. */
+const LINK_IN_TEXT = /(?:\bhttps?:\/\/|\bwww\.)[^\s<>"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s<>"']*/gi;
+const linksIn = (value) => (String(value ?? '').match(LINK_IN_TEXT) ?? []).map((a) => a.replace(/[.,;:!?)\]]+$/, '').toLowerCase());
+
+/** Whether one of the texts holds a web address the user didn't type in the chat. */
+const hasUntypedLink = (ctx, ...values) => {
+  const typed = new Set(linksIn(ctx?.userTyped));
+  return values.some((value) => linksIn(value).some((link) => !typed.has(link)));
+};
+
+/** A card's text: what is done, then every further value it saves, a line each. */
+const withDetails = (line, ...details) => [line, ...details.filter(Boolean)].join('\n');
 
 /** A display name as compared: no surrounding quotes, one space, any case. */
 const plainName = (name) => String(name ?? '').normalize('NFKC').replace(/^["'\s]+|["'\s]+$/g, '').replace(/\s+/g, ' ').toLowerCase();
@@ -101,9 +115,6 @@ function inJunk(email, mailboxes, accountId) {
   const junk = new Set((mailboxes ?? []).filter((m) => m?.role === 'junk').map((m) => m.id));
   return ids.some((id) => junk.has(accountId && !inOtherAccount(id) ? `${accountId}:${id}` : id));
 }
-
-/** Whether `email` is the message open next to the panel (the composer has none). */
-const isOpenMessage = (email, ctx = {}) => !!ctx.openEmailId && String(email?.id) === String(ctx.openEmailId);
 
 /** Most actions one answer may take without asking, in automatic mode. */
 export const MAX_AUTO_ACTIONS = 5;
@@ -244,6 +255,12 @@ export async function messageFor(api, id) {
   return accountId && !email.accountId ? { ...email, accountId } : email;
 }
 
+/** Whether a message is in several folders: the webmail moves it out of all of them, and back into one only. */
+const inSeveralFolders = (email) => Array.isArray(email.mailboxIds) && email.mailboxIds.length > 1;
+
+/** The card's text for moving a message, saying so when there is no way back. */
+const moveSummary = (t, email, summary) => (inSeveralFolders(email) ? `${summary}\n${t('todo.act.no_undo')}` : summary);
+
 /** The folders, or null when they can't be read. */
 async function foldersOrNull(api) {
   try {
@@ -326,7 +343,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
     return { summary, plan: { ...plan, name, area: area.area }, alwaysAsk };
   }
   const t = api.i18n.t;
-  // (archive, move, contacts, draft_reply and draft_email set alwaysAsk
+  // (archive, move, mark, contacts, events, draft_reply and draft_email set alwaysAsk
   // where they need it; the other core actions follow the mode.)
   const locale = api.i18n?.getLocale?.() ?? 'en';
   switch (name) {
@@ -341,9 +358,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       const accountId = mailboxes ? otherAccountOf(email, mailboxes) : parseMessageRef(text(args.id, 200)).accountId;
       const fromJunk = !mailboxes || inJunk(email, mailboxes, accountId);
       return {
-        summary: t('action.archive', { subject: email.subject || '…' }),
+        summary: moveSummary(t, email, t('action.archive', { subject: email.subject || '…' })),
         plan: { name, email, ...(accountId ? { accountId } : {}) },
-        alwaysAsk: fromJunk || !isOpenMessage(email, ctx),
+        alwaysAsk: fromJunk || inSeveralFolders(email) || !(await isOpenMessage(api, text(args.id, 200), ctx)),
       };
     }
     case 'move_message': {
@@ -357,9 +374,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       if (!folder) throw new Error(`no folder "${text(args.folder, 100)}"; the folders are: ${folders.map((m) => m.name).join(', ')}`);
       // By the folder's role, whatever it is called ("Spam", "Papierkorb"):
       // into Trash or Junk, or out of Junk.
-      const alwaysAsk = ASK_FOLDER_ROLES.has(folder.role) || inJunk(email, mailboxes, accountId) || !isOpenMessage(email, ctx);
+      const alwaysAsk = ASK_FOLDER_ROLES.has(folder.role) || inSeveralFolders(email) || inJunk(email, mailboxes, accountId) || !(await isOpenMessage(api, text(args.id, 200), ctx));
       return {
-        summary: t('action.move', { subject: email.subject || '…', folder: folder.name }),
+        summary: moveSummary(t, email, t('action.move', { subject: email.subject || '…', folder: folder.name })),
         plan: { name, email, folder, ...(accountId ? { accountId } : {}) },
         alwaysAsk,
       };
@@ -377,7 +394,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       // same id names another message in the user's own.
       const mailboxes = await foldersOrNull(api);
       const accountId = mailboxes ? otherAccountOf(email, mailboxes) : undefined;
-      return { summary: parts.join(' · '), plan: { name, email, read, starred, ...(accountId ? { accountId } : {}) } };
+      // As for archive and move: only the open message follows the mode.
+      const alwaysAsk = !(await isOpenMessage(api, text(args.id, 200), ctx));
+      return { summary: parts.join(' · '), plan: { name, email, read, starred, ...(accountId ? { accountId } : {}) }, alwaysAsk };
     }
     case 'create_event': {
       const title = text(args.title);
@@ -397,7 +416,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       if (location) input.location = location;
       if (description) input.description = description;
       const shownEnd = allDay ? end : (end ?? null);
-      return { summary: t('action.create_event', { title, when: formatWhen(locale, start, shownEnd, allDay) }), plan: { name, input } };
+      const summary = withDetails(t('action.create_event', { title, when: formatWhen(locale, start, shownEnd, allDay) }), location, description);
+      // A web address the user didn't type is confirmed first.
+      return { summary, plan: { name, input }, alwaysAsk: hasUntypedLink(ctx, title, location, description) };
     }
     case 'create_task': {
       const title = text(args.title);
@@ -411,7 +432,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       const summary = due
         ? t('action.create_task_due', { title, due: formatWhen(locale, due, null, DATE_RE.test(due)) })
         : t('action.create_task', { title });
-      return { summary, plan: { name, input } };
+      return { summary: withDetails(summary, description), plan: { name, input } };
     }
     case 'create_contact': {
       const fullName = text(args.name, 200);
@@ -443,7 +464,10 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
         const shown = (ctx.people ?? []).filter((p) => String(p?.email ?? '').toLowerCase() === email.toLowerCase()).map((p) => plainName(p.name)).filter(Boolean);
         if (shown.length && !shown.includes(plainName(fullName))) alwaysAsk = true;
       }
-      return { summary: t('action.create_contact', { who: email ? `${fullName} <${email}>` : fullName }), plan: { name, card }, alwaysAsk };
+      // So does a phone number the user didn't type.
+      if (phone && !typedByUser({ userText: ctx.userTyped }, phone)) alwaysAsk = true;
+      const summary = withDetails(t('action.create_contact', { who: email ? `${fullName} <${email}>` : fullName }), phone, company);
+      return { summary, plan: { name, card }, alwaysAsk };
     }
     case 'draft_reply': {
       if (!ctx.openEmailId) throw new Error('a reply can be opened only for the open message');
@@ -496,11 +520,12 @@ export async function performAction(api, plan) {
     case 'archive_message':
     case 'move_message': {
       const { email } = plan;
-      const from = Array.isArray(email.mailboxIds) ? email.mailboxIds[0] : undefined;
+      const oneWay = inSeveralFolders(email);
+      const from = Array.isArray(email.mailboxIds) && !oneWay ? email.mailboxIds[0] : undefined;
       await moveMessage(api, email.id, plan.accountId, plan.name === 'archive_message' ? undefined : plan.folder.id);
       const where = plan.name === 'archive_message' ? 'archived' : `moved to ${plan.folder.name}`;
       const undo = from ? { kind: 'move', id: email.id, mailboxId: from, ...(plan.accountId ? { accountId: plan.accountId } : {}) } : null;
-      return { text: `Done: the message "${email.subject ?? ''}" is ${where}.`, undo };
+      return { text: `Done: the message "${email.subject ?? ''}" is ${where}.${oneWay ? ' It was in several folders, so this can\'t be undone here.' : ''}`, undo };
     }
     case 'mark_message': {
       const { email, read, starred } = plan;
@@ -512,11 +537,14 @@ export async function performAction(api, plan) {
     }
     case 'create_event': {
       const event = await api.calendar.createEvent(plan.input);
-      return { text: `Done: the event "${plan.input.title}" is in the calendar.`, undo: event?.id ? { kind: 'event', id: event.id } : null };
+      // No event back: the server refused it, or another plugin stopped it.
+      if (!event?.id) throw new Error('the event was refused; nothing was added to the calendar');
+      return { text: `Done: the event "${plan.input.title}" is in the calendar.`, undo: { kind: 'event', id: event.id } };
     }
     case 'create_task': {
       const task = await api.tasks.create(plan.input);
-      return { text: `Done: the task "${plan.input.title}" is added.`, undo: task?.id ? { kind: 'task', id: task.id } : null };
+      if (!task?.id) throw new Error('the task was stopped; nothing was added to the task list');
+      return { text: `Done: the task "${plan.input.title}" is added.`, undo: { kind: 'task', id: task.id } };
     }
     case 'create_contact': {
       const card = await api.contacts.create(plan.card);

@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Un tauler al costat d'aquestes vistes. El seu botó o Alt+A l'obre.",
   "brief.label": "Posa'm al dia",
   "brief.unread": "Sense llegir des de {time}",
+  "brief.more": "Només s'han revisat els missatges més recents. Pot haver-hi correu més antic sense llegir.",
   "brief.today": "Avui",
   "brief.no_events": "Avui no tens res al calendari.",
   "brief.tasks": "Tasques pendents",

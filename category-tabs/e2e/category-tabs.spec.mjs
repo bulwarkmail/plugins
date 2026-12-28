@@ -2,8 +2,8 @@
 // desktop (1280) and phone (390) width.
 //
 // Each test imports its own messages into alice's inbox over JMAP and removes
-// them again. The plugin's settings live in this browser's plugin storage, so
-// every test starts from the shipped tabs.
+// them again. The plugin's settings are kept with the account, so a test that
+// changes them puts them back.
 
 import { test, expect } from '@playwright/test';
 import { adminApi, installPlugin, preparePage, signIn, uninstallPlugin, waitForPlugin } from '../../e2e/helpers.mjs';
@@ -127,6 +127,10 @@ test('desktop: Social and Promotions find their mail out of the box; hiding a ta
   await page.goBack();
   await expect(tab(page, 'Primary')).toBeVisible({ timeout: 60_000 });
   await expect(tab(page, 'Social')).toHaveCount(0);
+  await openSettings(page);
+  await settingsFrame(page).getByRole('switch', { name: 'Show Social' }).click();
+  await page.goBack();
+  await expect(tab(page, 'Social')).toBeVisible({ timeout: 60_000 });
 });
 
 test('desktop: sorting as mail arrives writes the Sieve section, and switching back takes it out', async ({ page }) => {

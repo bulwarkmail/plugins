@@ -68,6 +68,20 @@ describe('the reader notice', () => {
     expect(api.calls('ui.setReaderNotices')).toEqual([]);
   });
 
+  it('reads an attachment that failed to load again at the next opening', async () => {
+    let online = false;
+    const { api } = await start({ handlers: { 'email.getAttachment': async () => {
+      if (!online) throw new Error('Failed to fetch');
+      return { data: pdf.buffer };
+    } } });
+    plugin.hooks.onReaderNotices([], { email });
+    await vi.waitFor(() => expect(api.calls('log.warn')).toHaveLength(1));
+    online = true;
+    await new Promise((r) => setTimeout(r, 0));
+    plugin.hooks.onReaderNotices([], { email });
+    await vi.waitFor(() => expect(api.calls('ui.setReaderNotices')).toHaveLength(1));
+  });
+
   it('leaves messages without XML or PDF attachments alone', async () => {
     const { getAttachment } = await start();
     expect(plugin.hooks.onReaderNotices([], { email: { ...email, attachments: [{ blobId: 'i', name: 'photo.jpg', type: 'image/jpeg' }] } })).toEqual([]);

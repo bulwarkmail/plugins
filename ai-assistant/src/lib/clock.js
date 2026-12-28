@@ -5,7 +5,8 @@
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
 
-function validZone(zone) {
+/** Whether `zone` is a time zone this browser knows. */
+export function validZone(zone) {
   if (typeof zone !== 'string' || !zone) return false;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: zone });
@@ -47,6 +48,12 @@ export function dateIn(zone, at) {
   if (Number.isNaN(d.getTime())) return '';
   const p = partsIn(zone, d);
   return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** An instant as the wall clock in `zone`: 'YYYY-MM-DDTHH:MM'. */
+export function wallIn(zone, at) {
+  const p = partsIn(zone, new Date(at));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
 /** 'YYYY-MM-DD' plus `days`, as calendar arithmetic (no time zone involved). */

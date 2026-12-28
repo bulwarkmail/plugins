@@ -117,6 +117,15 @@ describe('reader notices', () => {
     expect(notice12.text).toMatch(/AM|PM/);
   });
 
+  it('come and track even when the storage is full', async () => {
+    const api = makeApi({ settings: { autoLookup: false } });
+    api.storage.set = async () => { throw new Error('Plugin storage is full'); };
+    const plugin = load(api);
+    expect(await plugin.hooks.onReaderNotices([], { email: SHIPPING })).toHaveLength(2);
+    await plugin.hooks.onAction({ surface: 'reader-notices', actionId: 'track:1Z999AA10123456784', context: { emailId: 'm-ship' } });
+    expect(api.calls('ui.openExternalUrl')).toHaveLength(1);
+  });
+
   it('leaves mail without a tracking number alone', async () => {
     const api = makeApi();
     expect(await load(api).hooks.onReaderNotices([], { email: { id: 'n', text: 'Monthly news. Call 0800 1234567.' } })).toEqual([]);
@@ -204,6 +213,18 @@ describe('deliveries section', () => {
     expect(api.calls('ui.setSidebarSection').length).toBe(before + 1);
   });
 
+  it('lists the parcels of the account that is active after a switch', async () => {
+    const api = makeApi();
+    await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { subject: 'First account', status: 'delivered' }));
+    const plugin = await started(api);
+    // The other account's storage: no change is reported for it.
+    const other = { 'parcel:00340434161094042557': parcel('00340434161094042557', { subject: 'Second account', status: 'delivered' }) };
+    api.storage.keys = async () => Object.keys(other);
+    api.storage.get = async (key) => other[key] ?? null;
+    plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+    await waitFor(() => expect(lastSection(api).rows.map((r) => r.label)).toEqual(['Second account']));
+  });
+
   it('adds a number through the dialog and looks it up right away', async () => {
     const api = makeApi({ openDialog: async (opts) => (opts.extraProps.mode === 'add' ? { added: '1Z999AA10123456784' } : null) });
     await api.storage.set('parcel:1Z999AA10123456784', parcel('1Z999AA10123456784', { carrier: 'ups', carrierName: 'UPS' }));
@@ -249,7 +270,7 @@ describe('dialogs', () => {
 
   it('parcel: says Track online when the carrier is unknown', async () => {
     const api = makeApi();
-    await api.storage.set('parcel:5571562836', parcel('5571562836', { carrier: 'other', carrierName: '' }));
+    await api.storage.set('parcel:5571562836', parcel('5571562836', { carrier: 'other', carrierName: '', trackingUrl: 'https://t.17track.net/en#nums=5571562836' }));
     const Dialog = load(api).slots['plugin-dialog'].component;
     await show(React.createElement(Dialog, { mode: 'parcel', number: '5571562836', onResult: vi.fn() }));
     await screen.findByText('Waiting for the first update');
@@ -265,9 +286,9 @@ describe('dialogs', () => {
     expect((await screen.findByText('In transit')).closest('[data-status]').getAttribute('data-status')).toBe('in_transit');
     expect(screen.getByText('DHL 00340434161094042557')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/busy/);
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mark received', 'Track at DHL']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mark received', 'Track at track.example']);
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('data-variant'))).toEqual(['secondary', 'primary']);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Track at DHL' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Track at track.example' })); });
     expect(api.calls('ui.openExternalUrl')[0].args).toEqual(['https://track.example/00340434161094042557']);
     expect(onResult).not.toHaveBeenCalled();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark received' })); });

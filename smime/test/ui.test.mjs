@@ -114,6 +114,15 @@ describe('reader notices', () => {
     expect(screen.getByText(/Certificate is for the sender's address/)).toBeTruthy();
     expect(document.querySelector('[style]')).toBeNull();
   });
+
+  it('writes the certificate times by the clock the user chose, whatever the language', async () => {
+    for (const [timeFormat, shows] of [['24h', false], ['12h', true]]) {
+      const { DetailsDialog } = makeUi(fakeApi({ timeFormat }), deps());
+      await act(async () => { render(React.createElement(DetailsDialog, { status: valid, emailId: 'm1' })); });
+      expect(/\d\s[AP]M/.test(document.body.textContent)).toBe(shows);
+      cleanup();
+    }
+  });
 });
 
 describe('settings section', () => {
@@ -189,6 +198,57 @@ describe('trusted issuers and certificates', () => {
     await act(async () => { fireEvent.change(input); });
     await waitFor(() => expect(api.calls('toast.success').length + api.calls('toast.error').length).toBeGreaterThan(0));
   };
+
+  it('forgets the answers about a recipient certificate when it is imported or removed', async () => {
+    const bob = await makeLeaf(null, { emails: ['bob@example.org'] });
+    const api = fakeApi();
+    let certs = [];
+    const forgotten = [];
+    const { d } = certDeps({
+      listPublicCerts: async () => certs,
+      savePublicCert: async (c) => { certs = [...certs, c]; },
+      deletePublicCert: async (id) => { certs = certs.filter((c) => c.id !== id); },
+      forgetCertificateAnswers: async (fingerprint) => { forgotten.push(fingerprint); },
+    });
+    const { SettingsSection } = makeUi(api, d);
+    await act(async () => { render(React.createElement(SettingsSection)); });
+    await pickFile(api, 'Certificate file', pem(bob.der));
+    const { fingerprint } = certs[0];
+    expect(forgotten).toEqual([fingerprint]);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove certificate' })); });
+    await waitFor(() => expect(forgotten).toEqual([fingerprint, fingerprint]));
+    expect(certs).toEqual([]);
+  });
+
+  it('imports everyone\'s certificate from a file with several, and leaves their issuers alone', async () => {
+    const root = await makeCa('Example Root');
+    const issuing = await makeCa('Example Mail CA', { issuer: root });
+    const bob = await makeLeaf(issuing, { cn: 'Bob', emails: ['bob@example.org'] });
+    const carol = await makeLeaf(null, { cn: 'Carol', emails: ['carol@example.org'] });
+    const importing = async (file) => {
+      const api = fakeApi();
+      const certs = [];
+      const { d } = certDeps({ savePublicCert: async (c) => { certs.push(c); } });
+      const { SettingsSection } = makeUi(api, d);
+      await act(async () => { render(React.createElement(SettingsSection)); });
+      await pickFile(api, 'Certificate file', file);
+      cleanup();
+      return { api, emails: certs.map((c) => c.email) };
+    };
+    const chain = await importing([bob, issuing, root].map((c) => pem(c.der)).join('\n'));
+    expect(chain.emails).toEqual(['bob@example.org']);
+    const people = await importing([bob, carol, bob].map((c) => pem(c.der)).join('\n'));
+    expect(people.emails).toEqual(['bob@example.org', 'carol@example.org']);
+    expect(people.api.calls('toast.success')[0].args[0]).toBe('Imported certificate for bob@example.org, carol@example.org');
+    const issuers = await importing([issuing, root].map((c) => pem(c.der)).join('\n'));
+    expect(issuers.emails).toEqual([]);
+    expect(issuers.api.calls('toast.error')[0].args[0]).toBe('Certificate import failed: The certificate has no email address');
+    const addressed = await makeCa('Mail CA', { issuer: root, email: 'ca@example.org' });
+    expect((await importing([addressed, root].map((c) => pem(c.der)).join('\n'))).emails).toEqual([]);
+    const damaged = await importing([pem(bob.der), pem(new Uint8Array([1, 2, 3])), pem(carol.der)].join('\n'));
+    expect(damaged.emails).toEqual(['bob@example.org', 'carol@example.org']);
+    expect(damaged.api.calls('toast.error')[0].args[0]).toMatch(/^Certificate import failed: /);
+  });
 
   it('imports a certificate authority from a PEM file as a trusted issuer', async () => {
     const ca = await makeCa('Example Corp Mail CA');

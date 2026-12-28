@@ -29,6 +29,14 @@ export async function readRecent(api, organizationId) {
   }
 }
 
+/** Forget the documents of every organization: the account was disconnected. */
+export async function forgetRecent(api) {
+  try {
+    const keys = ((await api.storage.keys()) || []).filter((key) => String(key).startsWith(RECENT_PREFIX));
+    for (const key of keys) await api.storage.remove(key);
+  } catch { /* storage blocked: nothing was kept */ }
+}
+
 /** Store the first page of an organization's newest documents. */
 export async function writeRecent(api, organizationId, items) {
   if (!organizationId) return;

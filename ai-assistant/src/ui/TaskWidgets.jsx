@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Icon, LinkButton, Row, Stack, Text } from '@plugin-host/ui';
+import { userZone } from '../lib/clock.js';
 import { addTask, dueOfTask, dueWords, mailOfTask, removeTask } from '../lib/areas/tasks.js';
 
 // A widget is a group of rows in the chat's flow: no box of its own.
@@ -22,12 +23,12 @@ const rowStyle = { display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 
 
 function dueText(api, due) {
   if (!due) return '';
-  // An instant with a zone is shown in the browser's time; a day or a wall-clock time as it is.
+  // An instant with a zone is shown in the user's time; a day or a wall-clock time as it is.
   if (/(Z|[+-]\d{2}:?\d{2})$/.test(due) && due.length > 10) {
     try {
       const at = new Date(due);
       if (!Number.isNaN(at.getTime())) {
-        return new Intl.DateTimeFormat(api.i18n.getLocale?.() ?? 'en', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);
+        return new Intl.DateTimeFormat(api.i18n.getLocale?.() ?? 'en', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: userZone(api) }).format(at);
       }
     } catch { /* shown as it is */ }
     return due;

@@ -161,6 +161,28 @@ describe('sending', () => {
     expect(status.cryptoValid).toBe(true);
   });
 
+  it('sends the same message again under the same Message-ID after a lost answer, a changed one under a new one', async () => {
+    const ids = [];
+    let lost = true;
+    const { api, hooks } = plugin({ handlers: {
+      'jmap.sendRaw': async (bytes) => {
+        ids.push(/^Message-ID: (.+)$/m.exec(new TextDecoder().decode(bytes))[1]);
+        if (lost) throw Object.assign(new Error('timed out'), { name: 'SendUnconfirmedError' });
+      },
+    } });
+    const request = (over) => sendRequest({ composerId: 'c1', ...over });
+    await expect(hooks.onComposeSend(request())).resolves.toEqual(ABORT);
+    // The host says in the composer that it may have gone out.
+    expect(toasts(api, 'error')).toEqual([]);
+    await hooks.onComposeSend(request());
+    await hooks.onComposeSend(request({ textBody: 'Hello again' }));
+    lost = false;
+    await expect(hooks.onComposeSend(request({ textBody: 'Hello again' }))).resolves.toBe(false);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(ids[3]).toBe(ids[2]);
+  });
+
   it('keeps OS keys out of IndexedDB', async () => {
     const { ks, hooks } = plugin();
     await hooks.onComposeSend(sendRequest());
@@ -750,6 +772,26 @@ describe('the verdict as reader notices', () => {
     expect(api.calls('ui.prompt')).toHaveLength(1);
     expect(api.calls('ui.rerenderEmail')).toHaveLength(1);
     expect(await api.storage.get('fresh:mail-1')).toBe(true);
+  });
+
+  it('Unlock now renders the message again also when the storage takes no more', async () => {
+    const { api, hooks, activate } = plugin({ features: {}, handlers: { ...withMail('cbc.p7m'), 'ui.prompt': hostPrompt({ pass: STORAGE_PASS }) } });
+    await activate(api);
+    await saveImported();
+    api.storage.set = async () => { throw new Error('Plugin storage is full'); };
+    await hooks.onAction({ surface: 'reader-notices', actionId: 'unlock', context: { emailId: 'mail-1', noticeId: 'smime-0' } });
+    expect(api.calls('ui.rerenderEmail')).toHaveLength(1);
+  });
+
+  it('keeps the newest verdicts only', async () => {
+    const { api, hooks } = plugin({ features: {}, handlers: withMail('cbc.p7m') });
+    for (let i = 0; i < 1000; i++) await api.storage.set(`verify:old-${i}`, { isSigned: true, at: i });
+    await api.storage.set('prefs.v1', { defaultSign: true });
+    await hooks.onRenderEmailBody(bodyOf(), encryptedMail());
+    const stored = async () => (await api.storage.keys()).filter((k) => k.startsWith('verify:'));
+    await expect.poll(async () => (await stored()).length).toBeLessThanOrEqual(300);
+    expect(await stored()).toEqual(expect.arrayContaining(['verify:mail-1', 'verify:old-999']));
+    expect(await api.storage.get('prefs.v1')).toEqual({ defaultSign: true });
   });
 
   it('opens the certificate details in a dialog', async () => {

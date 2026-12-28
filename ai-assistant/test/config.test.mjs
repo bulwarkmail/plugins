@@ -38,6 +38,15 @@ describe('resolveEndpoint', () => {
     expect(resolveEndpoint({ config: both, prefs: { provider: 'openai' } }).model).toBe('mock-gpt-small');
   });
 
+  it('sends a model name only to the service it was typed for', () => {
+    const prefs = { provider: 'anthropic', model: 'my-gpt', modelFor: 'openai' };
+    expect(resolveEndpoint({ config: both, prefs }).model).toBe(DEFAULT_MODELS.anthropic);
+    expect(resolveEndpoint({ config: both, prefs: { ...prefs, provider: 'openai' } }).model).toBe('my-gpt');
+    // Saved without its service: it goes with the one the user picked, which the administrator may have replaced.
+    expect(resolveEndpoint({ config: { anthropicBaseUrl: both.anthropicBaseUrl }, prefs: { provider: 'openai', model: 'my-gpt' } }).model).toBe(DEFAULT_MODELS.anthropic);
+    expect(resolveEndpoint({ config: both, prefs: { model: 'my-model' } }).model).toBe('my-model');
+  });
+
   it('uses the user\'s own key only when the admin allows it and the key is connected', () => {
     const prefs = { useOwn: true, own: { provider: 'anthropic', baseUrl: 'https://gw.example.com/anthropic/v1', model: 'm1' } };
     const accounts = [{ credentialId: 'own-anthropic', origin: 'https://gw.example.com', connected: true }];

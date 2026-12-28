@@ -6,6 +6,7 @@ import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { makeSettings, SAVE_DELAY_MS } from '../src/ui/settings.js';
 import { defaultConfig } from '../src/lib/rules.js';
+import { loadConfig, noteAccount, save, shareSettings } from '../src/lib/store.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -51,6 +52,49 @@ describe('category-tabs settings', () => {
     const config = await saved(api);
     expect(config.tabs.find((x) => x.id === 'social').enabled).toBe(false);
     expect(screen.getByRole('button', { name: /Social Hidden/ })).toBeTruthy();
+  });
+
+  it("shows and saves another account's own tabs after a switch", async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
+    const named = (label) => { const c = defaultConfig(); return { ...c, tabs: [...c.tabs, { ...c.tabs[1], id: 'own', label, custom: true }] }; };
+    await noteAccount(api);
+    await api.storage.set('config', named('Of a'));
+    api.switchAccount('b');
+    await api.storage.set('config', named('Of b'));
+    api.switchAccount('a');
+    await act(async () => { render(React.createElement(makeSettings(React, api))); });
+    // Not saved yet when the account changes.
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    api.switchAccount('b');
+    await act(async () => { await noteAccount(api, { switched: true }); });
+    expect(screen.queryByText('Of a')).toBeNull();
+    expect(screen.getByText('Of b')).toBeTruthy();
+    expect(await saved(api)).toEqual(named('Of b'));
+  });
+
+  it('saves nothing into an account switched to a moment ago', async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
+    await noteAccount(api);
+    await act(async () => { render(React.createElement(makeSettings(React, api))); });
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    // The background has not said so yet.
+    api.switchAccount('b');
+    await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS); });
+    expect(api.storageOf('b')).toEqual({});
+  });
+
+  it('keeps a change being made when another tab switches to the same account', async () => {
+    vi.useFakeTimers();
+    const api = fakeApi({ translations: manifest.locales, handlers: { 'sieve.isSupported': async () => true } });
+    await noteAccount(api);
+    await act(async () => { render(React.createElement(makeSettings(React, api))); });
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    vi.setSystemTime(Date.now() + 1000);
+    await act(async () => { await noteAccount(api, { switched: true }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS); });
+    expect((await loadConfig(api)).tabs.find((x) => x.id === 'social').enabled).toBe(false);
   });
 
   it('moves a tab with Move up and Move down instead of order numbers', async () => {
@@ -118,6 +162,53 @@ describe('category-tabs settings', () => {
     await saved(api);
     expect(api.storageSnapshot().senderOverrides).toEqual({});
     expect(screen.queryByText('Moved senders')).toBeNull();
+  });
+
+  it('keeps the tabs with the account, and in this browser when they are too large for that', async () => {
+    vi.useFakeTimers();
+    const api = await open();
+    const sets = [];
+    const set = api.storage.set;
+    api.storage.set = async (key, value, options) => {
+      sets.push([key, options]);
+      if (options?.sync && JSON.stringify(value).length > 16 * 1024) throw new Error('Synced plugin storage is full (16 KB per account)');
+      await set(key, value);
+    };
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Social' }));
+    await saved(api);
+    expect(sets).toEqual([['config', { sync: true }], ['senderOverrides', { sync: true }]]);
+
+    const large = defaultConfig();
+    large.tabs[1].senders = Array.from({ length: 200 }, (_, i) => `${'x'.repeat(100)}${i}.example`);
+    await save(api, 'config', large);
+    expect((await loadConfig(api)).tabs[1].senders).toHaveLength(200);
+    await save(api, 'config', defaultConfig());
+    expect(await loadConfig(api)).toEqual(defaultConfig());
+    expect(api.storageSnapshot()['config.local']).toBeUndefined();
+  });
+
+  it('gives the settings of this browser to the account once', async () => {
+    const api = fakeApi();
+    await api.storage.set('config', defaultConfig());
+    const synced = [];
+    const set = api.storage.set;
+    api.storage.set = async (key, value, options) => { if (options?.sync) synced.push(key); await set(key, value); };
+    await shareSettings(api);
+    await shareSettings(api);
+    expect(synced).toEqual(['config']);
+  });
+
+  it('gives nothing to an account switched to meanwhile', async () => {
+    const api = fakeApi();
+    await api.storage.set('config', defaultConfig());
+    const before = api.storageSnapshot();
+    let current = true;
+    const get = api.storage.get;
+    api.storage.get = async (key) => { const value = await get(key); if (key === 'config') current = false; return value; };
+    const set = vi.spyOn(api.storage, 'set');
+    await shareSettings(api, () => current);
+    expect(set).not.toHaveBeenCalled();
+    expect(api.storageSnapshot()).toEqual(before);
   });
 
   it('resets after asking', async () => {

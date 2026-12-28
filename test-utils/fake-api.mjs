@@ -17,6 +17,10 @@
 // `api.changeConfig(next)`, which from then on is also what `config.get`
 // answers when no handler is given.
 //
+// Storage is kept per mail account, as in the webmail: `api.switchAccount(id)`
+// makes another one active (call the plugin's onAccountSwitch hook yourself),
+// and `api.storageOf(id)` shows what one holds. It starts as account 'a'.
+//
 // `hostFeatures: { externalMailWarnings: true }` adds api.host as Bulwark
 // 1.19 and later have it; `api.setHostFeatures(next)` changes it like the
 // host does. Without the option api.host is missing, as on older hosts.
@@ -38,7 +42,8 @@ export function fakeApi({
   hostFeatures,
 } = {}) {
   const log = [];
-  const store = new Map();
+  const stores = new Map([['a', new Map()]]);
+  let store = stores.get('a');
   const settingsListeners = [];
   const localeListeners = [];
   const hostListeners = [];
@@ -182,6 +187,8 @@ export function fakeApi({
       };
       if (name === 'changeSettings') return (next) => { Object.assign(target.plugin.settings, next); for (const fn of settingsListeners) fn({ ...target.plugin.settings }); };
       if (name === 'storageSnapshot') return () => Object.fromEntries(store);
+      if (name === 'switchAccount') return (id) => { if (!stores.has(id)) stores.set(id, new Map()); store = stores.get(id); };
+      if (name === 'storageOf') return (id) => Object.fromEntries(stores.get(id) ?? []);
       if (name === 'changeConfig') return (next) => { config = { ...next }; for (const fn of [...configListeners]) fn({ ...config }); };
       if (name === 'setHostFeatures') return (next) => { Object.assign(target.host.features, next); for (const fn of hostListeners) fn(target.host.features); };
       if (typeof name !== 'string') return undefined;

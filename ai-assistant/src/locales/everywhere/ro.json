@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Un panou lângă aceste vizualizări. Butonul lui sau Alt+A îl deschide.",
   "brief.label": "Pune-mă la curent",
   "brief.unread": "Necitite din {time}",
+  "brief.more": "Au fost verificate doar cele mai noi mesaje. Pot exista e-mailuri necitite mai vechi.",
   "brief.today": "Azi",
   "brief.no_events": "Nimic în calendar azi.",
   "brief.tasks": "Sarcini scadente",

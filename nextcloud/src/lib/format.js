@@ -25,6 +25,16 @@ export function formatDate(ms, locale) {
   }
 }
 
+/** A YYYY-MM-DD day written out. */
+export function formatDay(day, locale) {
+  const [y, m, d] = String(day).split('-').map(Number);
+  try {
+    return new Intl.DateTimeFormat(locale || undefined, { dateStyle: 'long' }).format(new Date(y, m - 1, d));
+  } catch {
+    return String(day);
+  }
+}
+
 /** The date `days` from `now`, as YYYY-MM-DD in local time; '' for 0 or less. */
 export function dateInDays(days, now = new Date()) {
   const n = Math.floor(Number(days) || 0);

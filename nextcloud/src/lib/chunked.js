@@ -4,7 +4,7 @@
 // folder is remembered per file, so a cancelled or failed upload resumes
 // with the chunks the server already has.
 
-import { ncRequest } from './client.js';
+import { createClient, ncRequest } from './client.js';
 import { NcError } from './errors.js';
 import { davFilesUrl, davUploadsUrl } from './paths.js';
 import { parseMultistatus, decodeXml } from './webdav.js';
@@ -71,36 +71,87 @@ async function withRetry(fn, { retries, signal, wait }) {
   }
 }
 
+/** Whether a file of this size is at `path`. */
+async function isThere(api, conn, path, size) {
+  const entry = await createClient(api, conn).stat(path);
+  return !!entry && !entry.isFolder && entry.size === size;
+}
+
+/**
+ * Send the request that creates `destPath`, which never replaces a file: a
+ * taken name ends in "exists". When the answer to an earlier attempt got
+ * lost, a file of this size at the destination is the one just sent.
+ */
+async function createFile(api, conn, destPath, size, send, opts) {
+  let attempts = 0;
+  try {
+    await withRetry(() => { attempts++; return send(); }, opts);
+  } catch (err) {
+    if (attempts < 2 || !(err instanceof NcError) || !['exists', 'not_found'].includes(err.code)) throw err;
+    if (!(await isThere(api, conn, destPath, size))) throw err;
+  }
+}
+
+async function forgetUpload(api, key) {
+  const { [key]: _done, ...others } = (await api.storage.get(UPLOADS_KEY)) ?? {};
+  await api.storage.set(UPLOADS_KEY, others);
+}
+
+const MAX_NAMES = 5;
+
+/** Run `create(path)`; while the name is taken, go on with the next one from `nextPath`. */
+async function underFreeName(destPath, nextPath, create) {
+  let path = destPath;
+  for (let i = 1; ; i++) {
+    try {
+      await create(path);
+      return path;
+    } catch (err) {
+      if (!nextPath || i >= MAX_NAMES || !(err instanceof NcError) || err.code !== 'exists') throw err;
+      const next = await nextPath(path);
+      if (!next || next === path) throw err;
+      path = next;
+    }
+  }
+}
+
 /**
  * Upload `file` (a Blob/File) to `destPath`. onProgress(loaded, total).
+ * A file already there stays: `nextPath(taken)` names another place for this
+ * one, without it the upload fails with "exists".
  * Resolves to { path, chunked, resumed }.
  */
 export async function uploadFile(api, conn, file, destPath, {
-  onProgress, signal, chunkSize = CHUNK_SIZE, retries = 2, wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+  onProgress, signal, nextPath, chunkSize = CHUNK_SIZE, retries = 2, wait = (ms) => new Promise((r) => setTimeout(r, ms)),
 } = {}) {
   const size = file.size;
-  const destUrl = davFilesUrl(conn.origin, conn.userId, destPath);
   if (size <= chunkSize) {
     const body = await inMemory(file);
-    await withRetry(() => ncRequest(api, destUrl, {
+    const path = await underFreeName(destPath, nextPath, (to) => createFile(api, conn, to, size, () => ncRequest(api, davFilesUrl(conn.origin, conn.userId, to), {
       method: 'PUT',
-      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      headers: { 'Content-Type': file.type || 'application/octet-stream', 'If-None-Match': '*' },
       body,
       onProgress,
       signal,
-    }), { retries, signal, wait });
+    }), { retries, signal, wait }));
     onProgress?.(size, size);
-    return { path: destPath, chunked: false, resumed: false };
+    return { path, chunked: false, resumed: false };
   }
 
-  const key = resumeKey(destPath, file);
+  const destUrl = davFilesUrl(conn.origin, conn.userId, destPath);
+  let key = resumeKey(destPath, file);
   const saved = (await api.storage.get(UPLOADS_KEY)) ?? {};
   let record = saved[key] ?? null;
   let have = new Map();
   if (record) {
     const listed = await listChunks(api, conn, record.id);
     if (listed) have = listed;
-    else record = null;
+    else if (record.finishing && await isThere(api, conn, destPath, size)) {
+      // Nextcloud put it together, only its answer never came.
+      await forgetUpload(api, key);
+      onProgress?.(size, size);
+      return { path: destPath, chunked: true, resumed: true };
+    } else record = null;
   }
   const resumed = !!record;
   if (!record) {
@@ -141,16 +192,20 @@ export async function uploadFile(api, conn, file, destPath, {
     onProgress?.(sent, size);
   }
 
-  await withRetry(() => ncRequest(api, davUploadsUrl(conn.origin, conn.userId, record.id, '.file'), {
-    method: 'MOVE',
-    headers: { Destination: destUrl, 'OC-Total-Length': String(size) },
-    signal,
-  }), { retries, signal, wait });
+  const path = await underFreeName(destPath, nextPath, async (to) => {
+    // The chunks stay, so the record follows the file to its new name.
+    const { [key]: _moved, ...others } = (await api.storage.get(UPLOADS_KEY)) ?? {};
+    key = resumeKey(to, file);
+    await api.storage.set(UPLOADS_KEY, { ...others, [key]: { ...record, finishing: true } });
+    await createFile(api, conn, to, size, () => ncRequest(api, davUploadsUrl(conn.origin, conn.userId, record.id, '.file'), {
+      method: 'MOVE',
+      headers: { Destination: davFilesUrl(conn.origin, conn.userId, to), Overwrite: 'F', 'OC-Total-Length': String(size) },
+      signal,
+    }), { retries, signal, wait });
+  });
 
-  const after = (await api.storage.get(UPLOADS_KEY)) ?? {};
-  delete after[key];
-  await api.storage.set(UPLOADS_KEY, after);
-  return { path: destPath, chunked: true, resumed };
+  await forgetUpload(api, key);
+  return { path, chunked: true, resumed };
 }
 
 /** Give up on an unfinished upload: delete its chunks on the server and forget it. */

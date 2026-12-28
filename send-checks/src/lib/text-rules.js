@@ -6,7 +6,8 @@
  *
  * Keywords: matched without regard to case; a keyword that starts and ends
  * with a letter or digit only matches as a whole word ("secret" doesn't
- * match "secretary").
+ * match "secretary"). Between the words of a phrase any white space
+ * matches, also a line break.
  *
  * Patterns: `Name: regex` or `Name: /regex/flags`, or just the regex. An
  * admin's regex can be slow on purpose or by accident. The shapes that
@@ -17,7 +18,6 @@
  */
 
 export const MAX_PATTERN_LENGTH = 200;
-export const MAX_RULES = 50;
 
 /** The entries of a list setting, without blank lines and comments. */
 export function listLines(value) {
@@ -31,17 +31,18 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The admin's keyword list as matchers. */
+/** The admin's keyword list as matchers, all of them. */
 export function parseKeywords(value) {
   const out = [];
   const seen = new Set();
-  for (const keyword of listLines(value).slice(0, MAX_RULES * 4)) {
-    const key = keyword.toLowerCase();
+  for (const keyword of listLines(value)) {
+    const words = keyword.split(/\s+/);
+    const key = words.join(' ').toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     const wordStart = /^[\p{L}\p{N}]/u.test(keyword) ? '(?<![\\p{L}\\p{N}_])' : '';
     const wordEnd = /[\p{L}\p{N}]$/u.test(keyword) ? '(?![\\p{L}\\p{N}_])' : '';
-    out.push({ keyword, re: new RegExp(`${wordStart}${escapeRegex(keyword)}${wordEnd}`, 'iu') });
+    out.push({ keyword, re: new RegExp(`${wordStart}${words.map(escapeRegex).join('\\s+')}${wordEnd}`, 'iu') });
   }
   return out;
 }
@@ -225,13 +226,14 @@ export function patternProblem(source, flags = '') {
 }
 
 /**
- * The admin's pattern lines as { name, source, flags }. Broken or refused
+ * The admin's pattern lines as { name, source, flags }, all of them: the
+ * time budget (pattern-runner.js) is the only limit. Broken or refused
  * lines are left out and returned in `skipped` with their name and reason.
  */
 export function parsePatterns(value) {
   const rules = [];
   const skipped = [];
-  for (const line of listLines(value).slice(0, MAX_RULES)) {
+  for (const line of listLines(value)) {
     let name = '';
     let body = line;
     const named = /^([^:/]{1,60}?):\s+(.+)$/.exec(line);

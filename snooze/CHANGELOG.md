@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+## 0.1.7 (2026-12-27)
+
+### Changed
+- An icon of its own
+
+## 0.1.6 (2026-12-27)
+
+### Changed
+- A new banner that shows the plugin itself
+
+## 0.1.5 (2026-12-26)
+
+Fixes for failed moves, missing settings and the clock.
+
+- A failed "Bring back now" keeps the message snoozed with its time.
+- When the administrator's settings can't be read, the last ones read are used. Without any, the plugin says so instead of snoozing a message that would not come back.
+- Times follow the 12 or 24 hour clock chosen in Bulwark.
+
 ## 0.1.4 (2026-12-17)
 
 The folder `snooze/` is self-contained. Nothing changes in how the plugin works.

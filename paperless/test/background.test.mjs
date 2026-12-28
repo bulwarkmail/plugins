@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground, LINKS_KEY, REMEMBERED_KEY } from '../src/lib/background.js';
-import { RULES_KEY, PROCESSED_KEY } from '../src/lib/rules.js';
+import { RULES_KEY, PROCESSED_KEY, RETRY_KEY, RETRY_MAX_AGE_MS } from '../src/lib/rules.js';
 import { TASKS_KEY } from '../src/lib/tasks.js';
+import { noteLogin } from '../src/lib/login.js';
 import { activate, hooks, slots } from '../src/index.js';
 
 const BASE = 'https://dms.example.com';
@@ -140,12 +141,82 @@ describe('send flow', () => {
   });
 });
 
+describe('a switch to another mail account while files are sent', () => {
+  const rule = { id: 'r', from: '@acme.example', enabled: true, enabledAt: Date.parse('2026-10-14T09:00:00Z'), what: 'attachments', tags: [] };
+
+  /** The switch comes while the first upload is under way. */
+  async function switching(extra) {
+    const uploads = [];
+    const { api: a } = api({ ...extra, extra: {
+      'proxy.fetch': async (cred, url) => {
+        if (url.endsWith('/api/ui_settings/')) return proxyResponse('{}');
+        uploads.push(url);
+        if (uploads.length === 1) {
+          a.switchAccount('b');
+          await bg.accountSwitched();
+        }
+        return proxyResponse(`"${TASK}"`);
+      },
+    } });
+    const bg = createBackground(a, { setTimer: noTimer });
+    await noteLogin(a);
+    return { a, bg, uploads };
+  }
+
+  it('sends no further file under the other account, and says so', async () => {
+    const { a, bg, uploads } = await switching({ dialog: { selected: ['e1:0', 'e1:eml'] } });
+    expect(await bg.onAction({ actionId: 'send-message', context: { emailId: 'e1' } })).toEqual({ sent: 1, failed: 1 });
+    expect(uploads).toHaveLength(1);
+    expect(a.calls('toast.error').map((c) => c.args[0])).toEqual(['error.switched']);
+    expect(Object.keys(a.storageOf('b'))).toEqual(['login']);
+  });
+
+  it('sends nothing when the switch came while the dialog was open', async () => {
+    const { api: a, uploads } = api({ extra: { 'ui.openDialog': async () => { a.switchAccount('b'); await bg.accountSwitched(); return { selected: ['e1:0'] }; } } });
+    const bg = createBackground(a, { setTimer: noTimer });
+    await noteLogin(a);
+    expect(await bg.onAction({ actionId: 'send-message', context: { emailId: 'e1' } })).toEqual({ sent: 0, failed: 1 });
+    expect(uploads).toHaveLength(0);
+  });
+
+  it("keeps a rule's message for its own account, without an error", async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    const { api: a, uploads } = api({ extra: { 'email.getRaw': async () => {
+      if (!switched) { switched = true; a.switchAccount('b'); await bg.accountSwitched(); }
+      return rawMail;
+    } } });
+    let switched = false;
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+    await noteLogin(a);
+    await a.storage.set(RULES_KEY, [rule]);
+    await bg.onNewEmail({ ...view, hasAttachment: true });
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('notifications.show')).toHaveLength(0);
+    time += 3600_000;
+    await bg.retryRules();
+    expect(uploads).toHaveLength(0);
+    a.switchAccount('a');
+    await bg.accountSwitched();
+    await bg.retryRules();
+    expect(uploads).toHaveLength(1);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+  });
+});
+
 describe('Disconnect in Settings', () => {
   it('says the token stays valid in Paperless and revokes nothing', async () => {
     const { api: a } = api();
     createBackground(a, { setTimer: noTimer }).onDisconnect({ credentialId: 'personal' });
     expect(a.calls('toast.info').map((c) => c.args[0])).toEqual(['disconnect.token_kept']);
     expect(a.calls('proxy.fetch')).toHaveLength(0);
+  });
+
+  it('forgets what was kept of the account, but not the rules and what they still have to send', async () => {
+    const { api: a } = api();
+    for (const key of ['recent', 'taxonomies', LINKS_KEY, REMEMBERED_KEY, TASKS_KEY, RETRY_KEY, RULES_KEY]) await a.storage.set(key, [{ id: 'x' }]);
+    createBackground(a, { setTimer: noTimer }).onDisconnect({ credentialId: 'personal' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(Object.keys(a.storageSnapshot())).toEqual([RETRY_KEY, RULES_KEY]);
   });
 });
 
@@ -236,6 +307,89 @@ describe('rules on new mail', () => {
     expect(body).toContain('filename="inv.pdf"');
     expect(body).toContain('name="tags"\r\n\r\n5');
     expect(await a.storage.get(PROCESSED_KEY)).toEqual(['e1']);
+  });
+
+  it.each([
+    ['failed DMARC', { auth: { spf: { result: 'pass' }, dmarc: { result: 'fail' } } }],
+    ['failed SPF without a DMARC pass', { auth: { spf: { result: 'fail' } } }],
+    ['has an SPF softfail and nothing that passes', { auth: { spf: { result: 'softfail' } } }],
+    ['is marked as phishing', { keywords: ['$phishing'] }],
+  ])('leaves a message alone that %s', async (_what, extra) => {
+    const { api: a, uploads } = api({ extra: { 'email.get': async () => ({ ...view, ...extra }) } });
+    await a.storage.set(RULES_KEY, [rule]);
+    expect(await createBackground(a, { setTimer: noTimer }).onNewEmail({ ...view, hasAttachment: true })).toBeNull();
+    expect(uploads).toHaveLength(0);
+    expect(a.calls('email.getRaw')).toHaveLength(0);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+  });
+
+  it('sends forwarded mail that passes DMARC though SPF fails', async () => {
+    const auth = { spf: { result: 'fail' }, dkim: { result: 'pass' }, dmarc: { result: 'pass' } };
+    const { api: a, uploads } = api({ extra: { 'email.get': async () => ({ ...view, auth }) } });
+    await a.storage.set(RULES_KEY, [rule]);
+    await createBackground(a, { setTimer: noTimer }).onNewEmail({ ...view, hasAttachment: true });
+    expect(uploads).toHaveLength(1);
+  });
+
+  it('sends a message again that could not go through, only what is missing, and says so once', async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    let answer = () => proxyResponse('', { status: 503 });
+    const names = [];
+    const two = enc(['Subject: Invoice 10', 'Content-Type: multipart/mixed; boundary=b', '',
+      '--b', 'Content-Type: application/pdf', 'Content-Disposition: attachment; filename="one.pdf"', '', '%PDF 1',
+      '--b', 'Content-Type: application/pdf', 'Content-Disposition: attachment; filename="two.pdf"', '', '%PDF 2',
+      '--b--', ''].join('\r\n')).buffer;
+    const { api: a } = api({ extra: {
+      'email.getRaw': async () => two,
+      'proxy.fetch': (cred, url, init) => {
+        if (!url.endsWith('/post_document/')) return answer();
+        const name = /filename="([^"]+)"/.exec(new TextDecoder().decode(init.body))[1];
+        const res = answer(name);
+        if (res.ok) names.push(name);
+        return res;
+      },
+    } });
+    await a.storage.set(RULES_KEY, [rule]);
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+
+    // Paperless is down.
+    expect(await bg.onNewEmail({ ...view, hasAttachment: true })).toBeNull();
+    expect(a.calls('notifications.show').map((c) => c.args[0].body)).toEqual(['Invoice 10: error.unavailable rules.retry']);
+    await bg.retryRules();
+    expect(names).toEqual([]);
+
+    // Back, but it takes only the first file.
+    answer = (name) => (name === 'two.pdf' ? proxyResponse('', { status: 503 }) : proxyResponse(`"${TASK}"`));
+    time += 6 * 60_000;
+    await bg.retryRules();
+    answer = () => proxyResponse(`"${TASK}"`);
+    time += 3600_000;
+    await bg.retryRules();
+    await bg.retryRules();
+    expect(names).toEqual(['one.pdf', 'two.pdf']);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+    expect(a.calls('notifications.show')).toHaveLength(1);
+  });
+
+  it('gives up on a message after three days, and at once when the rule is switched off', async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    const { api: a, uploads } = api({ connected: false });
+    await a.storage.set(RULES_KEY, [rule]);
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+    await bg.onNewEmail({ ...view, hasAttachment: true });
+    await bg.onNewEmail({ ...view, id: 'e2', hasAttachment: true });
+    expect((await a.storage.get(RETRY_KEY)).map((e) => e.emailId)).toEqual(['e1', 'e2']);
+    time += RETRY_MAX_AGE_MS;
+    await bg.retryRules();
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+    expect(a.calls('notifications.show').at(-1).args[0].body).toBe('Invoice 10: error.not_connected');
+
+    await bg.onNewEmail({ ...view, id: 'e3', hasAttachment: true });
+    await a.storage.set(RULES_KEY, [{ ...rule, enabled: false }]);
+    time += 3600_000;
+    await bg.retryRules();
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+    expect(uploads).toHaveLength(0);
   });
 
   it('leaves mail alone when the rule is off or does not fit', async () => {

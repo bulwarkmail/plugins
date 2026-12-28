@@ -5,7 +5,7 @@
 // actions on a phone are a reader notice of the background
 // (lib/background.js); their answers open in the panel.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BarButton, InfoBar, Markdown, Row, Spinner, Stack, Text } from '@plugin-host/ui';
 import { ErrorMessage, copyWithToast, useApi, useTask } from './common.jsx';
 import { formatActionItems, parseActionItems, parseReplies } from '../lib/parse.js';
@@ -111,7 +111,9 @@ export function ThreadSummary(props) {
   const task = useTask(api);
   const [loading, setLoading] = useState(false);
   const key = (emailIds ?? []).join(',');
-  useEffect(() => { task.reset(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [key]);
+  const shown = useRef(key);
+  shown.current = key;
+  useEffect(() => { task.reset(); setLoading(false); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [key]);
   if (!Array.isArray(emailIds) || emailIds.length < 2) return null;
 
   const run = async () => {
@@ -119,11 +121,13 @@ export function ThreadSummary(props) {
     try {
       const ids = emailIds.slice(-MAX_THREAD_MESSAGES);
       const emails = (await Promise.all(ids.map((id) => api.email.get(id).catch(() => null)))).filter(Boolean);
+      // Another conversation was opened while this one was read.
+      if (shown.current !== key) return;
       const zone = userZone(api);
       const input = emails.map((e) => ({ ...emailForPrompt(e, zone), text: ownText(e.text ?? '') || e.preview || '' }));
       await task.run('thread', { emails: input });
     } finally {
-      setLoading(false);
+      if (shown.current === key) setLoading(false);
     }
   };
   const running = task.status === 'running' || loading;
@@ -140,6 +144,7 @@ export function ThreadSummary(props) {
       <Stack gap={3}>
         {running && !task.text && <Spinner label={t('common.thinking')} />}
         {task.text && <Markdown text={task.text} streaming={task.status === 'running'} />}
+        {task.status === 'done' && task.cut && <Text tone="muted">{t('panel.cut')}</Text>}
         {task.status === 'stopped' && <Text tone="muted">{t('common.stopped')}</Text>}
         {task.status === 'error' && <ErrorMessage api={api} error={task.error} onRetry={() => void run()} bar />}
         <Row>

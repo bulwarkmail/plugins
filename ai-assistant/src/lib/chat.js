@@ -190,7 +190,8 @@ export function historyMessages(turns, { limit = HISTORY_TURNS, chars = HISTORY_
  * shortened, and once more when the service says the request is too long.
  * Resolves to { text, steps }, with
  * `limited: 'rounds'` (or 'time', after `answerTimeoutMs`) when it had to
- * stop looking. The same lookup with the same arguments runs once per
+ * stop looking, and `truncated: true` when the answer ended at the length
+ * limit. The same lookup with the same arguments runs once per
  * answer (until an action ran), and one that failed twice the same way
  * isn't tried a third time; the model hears so, and no step is shown.
  * When `signal` aborts, lookups still running end as 'stopped' and the
@@ -258,10 +259,13 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
     });
     let turn;
     let shrunk = false;
+    let half = 0;
     for (;;) {
       try {
         turn = await ask();
         if (cacheTrial) cacheModes.set(endpoint.baseUrl, cache);
+        // Later chats start with the size only when the service took it.
+        if (shrunk) rememberBudget(endpoint, half);
         break;
       } catch (err) {
         const refused = err instanceof AiError && err.code === 'bad_request' && cache !== 'off' && !isOfficialAnthropic(endpoint.baseUrl);
@@ -277,11 +281,10 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
           imagesRefused = true;
         } else if (!shrunk && err instanceof AiError && err.code === 'too_long' && !signal?.aborted) {
           // Too long for this model after all: half of it, once, and the same for the rest of the answer.
-          const half = Math.floor(conversationSize(history) / 2);
+          half = Math.floor(conversationSize(history) / 2);
           if (!fitConversation(history, half, { hard: true })) throw err;
           shrunk = true;
           budget = Math.min(budget, half);
-          rememberBudget(endpoint, half);
         } else {
           throw err;
         }
@@ -294,7 +297,7 @@ export async function runChat(api, endpoint, { system, messages, tools = [], run
       const text = turn.text.trim() ? turn.text : lastSaid;
       if (!text.trim()) throw new AiError('empty');
       onText(text);
-      return { text, steps, ...(limited ? { limited: outOfTime ? 'time' : 'rounds' } : {}) };
+      return { text, steps, ...(limited ? { limited: outOfTime ? 'time' : 'rounds' } : {}), ...(turn.truncated ? { truncated: true } : {}) };
     }
     if (turn.text.trim()) lastSaid = turn.text;
     onText('');

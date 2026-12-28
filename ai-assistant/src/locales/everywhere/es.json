@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Un panel junto a estas vistas. Su botón o Alt+A lo abre.",
   "brief.label": "Ponme al día",
   "brief.unread": "Sin leer desde {time}",
+  "brief.more": "Solo se han revisado los mensajes más recientes. Puede haber correo más antiguo sin leer.",
   "brief.today": "Hoy",
   "brief.no_events": "Hoy no tienes nada en el calendario.",
   "brief.tasks": "Tareas pendientes",

@@ -7,6 +7,13 @@
 
 const SEP = ':';
 
+/**
+ * The login account that became the active one: { accountId, at }. The
+ * background part writes it into that account's storage, so the frames that
+ * stay open hear of the switch (useAccountKey in ui/common.jsx).
+ */
+export const ACCOUNT_KEY = 'account:active';
+
 /** Whether a folder or calendar id is one of another account's. */
 export const inOtherAccount = (id) => String(id ?? '').includes(SEP);
 
@@ -28,6 +35,36 @@ export function otherAccountOf(email, mailboxes) {
   return accountId && foldersOf(mailboxes, accountId).length ? String(accountId) : undefined;
 }
 
+/**
+ * The account of the message shown next to the panel: its id in another
+ * account, null in the user's own, undefined when it can't be told. The
+ * webmail leaves the account out when the list shows one account only; the
+ * message is read for it then.
+ */
+export async function shownAccount(api, email) {
+  try {
+    const mailboxes = (await api.mailboxes.list()) ?? [];
+    if (!mailboxes.some((m) => inOtherAccount(m.id))) return null;
+    const accountId = email.accountId ?? (await api.email.get(email.id))?.accountId;
+    return accountId ? (otherAccountOf({ accountId }, mailboxes) ?? null) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * otherAccountOf as a function of the message alone, with the folders read
+ * once. Without the folders it is the account the message is stamped with:
+ * the webmail takes the user's own by name too.
+ */
+export async function otherAccounts(api) {
+  let mailboxes = null;
+  try {
+    mailboxes = (await api.mailboxes.list()) ?? [];
+  } catch { /* the stamp decides */ }
+  return (email) => (mailboxes ? otherAccountOf(email, mailboxes) : (email?.accountId || undefined));
+}
+
 /** How the model names a message: its id, with the account in front in another account. */
 export const messageRef = (id, accountId) => (accountId ? `${accountId}${SEP}${id}` : String(id ?? ''));
 
@@ -36,6 +73,23 @@ export function parseMessageRef(ref) {
   const value = String(ref ?? '').trim();
   const at = value.indexOf(SEP);
   return at > 0 ? { id: value.slice(at + 1), accountId: value.slice(0, at) } : { id: value };
+}
+
+/**
+ * Whether a message reference names the message open next to the panel: the
+ * same id in the same account (ctx.openEmailId, ctx.openEmailAccountId; the
+ * composer has no open message). The webmail leaves out the account of an
+ * open message when the list shows one account only; the bare id is read
+ * from that account then, as the open message is.
+ */
+export async function isOpenMessage(api, ref, ctx = {}) {
+  const { id, accountId: named } = parseMessageRef(ref);
+  if (!ctx.openEmailId || id !== String(ctx.openEmailId)) return false;
+  const open = ctx.openEmailAccountId;
+  if (!named && !open) return true;
+  const accountOf = async (account) => (await api.email.get(id, ...(account ? [account] : [])))?.accountId ?? account;
+  const [wanted, shown] = await Promise.all([accountOf(named), open ?? accountOf()]);
+  return !wanted || wanted === shown;
 }
 
 /**

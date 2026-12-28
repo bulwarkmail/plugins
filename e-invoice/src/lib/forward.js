@@ -2,6 +2,7 @@
 // plugin remembers about it. The host (api.email.forward) builds and sends
 // the forward, and asks the user before the first one to an address.
 
+import { findInvoices } from './detect.js';
 import { oneLine } from './present.js';
 
 export const FORWARDED_KEY = 'forwarded';
@@ -53,9 +54,20 @@ export function forwardNote(inv, { t, has, locale }) {
   return lines.join('\n');
 }
 
-/** Which attachments go along: every one (the host's default), or only the invoice file. */
-export function attachmentsFor(source, mode) {
-  return mode === 'forward.invoice_only' && source?.blobId ? [source.blobId] : undefined;
+/** Whether only the invoice files go along, not every attachment (the host's default). */
+const invoiceFilesOnly = (api) => api.plugin.settings?.forwardWhat === 'forward.invoice_only';
+
+/**
+ * The invoices a forward of `email` is about, as { invoice, source }: when
+ * only the invoice files go along, all the message has, else the one found.
+ * Throws when an attachment couldn't be read.
+ */
+export async function invoicesToSend(api, { email, invoice, source }) {
+  const first = { invoice, source };
+  if (!invoiceFilesOnly(api) || !source?.blobId) return [first];
+  // The dialog knows the message without its attachments.
+  const attachments = email.attachments ?? (await api.email.get(email.id, email.accountId))?.attachments;
+  return findInvoices(attachments, async (blobId) => (await api.email.getAttachment(email.id, blobId, email.accountId)).data, first);
 }
 
 /**
@@ -89,20 +101,23 @@ export async function currentAddress(api) {
 
 /**
  * Forward `email` (an EmailReadView) with its invoice to accounting.
- * `quiet`: no toasts and no address question (automatic forwards).
+ * `quiet`: no toasts and no address question (automatic forwards), which
+ * get the reason for 'failed' through `onError`. `invoices`: what
+ * invoicesToSend found, when it was asked already.
  * Resolves to 'sent', 'declined', 'stopped', 'no-address' or 'failed'.
  */
-export async function forwardToAccounting(api, { email, invoice, source, quiet = false }) {
+export async function forwardToAccounting(api, { email, invoice, source, invoices, quiet = false, onError }) {
   const t = (k, v) => api.i18n.t(k, v);
   const i18n = { t, has: (k) => api.i18n.has(k), locale: api.i18n.getLocale() };
   let address = await currentAddress(api);
   if (!address && !quiet) address = await askAddress(api);
   if (!address) return 'no-address';
   try {
+    const sending = invoices ?? await invoicesToSend(api, { email, invoice, source });
     const result = await api.email.forward(email.id, {
       to: [address],
-      text: forwardNote(invoice, i18n),
-      ...(attachmentsFor(source, api.plugin.settings?.forwardWhat) ? { attachments: attachmentsFor(source, api.plugin.settings.forwardWhat) } : {}),
+      text: sending.map((one) => forwardNote(one.invoice, i18n)).join('\n\n'),
+      ...(invoiceFilesOnly(api) && source?.blobId ? { attachments: sending.map((one) => one.source.blobId) } : {}),
       ...(email.accountId ? { accountId: email.accountId } : {}),
     });
     if (!result?.sent) {
@@ -113,6 +128,7 @@ export async function forwardToAccounting(api, { email, invoice, source, quiet =
     if (!quiet) api.toast.success(t('forward.done', { address }));
     return 'sent';
   } catch (err) {
+    onError?.(err);
     if (!quiet) api.toast.error(t('forward.failed', { error: err?.message || String(err) }));
     return 'failed';
   }

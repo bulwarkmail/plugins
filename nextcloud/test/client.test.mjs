@@ -97,6 +97,14 @@ describe('the Nextcloud client', () => {
     expect(localPassword(() => 0)).toHaveLength(20);
   });
 
+  it('keeps the name and description of a Talk conversation within what Talk takes', async () => {
+    const a = api(async () => proxyResponse(JSON.stringify({ ocs: { data: { token: 'abc' } } })));
+    await createClient(a, conn).createTalkRoom('😀'.repeat(300), '😀'.repeat(600));
+    const body = JSON.parse(a.calls('proxy.fetch')[0].args[2].body);
+    expect(body.roomName).toBe('😀'.repeat(255));
+    expect(body.description).toBe('😀'.repeat(500));
+  });
+
   it('turns a full quota into a plain error', async () => {
     const a = api(async () => proxyResponse('<d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:message>Insufficient space</s:message></d:error>', { status: 507 }));
     await expect(createClient(a, conn).put('/x', new Uint8Array(1))).rejects.toMatchObject({ code: 'quota' });

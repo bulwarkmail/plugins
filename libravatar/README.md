@@ -5,7 +5,7 @@ list and the reader. Libravatar is a federated Gravatar alternative. The plugin 
 avatar pipeline through the `onAvatarResolve` hook and leaves addresses another avatar plugin already
 answered alone.
 
-Needs Bulwark Mail 1.24.0 or later.
+Needs Bulwark Mail 1.26.0 or later.
 
 ## Settings
 
@@ -23,8 +23,8 @@ A change applies at once, without reloading the page. Libravatar has no content 
   that finds a domain's own Libravatar server, so domains that host their own and don't delegate to
   the CDN show no picture.
 - With "The app's initials" a HEAD request checks that a picture exists (3 s at most).
-- Results are remembered in plugin storage: 7 days for a picture, 1 day for none. A burst of lookups
-  is written in one go; a change of the settings starts afresh.
+- The webmail remembers the results per account: 7 days for a picture, 1 day for none. The plugin
+  keeps them in memory only; a change of the settings starts afresh.
 
 ## Build
 

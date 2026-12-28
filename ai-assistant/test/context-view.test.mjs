@@ -12,7 +12,7 @@ import { CONSENT_VERSION, consentKey } from '../src/lib/assistant.js';
 import { contextFlags } from '../src/lib/areas/context.js';
 import {
   VIEW_DRAFT_CHARS, VIEW_LIST_ROWS, VIEW_MIN_MESSAGE_CHARS, VIEW_RECIPIENTS, VIEW_SELECTION_ROWS, VIEW_THREAD_CHARS,
-  draftBlock, listBlock, threadBlock,
+  draftBlock, listBlock, openThread, threadBlock,
 } from '../src/lib/areas/context-view.js';
 
 // What the user is looking at goes with every chat request by default: the
@@ -70,6 +70,15 @@ describe('the open conversation', () => {
     expect(text).toContain(`The newest ${ids.length} of the other 40 are here, oldest first; the ${40 - ids.length} oldest did not fit (read_thread reads the whole conversation).`);
     // Every kept message got room to say something.
     expect(VIEW_THREAD_CHARS / ids.length).toBeGreaterThanOrEqual(VIEW_MIN_MESSAGE_CHARS);
+  });
+
+  it('names the messages of a team mailbox with their account, and the user\'s own without', async () => {
+    const api = (accountId) => fakeApi({ handlers: {
+      'mailboxes.list': async () => [{ id: 'inbox', name: 'Inbox', role: 'inbox' }, { id: 'team:inbox', name: 'Inbox', role: 'inbox' }],
+      'email.getThread': async () => THREAD.map((m) => ({ ...m, accountId })),
+    } });
+    expect(await openThread(api('team'), THREAD[1])).toContain('<message id="team:M0">');
+    expect(await openThread(api('me'), THREAD[1])).toContain('<message id="M0">');
   });
 
   it('keeps a message from closing its block', () => {
@@ -259,7 +268,6 @@ describe('by default, a typed question carries', () => {
     const api = panelApi();
     await mount(api, { composerId: 'c1' });
     const whole = await ask(api, 'make it friendlier');
-    expect(api.calls('composer.getSnapshot').map((c) => c.args)).toEqual([['c1']]);
     expect(whole).toContain('<draft_message>');
     expect(whole).toContain('To: Ada <ada@example.org>');
     expect(whole).not.toContain('The whole draft, of which the user selected');
@@ -320,8 +328,11 @@ describe('switched off', () => {
     cleanup();
     const composer = panelApi({ prefs: { ctxView: false } });
     await mount(composer, { composerId: 'c1' });
-    expect(await ask(composer, 'shorter')).not.toContain('<draft_message>');
-    expect(composer.calls('composer.getSnapshot')).toEqual([]);
+    const draft = await ask(composer, 'shorter');
+    expect(draft).not.toContain('<draft_message>');
+    expect(draft).not.toContain('ada@example.org');
+    // The subject goes along with every request in the composer.
+    expect(draft).toContain('Subject: Offer');
   });
 
   it('by the admin, whatever the user chose', async () => {

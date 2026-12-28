@@ -51,6 +51,6 @@ Credential: `personal` (user), sent as the `X-API-Key` header.
 
 ## Privacy
 
-Nothing goes to Immich without a user action. Saving sends the one attachment, with its name and the message's date. Browsing sends the search text and the album picked to the user's own Immich server. In the browser the plugin keeps the names, dates and ids of the newest photos and the album names it showed last (no pictures), so the picker draws at once; they go with the plugin and with sign-out.
+Nothing goes to Immich without a user action. Saving sends the one attachment, with its name and the message's date. Browsing sends the search text and the album picked to the user's own Immich server. In the browser the plugin keeps the names, dates and ids of the newest photos and the album names it showed last (no pictures), so the picker draws at once; they go with Disconnect, with the plugin and with sign-out.
 
 Needs Bulwark 1.24.0 or later.

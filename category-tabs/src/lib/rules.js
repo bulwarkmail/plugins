@@ -222,6 +222,35 @@ export function hasSieveSection(script) {
   return String(script ?? '').includes(SIEVE_BEGIN);
 }
 
+/** The plugin's section as `script` has it, '' without one. */
+export function sieveSectionOf(script) {
+  const text = String(script ?? '').replace(/\r\n/g, '\n');
+  const begin = text.indexOf(SIEVE_BEGIN);
+  if (begin === -1) return '';
+  const end = text.indexOf(SIEVE_END, begin);
+  return end === -1 ? text.slice(begin) : text.slice(begin, end + SIEVE_END.length);
+}
+
+const SECTION_RE = /^#[ \t]*BEGIN[ \t]+(\S+)[ \t]+\(managed by [^\r\n]*\)[ \t]*\r?$[\s\S]*?^#[ \t]*END[ \t]+\1[ \t]*\r?$/gm;
+
+/** What a script does besides the plugins' sections; '' for comments and `require` only. */
+function commandsOf(script) {
+  return script.replace(SECTION_RE, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/#[^\r\n]*/g, '')
+    .replace(/\brequire\s*(?:"[^"]*"|\[[^\]]*\])\s*;/g, '')
+    .trim();
+}
+
+/** Whether `script` does nothing while `before` had filters or another plugin's section. */
+export function isEmptied(script, before) {
+  const [now, old] = [String(script ?? ''), String(before ?? '')];
+  if (commandsOf(now)) return false;
+  if (commandsOf(old)) return true;
+  const others = (text) => [...text.matchAll(SECTION_RE)].filter(([section]) => !section.startsWith(SIEVE_BEGIN));
+  return others(old).length > 0 && others(now).length === 0;
+}
+
 // What Bulwark 1.23 and older put before blocks it didn't write itself.
 const EXTERNAL_HEADER_RE = /#[ \t]*---[ \t]*External rules \(managed outside Bulwark\)[ \t]*---[ \t]*\r?\n?\s*$/;
 

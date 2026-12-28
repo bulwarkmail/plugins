@@ -13,6 +13,7 @@
 // answer, and the input with its chips and menus.
 
 import { Button, Row, Skeleton, Stack, Text } from '@plugin-host/ui';
+import { useAccountKey, useApi } from './common.jsx';
 import { useAssistantChat } from './panel/useAssistantChat.js';
 import { Header } from './panel/Header.jsx';
 import { Transcript } from './panel/Transcript.jsx';
@@ -22,7 +23,13 @@ export { COMPOSER_ACTIONS, READER_ACTIONS, PASSAGE_ACTIONS, sourceFor, appLabels
 
 const FILL = { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, minWidth: 0 };
 
+/** The panel of the active account: after a switch it starts anew with that account's chat and choices. */
 export function AssistantPanel(props) {
+  const switches = useAccountKey(useApi(props));
+  return <AccountPanel key={switches} {...props} switched={switches > 0} />;
+}
+
+function AccountPanel(props) {
   const chat = useAssistantChat(props);
   const { t, mode, loaded, setup, turns } = chat;
   const hostShowsTitle = props.hostShowsTitle === true;

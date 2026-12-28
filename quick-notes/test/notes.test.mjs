@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { makeNoteEditor, withNote, SAVE_DELAY_MS } from '../src/lib/notes.js';
+import { makeNoteEditor, noteOf, withNote, SAVE_DELAY_MS } from '../src/lib/notes.js';
 
 const DIR = path.join(process.cwd(), 'quick-notes');
 const manifest = JSON.parse(readFileSync(path.join(DIR, 'manifest.json'), 'utf8'));
@@ -61,6 +61,27 @@ describe('the editor', () => {
     await act(async () => { render(React.createElement(Editor, { email: { id: 'm1' } })); });
     await act(async () => { await api.storage.set('notes', withNote({}, 'm1', 'from the dialog', 100)); });
     expect(screen.getByLabelText('Note for this email').value).toBe('from the dialog');
+  });
+
+  it('keeps the notes of messages with the same id in two accounts apart', async () => {
+    // The panel gets no account for a shared folder opened by itself; the host knows it.
+    const api = apiWith({ 'email.get': async (id) => ({ id, accountId: 'team' }) });
+    await api.storage.set('notes', { 'own/m1': { text: 'mine', updatedAt: '2026-10-14T09:00:00.000Z' } });
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { email: { id: 'm1' }, deviceType: 'mobile' })); });
+    const box = screen.getByLabelText('Note for this email');
+    expect(box.value).toBe('');
+    fireEvent.change(box, { target: { value: 'for the team' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    const notes = await api.storage.get('notes');
+    expect([notes['own/m1'].text, notes['team/m1'].text]).toEqual(['mine', 'for the team']);
+  });
+
+  it('shows a note kept under the message id alone and moves it with the next edit', () => {
+    const old = { m1: { text: 'old', updatedAt: '2026-01-01' } };
+    expect(noteOf(old, 'm1', 'own').text).toBe('old');
+    expect(Object.keys(withNote(old, 'own/m1', 'new', 10))).toEqual(['own/m1']);
+    expect(withNote(old, 'own/m1', '', 10)).toEqual({});
   });
 
   it('says when the note could not be saved', async () => {

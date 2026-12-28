@@ -11,7 +11,7 @@
 
 import host from '@plugin-host';
 import { detectParcels } from './lib/detect.js';
-import { applyOutcome, CARD_REFRESH_MS, getParcel, listParcels, PREFIX, rememberParcels, saveParcel, visibleParcels } from './lib/parcels.js';
+import { applyOutcome, CARD_REFRESH_MS, followedAgain, getParcel, listParcels, PREFIX, rememberParcels, saveParcel, visibleParcels } from './lib/parcels.js';
 import { getBackground } from './lib/runtime.js';
 import { createTracker } from './lib/tracking.js';
 import { parcelForRow, parcelName, readerNotices, sidebarSection } from './lib/surfaces.js';
@@ -27,7 +27,10 @@ const getTracker = () => (tracker ??= createTracker(host));
 
 let expanded = false;
 let visible = [];
-/** emailId -> { accountId, numbers } of messages the reader showed. */
+/** The parcels the section was drawn from; null before the first drawing. */
+let drawn = null;
+const parcelSet = (all) => all.map((p) => `${p.number}:${p.addedAt}`).sort().join(' ');
+/** emailId -> { accountId, parcels } of messages the reader showed. */
 const shown = new Map();
 let pending = null;
 
@@ -48,23 +51,36 @@ async function redraw() {
     host.log.warn('parcels: could not read parcels', err);
   }
   visible = visibleParcels(all);
+  drawn = parcelSet(all);
   const lastChecked = Math.max(0, ...all.map((p) => p.lastPolledAt || 0));
   await Promise.resolve(host.ui.setSidebarSection(sidebarSection(t, visible, {
     expanded, lastChecked, formatClock: (d) => host.i18n.formatTime(d),
   }))).catch((err) => host.log.warn('parcels: could not draw the deliveries', err));
   const byNumber = new Map(all.map((p) => [p.number, p]));
-  for (const [id, { accountId, numbers }] of shown) {
-    const parcels = numbers.map((n) => byNumber.get(n)).filter(Boolean);
+  for (const [id, { accountId, parcels: known }] of shown) {
+    const parcels = known.map((p) => byNumber.get(p.number)).filter(Boolean);
+    // Not all in the store (full, or another account's): the notices stay as they are.
+    if (parcels.length < known.length) continue;
     void Promise.resolve(host.ui.setReaderNotices({ id, ...(accountId ? { accountId } : {}) }, readerNotices(t, parcels, host.i18n.getLocale(), formatWhen))).catch(() => {});
   }
 }
 
-/** Look a parcel up now and store what the service says. */
+/** Draw again when the store holds other parcels than the section, as when a drawing ran into an account switch. */
+async function redrawIfOther() {
+  try {
+    if (drawn !== null && parcelSet(await listParcels(host.storage)) !== drawn) await redraw();
+  } catch (err) {
+    host.log.warn('parcels: could not read parcels', err);
+  }
+}
+
+/** Look a stored parcel up now and store what the service says. */
 async function lookUp(parcel) {
   try {
     const outcome = await getTracker().track(parcel);
-    const current = (await getParcel(host.storage, parcel.number)) ?? parcel;
-    await saveParcel(host.storage, applyOutcome(current, outcome, Date.now()).parcel);
+    // Gone when the user switched to another account meanwhile.
+    const current = await getParcel(host.storage, parcel.number);
+    if (current) await saveParcel(host.storage, applyOutcome(current, outcome, Date.now()).parcel);
   } catch (err) {
     host.log.warn('parcels: lookup failed', err);
   }
@@ -83,13 +99,16 @@ async function noticesFor(email) {
     shown.delete(email.id);
     return [];
   }
-  const parcels = await rememberParcels(host.storage, found, { emailId: email.id, subject: email.subject ?? '', now: Date.now() });
-  shown.set(email.id, { accountId: email.accountId, numbers: parcels.map((p) => p.number) });
+  const parcels = await rememberParcels(host.storage, found, {
+    emailId: email.id, subject: email.subject ?? '', now: Date.now(),
+    onSaveError: (err) => host.log.warn('parcels: could not store a parcel', err),
+  });
+  shown.set(email.id, { accountId: email.accountId, parcels });
   if (shown.size > 100) shown.delete(shown.keys().next().value);
   if (host.plugin.settings?.autoLookup !== false) {
     const now = Date.now();
     for (const p of parcels) {
-      if (p.received || p.stopped || p.status === 'delivered') continue;
+      if (p.received || p.stopped || p.archived || p.status === 'delivered') continue;
       if (!p.lastPolledAt || now - p.lastPolledAt > CARD_REFRESH_MS) void lookUp(p);
     }
   }
@@ -98,7 +117,7 @@ async function noticesFor(email) {
 
 async function setReceived(number, received) {
   const current = await getParcel(host.storage, number);
-  if (current) await saveParcel(host.storage, { ...current, received });
+  if (current) await saveParcel(host.storage, received ? { ...current, received } : followedAgain(current, Date.now()));
 }
 
 async function openParcel(parcel) {
@@ -111,14 +130,16 @@ async function addNumber() {
   if (!number) return;
   // The user asked for it: look it up right away.
   const stored = await getParcel(host.storage, number);
-  if (stored) await lookUp({ ...stored, received: false });
+  if (stored) await lookUp(stored);
 }
 
 async function onAction({ surface, actionId, context }) {
   try {
     if (surface === 'reader-notices') {
       const [kind, number] = String(actionId).split(/:(.*)/s);
-      const parcel = number ? await getParcel(host.storage, number) : null;
+      const parcel = number
+        ? (await getParcel(host.storage, number)) ?? shown.get(context?.emailId)?.parcels.find((p) => p.number === number)
+        : null;
       if (!parcel) return;
       if (kind === 'track') await host.ui.openExternalUrl(parcel.trackingUrl);
       else if (kind === 'received') await setReceived(number, true);
@@ -143,10 +164,15 @@ export default {
   },
   hooks: {
     // Once a minute; each parcel is asked about at most every 30 minutes.
-    onInterval: () => bg().tick(),
+    onInterval: async () => {
+      await redrawIfOther();
+      return bg().tick();
+    },
+    // The storage is the new account's now.
+    onAccountSwitch: () => { void redraw(); },
     onNewEmailReceived: (summary) => bg().onNewEmail(summary).then(() => undefined),
     // Back at the window: one check, at most every five minutes.
-    onWindowFocus: () => { void bg().visit(); },
+    onWindowFocus: () => { void redrawIfOther(); void bg().visit(); },
     onReaderNotices: (_notices, { email } = {}) => noticesFor(email),
     onAction,
   },

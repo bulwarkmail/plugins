@@ -32,6 +32,11 @@ export function ShareOptions({ api, client, value, onChange }) {
   );
 }
 
+/** A password is wanted but not there yet: no link is made until it is. */
+export function passwordMissing(share) {
+  return share.usePassword && !share.password.trim();
+}
+
 /** Starting share options from the user's settings. */
 export function defaultShareOptions(settings) {
   return {

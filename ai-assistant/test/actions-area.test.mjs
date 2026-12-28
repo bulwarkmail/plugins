@@ -150,6 +150,16 @@ describe('answering an invitation', () => {
     expect(done.text).toMatch(/can't be undone/);
   });
 
+  it('leaves an invitation of a team mailbox to the reader', async () => {
+    const api = apiWith({
+      'mailboxes.list': async () => [...FOLDERS, { id: 'team:inbox', name: 'Inbox', role: 'inbox' }],
+      'email.get': async (id, accountId) => ({ ...MESSAGE, id, accountId: accountId ?? 'me' }),
+    });
+    await expect(describeAction(api, 'answer_invitation', { status: 'accepted', emailId: 'team:M1' }, ctxFor(api))).rejects.toThrow(/team or shared mailbox/);
+    await expect(describeAction(api, 'answer_invitation', { status: 'accepted' }, ctxFor(api, { openEmailId: 'M1', openEmailAccountId: 'team' }))).rejects.toThrow(/team or shared mailbox/);
+    expect((await describeAction(api, 'answer_invitation', { status: 'accepted' }, ctxFor(api, { openEmailId: 'M1', openEmailAccountId: 'me' }))).plan.emailId).toBe('M1');
+  });
+
   it('fails when another plugin stopped it, and checks the answer', async () => {
     const api = apiWith({ 'calendar.respond': async () => null });
     await expect(run(api, 'answer_invitation', { status: 'declined', emailId: 'M1' })).rejects.toThrow(/stopped/);
@@ -171,6 +181,24 @@ describe('changing an event', () => {
     expect(api.calls('calendar.updateEvent').map((c) => c.args)).toEqual([['E1', { title: 'Dentist (moved)', start: '2026-11-04T11:00' }]]);
     await undoAction(api, done.undo);
     expect(api.calls('calendar.updateEvent').at(-1).args).toEqual(['E1', { title: 'Dentist', isAllDay: false, start: '2026-11-03T10:00', duration: 'PT1H', timeZone: 'Europe/Berlin' }]);
+  });
+
+  it('takes and shows times in the user\'s zone, and keeps an event of another zone in its own', async () => {
+    // 10:00 in New York is 16:00 in Berlin.
+    const api = apiWith({ 'calendar.getEvent': async () => ({ ...EVENT, timeZone: 'America/New_York' }) });
+    const moved = await run(api, 'update_event', { id: 'E1', start: '2026-11-03T15:00' });
+    expect(moved.summary.split('\n')[1]).toBe('Time: Tuesday 3 November, 16:00–17:00 → Tuesday 3 November, 15:00–16:00');
+    await run(api, 'update_event', { id: 'E1', end: '2026-11-03T18:00' });
+    expect(api.calls('calendar.updateEvent').map((c) => c.args[1])).toEqual([{ start: '2026-11-03T09:00' }, { end: '2026-11-03T12:00' }]);
+    await undoAction(api, moved.done.undo);
+    expect(api.calls('calendar.updateEvent').at(-1).args[1]).toMatchObject({ start: '2026-11-03T10:00', timeZone: 'America/New_York' });
+    // An end before the start in the user's zone is refused.
+    await expect(describeAction(api, 'update_event', { id: 'E1', end: '2026-11-03T15:30' }, ctxFor(api))).rejects.toThrow(/end is before start/);
+    expect((await describeAction(api, 'delete_event', { id: 'E1' }, ctxFor(api))).summary).toBe('Delete “Dentist” on Tuesday 3 November, 16:00?');
+    // Also when an all-day event of another zone gets a time.
+    const allDay = apiWith({ 'calendar.getEvent': async () => ({ ...EVENT, start: '2026-11-03T00:00:00', duration: 'P1D', isAllDay: true, timeZone: 'America/New_York' }) });
+    await run(allDay, 'update_event', { id: 'E1', start: '2026-11-03T15:00' });
+    expect(allDay.calls('calendar.updateEvent')[0].args[1]).toEqual({ isAllDay: false, start: '2026-11-03T09:00' });
   });
 
   it('turns an all-day end into the day after, and refuses nothing to change', async () => {
@@ -218,9 +246,12 @@ describe('deleting an event', () => {
 describe('tags', () => {
   it('by the tag\'s name, and undo puts the keyword back as it was', async () => {
     const api = apiWith();
-    const { summary, alwaysAsk, done } = await run(api, 'tag_message', { id: 'M1', tag: 'urgent' });
+    const { summary, alwaysAsk, done } = await run(api, 'tag_message', { id: 'M1', tag: 'urgent' }, ctxFor(api, { openEmailId: 'M1' }));
     expect(summary).toBe('Tag “Team offsite” with Urgent');
     expect(alwaysAsk).toBe(false);
+    for (const name of ['tag_message', 'untag_message']) {
+      expect((await describeAction(api, name, { id: 'M1', tag: 'urgent' }, ctxFor(api, { openEmailId: 'M2' }))).alwaysAsk).toBe(true);
+    }
     expect(api.calls('email.updateKeywords').map((c) => c.args)).toEqual([['M1', { '$label:red': true }]]);
     await undoAction(api, done.undo);
     expect(api.calls('email.updateKeywords').at(-1).args).toEqual(['M1', { '$label:red': false }]);
@@ -357,6 +388,22 @@ describe('many messages at once', () => {
     expect(api.calls('email.search')[0].args[0]).toEqual({ from: 'shop.example', limit: 4 });
   });
 
+  it('leaves Junk and Trash out of a search that names no folder', async () => {
+    const search = { from: 'shop.example' };
+    const found = [{ id: 'B1', subject: 'Kept', mailboxIds: ['inbox'] }, { id: 'B2', subject: 'Deleted', mailboxIds: ['trash'] }, { id: 'B3', subject: 'Both', mailboxIds: ['trash', 'news'] }];
+    const handlers = { 'email.search': async () => found, 'email.batch': async () => ({ done: 2, failed: 0 }), 'email.query': async () => ({ emails: [found[0], found[2]], total: 2, hasMore: false }) };
+    const api = apiWith(handlers);
+    await run(api, 'batch_messages', { search, action: 'archive' });
+    expect(api.calls('email.batch')[0].args[0]).toEqual({ emailIds: ['B1', 'B3'], action: 'archive' });
+    // Where the webmail can leave folders out of a search, it does.
+    const newer = apiWith(handlers, { hostFeatures: { ...FEATURES, mailQuery: true } });
+    await run(newer, 'batch_messages', { search, action: 'archive' });
+    expect(newer.calls('email.query')[0].args[0]).toEqual({ from: 'shop.example', excludeMailboxIds: ['trash'], limit: 50 });
+    // A folder the user named is searched as asked.
+    await describeAction(newer, 'batch_messages', { search: { ...search, folder: 'Newsletters' }, action: 'read' }, ctxFor(newer));
+    expect(newer.calls('email.search').at(-1).args[0]).toEqual({ from: 'shop.example', mailboxId: 'news', limit: 50 });
+  });
+
   it('never moves to the trash, and sends one message to the single actions', async () => {
     const api = apiWith();
     expect((await describeAction(api, 'batch_messages', { ids: ids(2), action: 'move', folder: 'Trash' }, ctxFor(api)).catch((e) => e)).reason).toBe('do.refuse.trash');
@@ -429,6 +476,25 @@ describe('contacts', () => {
     }]);
     await undoAction(api, done.undo);
     expect(api.calls('contacts.update').at(-1).args).toEqual(['C1', { emails: CARD.emails, organizations: null }]);
+  });
+
+  it('changes the first postal address and company, and keeps the others', async () => {
+    const more = {
+      ...CARD,
+      addresses: { home: { street: 'Main St 1', locality: 'Berlin', contexts: { private: true } }, work: { full: 'Office Rd 2', contexts: { work: true } } },
+      organizations: { o1: { name: 'Shop GmbH' }, o2: { name: 'Club e.V.' } },
+    };
+    const api = apiWith({ 'contacts.get': async () => more });
+    const { summary, done } = await run(api, 'update_contact', { id: 'C1', address: 'New St 3, Berlin', company: 'Store AG' });
+    expect(summary.split('\n').slice(1)).toEqual(['Company: Shop GmbH → Store AG', 'Address: Main St 1, Berlin → New St 3, Berlin']);
+    expect(api.calls('contacts.update')[0].args[1]).toEqual({
+      organizations: { o1: { name: 'Store AG' }, o2: { name: 'Club e.V.' } },
+      addresses: { home: { full: 'New St 3, Berlin', contexts: { private: true } }, work: more.addresses.work },
+    });
+    await undoAction(api, done.undo);
+    expect(api.calls('contacts.update').at(-1).args[1]).toEqual({ organizations: more.organizations, addresses: more.addresses });
+    await run(api, 'update_contact', { id: 'C1', address: '' });
+    expect(api.calls('contacts.update').at(-1).args[1]).toEqual({ addresses: { work: more.addresses.work } });
   });
 
   it('asks for the id when a query finds several', async () => {

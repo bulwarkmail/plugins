@@ -36,8 +36,11 @@ export const hooks = {
     if (pluginApi?.plugin.settings.trackSent === false) return;
     return counter?.bump('sent');
   },
-  onNewEmailReceived() {
-    return counter?.bump('received');
+  onNewEmailReceived(email) {
+    return counter?.bump('received', email?.id ? `${email.accountId || ''}:${email.id}` : undefined);
+  },
+  onAccountSwitch() {
+    return counter?.switched();
   },
   async onAction({ surface, actionId } = {}) {
     if (surface === 'sidebar-rows' && actionId === RESET_ACTION && pluginApi) await confirmReset(pluginApi);

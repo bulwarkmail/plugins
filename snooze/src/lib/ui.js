@@ -14,11 +14,12 @@ export function makeDialog(api) {
     morningHour = 8, eveningHour = 18, now = Date.now(), change = false,
   }) {
     const locale = api.i18n.dateLocale ?? api.i18n.locale;
+    const { hour12 } = api.i18n;
     // A time in another zone than the browser's is named, or it reads as the
     // browser's own: "8:00 AM" could be New York.
     const named = zone !== localZone;
     const when = (ms, options) => {
-      const text = formatWhen(ms, zone, locale, options);
+      const text = formatWhen(ms, zone, locale, { ...options, hour12 });
       return named ? `${text} (${zone})` : text;
     };
     const choices = quickChoices(now, zone, { morningHour, eveningHour });

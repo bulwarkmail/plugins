@@ -9,32 +9,9 @@ import {
 import { breadcrumb, parentPath } from '../lib/paths.js';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
+import { readListing, writeListing } from '../lib/places.js';
 
 const SEARCH_DELAY_MS = 350;
-/** Folders as they were listed last, so a folder draws at once and refreshes (`listing:<path>`). */
-export const LISTING_PREFIX = 'listing:';
-const LISTING_INDEX = 'listings';
-const MAX_LISTINGS = 12;
-const MAX_ENTRIES = 300;
-
-async function readListing(api, origin, path) {
-  try {
-    const value = await api.storage.get(LISTING_PREFIX + path);
-    return value && value.origin === origin && Array.isArray(value.entries) ? value.entries : null;
-  } catch {
-    return null;
-  }
-}
-
-async function writeListing(api, origin, path, entries) {
-  try {
-    await api.storage.set(LISTING_PREFIX + path, { origin, entries: entries.slice(0, MAX_ENTRIES) });
-    const index = (await api.storage.get(LISTING_INDEX)) ?? [];
-    const next = [path, ...(Array.isArray(index) ? index.filter((p) => p !== path) : [])];
-    for (const old of next.slice(MAX_LISTINGS)) await api.storage.remove(LISTING_PREFIX + old);
-    await api.storage.set(LISTING_INDEX, next.slice(0, MAX_LISTINGS));
-  } catch { /* storage blocked or full: the next visit loads as before */ }
-}
 
 /**
  * The listing of one place: the folder at `path`, recent files, or search
@@ -71,7 +48,7 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
     setState((s) => ({ loading: true, error: null, entries: same ? s.entries : [] }));
     // A folder seen before draws at once while Nextcloud is asked again.
     if (view === 'files' && !same) {
-      void readListing(api, client.origin, path).then((entries) => {
+      void readListing(api, client, path).then((entries) => {
         if (seq.current === mine && entries) setState((s) => (s.loading && !s.entries.length ? { ...s, entries } : s));
       });
     }
@@ -84,7 +61,7 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
       (entries) => {
         if (seq.current !== mine) return;
         setState({ loading: false, entries, error: null });
-        if (view === 'files') void writeListing(api, client.origin, path, entries);
+        if (view === 'files') void writeListing(api, client, path, entries);
       },
       (error) => {
         if (seq.current !== mine) return;

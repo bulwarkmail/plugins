@@ -28,6 +28,13 @@ export function activeMenu(menus, before) {
   return null;
 }
 
+/** The text without the trigger and query from `start` to `end`: the rest as it is, but for a second space where they were. */
+export function withoutTrigger(input, { start, end }) {
+  const before = input.slice(0, start);
+  const after = input.slice(end);
+  return before + (/\s$/.test(before) && after.startsWith(' ') ? after.slice(1) : after);
+}
+
 /**
  * The menu's state for the input. Returns { open, list, onKeyDown, ariaProps }:
  * onKeyDown handles the keys while it is open (true when it took the key).
@@ -69,7 +76,7 @@ export function useInputMenu({ menus, input, setInput, inputRef, idBase = 'assis
 
   const pick = useCallback((item) => {
     if (!state) return;
-    const rest = (input.slice(0, state.start) + input.slice(state.end)).replace(/\s{2,}/g, ' ');
+    const rest = withoutTrigger(input, state);
     setInput(rest);
     setState(null);
     setItems([]);

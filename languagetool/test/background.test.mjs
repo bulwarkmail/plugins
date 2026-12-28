@@ -150,6 +150,16 @@ describe('changes from the settings section and the administrator', () => {
     expect(t.rechecks).toBe(2);
   });
 
+  it('checks with the choices of the account that is active now', async () => {
+    const t = await start();
+    expect((await t.registered[0].check(req('teh'))).annotations).toHaveLength(1);
+    // The other account's storage: no change event comes with a switch.
+    const other = { dictionary: ['teh'], prefs: { warnBeforeSend: true } };
+    t.api.storage.get = async (key) => other[key] ?? null;
+    expect((await t.registered[0].check(req('teh'))).annotations).toHaveLength(0);
+    expect(t.updates).toEqual([{ warnBeforeSend: true }]);
+  });
+
   it('takes a changed admin config as soon as it is announced and rechecks', async () => {
     const t = await start({ config: {} });
     expect((await t.registered[0].check(req('teh'))).status).toBe('unavailable');

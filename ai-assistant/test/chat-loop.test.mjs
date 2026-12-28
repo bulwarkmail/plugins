@@ -466,6 +466,8 @@ describe('a request the service finds too long', () => {
     const api = pickyApi([anthropicCalls([call('read_message')])], 100, sent);
     await expect(runChat(api, ANTHROPIC_EP, { ...ASK, runTool: async () => 'r'.repeat(6000) })).rejects.toMatchObject({ code: 'too_long' });
     expect(sent).toHaveLength(3);
+    // No size worked, so the next chat has the budget it had.
+    expect(budgetFor(ANTHROPIC_EP)).toBe(CONVERSATION_BUDGET);
   });
 
   it('is not sent again when there is nothing to shorten', async () => {

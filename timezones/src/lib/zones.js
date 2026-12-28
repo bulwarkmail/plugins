@@ -125,9 +125,11 @@ export function dayShift(instant, zone, homeZone) {
 /**
  * Whether the time from `start` to `end` (ms) lies outside working hours in
  * `zone`: it starts before `fromHour`, ends after `toHour`, or runs over
- * midnight. An end of exactly `toHour` is fine.
+ * midnight. An end of exactly `toHour` is fine. With the hours 0 to 24
+ * nothing lies outside.
  */
 export function isOutsideHours(start, end, zone, fromHour = 8, toHour = 20) {
+  if (fromHour <= 0 && toHour >= 24) return false;
   const s = minutesOfDay(start, zone);
   const stop = Number.isFinite(end) && end > start ? end : start;
   let e = minutesOfDay(stop, zone);

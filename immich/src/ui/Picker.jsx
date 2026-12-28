@@ -39,7 +39,7 @@ function Tile({ asset, picked, onToggle, load }) {
     }).catch(() => { /* no thumbnail: the name stands alone */ });
     return () => { cancelled = true; if (made) URL.revokeObjectURL(made); };
   }, [asset.id, load]);
-  const label = [asset.name, asset.kind === 'video' ? t('picker.video') : '', formatDate(asset.takenAt)].filter(Boolean).join(', ');
+  const label = [asset.name, asset.kind === 'video' ? t('picker.video') : '', formatDate(asset.takenAt, asset)].filter(Boolean).join(', ');
   return (
     <button type="button" aria-pressed={picked} aria-label={label} title={label} onClick={onToggle} style={picked ? { ...TILE, ...PICKED } : TILE}>
       {url

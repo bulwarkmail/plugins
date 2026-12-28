@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { slotText } from '../src/ui/Widgets.jsx';
 import { calendarWidget, contactsWidget, emailsWidget, normalizeWidget, parseWidgetJson } from '../src/lib/widgets.js';
 
 // Widgets are checked before they are drawn: shapes, sizes, dates.
@@ -24,6 +25,15 @@ describe('normalizeWidget', () => {
   it('reads the JSON of a widget block and ignores broken ones', () => {
     expect(parseWidgetJson('{"type":"choices","items":["ok"]}')).toEqual({ type: 'choices', items: ['ok'] });
     expect(parseWidgetJson('{"type":"choices", items: [')).toBeNull();
+  });
+});
+
+describe('a proposed time', () => {
+  it('without a zone is shown as the model wrote it, whatever the user\'s zone; an instant in that zone', () => {
+    for (const zone of ['America/New_York', 'Asia/Tokyo']) {
+      expect(slotText('en-GB', { start: '2026-05-04T10:00', end: '2026-05-04 11:30' }, zone)).toMatch(/10:00 – 11:30$/);
+    }
+    expect(slotText('en-GB', { start: '2026-05-04T10:00:00Z' }, 'Asia/Tokyo')).toMatch(/19:00$/);
   });
 });
 

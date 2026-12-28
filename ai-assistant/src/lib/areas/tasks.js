@@ -20,7 +20,7 @@ import { areaAllowed } from '../config.js';
 import { dateIn } from '../clock.js';
 import { clip } from '../prompts.js';
 import { normalizeWidget } from '../widgets.js';
-import { parseMessageRef } from '../accounts.js';
+import { isOpenMessage, messageRef, otherAccountOf, parseMessageRef } from '../accounts.js';
 
 const fn = (api, method) => {
   const [ns, name] = method.split('.');
@@ -129,10 +129,10 @@ export function mailOfTask(task) {
 
 /**
  * The message a to-do names, checked: { id, accountId?, subject }, or null
- * when there is none. `ref` is what the panel knows ({ id, subject }, the
- * open message) or an id the model gave ("<accountId>:<id>" in another
- * account), which is read from the webmail first: its subject is the
- * webmail's, and a made-up id links to nothing.
+ * when there is none. `ref` is what the panel knows ({ id, accountId?,
+ * subject }, the open message) or an id the model gave ("<accountId>:<id>"
+ * in another account), which is read from the webmail first: its subject and
+ * account are the webmail's, and a made-up id links to nothing.
  */
 export async function mailFor(api, ref) {
   if (!ref) return null;
@@ -144,7 +144,9 @@ export async function mailFor(api, ref) {
   if (!id) return null;
   try {
     const email = await api.email.get(id, ...(accountId ? [accountId] : []));
-    return email ? { id, ...(accountId ? { accountId } : {}), subject: String(email.subject ?? '') } : null;
+    if (!email) return null;
+    const from = accountId ?? (email.accountId ? otherAccountOf(email, await Promise.resolve(api.mailboxes.list()).catch(() => [])) : undefined);
+    return { id, ...(from ? { accountId: from } : {}), subject: String(email.subject ?? '') };
   } catch {
     return null;
   }
@@ -492,7 +494,8 @@ const addTasks = {
       lines.push([`• ${title}`, ...bits].join(' · ') + (notes ? `\n  ${notes}` : ''));
     }
     // A to-do from a message other than the open one is shown first, as archiving such a message is.
-    const otherMail = tasks.some((x) => x.mail && String(x.mail.id) !== String(ctx.openEmailId ?? ''));
+    const fromOpen = await Promise.all(tasks.map((x) => !x.mail || isOpenMessage(api, messageRef(x.mail.id, x.mail.accountId), ctx)));
+    const otherMail = fromOpen.includes(false);
     return { summary: [t('todo.act.add'), ...lines].join('\n'), plan: { tasks }, alwaysAsk: otherMail || readOthers(ctx) };
   },
   async perform(api, plan) {
@@ -516,7 +519,7 @@ const addTasks = {
     };
   },
   async undo(api, undo) {
-    for (const id of undo.ids ?? []) await api.tasks.delete(id);
+    await undoEach(api, undo.ids, (id) => api.tasks.delete(id));
   },
 };
 
@@ -604,6 +607,20 @@ const updateTask = {
   },
 };
 
+/** Take back a change to several tasks. One that is gone by now needs nothing; throws at the end when others failed. */
+async function undoEach(api, ids, change) {
+  let failure = null;
+  for (const id of ids ?? []) {
+    try {
+      await change(id);
+    } catch (err) {
+      const gone = await Promise.resolve(api.tasks.get(id)).then((task) => !task, () => false);
+      if (!gone) failure ??= err;
+    }
+  }
+  if (failure) throw failure;
+}
+
 /** complete_tasks and reopen_tasks: the same card and undo, the other way round. */
 function tickAction(name, done) {
   return {
@@ -637,23 +654,34 @@ function tickAction(name, done) {
     async perform(api, plan) {
       const changed = [];
       const failed = [];
+      // Repeating tasks: ticking one off does its next date and leaves the task open. The webmail
+      // has no call that opens that date again, so they are no part of the undo.
+      const repeating = [];
       for (const task of plan.tasks) {
         try {
           await api.tasks.setComplete(task.id, plan.done);
           changed.push(task);
+          if (plan.done) {
+            const now = await Promise.resolve().then(() => api.tasks.get(task.id)).catch(() => null);
+            if (now && now.isComplete !== true) repeating.push(task);
+          }
         } catch (err) {
           failed.push(`"${task.title}" (${err?.message ?? 'failed'})`);
         }
       }
       if (!changed.length) throw new Error(`no task was changed: ${failed.join('; ')}`);
+      const back = changed.filter((x) => !repeating.includes(x));
+      const once = repeating.length
+        ? ` ${repeating.map((x) => `"${x.title}"`).join(', ')} ${repeating.length === 1 ? 'repeats' : 'repeat'}: only the date that was due is done, and that can't be undone here. Tell the user they can reopen it in the calendar.`
+        : '';
       return {
-        text: `Done: ${changed.map((x) => `"${x.title}"`).join(', ')} ${changed.length === 1 ? 'is' : 'are'} marked as ${plan.done ? 'done' : 'not done'}.${failed.length ? ` NOT changed, tell the user: ${failed.join('; ')}.` : ''}`,
-        undo: { ids: changed.map((x) => x.id), done: !plan.done },
+        text: `Done: ${changed.map((x) => `"${x.title}"`).join(', ')} ${changed.length === 1 ? 'is' : 'are'} marked as ${plan.done ? 'done' : 'not done'}.${once}${failed.length ? ` NOT changed, tell the user: ${failed.join('; ')}.` : ''}`,
+        undo: back.length ? { ids: back.map((x) => x.id), done: !plan.done } : null,
         widget: tasksCard(changed),
       };
     },
     async undo(api, undo) {
-      for (const id of undo.ids ?? []) await api.tasks.setComplete(id, undo.done);
+      await undoEach(api, undo.ids, (id) => api.tasks.setComplete(id, undo.done));
     },
   };
 }

@@ -36,6 +36,7 @@ export function TaskDialog({ api, emailIds, accountId, onResult }) {
   const [failures, setFailures] = useState({});
   const firstField = useRef(null);
   const errorRef = useRef(null);
+  const containersRequest = useRef(0);
   const single = items.length === 1;
 
   // Load the messages, services and last choices.
@@ -62,8 +63,11 @@ export function TaskDialog({ api, emailIds, accountId, onResult }) {
 
   const targetInfo = useMemo(() => state?.targets.find((x) => x.id === target) ?? null, [state, target]);
 
-  // Projects or task lists of the chosen service.
+  // Projects or task lists of the chosen service. An answer that comes after
+  // another service was chosen is not for the list shown now.
   const loadContainers = async (s = state, id = target) => {
+    const request = ++containersRequest.current;
+    const current = () => request === containersRequest.current;
     if (!s || !id || id === 'bulwark') {
       setContainers({ status: 'ready', list: [], error: null });
       return;
@@ -75,10 +79,12 @@ export function TaskDialog({ api, emailIds, accountId, onResult }) {
     setContainers({ status: 'loading', list: [], error: null });
     try {
       const list = await containersFor(api, s, id);
+      if (!current()) return;
       setContainers({ status: 'ready', list, error: null });
       const remembered = s.prefs.containers?.[id];
       setContainerId(list.some((c) => c.id === remembered) ? remembered : list[0]?.id ?? '');
     } catch (err) {
+      if (!current()) return;
       setContainers({ status: 'error', list: [], error: toTaskError(err) });
       setContainerId('');
     }

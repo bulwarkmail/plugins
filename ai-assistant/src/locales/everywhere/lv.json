@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Panelis blakus šiem skatiem. To atver tā poga vai Alt+A.",
   "brief.label": "Kas jauns",
   "brief.unread": "Nelasīti kopš {time}",
+  "brief.more": "Pārskatītas tikai jaunākās vēstules. Var būt arī vecākas nelasītas vēstules.",
   "brief.today": "Šodien",
   "brief.no_events": "Šodien kalendārā nekā nav.",
   "brief.tasks": "Termiņa uzdevumi",

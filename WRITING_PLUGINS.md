@@ -183,6 +183,23 @@ that changes a few things a plugin may assume:
   per-row hooks) get 300 ms. A slower answer doesn't hold the list: the rows
   show without it, and the plugin's result replaces them when it comes.
 
+**Switching mail accounts.** Users can be signed in to several accounts, and
+the host answers every call for the one that is active at that moment:
+`api.storage`, `api.email`, the accounts behind `api.proxy`, also
+`setOfferedSlots` and `setSidebarSection`, which are kept per account. The
+background frame and open pages, panels and dialogs live on when the user
+switches, so:
+
+- Handle `onAccountSwitch` in the background: load that account's data and
+  say again which slots you offer. An account that never said draws them all.
+- Hooks don't reach slot frames. Write a changed value to a storage key in the
+  hook and follow it with `api.storage.onChange` in the slot, which then
+  starts anew.
+- Before each step of work that takes a while (an upload in parts, several
+  requests), check that the account it began under is still active, or it goes
+  on as the other one. An id kept in storage tells them apart.
+  `paperless/src/lib/login.js` does all of this.
+
 **Stopping and removal.** There is no `deactivate`. When a plugin is turned
 off or removed, the host destroys its frames and drops everything it
 registered: hooks, actions, day labels, pages, inbox tabs, open dialogs and
@@ -414,6 +431,9 @@ that refuses the install there.
 | `email:send` | **Change mail before it is sent.** Read and change the recipients, subject, text and attachments of messages you write, and stop a message from being sent. | yes |
 | `crypto:full` | **Full access to this app.** Runs with the same rights as the webmail itself. It can read all your mail and stored keys and act for you. Only allow this for plugins you fully trust. | yes |
 | `keystore` | **Use certificates on this computer.** Ask to sign and decrypt messages with certificates on this computer or a smart card. The app asks you first. The plugin never gets the private key, but while you allow it, it can sign in your name and read what it decrypts. | yes |
+| `media:microphone` | **Use your microphone.** Listen and record through your microphone in its own panels, for example for calls or dictation. Your browser asks as well. | yes |
+| `media:camera` | **Use your camera.** See and record through your camera in its own panels, for example for video calls. Your browser asks as well. | yes |
+| `media:screen` | **Share your screen.** See and record a screen, a window or a tab that you pick. Your browser asks each time what to share. | yes |
 | `email:raw-send` | **Send messages it built itself.** Send complete messages, for example signed or encrypted ones, from your account. | yes |
 | `email:blob-read` | **Read attachments and message sources.** Read attachments (their text and pictures too) and the full source of messages you act on, and every file you attach before it is sent. | yes |
 | `email:blob-write` | **Replace attachments before sending.** Upload files to your mail server and replace a file you attached with another one before the message is sent. | yes |
@@ -460,6 +480,7 @@ that refuses the install there.
 | `ui:download-file` | **Save files to your device.** Offer files it created for download. |  |
 | `ui:notifications` | **Show notifications.** Show notifications on your device, or in the app if you haven't allowed them. Each one names the plugin. It also sees the notices the app shows you. |  |
 | `ui:notices` | **Show notice panels.** Show a small panel of its own at the bottom of the screen, where the app's messages appear, for example for an incoming call. It doesn't block the page, you can keep typing, and you can close it. Each one names the plugin. |  |
+| `ui:fullscreen` | **Fill the screen.** Show its own panels full screen, for example a video. Press Escape to go back. |  |
 | `links:check` | **Check the links you open.** See every web link you open, with its text, and stop it or open another address instead. | yes |
 | `ui:message-list-tabs` | **Add tabs to your inbox.** Sort your inbox into tabs such as Updates or Promotions. |  |
 | `ui:composer-toolbar` | **Add to the composer.** Show its own buttons, menu entries and sections while you write a message. |  |
@@ -528,7 +549,9 @@ Timing and failures:
 
 - A handler has 5 seconds. Intercepts and takeovers get at least 60 seconds,
   because they often wait for a dialog. `onBeforeEmailSend` and
-  `onComposeSend` get 10 minutes, `onBeforeBlobUpload` 15 minutes.
+  `onComposeSend` get 10 minutes, `onBeforeBlobUpload` 15 minutes; from
+  1.26 those count from the last `api.upfiles.progress`, so a large upload
+  may take hours.
 - An intercept that throws or runs out of time counts as "go ahead", except
   `onBeforeEmailSend`, which then stops the send. A takeover that fails
   stops the send as well, so a crypto plugin's failure never sends a
@@ -537,6 +560,10 @@ Timing and failures:
   seconds turn the plugin off. The user sees a notice and can turn it on
   again in Settings > Plugins. When a hook times out, the host closes the
   plugin's open dialogs, since nothing waits for their answer any more.
+- From 1.26 a failing `onAvatarResolve` doesn't count towards that. Throw when
+  the picture server didn't answer: the webmail asks again after a few
+  minutes. `null` or `undefined` means that there is no picture, and is kept
+  for a day.
 - From 1.20, while a plugin the admin forces on is loading, failed to start
   or was turned off after errors, and it checks sends (`onBeforeEmailSend`),
   Bulwark doesn't send at all: it waits up to 8 seconds, then tells the user
@@ -643,7 +670,7 @@ declared with `api.ui.setActions`, and each entry of `shortcuts` runs its
 
 | Hook | Kind | Permission | Receives | When |
 |---|---|---|---|---|
-| `onBeforeEmailSend` | intercept | `email:send` | `OutgoingEmail` | when Send is pressed; a handler that fails or times out stops the send |
+| `onBeforeEmailSend` | intercept | `email:send` | `OutgoingEmail` | when Send is pressed; a handler that fails or times out stops the send; where the message offers it (canReplaceSubject, the composer, plugins with compose:write) a handler may return { subject } to send it with that subject |
 | `onTransformOutgoingEmail` | transform | `email:send` | `OutgoingEmail` | right before the message is submitted |
 | `onComposeSend` | takeover | `email:send` | `ComposeSendRequest, with the composerId of the composer it comes from` | at the start of sending; may send the message itself |
 | `onAfterEmailSend` | observer | `email:read` | `{ emailId, accountId, submissionId, to, cc, bcc, subject, scheduledFor, composerId }` | after the server accepted the message |
@@ -698,7 +725,7 @@ declared with `api.ui.setActions`, and each entry of `shortcuts` runs its
 | Hook | Kind | Permission | Receives | When |
 |---|---|---|---|---|
 | `onBeforeAttachmentUpload` | intercept | `email:read` | `AttachmentInfo` | before a file is attached in the composer |
-| `onBeforeBlobUpload` | transform | `email:blob-write` | `{ file, blobId } \| ExternalAttachmentResult` | before an attachment is uploaded; may offload it |
+| `onBeforeBlobUpload` | transform | `email:blob-write` | `string (the staged file's id), BlobUploadContext; may return an ExternalAttachmentResult` | before an attachment is uploaded, and for a file too large to mail; may put it somewhere else and leave a link |
 | `onAfterAttachmentUpload` | observer | `email:read` | `AttachmentInfo` | after an attachment was uploaded |
 | `onAttachmentDownload` | observer | `email:read` | `AttachmentInfo` | when an attachment of a message is downloaded |
 | `onAttachmentPreview` | transform | `email:render-takeover` | `AttachmentPreview, AttachmentInfo` | when an attachment preview opens |
@@ -1600,10 +1627,10 @@ merged views of several accounts.
 |---|---|---|---|---|
 | `message-list-header` | frame | `ui:message-list` | `mailboxId`, `mailboxRole` | above the message list |
 | `message-list-empty` | frame | `ui:message-list` | `mailboxId`, `mailboxRole`, `searching` | in an empty message list, below the "no messages" text |
-| `message-row-actions` | action, inline | `ui:message-list` | `emailId` (`email:read`), `accountId` (`email:read`) | hover buttons on a message row (the first two; none in a row narrower than 20rem), and all of them in its right-click menu (the row menu on phones); the click's `accountId` names the message's account when it is not the user's own (a team or shared mailbox) |
+| `message-row-actions` | action, inline | `ui:message-list` | `emailId` (`email:read`), `accountId` (`email:read`) | hover buttons on a message row (the first two, in the order the user set in the settings; none in a row narrower than 20rem), and all of them in its right-click menu (the row menu on phones); the click's `accountId` names the message's account when it is not the user's own (a team or shared mailbox) |
 | `message-bulk-actions` | action, inline | `ui:message-list` | `emailIds` (`email:read`) | buttons in the toolbar shown while messages are selected, in the room its own buttons leave; those that don't fit are at the end of its ⋮ menu |
-| `context-menu-email` | frame | `ui:context-menu` |  | the right-click menu of a message |
-| `toolbar-actions` | frame, inline | `ui:toolbar` |  | the message toolbar; deprecated, reader-actions replaces it: at most 15rem wide, and hidden where the toolbar has no room for it (on phones the top bar of a single message; a phone conversation has none) |
+| `context-menu-email` | frame | `ui:context-menu` |  | the right-click menu of a message (deprecated: message-row-actions) |
+| `toolbar-actions` | frame, inline | `ui:toolbar` |  | the message toolbar (deprecated: reader-actions); at most 15rem wide, and hidden where the toolbar has no room for it (on phones the top bar of a single message; a phone conversation has none) |
 | `keyword-badges` | data | `ui:message-list` |  | badges on message-list rows whose message has a keyword, declared once with api.ui.setKeywordBadges (keyword, label or icon, tone, title) and drawn next to the subject like the onEmailListItemRender badges, without a call into the plugin per row; tones, not colours; up to 3 badges per row together with the hook's; kept for the next page load and drawn from its first render; in every list layout, phones included |
 | `search-results` | data | `email:read` | `query` (`email:read`) | entries a plugin returns from onProvideSearchResults, in a block above a search's message list; a click opens the message an entry names, any other reaches the plugin as onAction with the entry's key as actionId |
 
@@ -1640,7 +1667,7 @@ merged views of several accounts.
 | `email-detail-sidebar` | frame | `ui:email-details` | `email` (`email:read`), `selection` (`email:read`), `listSelection` (`email:read`), `focusRequest`, `deviceType`, `hostShowsTitle` | a side panel next to the open message (on a phone an entry per plugin in the reader's More panel and each conversation message's ⋮, which opens it as a full-screen view); `selection` is the text selected in the message as the user changes it ({ text }); `listSelection` names the messages ticked in the list when two or more are ({ emails: [{ id, accountId }], total }, at most 50, else null); `focusRequest` counts up when the plugin opened the panel with api.ui.openPanel |
 | `email-details-section` | frame | `ui:email-details` | `email` (`email:read`), `category` | a section in the message details |
 | `email-details-rows` | data | `ui:email-details` |  | label and value rows in the message details, from the onEmailDetailRows hook, drawn like the panel's own rows (a value in a tone, in the monospace face, or as a link the user's link checks open); a group with a `category` goes under that block ("recipients_routing", "authentication_security", "identifiers_threading", "message_properties", "mailing_list"), one without at the bottom under its `title`; at most 3 groups of 20 rows per plugin; in the single reader's details and in every message of a phone conversation (its ⋮ menu, Show details), where the label stands over the value |
-| `attachment-actions` | frame, inline | `email:read` | `attachment` | buttons on each attachment, in the single reader and in every message of a conversation |
+| `attachment-actions` | frame, inline | `email:read` | `attachment` | buttons on each attachment, in the single reader and in every message of a conversation (deprecated: attachment-menu) |
 | `reader-selection-menu` | action | `ui:context-menu` or `ui:toolbar` | `emailId` (`email:read`), `selection` (`email:read`) | entries in the right-click menu on selected text in a message (without plugin entries the browser's own menu stays; on a touch screen a Selection actions button at the bottom opens it once text is selected); the click's selection is { text } |
 | `attachment-menu` | action | `email:read` | `emailId` (`email:read`), `accountId` (`email:read`), `blobId` (`email:read`), `name` (`email:read`), `type` (`email:read`), `size` (`email:read`) | entries in each attachment's menu (for example "Save to Nextcloud"); the click's `accountId` names the message's account when it is not the user's own (a team or shared mailbox), as on message-row-actions |
 
@@ -1675,12 +1702,12 @@ merged views of several accounts.
 
 | Surface | Kind | Permission | Props or context | Where |
 |---|---|---|---|---|
-| `composer-toolbar` | frame, inline | `ui:composer-toolbar` | `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | the composer's plugin row under its tools row, for controls that need their own UI (a button belongs in composer-toolbar-actions) |
+| `composer-toolbar` | frame, inline | `ui:composer-toolbar` | `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | the composer's plugin row under its tools row, for controls that need their own UI (deprecated: a button belongs in composer-toolbar-actions) |
 | `composer-above-body` | frame | `ui:composer-toolbar` or `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | between the subject and the message text |
 | `composer-below-body` | frame | `ui:composer-toolbar` or `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `insertText` (`compose:open`), `getSelectedText` (`email:send`), `composerId` | below the message text, above the attachments |
 | `composer-sidebar` | frame | `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `composerId`, `focusRequest`, `deviceType`, `hostShowsTitle` | a panel left of the composer (on a phone an entry per plugin in the composer's Options menu, which opens it as a full-screen view); `selection` is the selected text of the message as the user changes it ({ text, empty }); `focusRequest` counts up when the plugin opened the panel with api.ui.openPanel |
 | `composer-sidebar-right` | frame | `ui:composer-sidebar` | `draft` (`email:send`), `selection` (`compose:read`), `composerId`, `focusRequest`, `deviceType`, `hostShowsTitle` | a panel right of the composer, with the same props as composer-sidebar |
-| `composer-attachment-source` | frame, inline | `ui:composer-toolbar` or `ui:composer-sidebar` | `onAttach`, `insertText` (`compose:open`), `composerId` | the composer's plugin row, next to composer-toolbar, as a source of files (older plugins; an entry in the Attach menu, composer-attach-menu, with api.composer.attach looks like the app's own) |
+| `composer-attachment-source` | frame, inline | `ui:composer-toolbar` or `ui:composer-sidebar` | `onAttach`, `insertText` (`compose:open`), `composerId` | the composer's plugin row, next to composer-toolbar, as a source of files (deprecated, older plugins; an entry in the Attach menu, composer-attach-menu, with api.composer.attach looks like the app's own) |
 | `composer-send-menu` | action | `ui:composer-toolbar` | `draft` (`email:send`), `composerId` | entries in the menu next to Send |
 | `composer-attach-menu` | action | `ui:composer-toolbar` | `composerId` | entries in the Attach menu (for example "From Nextcloud"); the click's composerId lets api.composer.attach add files |
 | `composer-options-menu` | action | `ui:composer-toolbar` | `composerId` | entries in the composer's Options menu |
@@ -1871,6 +1898,7 @@ the webmail offers, so a plugin can hide what isn't there:
 | `changeSettings` | `api.app.describeSettings`, `setSettings` and `undoSettings`, per plugin: `true` only once the plugin holds `settings:change` |
 | `files` | `api.files`: the server has Files for the signed-in account and the admin left Files on (see [api.files](#apifiles)) |
 | `keystore` | `api.keystore`, per plugin, in the desktop app: the privileged tier, the `keystore` permission and a shell with the native helper. Absent rather than `false` when off (see [api.keystore](#apikeystore)) |
+| `microphone`, `camera`, `screenCapture`, `fullscreen` | Your own frames may use the microphone, the camera, screen sharing or full screen, per plugin: `true` once the plugin holds `media:microphone`, `media:camera`, `media:screen` or `ui:fullscreen`. The `media:` ones need the privileged tier and the user's own yes, also when an admin installed the plugin. Absent rather than `false` when off, and always in the desktop app. When the user takes one back, the plugin starts again without it |
 | `blockExternalContent` | `onRenderEmailBody` may return `blockExternalContent: true`, per plugin with `email:render-takeover`. External content stays off for that body whatever the settings and trusted senders allow, and the reader offers no way to load it, so say why in your own banner. Absent on webmails that ignore the field |
 
 Read each as `=== true` (older webmails don't send them) and check
@@ -2021,6 +2049,7 @@ await api.composer.getBody(composerId)        // { html, text } of the user's ow
 await api.composer.getSelection(composerId)   // { html, text, empty }                    compose:read
 await api.composer.replaceSelection(composerId, { text } | { html }, { below })   // true  compose:write
 await api.composer.replaceBody(composerId, { text } | { html })                   // true  compose:write
+await api.composer.addFileLinks(composerId, links, service)                       // true  compose:write (1.26)
 await api.composer.attach(composerId, { blobId, name, type, size })               // true  email:blob-write
 ```
 
@@ -2032,7 +2061,32 @@ await api.composer.attach(composerId, { blobId, name, type, size })             
   selection that holds the signature or the quoted message is refused.
 - Each change is one step in the editor's history: one Ctrl+Z takes it back.
 - `text` becomes one paragraph per line; `html` goes through the same cleaning
-  as `compose.open` bodies. At most 60 changes a minute.
+  as `compose.open` bodies. To put a few words at the caret, inside the
+  paragraph, pass them as `html` without a tag around them. At most 60 changes a minute.
+- `addFileLinks` is for files on a file service the message links to instead
+  of carrying them. The webmail draws them as one block at the end of the
+  message, above a quoted original: a row per file with a Download button that
+  opens `url`, and under several files their number, total size and what they
+  have in common. More calls for the same service add rows. The user can take
+  each file out again, and in a plain-text message they are lines of text.
+
+  ```js
+  links: [{
+    name: 'film.mp4', url: 'https://cloud.example/s/abc/download',
+    size: 2577000000,                 // bytes, optional
+    until: 'available until Friday',  // in the sender's language, optional; said once when all files share it
+    note: 'Password: abc',            // a line of its own, optional
+    icon: 'data:image/png;base64,...',  // the file type, shown at 24px, optional
+  }]
+  service: {                          // optional: the bar on top, as the service looks itself
+    name: 'ACME Cloud', color: '#00679e', textColor: '#ffffff',
+    accent: '#00679e',                // buttons and links, when `color` is too light for them
+    logo: { src: 'data:image/png;base64,...', width: 48 },   // made for `color`, shown 24px high, at most 160px wide
+  }
+  ```
+
+  Pictures are PNG data: URLs of at most 64 KB; they go out as inline parts.
+  A logo up to 60px wide gets the name beside it.
 - `attach` adds a blob from `api.jmap.uploadBlob` through the composer's usual
   checks (size limit, onBeforeAttachmentUpload).
 
@@ -2762,6 +2816,7 @@ See [Accounts and API keys](#accounts-and-api-keys).
 
 ```js
 await api.upfiles.get(fileId)          // a File the user just attached (email:blob-read)
+await api.upfiles.progress(fileId, loaded, total)   // on the attachment's chip (email:blob-write, 1.26)
 await api.upfiles.save(oldId, file)    // replace it before upload; privileged tier only
 // privileged tier only, all need crypto:full:
 await api.crypto.getPublicKeys() / createPublicKey(input) / removePublicKey(keyId)
@@ -2770,7 +2825,30 @@ await api.crypto.getWebAuthn(credentialIdBytes) / createWebAuthn(name, displayNa
 await api.crypto.getPublicKeyFromWKD(email)
 ```
 
-These exist for encryption plugins such as `smime`. The WebAuthn PRF salt
+`onBeforeBlobUpload` hands over each file the user attaches before it goes to
+the mail server. A handler that puts it somewhere else returns
+`{ externalAttachment: true, html: '', text: '', links, service }`, and the file
+becomes a row in the block of `api.composer.addFileLinks`, with the same fields;
+without `links`, `html` or `text` goes in at the caret. From 1.26 this also
+runs for files the mail server is too small for. The second argument says so,
+for plugins with `email:blob-read`:
+
+```js
+onBeforeBlobUpload(fileId, { name, type, size, tooLarge, limit, batch, accountId }) {
+  // tooLarge: null, 'file' (over the limit per file) or 'total' (no room left in the message)
+  // limit: that limit in bytes
+  // batch: { id, files: [{ name, size, tooLarge }] }, everything attached in one go: ask once for all
+  // accountId: the signed-in account the message is written from, null when it isn't known. After a
+  //   switch it can be another one than the active account
+}
+```
+
+A file with `tooLarge` that no handler takes is refused with the usual
+message. Report the upload with `progress`: it shows on the attachment while
+the user goes on writing, and resolves to `false` once they removed the file,
+so stop then.
+
+The rest exists for encryption plugins such as `smime`. The WebAuthn PRF salt
 comes from the plugin id, so one plugin can't derive another plugin's key.
 
 ### api.keystore
@@ -2923,6 +3001,7 @@ await api.keystore.decrypt(id, data, scheme, { quiet: true });
 | `api.jmap.submitRaw` | `email:raw-send` |
 | `api.jmap.importRaw` | `email:raw-send` |
 | `api.upfiles.get` | `email:blob-read` |
+| `api.upfiles.progress` | `email:blob-write` |
 | `api.upfiles.save` | `email:blob-write` |
 | `api.jmap.getKeywords` | `email:read` |
 | `api.jmap.setKeywords` | `email:write` |
@@ -2971,6 +3050,7 @@ await api.keystore.decrypt(id, data, scheme, { quiet: true });
 | `api.composer.replaceSelection` | `compose:write` |
 | `api.composer.replaceBody` | `compose:write` |
 | `api.composer.setSubject` | `compose:write` |
+| `api.composer.addFileLinks` | `compose:write` |
 | `api.composer.attach` | `email:blob-write` |
 | `api.composer.registerChecker` | `compose:check`, or `compose:read` for an on-demand checker |
 | `api.composer.updateChecker` | `compose:check`, or `compose:read` for an on-demand checker |

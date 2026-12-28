@@ -29,7 +29,7 @@ function messageHeaderLines(input) {
   if (input.cc?.length) lines.push(formatHeader('Cc', input.cc.map(formatAddress).join(', ')));
   lines.push(formatHeader('Subject', encodeHeaderWords(input.subject)));
   lines.push(formatHeader('Date', formatDate(input.date ?? new Date())));
-  lines.push(formatHeader('Message-ID', input.messageId ?? `<${generateUUID()}@${messageIdDomain(input.from)}>`));
+  lines.push(formatHeader('Message-ID', input.messageId ?? newMessageId(input.from)));
   // In-Reply-To / References come from the host as bare ids (JMAP strips the
   // angle brackets) and may carry folding whitespace from the original header.
   // A stray CRLF here becomes an empty line, which ends the header block: the
@@ -151,6 +151,11 @@ function msgIdList(value) {
     .filter((v) => v.includes('@'))
     .map((v) => `<${v}>`)
     .join(' ');
+}
+
+/** A Message-ID for a message from `from`, with its angle brackets. */
+export function newMessageId(from) {
+  return `<${generateUUID()}@${messageIdDomain(from)}>`;
 }
 
 function messageIdDomain(from) {

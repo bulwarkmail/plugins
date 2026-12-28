@@ -5,11 +5,36 @@ import { BarButton, Button, Icon, LinkButton, Markdown, Row, Stack, Text } from 
 import { privacyLines, privacySummary, runTask } from '../lib/assistant.js';
 import { AiError, messageFor } from '../lib/errors.js';
 import { withStrings } from '../lib/i18n.js';
+import { ACCOUNT_KEY } from '../lib/accounts.js';
 
 export const host = () => require('@plugin-host');
 
 /** The api a slot component works with: its `api` prop (tests), else the sandbox's; with the assistant's texts. */
 export const useApi = (props) => withStrings(props?.api ?? host());
+
+/**
+ * A number that goes up when another account becomes the active one while
+ * the frame stays open. As a component's `key` it starts it anew, with that
+ * account's storage. Another tab on this account writes the same storage
+ * key, so a note that names the account shown here is no switch.
+ */
+export function useAccountKey(api) {
+  const [count, setCount] = useState(0);
+  const shown = useRef(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve().then(() => api.user.getAccounts()).then((list) => {
+      if (live && Array.isArray(list)) shown.current ??= list.find((a) => a?.isActive)?.id ?? null;
+    }, () => {});
+    const off = api.storage.onChange?.(ACCOUNT_KEY, ({ value }) => {
+      if (!value?.accountId || value.accountId === shown.current) return;
+      shown.current = value.accountId;
+      setCount((n) => n + 1);
+    });
+    return () => { live = false; off?.(); };
+  }, [api]);
+  return count;
+}
 
 /**
  * Put text on the clipboard through the host, which shows the app's
@@ -26,7 +51,8 @@ export async function copyWithToast(api, text) {
 
 /**
  * Run tasks one at a time, with streaming text, Stop and errors.
- * status: idle | running | done | stopped | error
+ * status: idle | running | done | stopped | error; `cut` with done: the
+ * answer ended at the length limit.
  *
  * `inlineConsent`: ask for the privacy notice in the plugin's own UI
  * (`consent` is set while it waits). Needed inside a plugin dialog, where
@@ -49,13 +75,15 @@ export function useTask(api, { inlineConsent = false } = {}) {
     const controller = new AbortController();
     current.current = controller;
     setState({ status: 'running', text: '', error: null, task });
+    let cut = false;
     try {
       const text = await runTask(api, task, input, {
         signal: controller.signal,
         ...(inlineConsent ? { askConsent } : {}),
+        onTruncated: () => { cut = true; },
         onText: (full) => { if (current.current === controller) setState((s) => ({ ...s, text: full })); },
       });
-      if (current.current === controller) setState({ status: 'done', text, error: null, task });
+      if (current.current === controller) setState({ status: 'done', text, error: null, task, cut });
       return text;
     } catch (err) {
       if (current.current !== controller) return null;

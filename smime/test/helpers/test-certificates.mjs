@@ -65,10 +65,11 @@ async function make({ cn, email, issuer, publicKey, signingKey, extensions, notB
  * A certificate authority, self-signed unless `issuer` (another makeCa result) signs it.
  * `ca: false` leaves the CA flag out; `keyUsage` replaces keyCertSign + cRLSign;
  * `nameConstraints` (a domain) adds a non-critical name constraints extension permitting it.
+ * `email` goes into the subject.
  * `algorithm` is a WebCrypto key algorithm (ECDSA P-256 unless given; see rsaKey).
  */
 export async function makeCa(cn, {
-  issuer, ca = true, pathLen, keyUsage: bits = ['keyCertSign', 'cRLSign'], notBefore, notAfter, nameConstraints, algorithm = EC,
+  issuer, ca = true, pathLen, keyUsage: bits = ['keyCertSign', 'cRLSign'], notBefore, notAfter, nameConstraints, email, algorithm = EC,
 } = {}) {
   const key = await crypto.subtle.generateKey(algorithm, false, ['sign', 'verify']);
   const extensions = [basicConstraints(ca, pathLen), ...(bits ? [keyUsage(bits)] : [])];
@@ -81,7 +82,7 @@ export async function makeCa(cn, {
     }));
   }
   const made = await make({
-    cn, issuer, publicKey: key.publicKey, signingKey: issuer ? issuer.key.privateKey : key.privateKey, extensions, notBefore, notAfter,
+    cn, email, issuer, publicKey: key.publicKey, signingKey: issuer ? issuer.key.privateKey : key.privateKey, extensions, notBefore, notAfter,
   });
   return { key, ...made };
 }
@@ -129,6 +130,28 @@ export async function signedCmsSha1(content, leaf) {
   });
   await cms.sign(leaf.key.privateKey, 0, 'SHA-1');
   return new Uint8Array(new pkijs.ContentInfo({ contentType: '1.2.840.113549.1.7.2', content: cms.toSchema(true) }).toSchema().toBER(false));
+}
+
+/**
+ * A PKCS#12 file with `certs` (makeCa or makeLeaf results) and the keys of `keys`, in that
+ * order and without localKeyId, so only the keys themselves say what belongs together.
+ */
+export async function pkcs12(certs, keys, password) {
+  const bag = (bagId, bagValue) => new pkijs.SafeBag({ bagId, bagValue });
+  const safeBags = certs.map(({ cert }) => bag('1.2.840.113549.1.12.10.1.3', new pkijs.CertBag({ parsedValue: cert })));
+  for (const { key } of keys) {
+    const pkcs8 = await crypto.subtle.exportKey('pkcs8', key.privateKey);
+    safeBags.push(bag('1.2.840.113549.1.12.10.1.1', new pkijs.PrivateKeyInfo({ schema: asn1js.fromBER(pkcs8).result })));
+  }
+  const authenticatedSafe = new pkijs.AuthenticatedSafe({
+    parsedValue: { safeContents: [{ privacyMode: 0, value: new pkijs.SafeContents({ safeBags }) }] },
+  });
+  await authenticatedSafe.makeInternalValues({ safeContents: [{}] });
+  const pfx = new pkijs.PFX({ parsedValue: { integrityMode: 0, authenticatedSafe } });
+  await pfx.makeInternalValues({
+    password: new TextEncoder().encode(password).buffer, iterations: 1000, pbkdf2HashAlgorithm: 'SHA-256', hmacHashAlgorithm: 'SHA-256',
+  });
+  return pfx.toSchema().toBER(false);
 }
 
 /** A certificate as PEM text. */

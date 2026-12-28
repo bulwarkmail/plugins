@@ -73,7 +73,7 @@ describe('translations', () => {
     }
     // The send toast's key is put together from the outcome.
     for (const when of ['sent', 'scheduled']) {
-      for (const how of ['signedEncrypted', 'encrypted', 'signedDetached', 'signedOpaque']) used.add(`${when}.${how}`);
+      for (const how of ['signedEncrypted', 'encrypted', 'signed']) used.add(`${when}.${how}`);
     }
     expect(used.size).toBeGreaterThan(100);
     expect([...used].filter((k) => !(k in en))).toEqual([]);
@@ -92,8 +92,9 @@ describe('translations', () => {
   // The webmail refuses a manifest.json over 512 KiB (MAX_MANIFEST_BYTES in its
   // lib/extension-package.ts), and the translations are most of this one. Their
   // entries are written without indentation, which keeps 33 KB of spaces out of it.
+  // The build writes LF, whatever the checkout has.
   it('keeps manifest.json under the webmail\'s 512 KiB limit', () => {
-    expect(Buffer.byteLength(raw)).toBeLessThan(512 * 1024);
+    expect(Buffer.byteLength(raw.replace(/\r\n/g, '\n'))).toBeLessThan(512 * 1024);
   });
 
   it('is written as real characters, not \\u escapes', () => {
@@ -333,12 +334,13 @@ describe('S/MIME in another language', () => {
     expect(api.calls('toast.info')[0].args[0]).toBe('‹lock.done› me@x.org');
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '‹keys.delete›' })); });
-    expect(api.calls('ui.confirm')[0].args[0]).toMatchObject({ title: '‹delete.title›', message: '‹delete.message› me@x.org', confirmLabel: '‹delete.confirm›' });
+    expect(api.calls('ui.confirm')[0].args[0]).toMatchObject({ title: '‹delete.title›', message: '‹delete.message› me@x.org ‹delete.drafts›', confirmLabel: '‹delete.confirm›' });
     expect(api.calls('toast.success').at(-1).args[0]).toBe('‹delete.done›');
   });
 
-  it('says that drafts encrypted to a key won\'t open any more, with encryptDrafts on', async () => {
-    for (const [encryptDrafts, message] of [[true, '‹delete.message› me@x.org ‹delete.drafts›'], [false, '‹delete.message› me@x.org']]) {
+  // Also with encryptDrafts off: drafts saved before are still encrypted to the key.
+  it('says that drafts encrypted to a key won\'t open any more', async () => {
+    for (const [encryptDrafts, message] of [[true, '‹delete.message› me@x.org ‹delete.drafts›'], [false, '‹delete.message› me@x.org ‹delete.drafts›']]) {
       const api = fakeApi({ locale: 'xx', translations: { en, xx: pseudo }, settings: { encryptDrafts }, handlers: { 'ui.confirm': async () => false } });
       const { SettingsSection } = makeUi(api, deps({ listKeyRecords: async () => [KEY] }));
       await act(async () => { render(React.createElement(SettingsSection)); });

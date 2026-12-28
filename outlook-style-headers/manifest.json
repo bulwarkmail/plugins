@@ -1,7 +1,7 @@
 {
   "id": "outlook-style-headers",
   "name": "Outlook-style quote headers",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "author": "Bulwark Mail Community",
   "description": "Replaces the quote header of replies and forwards with an Outlook-style block of From, Sent, To, Cc and Subject. The original message follows it without an indent.",
   "type": "hook",
@@ -11,7 +11,7 @@
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-settings.webp"
   ],

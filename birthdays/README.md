@@ -38,7 +38,7 @@ Needs Bulwark Mail 1.24.0 or later.
   same; a summary notification just brings the webmail to the front.
 - **Birthdays in the calendar** (off by default). With "Add birthdays to my
   calendar" on, the plugin keeps one all-day event per contact on the next
-  birthday in your default calendar ("Ada's birthday"), so phones and other
+  birthday in your own default calendar ("Ada's birthday"), so phones and other
   CalDAV clients show them too. After the day has passed it adds the next
   year's; past ones stay as history. When a birthday changes, the event moves
   (and past events on the old date go); when a contact is deleted or its
@@ -67,7 +67,8 @@ use the plugin option only if you want the birthdays on other devices too.
 Each event's description ends with a marker such as `[birthdays:c42]` (the
 contact id). That marker is how the plugin finds its events again, also from
 another browser, so it never makes duplicates, and it removes duplicates two
-browsers made at the same moment. It looks a year back and a year ahead. If
+browsers made at the same moment. Calendars other people share with you are
+left alone. It looks a year back and a year ahead. If
 you delete one of these events by hand, it comes back on the next check; turn
 the setting off, or remove the birthday from the contact, instead. Changes you
 make to the title or date are put back, since the contact is the source.
@@ -80,7 +81,7 @@ make to the title or date are put back, since the contact is the source.
 | Sidebar looks ahead | 30 days | How far ahead the sidebar list looks (1-365). |
 | Birthday reminders | on | Notifications on the day and a few days before. |
 | Early reminder | 3 days | When the early reminder comes (0-30). 0 leaves only the one on the day. Shown while reminders are on. |
-| Add birthdays to my calendar | off | Keep all-day birthday events in the default calendar. Turning it off removes them. |
+| Add birthdays to my calendar | off | Keep all-day birthday events in your own default calendar. Turning it off removes them. |
 
 Everything the plugin shows, the settings included, is translated into all 27
 webmail languages.

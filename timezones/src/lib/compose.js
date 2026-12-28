@@ -22,3 +22,13 @@ export function composeLine({ date, time, fromZone, zones, locale = 'en' }) {
   if (!Number.isFinite(instant)) return '';
   return formatMultiZone(instant, zones, locale);
 }
+
+/**
+ * The line for api.composer.replaceSelection as HTML without a paragraph of
+ * its own, so it goes where the cursor is; `{ text }` becomes a paragraph.
+ * The editor takes bare text as it is, entities too, which a no-break space
+ * (some languages' "3:00 p. m.") would come to it as.
+ */
+export function inlineHtml(line) {
+  return line.replace(/\u00a0/g, ' ');
+}

@@ -1,8 +1,8 @@
-// With the setting encryptDrafts on, a draft is saved encrypted to the user's own
-// certificate: the server keeps the subject and the recipients, and the text, the HTML
+// With the setting encryptDrafts on and Encrypt ticked, a draft is saved encrypted to the
+// user's own certificate: the server keeps the subject and the recipients, and the text, the HTML
 // and the attachments only as CMS. The plugin opens such a draft again for the composer,
 // which sends what it has, not the draft.
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +13,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import * as kit from '../../test-utils/ui-kit.mjs';
+import { fakeKeystore } from './helpers/fake-keystore.mjs';
 import { fakeIndexedDB } from './helpers/fake-indexeddb.mjs';
+import { makeLeaf } from './helpers/test-certificates.mjs';
 import { flipMacByte } from './helpers/auth-enveloped.mjs';
 import { importPkcs12, unlockPrivateKey } from '../src/pkcs12.js';
 import { saveKeyRecord, saveSessionKeys } from '../src/key-storage.js';
@@ -79,29 +81,40 @@ async function unlock(record = keyRecord) {
 }
 
 // The server's blobs: the composer's upload of the attachment, and whatever the plugin uploads.
-// The setting encryptDrafts is on unless a test says otherwise.
-function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: true } } = {}) {
+// The setting encryptDrafts is on and Encrypt ticked by default unless a test says otherwise.
+function plugin({ uploadFails = false, accounts, settings = { encryptDrafts: true }, passphrase, slow, ticked = true, keystore, savedDraft, inDrafts, confirm } = {}) {
   const blobs = new Map([['upload-1', FILE]]);
   let uploads = 0;
   const api = fakeApi({
     id: 'smime',
     settings,
     translations: manifest.locales,
+    ...(keystore ? { hostFeatures: { keystore: true } } : {}),
     handlers: {
+      ...keystore?.handlers,
       'jmap.fetchBlob': async (blobId) => {
         if (!blobs.has(blobId)) throw new Error('blobNotFound');
         return blobs.get(blobId);
       },
       'jmap.uploadBlob': async (bytes, name, type) => {
         if (uploadFails) throw new Error('Upload refused');
+        if (slow) await slow(name);
         const blobId = `blob-${++uploads}`;
         blobs.set(blobId, new Uint8Array(bytes));
         return { blobId, size: bytes.byteLength, type };
       },
       ...(accounts ? { 'user.getAccounts': async () => accounts } : {}),
+      ...(savedDraft ? { 'email.get': async () => savedDraft() } : {}),
+      'mailboxes.list': async () => [{ id: 'theirs', role: 'drafts', isShared: true }, { id: 'mine', role: 'drafts', isShared: false }],
+      'email.list': async ({ mailboxId }) => (mailboxId === 'mine' ? inDrafts : []),
       'ui.setActions': async () => {},
+      'jmap.sendRaw': async () => {},
+      ...(confirm ? { 'ui.confirm': confirm } : {}),
+      // The host shows the dialog until the plugin's check of what was typed passes.
+      'ui.prompt': async ({ validate }) => (passphrase && !(await validate({ pass: passphrase })) ? { pass: passphrase } : null),
     },
   });
+  void api.storage.set('prefs.v1', { defaultSign: false, defaultEncrypt: ticked });
   const mod = { exports: {} };
   new Function('module', 'exports', 'require', code)(mod, mod.exports, (id) => {
     if (id === '@plugin-host') return api;
@@ -137,13 +150,20 @@ const fetched = (saved) => ({
 const toasts = (api) => api.calls('toast.error').map((c) => c.args[0]);
 
 describe('saving a draft', () => {
-  it('leaves the draft as it is with the setting off, as it is by default', async () => {
-    expect(manifest.settingsSchema.encryptDrafts).toMatchObject({ type: 'boolean', default: false });
-    for (const settings of [{}, { encryptDrafts: false }]) {
-      const { api, hooks } = plugin({ settings });
+  it('leaves the draft as it is with the setting off, or with Encrypt not ticked', async () => {
+    expect(manifest.settingsSchema.encryptDrafts).toMatchObject({ type: 'boolean', default: true });
+    for (const options of [{ settings: { encryptDrafts: false } }, { ticked: false }]) {
+      const { api, hooks } = plugin(options);
       expect(await hooks.onBeforeDraftAutoSave(draft())).toBeUndefined();
       expect(api.calls('jmap.uploadBlob')).toEqual([]);
     }
+  });
+
+  it('follows Encrypt in the composer the draft comes from', async () => {
+    const { hooks } = plugin({ ticked: false });
+    await hooks.onAction({ surface: 'composer-options-menu', actionId: 'encrypt', context: { composerId: 'one' } });
+    expect((await hooks.onBeforeDraftAutoSave(draft({ composerId: 'one' }))).body).not.toContain(SECRET);
+    expect(await hooks.onBeforeDraftAutoSave(draft({ composerId: 'two' }))).toBeUndefined();
   });
 
   it('keeps the text, the HTML and the attachment only encrypted, also with the key locked', async () => {
@@ -200,13 +220,60 @@ describe('saving a draft', () => {
     expect(second.body).not.toBe(first.body);
   });
 
-  it('hands back a draft without the text that the server refuses, when an attachment can\'t be encrypted', async () => {
+  it('hands back a draft without the text that can\'t be saved, when an attachment can\'t be encrypted', async () => {
     const { api, hooks } = plugin({ uploadFails: true });
     const saved = await hooks.onBeforeDraftAutoSave(draft());
     const server = JSON.stringify(saved);
     for (const plain of [SECRET, 'plans.pdf', 'application/pdf']) expect(server).not.toContain(plain);
     expect(saved.attachments).toEqual([{ blobId: 'smime-draft-not-encrypted', name: 'smime-draft.p7m', type: 'application/pkcs7-mime', size: 1 }]);
-    expect(toasts(api)).toEqual([en['draft.notSaved']]);
+    // The webmail reads the recipients before it saves: this one fails also on a device that
+    // is offline, where drafts are kept with any attachment.
+    expect(saved.to).toBeNull();
+    // Said once, not at every autosave.
+    await hooks.onBeforeDraftAutoSave(draft({ body: `${SECRET} and more` }));
+    expect(toasts(api)).toEqual([en['draft.notSaved'].replace('{option}', en['compose.encrypt'])]);
+  });
+
+  it('gives up before the webmail does, whatever takes too long, and never saves the text', async () => {
+    const { api, hooks } = plugin({ slow: () => new Promise(() => {}) });
+    const attachment = hooks.onBeforeDraftAutoSave(draft());
+    const hanging = plugin();
+    hanging.api.storage.get = () => new Promise(() => {});
+    hanging.api.user = { getAccounts: () => new Promise(() => {}) };
+    const account = hanging.hooks.onBeforeDraftAutoSave(draft());
+    const started = Date.now();
+    for (const saved of await Promise.all([attachment, account])) {
+      expect(JSON.stringify(saved)).not.toContain(SECRET);
+      expect(saved.to).toBeNull();
+    }
+    expect(Date.now() - started).toBeLessThan(4900);
+    // The upload goes on: the next save finds it done.
+    expect(toasts(api)).toEqual([]);
+  }, 15_000);
+
+  it('saves and sends the attachment also once the composer\'s upload is gone from the server', async () => {
+    const { api, blobs, hooks } = plugin();
+    await hooks.onBeforeDraftAutoSave(draft());
+    blobs.delete('upload-1');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 3_600_000);
+    try {
+      const later = await hooks.onBeforeDraftAutoSave(draft());
+      expect(later.attachments).toEqual([expect.objectContaining({ blobId: 'blob-2' })]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(await hooks.onComposeSend({ ...draft(), to: [FROM], cc: [], bcc: [], textBody: SECRET, sign: false, encrypt: true })).toBe(false);
+    expect(api.calls('jmap.sendRaw')).toHaveLength(1);
+    expect(toasts(api)).toEqual([]);
+  });
+
+  it('never encrypts to a key that can only sign, which could not open the draft', async () => {
+    const signOnly = await makeLeaf(null, { cn: 'Signing', emails: [FROM], keyUsage: ['digitalSignature'], notBefore: new Date(Date.now() - 60_000) });
+    await saveKeyRecord({ ...renewedRecord, id: 'sign-only', certificate: signOnly.der, notBefore: new Date(Date.now() - 60_000).toISOString() });
+    const { hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    await unlock();
+    expect((await hooks.onBeforeEditDraft(fetched(saved))).bodyValues.text.value).toBe(SECRET);
   });
 
   it('leaves the draft as it is without a key', async () => {
@@ -225,7 +292,98 @@ describe('saving a draft', () => {
     const alias = await hooks.onBeforeDraftAutoSave(draft({ fromEmail: 'info@example.com', attachments: [] }));
     expect(alias.body).toContain('-----BEGIN CMS-----');
     expect(alias.body).not.toContain(SECRET);
-    expect(await hooks.onBeforeDraftAutoSave(draft({ fromEmail: 'me@two.example' }))).toBeUndefined();
+    // Encrypt is ticked, so it isn't saved in plain text either.
+    const other = await hooks.onBeforeDraftAutoSave(draft({ fromEmail: 'me@two.example' }));
+    expect(JSON.stringify(other)).not.toContain(SECRET);
+    expect(other.attachments).toEqual([expect.objectContaining({ blobId: 'smime-draft-not-encrypted' })]);
+  });
+
+  it('encrypts to a key of the system store when none is imported, and opens the draft with it', async () => {
+    globalThis.indexedDB = fakeIndexedDB();
+    const keystore = fakeKeystore([{ certificate: fixture('cert.pem').toString(), key: fixture('key.pem').toString() }]);
+    const { hooks } = plugin({ keystore });
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    expect(JSON.stringify(saved)).not.toContain(SECRET);
+    const opened = await hooks.onBeforeEditDraft(fetched(saved));
+    expect(opened.bodyValues.text.value).toBe(SECRET);
+    expect(opened.attachments).toHaveLength(1);
+  });
+});
+
+describe('the version saved before Encrypt was ticked', () => {
+  async function replaced(left) {
+    const it = plugin({ inDrafts: left });
+    await it.hooks.onBeforeDraftAutoSave(draft({ composerId: 'one', draftId: 'draft-1', attachments: [] }));
+    await it.hooks.onDraftAutoSave({ draftId: 'draft-2', subject: 'Plans' });
+    return it.api.calls('toast.warning').map((c) => c.args[0]);
+  }
+
+  it('is named when the server still has it after the encrypted save', async () => {
+    expect(await replaced([{ id: 'draft-2', preview: 'x' }, { id: 'draft-1', preview: SECRET }])).toEqual([en['draft.left']]);
+  });
+
+  it('is not mentioned when it has gone, or was encrypted too', async () => {
+    expect(await replaced([{ id: 'draft-2', preview: 'x' }])).toEqual([]);
+    expect(await replaced([{ id: 'draft-1', preview: `${en['draft.note']} -----BEGIN CMS----- MIIB` }])).toEqual([]);
+  });
+});
+
+describe('a composer opened from an encrypted draft', () => {
+  const click = (hooks, composerId) => hooks.onAction({ surface: 'composer-options-menu', actionId: 'encrypt', context: { composerId } });
+  async function reopened() {
+    const it = plugin({ ticked: false });
+    await click(it.hooks, 'first');
+    const saved = await it.hooks.onBeforeDraftAutoSave(draft({ composerId: 'first', attachments: [] }));
+    await unlock();
+    await it.hooks.onBeforeEditDraft({ ...fetched(saved), to: [{ name: 'Bob', email: 'bob@example.org' }] });
+    return it;
+  }
+  const next = (over) => draft({ composerId: 'second', draftId: 'draft-1', attachments: [], ...over });
+  const ticks = (api) => api.calls('ui.setActionState').filter((c) => c.args[1] === 'encrypt').map((c) => c.args[2]);
+
+  it('has Encrypt ticked with the first save, and goes on saving encrypted', async () => {
+    const { api, hooks } = await reopened();
+    expect((await hooks.onBeforeDraftAutoSave(next())).body).not.toContain(SECRET);
+    expect(ticks(api).at(-1)).toMatchObject({ composerId: 'second', checked: true });
+    expect((await hooks.onBeforeDraftAutoSave(next({ draftId: 'draft-2' }))).body).not.toContain(SECRET);
+  });
+
+  it('has Encrypt ticked when it is sent without a change', async () => {
+    const { api, hooks } = await reopened();
+    await hooks.onBeforeEmailSend({ composerId: 'second', to: ['Bob <bob@example.org>'], cc: [], bcc: [], subject: 'Plans', textBody: SECRET, fromEmail: FROM });
+    expect(ticks(api).at(-1)).toMatchObject({ composerId: 'second', checked: true });
+  });
+
+  // The webmail adds the identity's own Bcc addresses to a send, not to the draft.
+  it('has Encrypt ticked in each composer when two drafts are alike, also with an automatic Bcc', async () => {
+    const { api, hooks } = await reopened();
+    const saved = (await hooks.onBeforeDraftAutoSave(draft({ composerId: 'first', attachments: [] })));
+    await hooks.onBeforeEditDraft({ ...fetched(saved), id: 'draft-9', to: [{ name: 'Bob', email: 'bob@example.org' }] });
+    const send = (composerId) => hooks.onBeforeEmailSend({ composerId, to: ['bob@example.org'], cc: [], bcc: ['archive@example.com'], subject: 'Plans', textBody: SECRET, fromEmail: FROM });
+    for (const composerId of ['second', 'second', 'third']) {
+      await send(composerId);
+      expect(ticks(api).at(-1)).toMatchObject({ composerId, checked: true });
+    }
+    const before = ticks(api).length;
+    await send('fourth');
+    expect(ticks(api)).toHaveLength(before);
+  });
+
+  it('has Encrypt ticked after the webmail moved the composer, which gives it a new id', async () => {
+    const it = plugin({ ticked: false, savedDraft: () => ({ text: saved.body }) });
+    await click(it.hooks, 'first');
+    const saved = await it.hooks.onBeforeDraftAutoSave(draft({ composerId: 'first', attachments: [] }));
+    expect((await it.hooks.onBeforeDraftAutoSave(next({ composerId: 'moved' }))).body).not.toContain(SECRET);
+    expect(ticks(it.api).at(-1)).toMatchObject({ composerId: 'moved', checked: true });
+    const plain = plugin({ ticked: false, savedDraft: () => ({ text: SECRET }) });
+    expect(await plain.hooks.onBeforeDraftAutoSave(next())).toBeUndefined();
+  });
+
+  it('keeps Encrypt unticked when the user unticked it there', async () => {
+    const { hooks } = await reopened();
+    await click(hooks, 'second');
+    await click(hooks, 'second');
+    expect(await hooks.onBeforeDraftAutoSave(next())).toBeUndefined();
   });
 });
 
@@ -255,6 +413,43 @@ describe('opening a saved draft', () => {
     expect(opened.htmlBody).toEqual([{ partId: 'text', type: 'text/plain' }]);
     expect(opened.bodyValues).toEqual({ text: { value: SECRET } });
     expect(opened.attachments).toEqual([]);
+  });
+
+  it('asks for the passphrase when the key is locked, and opens the draft', async () => {
+    const { api, hooks } = plugin({ passphrase: PASS });
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    const opened = await hooks.onBeforeEditDraft(fetched(saved));
+    expect(opened.bodyValues.text.value).toBe(SECRET);
+    expect(api.calls('ui.prompt')).toHaveLength(1);
+    expect(api.calls('ui.prompt')[0].args[0]).toMatchObject({ message: en['draft.note'], confirmLabel: en['unlock.confirm'] });
+    expect(toasts(api)).toEqual([]);
+  });
+
+  it('says so when the attachments take too long, and opens the draft on the next try', async () => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const { api, hooks } = plugin({ slow: (name) => (name === 'attachment' ? held : undefined) });
+    const saved = await hooks.onBeforeDraftAutoSave(draft());
+    await unlock();
+    expect(await hooks.onBeforeEditDraft(fetched(saved))).toBeUndefined();
+    expect(toasts(api)).toEqual([en['draft.slow']]);
+    release();
+    expect((await hooks.onBeforeEditDraft(fetched(saved))).attachments).toHaveLength(1);
+    // The file that was on its way is used, not a second one.
+    expect(api.calls('jmap.uploadBlob').filter((c) => c.args[1] === 'attachment')).toHaveLength(1);
+  }, 15_000);
+
+  it('is neither saved over nor sent while it could not be opened', async () => {
+    const { hooks } = plugin();
+    const saved = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    globalThis.indexedDB = fakeIndexedDB();
+    const elsewhere = plugin();
+    expect(await elsewhere.hooks.onBeforeEditDraft(fetched(saved))).toBeUndefined();
+    const over = await elsewhere.hooks.onBeforeDraftAutoSave(draft({ composerId: 'one', draftId: 'draft-1', body: saved.body, htmlBody: undefined, attachments: [] }));
+    expect(over.to).toBeNull();
+    expect(elsewhere.api.calls('ui.confirm')).toEqual([]);
+    expect(await elsewhere.hooks.onBeforeEmailSend({ to: ['bob@example.org'], subject: 'Plans', textBody: saved.body, fromEmail: FROM })).toBe(false);
+    expect(new Set(toasts(elsewhere.api))).toEqual(new Set([en['banner.undecryptable']]));
   });
 
   it('leaves it as it is with the key locked, and says to unlock it', async () => {
@@ -288,6 +483,138 @@ describe('opening a saved draft', () => {
     await unlock();
     expect(await hooks.onBeforeEditDraft(fetched(sealedDraft(draft(), en['draft.note'], changed, [])))).toBeUndefined();
     expect(toasts(api)).toHaveLength(1);
+  });
+});
+
+// The composer then holds the note and the CMS, with the draft's id and its encrypted parts.
+describe('writing in the composer of a draft that did not open', () => {
+  const TYPED = 'Typed below 5d1e';
+  const composer = (saved, over = {}) => draft({
+    composerId: 'one', draftId: 'draft-1', body: `${saved.body}${TYPED}`, htmlBody: undefined, attachments: saved.attachments, ...over,
+  });
+
+  /** A saved draft that failed to open: with the key locked, or (`keyless`) in a browser without it. */
+  async function unopened({ keyless = false, confirm, ...options } = {}) {
+    const saved = await plugin().hooks.onBeforeDraftAutoSave(draft());
+    if (keyless) globalThis.indexedDB = fakeIndexedDB();
+    const it = plugin({ ...options, confirm });
+    expect(await it.hooks.onBeforeEditDraft(fetched(saved))).toBeUndefined();
+    return { ...it, saved };
+  }
+
+  it('saves the text encrypted as a new draft, also with the setting off and Encrypt not ticked', async () => {
+    for (const options of [{}, { settings: { encryptDrafts: false }, ticked: false }]) {
+      const { api, hooks, saved } = await unopened(options);
+      const first = await hooks.onBeforeDraftAutoSave(composer(saved));
+      expect(first.draftId).toBeUndefined();
+      expect(first.to).toEqual(['Bob <bob@example.org>']);
+      expect(first.attachments).toEqual([]);
+      expect(JSON.stringify(first)).not.toContain(TYPED);
+      expect(api.calls('toast.info').map((c) => c.args[0])).toEqual([en['draft.beside']]);
+
+      // The composer goes on with the new draft's id, which the next save replaces.
+      const second = await hooks.onBeforeDraftAutoSave(composer(saved, { draftId: 'draft-2', body: `${saved.body}${TYPED} on` }));
+      expect(second.draftId).toBe('draft-2');
+      expect(api.calls('toast.info')).toHaveLength(1);
+      await unlock();
+      expect((await hooks.onBeforeEditDraft(fetched(second))).bodyValues).toEqual({ text: { value: `${TYPED} on` } });
+      globalThis.indexedDB = fakeIndexedDB();
+      await saveKeyRecord(keyRecord);
+    }
+  });
+
+  it('leaves the encrypted draft alone also when the user deleted its note and text in the composer', async () => {
+    const { hooks, saved } = await unopened();
+    const next = await hooks.onBeforeDraftAutoSave(composer(saved, { body: TYPED }));
+    expect(next.draftId).toBeUndefined();
+    expect(next.body).not.toContain(TYPED);
+    await unlock();
+    expect((await hooks.onBeforeEditDraft(fetched(next))).bodyValues.text.value).toBe(TYPED);
+  });
+
+  it('keeps an attachment added there, and what was written after a switch to HTML', async () => {
+    const { hooks, saved } = await unopened();
+    const lines = saved.body.trim().split('\r\n').filter(Boolean);
+    const htmlBody = `<p>${lines[0]}</p><p>${lines.slice(1, 3).join('<br>')}</p><p>${lines.slice(3).join('<br>')}</p><p><b>${TYPED}</b></p>`;
+    const next = await hooks.onBeforeDraftAutoSave(composer(saved, { htmlBody, attachments: [...saved.attachments, ...draft().attachments] }));
+    expect(next.attachments).toHaveLength(1);
+    await unlock();
+    const opened = await hooks.onBeforeEditDraft(fetched(next));
+    expect(opened.attachments).toEqual([expect.objectContaining({ name: 'plans.pdf' })]);
+    expect(opened.bodyValues.text.value).toBe(TYPED);
+    expect(opened.bodyValues.html.value).toBe(`<p></p><p></p><p></p><p><b>${TYPED}</b></p>`);
+  });
+
+  it('without a key asks once before it saves the text unencrypted, as a new draft', async () => {
+    const { api, hooks, saved } = await unopened({ keyless: true, confirm: async () => true });
+    const first = await hooks.onBeforeDraftAutoSave(composer(saved));
+    expect(first).toMatchObject({ body: TYPED, draftId: undefined, attachments: [] });
+    expect(api.calls('ui.confirm')[0].args[0]).toEqual({ title: en['draft.plain'], message: en['draft.beside'] });
+    const second = await hooks.onBeforeDraftAutoSave(composer(saved, { draftId: 'draft-2', body: `${saved.body}${TYPED} on` }));
+    expect(second).toMatchObject({ body: `${TYPED} on`, draftId: 'draft-2' });
+    expect(api.calls('ui.confirm')).toHaveLength(1);
+  });
+
+  it('saves nothing after a No, and asks again when the same text is saved again', async () => {
+    const { api, hooks, saved } = await unopened({ keyless: true, confirm: async () => false });
+    const more = composer(saved, { body: `${saved.body}${TYPED} on` });
+    // As in the webmail, each save gives the attachments new ids.
+    const other = { ...more, subject: 'Other plans', attachments: draft().attachments };
+    const later = { ...other, attachments: [{ ...other.attachments[0], draftAttachmentId: 'a2' }] };
+    for (const [next, asked] of [[composer(saved), 1], [more, 1], [other, 1], [later, 2]]) {
+      const refused = await hooks.onBeforeDraftAutoSave(next);
+      expect(refused.to).toBeNull();
+      expect(JSON.stringify(refused)).not.toContain(TYPED);
+      expect(api.calls('ui.confirm')).toHaveLength(asked);
+    }
+  });
+
+  // The webmail's 5 seconds don't run while the dialog is open, up to 10 minutes.
+  it('waits for the answer, and gives up before the webmail does', async () => {
+    let answer;
+    const { api, hooks, saved } = await unopened({ keyless: true, confirm: () => new Promise((resolve) => { answer = resolve; }) });
+    const timers = globalThis.setTimeout;
+    const waits = [];
+    let soon = false;
+    globalThis.setTimeout = (run, ms, ...args) => {
+      if (ms > 4000) waits.push(ms);
+      return timers(run, ms > 4000 && soon ? 20 : ms, ...args);
+    };
+    try {
+      let done = false;
+      const first = hooks.onBeforeDraftAutoSave(composer(saved)).then((result) => { done = true; return result; });
+      await new Promise((resolve) => { timers(resolve, 4300); });
+      expect(done).toBe(false);
+      answer(true);
+      expect((await first).body).toBe(TYPED);
+
+      soon = true;
+      const late = composer(saved, { composerId: 'two' });
+      expect((await hooks.onBeforeDraftAutoSave(late)).to).toBeNull();
+      expect(Math.max(...waits)).toBeLessThan(9.5 * 60_000);
+      answer(true);
+      expect((await hooks.onBeforeDraftAutoSave(late)).body).toBe(TYPED);
+      expect(api.calls('ui.confirm')).toHaveLength(2);
+    } finally {
+      globalThis.setTimeout = timers;
+    }
+  }, 15_000);
+
+  // The other window's page saw the draft fail to open, this one didn't.
+  it('asks also in a composer that came from another window without the note and the text', async () => {
+    const saved = await plugin().hooks.onBeforeDraftAutoSave(draft());
+    globalThis.indexedDB = fakeIndexedDB();
+    const { api, hooks } = plugin({ savedDraft: () => ({ text: saved.body }), confirm: async () => true });
+    const next = await hooks.onBeforeDraftAutoSave(composer(saved, { body: TYPED, attachments: [] }));
+    expect(next).toMatchObject({ body: TYPED, draftId: undefined });
+    expect(api.calls('ui.confirm')).toHaveLength(1);
+  });
+
+  it('asks before it saves unencrypted when the user unticked Encrypt there', async () => {
+    const { api, hooks, saved } = await unopened({ confirm: async () => false });
+    await hooks.onAction({ surface: 'composer-options-menu', actionId: 'encrypt', context: { composerId: 'one' } });
+    expect((await hooks.onBeforeDraftAutoSave(composer(saved))).to).toBeNull();
+    expect(api.calls('ui.confirm')).toHaveLength(1);
   });
 });
 

@@ -17,7 +17,7 @@
  * still counts for the next call: asking again joins the dialog already on screen.
  */
 
-import { parseCertificateDer, extractCertificateInfo } from './certificate-utils.js';
+import { parseCertificateDer, extractCertificateInfo, certificateAddresses } from './certificate-utils.js';
 
 const CHANNEL = 'smime-os-keys';
 // Windows of 30 s each. A send can wait this long for an answer to the consent dialog.
@@ -83,6 +83,15 @@ export function certValidNow(record) {
   return !(new Date(record.notBefore).getTime() > now) && !(new Date(record.notAfter).getTime() < now);
 }
 
+// The imported keys for an address: the ones stored for it first, then those whose
+// certificate names it beside another one.
+function importedFor(imported, email) {
+  const names = (record) => {
+    try { return certificateAddresses(parseCertificateDer(record.certificate)).includes(email); } catch { return false; }
+  };
+  return [...imported.filter((r) => r.email === email), ...imported.filter((r) => r.email !== email && names(r))];
+}
+
 /**
  * The keys for a sender. `signing` is in the order to try them: valid certificates
  * first, OS keys before imported ones. An OS key whose use the user just cancelled comes
@@ -94,7 +103,7 @@ export function certValidNow(record) {
 export function senderKeys(email, imported, os, signCancelled = () => false) {
   const lower = (email || '').toLowerCase();
   const ownOs = os.filter((r) => r.emails.includes(lower));
-  const ownImported = imported.filter((r) => r.email === lower);
+  const ownImported = importedFor(imported, lower);
   const osSigners = ownOs.filter((r) => r.capabilities.canSign);
   const importedSigners = ownImported.filter((r) => r.capabilities?.canSign !== false);
   const signing = [

@@ -1,17 +1,30 @@
 // The api object for UI code. In the background instance activate() sets it;
-// in a slot iframe it is the host module `@plugin-host`.
+// in a slot iframe it is the host module `@plugin-host`, and while a part is
+// drawn for one mail account (PerLogin) that account's own (startLogin).
+
+import { ownApi } from '../lib/login.js';
 
 let current = null;
+let own = null;
 
 export function setApi(api) {
   current = api;
+  own = null;
 }
 
 export function getApi() {
+  if (own) return own;
   if (current) return current;
   // eslint-disable-next-line no-undef -- provided by the sandbox (CommonJS bundle)
   current = require('@plugin-host');
   return current;
+}
+
+/** From here on getApi() is that of the active account, or of the one `login` names. */
+export function startLogin(login) {
+  own = null;
+  own = ownApi(getApi(), login);
+  return own;
 }
 
 export function t(key, vars) {

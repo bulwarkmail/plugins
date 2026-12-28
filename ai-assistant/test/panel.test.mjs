@@ -7,9 +7,11 @@ import { anthropicSse, streamResponse } from './helpers.mjs';
 import { fullNotice } from './notice.mjs';
 import { AssistantPanel, sourceFor, taskForAction } from '../src/ui/Panel.jsx';
 import { undoHint } from '../src/ui/panel/Turns.jsx';
-import { chatKey, pendingKey, COMPOSER_CONTEXT_KEY } from '../src/lib/background.js';
+import { chatKey, composerContextKey, pendingKey } from '../src/lib/background.js';
 import { allStrings } from '../src/lib/i18n.js';
+import { ACCOUNT_KEY } from '../src/lib/accounts.js';
 import { DEFAULT_MODELS } from '../src/lib/config.js';
+import { MAX_INPUT_CHARS } from '../src/lib/prompts.js';
 
 // The chat panel next to the composer and next to an open message.
 
@@ -103,7 +105,7 @@ describe('the composer panel', () => {
 
   it('answers a typed request as a chat, with the message in the system prompt and the tools offered, and inserts a tagged proposal', async () => {
     const api = makeApi({ answers: ['Here it is:\n<text>\nHello Bob, can we meet on Tuesday? I am away on Friday.\n</text>'] });
-    await api.storage.set(COMPOSER_CONTEXT_KEY, { mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch', at: Date.now() });
+    await api.storage.set(composerContextKey('c1'), { mode: 'reply', inReplyToId: 'M9', originalSubject: 'Lunch', at: Date.now() });
     await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
     expect(screen.getByText('Your message')).toBeTruthy();
 
@@ -151,6 +153,93 @@ describe('the composer panel', () => {
     expect(messages[1].content).toContain('<text>');
   });
 
+  it('works on the draft as it is when the request is made, also when it is asked again', async () => {
+    let body = 'Hello Bob.';
+    let failing = true;
+    const api = makeApi({ handlers: {
+      'composer.getBody': async () => ({ text: body }),
+      'proxy.fetch': async () => (failing ? { status: 500, ok: false, headers: {}, body: '' } : streamResponse(anthropicSse(['Better.']))),
+    } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    body = 'Hello Bob. See you on Friday.';
+    await quickAction('Improve');
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toBe('<draft>\nHello Bob. See you on Friday.\n</draft>');
+    failing = false;
+    body = 'Hello Bob. See you on Monday.';
+    await click(button('Try again'));
+    await settled();
+    expect(sentPrompt(api).messages[0].content).toBe('<draft>\nHello Bob. See you on Monday.\n</draft>');
+    body = 'Hello Bob. See you on Tuesday.';
+    await type('is this polite?');
+    await pressEnter();
+    await settled();
+    expect(sentPrompt(api).system).toContain('See you on Tuesday.');
+  });
+
+  it('replaces only the text the answer was made from', async () => {
+    let selected = 'can we meet tuesday?';
+    let body = 'Hello Bob. can we meet tuesday?';
+    const api = makeApi({ answers: ['Could we meet on Tuesday?'], handlers: {
+      'composer.getBody': async () => ({ text: body }),
+      'composer.getSelection': async () => ({ text: selected, empty: !selected }),
+    } });
+    const changed = () => document.querySelector('[data-text-changed]');
+    await mount(api, { composerId: 'c1', selection: { text: selected, empty: false }, focusRequest: 0 });
+    await quickAction('Shorten');
+    await settled();
+    selected = 'Another paragraph.';
+    await click(button('Replace'));
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(api.calls('composer.replaceSelection')).toEqual([]);
+    // Highlighted again, with the line breaks another read of it may have.
+    selected = 'can we meet\ntuesday?';
+    await click(button('Replace'));
+    await waitFor(() => expect(screen.getByText('Replaced')).toBeTruthy());
+    expect(changed()).toBeNull();
+    cleanup();
+
+    await mount(api, { composerId: 'c2', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Shorten');
+    await settled();
+    body += ' Friday works too.';
+    await click(button('Replace message'));
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(api.calls('composer.replaceBody')).toEqual([]);
+    expect(button('Insert at cursor')).toBeTruthy();
+  });
+
+  it('replaces nothing when the message can\'t be read for the comparison', async () => {
+    let away = false;
+    const api = makeApi({ answers: ['Could we meet on Tuesday?'], handlers: {
+      'composer.getBody': async () => { if (away) throw new Error('timed out'); return { text: 'can we meet tuesday?' }; },
+    } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Shorten');
+    await settled();
+    away = true;
+    await click(button('Replace message'));
+    await waitFor(() => expect(screen.getByText(allStrings().en['assistant.apply_failed'])).toBeTruthy());
+    expect(api.calls('composer.replaceBody')).toEqual([]);
+  });
+
+  it('inserts a text written for an empty message at the cursor once the message has text', async () => {
+    let body = '';
+    const api = makeApi({ answers: ['<text>Dear Anna.</text>'], handlers: {
+      'composer.getBody': async () => ({ text: body }),
+      'composer.getSelection': async () => ({ text: '', html: '', empty: true }),
+    } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await type('thank Anna');
+    await pressEnter();
+    await settled();
+    body = 'My own words';
+    await click(button('Insert'));
+    await waitFor(() => expect(screen.getByText('Inserted')).toBeTruthy());
+    expect(api.calls('composer.replaceSelection').map((c) => c.args)).toEqual([['c1', { text: 'Dear Anna.' }]]);
+    expect(api.calls('composer.replaceBody')).toEqual([]);
+  });
+
   it('runs a request handed over from the right-click menu on the text it carries', async () => {
     const api = makeApi({ answers: ['Could we meet on Tuesday?'] });
     await api.storage.set(pendingKey('composer', 'c1'), { action: 'improve', text: 'can we meet tuesday?', at: Date.now() });
@@ -171,6 +260,35 @@ describe('the composer panel', () => {
     expect(screen.getByText('1 of 2 suggestions left')).toBeTruthy();
     await click(button('Replace'));
     await waitFor(() => expect(api.calls('composer.replaceBody')[0].args).toEqual(['c1', { text: 'The cat sat on teh mat' }]));
+  });
+
+  it('offers no replacement and no spelling fixes from an answer that ended at the length limit', async () => {
+    const api = makeApi({ body: 'Teh cat sat on teh mat', handlers: { 'proxy.fetch': async () => streamResponse(anthropicSse(['The cat'], { stop: 'max_tokens' })) } });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Improve');
+    await settled();
+    expect(screen.getByText('The answer is incomplete: it reached the length limit.')).toBeTruthy();
+    expect(button('Replace message').disabled).toBe(true);
+    await quickAction('Fix spelling');
+    await settled();
+    expect(document.querySelectorAll('[data-cut]')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /Accept/ })).toBeNull();
+  });
+
+  it('asks for room for the whole draft, and refuses one that can\'t be sent whole', async () => {
+    const long = 'word '.repeat(2000).trim();
+    const api = makeApi({ body: long });
+    await mount(api, { composerId: 'c1', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Improve');
+    await settled();
+    expect(sentPrompt(api).max_tokens).toBeGreaterThanOrEqual(long.length);
+    cleanup();
+    const tooLong = makeApi({ body: 'x'.repeat(MAX_INPUT_CHARS + 1) });
+    await mount(tooLong, { composerId: 'c2', selection: { text: '', empty: true }, focusRequest: 0 });
+    await quickAction('Improve');
+    await settled();
+    expect(screen.getByRole('alert').textContent).toContain('The text is too long for this model.');
+    expect(tooLong.calls('proxy.fetch')).toEqual([]);
   });
 
   it('retries a failed quick action with the same request', async () => {
@@ -328,6 +446,41 @@ describe('actions in the reader panel', () => {
     await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
     await waitFor(() => expect(document.querySelector('[data-action="archive_message"]').dataset.actionState).toBe('skipped'));
     expect(screen.queryByRole('button', { name: 'Do it' })).toBeNull();
+  });
+});
+
+describe('an account switch with the panel open', () => {
+  const chatOf = (text) => ({ turns: [
+    { id: `${text}-u`, role: 'user', content: text, label: text, emailId: null, at: Date.now() },
+    { id: `${text}-a`, role: 'assistant', content: 'Fine.', status: 'done', show: 'chat', steps: [], replyTo: null, at: Date.now() },
+  ], at: Date.now() });
+
+  it('stops the answer and shows the other account\'s chat, which gets nothing of this one', async () => {
+    const api = makeApi({ handlers: {
+      'user.getAccounts': async () => [{ id: 'a', isActive: true }, { id: 'b', isActive: false }],
+      'proxy.fetch': () => new Promise(() => {}),
+    } });
+    await api.storage.set('chat:reader', chatOf('Question in A'));
+    await mount(api, { email: null, selection: null, focusRequest: 0 });
+    await type('Another one in A');
+    await pressEnter();
+    expect(screen.getByText('Another one in A')).toBeTruthy();
+    // The storage is the other account's now.
+    await api.storage.set('chat:reader', chatOf('Question in B'));
+    await act(async () => { await api.storage.set(ACCOUNT_KEY, { accountId: 'b', at: 1 }); });
+    expect(await screen.findByText('Question in B')).toBeTruthy();
+    expect(screen.queryByText('Question in A')).toBeNull();
+    expect(screen.queryByText('Another one in A')).toBeNull();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
+    expect((await api.storage.get('chat:reader')).turns.map((x) => x.id)).toEqual(['Question in B-u', 'Question in B-a']);
+  });
+
+  it('goes on when another tab switched to the account shown here', async () => {
+    const api = makeApi({ handlers: { 'user.getAccounts': async () => [{ id: 'a', isActive: true }] } });
+    await mount(api, { email: null, selection: null, focusRequest: 0 });
+    await type('half a question');
+    await act(async () => { await api.storage.set(ACCOUNT_KEY, { accountId: 'a', at: 1 }); });
+    expect(screen.getByRole('textbox', { name: 'Message to the assistant' }).value).toBe('half a question');
   });
 });
 
@@ -591,7 +744,24 @@ describe('the reader panel', () => {
     await click(button('Open as reply'));
     // The host replies only to the open message: the panel opens M1 first.
     await waitFor(() => expect(api.calls('compose.reply').map((c) => c.args)).toEqual([['M1', { text: 'Hi Carol, Thursday works.' }]]));
-    expect(api.calls('ui.openEmail').map((c) => c.args[0])).toEqual(['M1']);
+    expect(api.calls('ui.openEmail').map((c) => c.args)).toEqual([[{ id: 'M1' }]]);
+  });
+
+  it('opens a drafted reply to a team mailbox message in its account, also when the open one has the same id', async () => {
+    const api = makeApi({ answers: ['<text>Hi Carol, Thursday works.</text>'], handlers: {
+      'ui.openEmail': async () => true,
+      'mailboxes.list': async () => [{ id: 'inbox', name: 'Inbox', role: 'inbox' }, { id: 'g:inbox', name: 'Inbox', role: 'inbox' }],
+      // The webmail leaves the account out of the open message when the list shows one account only.
+      'email.get': async (id) => ({ ...EMAIL, id, accountId: 'g' }),
+    } });
+    const view = await mount(api, { email: EMAIL, selection: { text: '' }, focusRequest: 0 });
+    await type('draft a reply');
+    await pressEnter();
+    await settled();
+    await act(async () => { view.rerender(React.createElement(AssistantPanel, { api, email: { ...EMAIL, accountId: 'own', subject: 'Other' }, selection: { text: '' }, focusRequest: 0 })); });
+    await click(button('Open as reply'));
+    await waitFor(() => expect(api.calls('compose.reply')).toHaveLength(1));
+    expect(api.calls('ui.openEmail').map((c) => c.args)).toEqual([[{ id: 'M1', accountId: 'g' }]]);
   });
 
   it('shows the model\'s lookups as steps', async () => {

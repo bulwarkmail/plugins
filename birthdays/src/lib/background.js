@@ -29,6 +29,13 @@ export const CALENDAR_KEY = 'calendarEvents';
  */
 export const LOCK_KEY = 'calendarLock';
 export const LOCK_MS = 30 * 1000;
+/**
+ * After an account switch reminders and the calendar wait this long: the
+ * account's own settings arrive from the server a moment later, and without
+ * them it could be reminded, or its birthday events added or removed,
+ * against its choice.
+ */
+export const SWITCH_WAIT_MS = 10 * 1000;
 
 export function createBackground(api, { now = () => new Date() } = {}) {
   let birthdays = [];
@@ -38,10 +45,15 @@ export function createBackground(api, { now = () => new Date() } = {}) {
   let again = false;
   let timer = null;
   let calendarErrorShown = false;
-  let lockRetry = null;
+  let laterRun = null;
   let loaded = false;
   let expanded = false;
   let readError = '';
+  // Goes up when another account becomes the active one. Every host call
+  // works on the account active at that moment, so a check that began before
+  // a switch stops at its next step.
+  let accountRun = 0;
+  let settledAt = 0;
 
   /** Hands the host the sidebar rows; nothing before the first read, so no false "none". */
   function show() {
@@ -52,9 +64,16 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     Promise.resolve(api.ui.setSidebarSection(section)).catch((err) => api.log.warn('could not show the sidebar section', err));
   }
 
-  async function remind(today) {
+  /** Checks once more after `time` (ms). */
+  function runAfter(time) {
+    clearTimeout(laterRun);
+    laterRun = setTimeout(() => { void run(); }, time - now().getTime() + 1000);
+  }
+
+  async function remind(today, stopped) {
     const settings = readSettings(api.plugin.settings);
     const sent = (await api.storage.get(SENT_KEY)) ?? {};
+    if (stopped()) return;
     const due = dueReminders(birthdays, today, settings, sent);
     // Recorded before they are shown: a second open tab reads the record
     // and stays quiet. Synced, so the account's other browsers do too.
@@ -68,30 +87,33 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     }
   }
 
-  async function calendar(today) {
+  async function calendar(today, stopped) {
     const { addToCalendar } = readSettings(api.plugin.settings);
     const hasEvents = (await api.storage.get(CALENDAR_KEY)) === true;
-    if (!addToCalendar && !hasEvents) return;
+    if (stopped() || (!addToCalendar && !hasEvents)) return;
     const lockedUntil = Number(await api.storage.get(LOCK_KEY)) || 0;
+    if (stopped()) return;
     if (lockedUntil > now().getTime()) {
       // Another tab is at it; look again once its lock runs out.
-      clearTimeout(lockRetry);
-      lockRetry = setTimeout(() => { void run(); }, lockedUntil - now().getTime() + 1000);
+      runAfter(lockedUntil);
       return;
     }
     const beat = () => api.storage.set(LOCK_KEY, now().getTime() + LOCK_MS);
     await beat();
+    if (stopped()) return;
     let failure = null;
     try {
       if (addToCalendar) await api.storage.set(CALENDAR_KEY, true);
-      const result = await syncCalendar(api, { birthdays, today, enabled: addToCalendar, beat });
+      const result = await syncCalendar(api, { birthdays, today, enabled: addToCalendar, beat, stopped });
       failure = result.error;
-      if (!failure && !addToCalendar) await api.storage.remove(CALENDAR_KEY);
+      if (!stopped() && !failure && !addToCalendar) await api.storage.remove(CALENDAR_KEY);
     } catch (err) {
       failure = err;
     } finally {
-      await api.storage.remove(LOCK_KEY);
+      // After a switch the lock runs out by itself: the one in reach is the other account's.
+      if (!stopped()) await api.storage.remove(LOCK_KEY);
     }
+    if (stopped()) return;
     if (failure) {
       api.log.warn('calendar sync failed', failure);
       // Once per session: the next hourly try would only repeat it.
@@ -106,9 +128,14 @@ export function createBackground(api, { now = () => new Date() } = {}) {
 
   async function check() {
     const today = localToday(now());
+    const mine = accountRun;
+    const stopped = () => mine !== accountRun;
     try {
-      birthdays = birthdaysFromContacts(await api.contacts.list());
+      const contacts = await api.contacts.list();
+      if (stopped()) return;
+      birthdays = birthdaysFromContacts(contacts);
     } catch (err) {
+      if (stopped()) return;
       // No session yet, or the server is away: try again on the next tick.
       // Rows read earlier stay; without any, the section says why.
       api.log.warn('could not read the contacts', err);
@@ -121,8 +148,13 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     lastDay = today;
     lastRunAt = now().getTime();
     show();
-    await remind(today);
-    await calendar(today);
+    if (settledAt > now().getTime()) {
+      // The account was just switched: the rest waits for its settings.
+      runAfter(settledAt);
+      return;
+    }
+    await remind(today, stopped);
+    if (!stopped()) await calendar(today, stopped);
   }
 
   /** One check at a time; a request during a check runs one more after it. */
@@ -158,6 +190,21 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     onInterval: () => {
       const stale = localToday(now()) !== lastDay || now().getTime() - lastRunAt >= RECHECK_MS;
       return stale ? run() : undefined;
+    },
+    // The check under way belongs to the account before; the new one gets its own.
+    onAccountSwitch: () => {
+      accountRun += 1;
+      settledAt = now().getTime() + SWITCH_WAIT_MS;
+      lastDay = null;
+      calendarErrorShown = false;
+      clearTimeout(laterRun);
+      // The rows of the account before go at once.
+      birthdays = [];
+      loaded = false;
+      expanded = false;
+      readError = '';
+      Promise.resolve(api.ui.setSidebarSection(null)).catch((err) => api.log.warn('could not clear the sidebar section', err));
+      return run();
     },
     onAfterContactCreate: runSoon,
     onAfterContactUpdate: runSoon,

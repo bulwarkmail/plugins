@@ -54,6 +54,23 @@ describe('the structure of a message with an image in its text', () => {
     expect(tree(raw)).toEqual(['multipart/mixed', ['multipart/related', 'text/html', 'image/png'], 'application/pdf']);
   });
 
+  it('is read back with the cid of the image, and none on an ordinary attachment', () => {
+    const { attachments } = parseMime(buildMimeMessage({ ...base, htmlBody: html, attachments: [image, pdf] }));
+    expect(attachments.map((a) => [a.name, a.cid])).toEqual([['logo.png', 'img1@example.com'], ['a.pdf', undefined]]);
+  });
+
+  it('is read back without a cid where the text does not show the picture, so it is listed', () => {
+    const photo = [
+      'Content-Type: multipart/mixed; boundary="b"', '',
+      '--b', 'Content-Type: text/html', '', '<p>See the photo.</p>',
+      '--b', 'Content-Type: image/jpeg; name="photo.jpg"', 'Content-ID: <photo@example.com>', 'Content-Transfer-Encoding: base64', '', 'UA==',
+      '--b--', '',
+    ].join('\r\n');
+    const [attachment] = parseMime(enc(photo)).attachments;
+    expect(attachment.name).toBe('photo.jpg');
+    expect(attachment.cid).toBeUndefined();
+  });
+
   it('leaves a message without an image in its text as it was', () => {
     expect(tree(entity({ textBody: 'text', htmlBody: '<p>x</p>', attachments: [pdf] })))
       .toEqual(['multipart/mixed', ['multipart/alternative', 'text/plain', 'text/html'], 'application/pdf']);

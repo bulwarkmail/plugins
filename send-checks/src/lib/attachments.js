@@ -63,11 +63,22 @@ export function isEmptyList(list) {
   return list.extensions.size === 0 && list.types.size === 0;
 }
 
-/** The extensions of a file name, last one last ("invoice.pdf.exe" → ["pdf", "exe"]). */
+/** What follows each dot of a file name, in lower case. */
+function dotParts(name) {
+  return String(name ?? '').toLowerCase().trim().replace(/[.\s]+$/, '').split('.').slice(1).map((p) => p.trim());
+}
+
+/** The usual extensions of a file name, last one last ("invoice.pdf.exe" → ["pdf", "exe"]). */
 export function extensionsOf(name) {
-  const parts = String(name ?? '').toLowerCase().trim().replace(/[.\s]+$/, '').split('.');
-  if (parts.length < 2) return [];
-  return parts.slice(1).filter((p) => /^[a-z0-9]{1,10}$/.test(p) && !/^\d+$/.test(p));
+  return dotParts(name).filter((p) => /^[a-z0-9]{1,10}$/.test(p) && !/^\d+$/.test(p));
+}
+
+/**
+ * What follows the last dot, however long or unusual ("invoice.pdf.appinstaller" →
+ * "appinstaller"). A number alone is no type: "report.pdf.2" is a pdf.
+ */
+function lastExtension(name) {
+  return dotParts(name).filter((p) => p && !/^\d+$/.test(p)).pop() ?? '';
 }
 
 function typeMatches(type, types) {
@@ -93,8 +104,8 @@ function sniffedTypesFor(extensions) {
  * is set and it isn't on it); `type` names what matched, for the message.
  */
 export function typeProblem(file, blocked, allowed) {
-  const exts = extensionsOf(file.name);
-  const last = exts[exts.length - 1] ?? '';
+  const last = lastExtension(file.name);
+  const lastUsual = extensionsOf(file.name).pop() ?? '';
   const sniffed = typeof file.sniffedType === 'string' ? file.sniffedType.toLowerCase() : '';
   // A ZIP-based document (docx, odt...) is sniffed as zip, and an old
   // Office file as an OLE compound file like an installer; that says
@@ -106,9 +117,11 @@ export function typeProblem(file, blocked, allowed) {
   const blocksPrograms = [...blocked.extensions].some((e) => PROGRAM_EXTENSIONS.has(e));
 
   if (!isEmptyList(blocked)) {
-    if (last && blocked.extensions.has(last)) return { reason: 'blocked', type: last };
-    // A double extension: "invoice.pdf.exe" ends in exe, caught above;
-    // "report.exe.txt" doesn't run, so only the last one counts.
+    // A double extension: "invoice.pdf.exe" ends in exe; "report.exe.txt" doesn't
+    // run, so only the last one counts, and before an unusual one the last usual one.
+    for (const ext of [last, lastUsual]) {
+      if (ext && blocked.extensions.has(ext)) return { reason: 'blocked', type: ext };
+    }
     if (sniffedCounts && (typeMatches(sniffed, blocked.types) || sniffedTypesFor(blocked.extensions).has(sniffed)
       || (blocksPrograms && PROGRAM_TYPES.has(sniffed)))) {
       return { reason: 'blocked', type: sniffed };

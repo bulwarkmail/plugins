@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createServer } from 'node:http';
 import { createHandler } from '../server/lib/handler.js';
+import { verifyToken } from '../server/lib/oidc.js';
 
 const JITSI = 'https://meet.example.com';
 const SECRET = 'test-secret';
@@ -79,5 +80,30 @@ describe('jitsi sidecar', () => {
     const { status, body } = await post('bob', { action: 'join', url: made.url });
     expect(status).toBe(200);
     expect(body.url).toBe(made.url);
+  });
+});
+
+describe('whose access tokens count', () => {
+  const jwt = (claims) => ['{"alg":"none"}', JSON.stringify(claims), 'signature'].map((part) => Buffer.from(part).toString('base64url')).join('.');
+
+  it('takes only tokens issued for the audience, when one is set', async () => {
+    // An issuer that accepts every token but one.
+    server = createServer((req, res) => {
+      if (req.headers.authorization === 'Bearer expired') res.statusCode = 401;
+      res.end(JSON.stringify(req.url === '/userinfo'
+        ? { sub: 'alice-id' }
+        : { userinfo_endpoint: `http://127.0.0.1:${server.address().port}/userinfo` }));
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const issuer = `http://127.0.0.1:${server.address().port}`;
+    const alice = { sub: 'alice-id' };
+
+    for (const claims of [{ aud: 'bulwark' }, { aud: ['api', 'bulwark'] }, { aud: 'api', azp: 'bulwark' }, { client_id: 'bulwark' }]) {
+      expect(await verifyToken(jwt(claims), issuer, 'bulwark')).toEqual(alice);
+    }
+    for (const token of [jwt({ aud: 'wiki', azp: 'wiki' }), jwt({ aud: 'bulwark-test' }), jwt(null), 'opaque-token', 'expired']) {
+      expect(await verifyToken(token, issuer, 'bulwark')).toBeNull();
+    }
+    expect(await verifyToken('opaque-token', issuer)).toEqual(alice);
   });
 });

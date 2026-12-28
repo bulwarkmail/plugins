@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.1.2 (2026-12-26)
+
+### Changed
+- A new banner that shows the plugin itself
+
+## 2.1.1 (2026-12-26)
+
+### Fixed
+- Domains you always trust are kept for each account, and a second tab or device no longer overwrites them
+
 ## 2.1.0 (2026-12-16)
 
 ### Changed

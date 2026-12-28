@@ -125,6 +125,56 @@ describe('a recipient certificate imported under one account', () => {
   });
 });
 
+describe('the verdict above a message', () => {
+  const opened = (accountId) => ({ email: { id: 'm1', ...(accountId ? { accountId } : {}), headers: { 'Content-Type': OPAQUE_SIGNED } } });
+  const signed = { id: 'm1', contentType: OPAQUE_SIGNED, blobId: 'raw', from: [{ email: BOB }] };
+
+  async function openedByFirst() {
+    active = FIRST;
+    await saveTrusted({ id: 'ca', kind: 'issuer', certificate: ca.der.buffer.slice(0), fingerprint: await computeFingerprint(ca.der) });
+    const p = plugin(FIRST, opaqueMessage(signedByBob, BOB));
+    await p.hooks.onReaderNotices([], opened());
+    await p.hooks.onRenderEmailBody({ html: '', text: '' }, signed);
+    return p;
+  }
+
+  it('is not shown above another mailbox\'s message with the same id', async () => {
+    const { hooks } = await openedByFirst();
+    expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('success');
+    expect((await hooks.onReaderNotices([], opened('team')))[0].tone).toBe('info');
+    expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('success');
+  });
+
+  it('is told apart by the parts of the message where the host names no account', async () => {
+    const parts = (blobId) => [{ type: 'application/pkcs7-mime', name: 'smime.p7m', blobId }];
+    const view = (blobId) => ({ email: { ...opened().email, attachments: parts(blobId) } });
+    const { hooks } = await openedByFirst();
+    await hooks.onRenderEmailBody({ html: '', text: '' }, { ...signed, attachments: parts('own') });
+    expect((await hooks.onReaderNotices([], view('own')))[0].tone).toBe('success');
+    expect((await hooks.onReaderNotices([], view('shared')))[0].tone).toBe('info');
+  });
+
+  it('is dropped when another message with that id was opened before it was ready', async () => {
+    active = FIRST;
+    let arrive;
+    const { api, hooks } = plugin(FIRST, new Promise((resolve) => { arrive = resolve; }));
+    const first = hooks.onRenderEmailBody({ html: '', text: '' }, signed);
+    await hooks.onRenderEmailBody({ html: '', text: '' }, { id: 'm1', contentType: 'text/plain', blobId: 'other' });
+    arrive(opaqueMessage(signedByBob, BOB));
+    await first;
+    expect(await api.storage.get('verify:m1')).toBeNull();
+    expect(api.calls('ui.setReaderNotices')).toEqual([]);
+  });
+
+  it('is gone after a switch to another login', async () => {
+    const { api, hooks } = await openedByFirst();
+    await hooks.onAccountSwitch();
+    // The host keeps storage per login.
+    await api.storage.remove('verify:m1');
+    expect((await hooks.onReaderNotices([], opened()))[0].tone).toBe('info');
+  });
+});
+
 describe('trusted issuers, trusted certificates and choices', () => {
   it('count only for the account that added them', async () => {
     active = FIRST;

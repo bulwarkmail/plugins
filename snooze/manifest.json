@@ -1,7 +1,7 @@
 {
   "id": "snooze",
   "name": "Snooze",
-  "version": "0.1.4",
+  "version": "0.1.7",
   "author": "tioan",
   "description": "Put a message aside until a date and time. It comes back to your inbox, unread, when the time has come: a job on the mail server moves it back, so it works with the browser closed. Needs a job on the mail server that reads the same keyword.",
   "type": "ui-extension",
@@ -14,6 +14,8 @@
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.22.2",
+  "icon": "media/icon.svg",
+  "banner": "media/banner.webp",
   "settingsSchema": {
     "timeZone": {
       "type": "string",
@@ -87,6 +89,7 @@
       "toast.failed": "Snooze did not work",
       "toast.noFolder": "The folder “{folder}” does not exist. Ask your administrator to create it.",
       "toast.noInbox": "Your account has no inbox.",
+      "toast.noSettings": "The snooze settings could not be loaded, so nothing was changed. Try again in a moment.",
       "badge.title": "Snoozed until {when}"
     },
     "de": {
@@ -121,6 +124,7 @@
       "toast.failed": "Zurückstellen hat nicht funktioniert",
       "toast.noFolder": "Der Ordner „{folder}“ existiert nicht. Bitte den Administrator, ihn anzulegen.",
       "toast.noInbox": "Dein Konto hat keinen Posteingang.",
+      "toast.noSettings": "Die Einstellungen zum Zurückstellen konnten nicht geladen werden, daher wurde nichts geändert. Bitte gleich noch einmal versuchen.",
       "badge.title": "Zurückgestellt bis {when}"
     }
   }

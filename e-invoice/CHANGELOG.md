@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.1.3 (2026-12-27)
+
+### Security
+- An invoice whose sender checks failed is no longer forwarded on its own. You can still forward it yourself
+
+## 1.1.2 (2026-12-27)
+
+### Changed
+- A new banner that shows the plugin itself
+
+## 1.1.1 (2026-12-26)
+
+### Fixed
+- Automatic forwarding sends each invoice once, also with Bulwark open in several tabs, tries again after a failure and says when it gives up
+- All invoices of a message are forwarded when only the invoice file is sent
+- Nothing is forwarded from messages marked as junk or phishing
+- An attachment that couldn't be downloaded is looked at again later
+- Each account keeps its own invoice records after a switch
+- Large PDF files are read quickly
+
 ## 1.1.0 (2026-12-16)
 
 ### Changed

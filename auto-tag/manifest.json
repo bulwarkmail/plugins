@@ -1,7 +1,7 @@
 {
   "id": "auto-tag",
   "name": "Auto tag",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "author": "Bulwark Mail Community",
   "description": "Tags new mail as Newsletter, Invoice or GitHub while the webmail is open.",
   "type": "hook",
@@ -13,7 +13,7 @@
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
   "icon": "media/icon.svg",
-  "banner": "media/banner.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-settings.webp"
   ],

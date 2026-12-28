@@ -16,6 +16,7 @@ function cleanItem(a) {
     type: String(a.type || ''),
     size: Number(a.size) || 0,
     takenAt: String(a.takenAt || ''),
+    ...(a.localTime === true ? { localTime: true } : {}),
   };
 }
 
@@ -36,6 +37,11 @@ export async function readRecent(api) {
   } catch {
     return null;
   }
+}
+
+/** Forget them: the account was disconnected. */
+export async function forgetRecent(api) {
+  try { await api.storage.remove(RECENT_KEY); } catch { /* storage blocked: nothing was kept */ }
 }
 
 /** Store the first page of the newest photos and/or the albums. */

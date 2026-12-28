@@ -97,16 +97,19 @@ async function pkcs12KDF(password, salt, iterations, id, needed) {
   return result.slice(0, needed);
 }
 
-/** Encode a password as BMP string with trailing NUL pair (RFC 7292 §B.1). */
+/**
+ * A password (UTF-8 bytes, else Latin-1) as BMP string with trailing NUL pair (RFC 7292
+ * §B.1): each UTF-16 unit, big-endian.
+ */
 function passwordToBMP(password) {
-  const passView = new Uint8Array(password);
-  const bmp = new Uint8Array(passView.length * 2 + 2);
-  for (let i = 0; i < passView.length; i++) {
-    bmp[i * 2] = 0;
-    bmp[i * 2 + 1] = passView[i];
+  const bytes = new Uint8Array(password);
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = Array.from(bytes, (b) => String.fromCharCode(b)).join(''); }
+  const bmp = new Uint8Array(text.length * 2 + 2);
+  for (let i = 0; i < text.length; i++) {
+    bmp[i * 2] = text.charCodeAt(i) >> 8;
+    bmp[i * 2 + 1] = text.charCodeAt(i) & 0xff;
   }
-  bmp[bmp.length - 2] = 0;
-  bmp[bmp.length - 1] = 0;
   return bmp;
 }
 

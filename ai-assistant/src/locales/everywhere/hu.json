@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "Egy panel e nézetek mellett. A gombja vagy az Alt+A nyitja meg.",
   "brief.label": "Mi újság",
   "brief.unread": "Olvasatlan ekkor óta: {time}",
+  "brief.more": "Csak a legújabb üzeneteket néztük át. Lehetnek régebbi olvasatlan levelek is.",
   "brief.today": "Ma",
   "brief.no_events": "Ma nincs semmi a naptárában.",
   "brief.tasks": "Esedékes feladatok",

@@ -32,6 +32,7 @@ async function load(api) {
 // Hook → the permission the webmail requires for it (lib/plugin-hook-catalog.ts).
 const HOOK_PERMISSIONS = {
   onAppReady: 'app:lifecycle',
+  onAccountSwitch: 'app:lifecycle',
   onInterval: 'app:lifecycle',
   onAfterContactCreate: 'contacts:read',
   onAfterContactUpdate: 'contacts:read',

@@ -4,7 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Picker } from '../src/ui/Picker.jsx';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
-import { setApi } from '../src/ui/host.js';
+import { formatDate, setApi } from '../src/ui/host.js';
 import { createQueue } from '../src/lib/queue.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -99,6 +99,18 @@ describe('From Immich picker', () => {
     view = await mount({ composerId: 'c-3', onClose: () => {} });
     expect(button(view.container, 'connect.button')).toBeTruthy();
     expect(view.container.querySelector('button[aria-pressed]')).toBeNull();
+  });
+});
+
+describe('formatDate', () => {
+  const zone = process.env.TZ;
+  afterEach(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+
+  it('shows the day a photo was taken there, in every zone', () => {
+    process.env.TZ = 'America/New_York';
+    setApi(fakeApi());
+    expect(formatDate('2026-05-05T02:00:00.000Z', { localTime: true })).toBe('May 5, 2026');
+    expect(formatDate('2026-05-05T02:00:00.000Z')).toBe('May 4, 2026');
   });
 });
 

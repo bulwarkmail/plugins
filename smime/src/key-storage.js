@@ -260,6 +260,15 @@ export async function saveCertificateAnswer(email, fingerprint, accepted, covers
   await putOwned(db, CHOICES_STORE, { id, email: String(email).toLowerCase(), fingerprint, accepted, covers, at: Date.now() });
 }
 
+/** Forgets the user's answers about a certificate, for every address, so they are asked again. */
+export async function forgetCertificateAnswers(fingerprint) {
+  const db = await openTrustDB();
+  const wanted = String(fingerprint || '').toLowerCase();
+  for (const c of await listOwned(db, CHOICES_STORE)) {
+    if (typeof c.accepted === 'boolean' && String(c.fingerprint).toLowerCase() === wanted) await deleteOwned(db, CHOICES_STORE, c.id);
+  }
+}
+
 // ── Session (unlocked) key CRUD ─────────────────────────────────────
 // Each entry: { id, format, usedAt, signingKey, decryptionKey?, sealedPkcs8? }
 // sealedPkcs8 is { key, iv, data }, set for RSA keys (session-keys.js).

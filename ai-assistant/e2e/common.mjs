@@ -70,7 +70,7 @@ export async function composeWith(page, text) {
     if (lines[i]) await box.pressSequentially(lines[i], { delay: 5 });
   }
   if (text) await expect(box).toContainText(lines.at(-1) || lines[0]);
-  // onDraftChange (the subject) is debounced.
+  // Give the composer a moment after the last change.
   await page.waitForTimeout(1500);
 }
 

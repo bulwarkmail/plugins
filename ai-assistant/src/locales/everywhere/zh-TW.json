@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "這些檢視旁的面板。按它的按鈕或 Alt+A 開啟。",
   "brief.label": "近況摘要",
   "brief.unread": "自 {time} 起未讀",
+  "brief.more": "僅查看了最新的郵件，可能還有更早的未讀郵件。",
   "brief.today": "今天",
   "brief.no_events": "今天行事曆上沒有安排。",
   "brief.tasks": "到期工作",

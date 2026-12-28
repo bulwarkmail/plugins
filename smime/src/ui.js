@@ -51,7 +51,8 @@ export function signatureChecks(status, t, locale) {
   // like verifyStatus does, rather than calling an expired certificate valid.
   const certExpired = status.certExpired ?? isExpired(cert.notAfter);
   const certNotYetValid = status.certNotYetValid ?? new Date(cert.notBefore).getTime() > Date.now();
-  if (certExpired) checks.push({ tone: 'bad', text: t('check.expired', { date: fmtDateTime(cert.notAfter, locale) }) });
+  if (status.certExpiredSince) checks.push({ tone: 'info', text: t('check.expiredSince') });
+  else if (certExpired) checks.push({ tone: 'bad', text: t('check.expired', { date: fmtDateTime(cert.notAfter, locale) }) });
   else if (certNotYetValid) checks.push({ tone: 'bad', text: t('check.notYetValid', { date: fmtDateTime(cert.notBefore, locale) }) });
   else checks.push({ tone: 'ok', text: t('check.validUntil', { date: fmtDate(cert.notAfter, locale) }) });
 
@@ -194,6 +195,7 @@ export function bannerRows(status, { t } = {}) {
       // No verdict yet (the guess from the header): nothing about it reads as checked.
       rows.push({ icon: 'signature', eyebrow, text: t('banner.signed'), tone: 'info' });
     }
+    if (status.signatureValid && status.certExpiredSince) rows.push({ icon: 'info-circle', eyebrow, text: t('check.expiredSince'), tone: 'info' });
   }
   // Only a part below the top level is signed: unverified, and the rest of the message is outside it.
   if (status.partlySigned) rows.push({ icon: 'alert-triangle', eyebrow: t('banner.signature'), text: t('banner.partlySigned'), tone: 'warning' });
@@ -286,7 +288,9 @@ export function makeUi(host, deps) {
         deps.listKeyRecords(), deps.listPublicCerts(), deps.getPrefs(),
         deps.listTrusted ? deps.listTrusted() : [], describeAdminIssuers(),
       ]);
-      setKeys(k); setCerts(c); setPrefsState(p); setTrusted(tr); setAdminTrusted(admin);
+      setKeys(k); setPrefsState(p);
+      setCerts(c.map((cert) => ({ ...cert, addresses: deps.recipientAddresses?.(cert) || [cert.email].filter(Boolean) })));
+      setTrusted(tr); setAdminTrusted(admin);
       setUnverified(deps.unverifiedFromMail ? await deps.unverifiedFromMail(c) : new Set());
       const u = {};
       for (const rec of k) u[rec.id] = !!(await deps.getSessionKeys(rec.id));
@@ -338,9 +342,10 @@ export function makeUi(host, deps) {
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const { keyRecord } = await deps.importPkcs12(buf, p12pass, storagePass);
-        await deps.saveKeyRecord(keyRecord);
-        host.toast.success(keyRecord.email ? t('import.done', { email: keyRecord.email }) : t('import.doneNoEmail'));
+        const { keyRecords } = await deps.importPkcs12(buf, p12pass, storagePass);
+        for (const record of keyRecords) await deps.saveKeyRecord(record);
+        const email = [...new Set(keyRecords.map((r) => r.email).filter(Boolean))].join(', ');
+        host.toast.success(email ? t('import.done', { email }) : t('import.doneNoEmail'));
         await changed();
       } catch (err) {
         host.toast.error(t('import.failed', { error: errorMessage(t, err) }));
@@ -382,11 +387,12 @@ export function makeUi(host, deps) {
 
     async function removeKey(rec) {
       const message = rec.email ? t('delete.message', { email: rec.email }) : t('delete.messageNoEmail');
-      // Drafts saved with encryptDrafts on are encrypted to this key, and only to it.
-      const drafts = host.plugin?.settings?.encryptDrafts === true ? t('delete.drafts') : '';
+      // Encrypted drafts (drafts.js) are encrypted to this key, and only to it, also when the
+      // setting is off by now.
+      const drafts = t('delete.drafts');
       const ok = await host.ui.confirm({
         title: t('delete.title'),
-        message: drafts ? `${message}${/[。！？]$/.test(message) ? '' : ' '}${drafts}` : message,
+        message: `${message}${/[。！？]$/.test(message) ? '' : ' '}${drafts}`,
         danger: true,
         confirmLabel: t('delete.confirm'),
       });
@@ -397,29 +403,53 @@ export function makeUi(host, deps) {
       await changed();
     }
 
+    // The certificates in a picked file: a PEM file may hold several, a DER file holds one.
+    // `onDamaged` gets the error of each one that can't be read.
+    function readCertificates(buf, onDamaged) {
+      const pem = deps.pemCertificates(new TextDecoder().decode(buf), onDamaged);
+      return (pem.length ? pem : [buf]).flatMap((der) => {
+        try { return [deps.parseCertificatePemOrDer(der)]; } catch (err) { onDamaged(err); return []; }
+      });
+    }
+
+    // Everyone's certificate in the file. Left out are certificates without an address, and in
+    // a file with several the issuers, except a self-signed one that issued none of the others:
+    // people's own are often marked as an issuer's too. A damaged certificate doesn't keep the
+    // others out, and is said.
     async function importCertFile() {
       const file = certFileRef.current && certFileRef.current.files && certFileRef.current.files[0];
       if (!file) return;
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const cert = deps.parseCertificatePemOrDer(buf);
-        const der = cert.toSchema(true).toBER(false);
-        const info = await deps.extractCertificateInfo(cert, der);
-        const email = (info.emailAddresses[0] || '').toLowerCase();
-        if (!email) throw new Error(t('certificates.noEmail'));
-        await deps.savePublicCert({
-          id: deps.generateUUID(),
-          email,
-          certificate: der,
-          issuer: info.issuer,
-          subject: info.subject,
-          notBefore: info.notBefore,
-          notAfter: info.notAfter,
-          fingerprint: info.fingerprint,
-          source: 'manual',
-        });
-        host.toast.success(t('certificates.imported', { email }));
+        const found = new Map();
+        let damaged = null;
+        for (const cert of readCertificates(buf, (err) => { damaged ??= err; })) {
+          const der = cert.toSchema(true).toBER(false);
+          const info = await deps.extractCertificateInfo(cert, der);
+          found.set(info.fingerprint, { der, info, isCa: deps.issuerCapabilities(cert).isCa });
+        }
+        const all = [...found.values()];
+        const isIssuer = ({ isCa, info }) => isCa && all.length > 1
+          && (info.issuer !== info.subject || all.some((other) => other.info.issuer === info.subject && other.info.subject !== info.subject));
+        const people = all.filter((c) => c.info.emailAddresses[0] && !isIssuer(c));
+        if (people.length === 0) throw damaged ?? new Error(t('certificates.noEmail'));
+        for (const { der, info } of people) {
+          await deps.forgetCertificateAnswers?.(info.fingerprint);
+          await deps.savePublicCert({
+            id: deps.generateUUID(),
+            email: info.emailAddresses[0].toLowerCase(),
+            certificate: der,
+            issuer: info.issuer,
+            subject: info.subject,
+            notBefore: info.notBefore,
+            notAfter: info.notAfter,
+            fingerprint: info.fingerprint,
+            source: 'manual',
+          });
+        }
+        host.toast.success(t('certificates.imported', { email: [...new Set(people.flatMap((c) => c.info.emailAddresses))].join(', ') }));
+        if (damaged) host.toast.error(t('certificates.importFailed', { error: errorMessage(t, damaged) }));
         await refresh();
       } catch (err) {
         host.toast.error(t('certificates.importFailed', { error: errorMessage(t, err) }));
@@ -429,8 +459,10 @@ export function makeUi(host, deps) {
       }
     }
 
+    // An answer about using the certificate goes with it: imported again, it is asked again.
     async function removeCert(c) {
       await deps.deletePublicCert(c.id);
+      await deps.forgetCertificateAnswers?.(c.fingerprint);
       await refresh();
     }
 
@@ -439,21 +471,19 @@ export function makeUi(host, deps) {
       await refresh();
     }
 
-    // A PEM file may hold several certificates; a DER file holds one. Only certificates
-    // that may issue certificates are kept as issuers.
+    // Only certificates that may issue certificates are kept as issuers.
     async function importIssuerFile() {
       const file = issuerFileRef.current && issuerFileRef.current.files && issuerFileRef.current.files[0];
       if (!file) return;
       setBusy(true);
       try {
         const buf = await file.arrayBuffer();
-        const pem = deps.pemCertificates(new TextDecoder().decode(buf));
         const known = new Set(trusted.filter((r) => r.kind === 'issuer').map((r) => r.fingerprint));
         const added = [];
         // A CA with name constraints is refused: they aren't checked, so it would vouch beyond them.
         let constrained = false;
-        for (const der of pem.length ? pem : [buf]) {
-          const cert = deps.parseCertificatePemOrDer(der);
+        // The user picked this file: a damaged certificate in it is said, not left out.
+        for (const cert of readCertificates(buf, (err) => { throw err; })) {
           const caps = deps.issuerCapabilities(cert);
           if (caps.constrained && caps.isCa) constrained = true;
           if (!caps.canIssue) continue;
@@ -585,7 +615,7 @@ export function makeUi(host, deps) {
             key: c.id,
             icon: h(Icon, { name: 'certificate' }),
             title: h(Row, { gap: 2, wrap: false },
-              h('span', null, c.email || c.subject),
+              h('span', null, c.addresses.join(', ') || c.subject),
               isExpired(c.notAfter) && h(Badge, { tone: 'danger' }, t('badge.expired'))),
             subtitle: [source(c), t('certificates.expires', { date: fmtDate(c.notAfter, locale) })].filter(Boolean).join(' · '),
             actions: h(RowAction, { icon: 'trash', label: t('certificates.remove'), danger: true, onClick: () => removeCert(c) }),

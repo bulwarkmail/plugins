@@ -1,7 +1,7 @@
 {
   "id": "category-tabs",
   "name": "Inbox Category Tabs",
-  "version": "1.2.0",
+  "version": "1.2.4",
   "author": "Bulwark Mail Community",
   "description": "Sorts your inbox into tabs such as Primary, Social, Promotions and Updates. Change the tabs, their rules, icons and colours, and move senders to a tab. Sorts when the inbox opens, or with a server filter as mail arrives.",
   "type": "ui-extension",
@@ -15,6 +15,8 @@
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.24.0",
+  "icon": "media/icon.svg",
+  "banner": "media/banner.webp",
   "screenshots": [
     "media/screenshots/1-tabs.webp",
     "media/screenshots/2-tabs-dark.webp"

@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "A panel next to these views. Its button or Alt+A opens it.",
   "brief.label": "Catch me up",
   "brief.unread": "Unread since {time}",
+  "brief.more": "Only the newest messages were looked at. There may be older unread mail.",
   "brief.today": "Today",
   "brief.no_events": "Nothing in your calendar today.",
   "brief.tasks": "Tasks due",

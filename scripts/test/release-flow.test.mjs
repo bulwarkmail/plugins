@@ -99,6 +99,12 @@ describe('releasing a plugin', () => {
     expect(check.stdout).toMatch(/^::warning file=demo\/CHANGELOG\.md::1\.0\.0 has no notes/m);
   });
 
+  it('checks every plugin it is given, the first one too', () => {
+    const check = run('check.mjs', 'dmo', 'demo');
+    expect(check.status).toBe(1);
+    expect(check.stdout + check.stderr).toContain('there is no dmo/manifest.json');
+  });
+
   it('warns about a published plugin without a CHANGELOG.md', () => {
     rmSync(path.join(dir, 'demo/CHANGELOG.md'));
     const check = run('check.mjs');

@@ -24,6 +24,7 @@
   "view.settings.everywhere_hint": "لوحة بجانب هذه العروض. يفتحها زرها أو Alt+A.",
   "brief.label": "ملخص المستجدات",
   "brief.unread": "غير مقروء منذ {time}",
+  "brief.more": "اطُّلع على أحدث الرسائل فقط. قد يوجد بريد أقدم غير مقروء.",
   "brief.today": "اليوم",
   "brief.no_events": "لا شيء في تقويمك اليوم.",
   "brief.tasks": "مهام مستحقة",

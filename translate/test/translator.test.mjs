@@ -100,6 +100,56 @@ describe('translating', () => {
     expect(translator.readerNotices(SWEDISH)[0].title).toBe('Translated from Swedish');
   });
 
+  it('keeps a translation to its own message when another account has one with the same id', async () => {
+    const { translator } = await setup();
+    translator.readerNotices(SWEDISH);
+    await translator.action('translate', { emailId: 'm1' });
+    const own = { id: 'm1', blobId: 'own' };
+    expect(translator.renderBody({ html: '<p>x</p>' }, own).handledBy).toBe('translate');
+    // By its blob before the reader asked about it, by its account after.
+    const other = { html: '<p>other</p>' };
+    expect(translator.renderBody(other, { id: 'm1', blobId: 'team' })).toBe(other);
+    translator.readerNotices({ ...SWEDISH, accountId: 'team' });
+    expect(translator.renderBody(other, { id: 'm1' })).toBe(other);
+    translator.readerNotices(SWEDISH);
+    expect(translator.renderBody({ html: '<p>x</p>' }, own).handledBy).toBe('translate');
+    // Another login has ids of its own.
+    translator.forget();
+    expect(translator.renderBody(other, { id: 'm1' })).toBe(other);
+    expect(translator.readerNotices(SWEDISH)[0].title).toBe('This message is in Swedish');
+  });
+
+  it('offers to translate another message with the same id, where the host names no account', async () => {
+    let answer;
+    const { api, translator } = await setup({ text: ({ text }) => new Promise((resolve) => { answer = () => resolve({ text: `EN(${text})`, from: 'sv' }); }) });
+    const own = { ...SWEDISH, headers: { 'Message-ID': '<own@example.org>' } };
+    const shared = { ...SWEDISH, text: 'Ett annat brev.', headers: { 'Message-ID': '<shared@example.org>' } };
+    translator.readerNotices(own);
+    const first = translator.action('translate', { emailId: 'm1' });
+    await expect.poll(() => typeof answer).toBe('function');
+    // Opened while the first one's translation is under way, which isn't kept for it.
+    expect(translator.readerNotices(shared)[0].actions[0].id).toBe('translate');
+    answer();
+    await first;
+    expect(translator.readerNotices(shared)[0].actions[0].id).toBe('translate');
+    const second = translator.action('translate', { emailId: 'm1' });
+    await expect.poll(() => api.calls('translate.text').length).toBe(2);
+    answer();
+    await second;
+    expect(translator.renderBody({ html: '' }, { id: 'm1' }).text).toBe('EN(Ett annat brev.)');
+  });
+
+  it('translates again once the user picked another language', async () => {
+    const { api, translator } = await setup({ text: async ({ text, to }) => ({ text: `${to}(${text})`, from: 'sv' }) });
+    translator.readerNotices(SWEDISH);
+    await translator.action('translate', { emailId: 'm1' });
+    api.changeSettings({ targetLanguage: 'de' });
+    expect(translator.readerNotices(SWEDISH)[0].actions[0].id).toBe('translate');
+    expect(translator.renderBody({ html: '<p>x</p>' }, { id: 'm1' })).toEqual({ html: '<p>x</p>' });
+    await translator.action('translate', { emailId: 'm1' });
+    expect(translator.renderBody({ html: '<p>x</p>' }, { id: 'm1' }).text).toBe(`de(${SWEDISH.text})`);
+  });
+
   it('sends a long message in pieces and says only its start was translated', async () => {
     const paragraph = 'Lorem ipsum dolor sit amet. '.repeat(100).trim();
     const long = Array.from({ length: 12 }, () => paragraph).join('\n\n');

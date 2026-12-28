@@ -68,7 +68,7 @@ jobs:
         run: node scripts/build-isolated.mjs "$PLUGIN"
 
       - name: Submit to the extension directory
-        uses: bulwarkmail/publish-extension@v1
+        uses: bulwarkmail/publish-extension@758befa73798de113bca1214d49aae1bc03bb10e # v1.0.1
         with:
           subpath: ${{ steps.tag.outputs.plugin }}
           ref: ${{ github.ref_name }}

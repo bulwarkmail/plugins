@@ -15,7 +15,7 @@
 
 import { has } from '../caps.js';
 import { areaAllowed, isOfficialOpenAI } from '../config.js';
-import { LOCAL_IMAGE_SIDE, MAX_READ_CHARS, READ_CHARS, SPENT, budgetOf, canSeeImages, imageStandIn, statusSentence } from './context.js';
+import { LOCAL_IMAGE_SIDE, MAX_READ_CHARS, READ_CHARS, SPENT, budgetOf, canSeeImages, defuse, imageStandIn, statusSentence } from './context.js';
 
 /** Most entries one lookup lists for the model. */
 export const MAX_LISTED = 30;
@@ -206,7 +206,7 @@ const tools = [
       const cut = read.truncated || text.length < String(read.text ?? '').length
         ? `\n(Only the first ${text.length} characters are here. Ask with a larger maxChars, up to ${MAX_READ_CHARS}, if you need more.)`
         : '';
-      return `<file name="${attr(name)}" path="${attr(file.path)}" format="${attr(read.format)}"${more ? ` ${more}` : ''}>\n${text}\n</file>${cut}`;
+      return `<file name="${attr(name)}" path="${attr(file.path)}" format="${attr(read.format)}"${more ? ` ${more}` : ''}>\n${defuse(text)}\n</file>${cut}`;
     },
     label: (t, args) => {
       const file = args?.id ? known(String(args.id)) : null;

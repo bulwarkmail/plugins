@@ -81,10 +81,10 @@ describe('about_person', () => {
       '- id s1 | Monday, 2026-11-30 16:00 | Re: Offer',
       'search_mail lists more of it; read_message reads one.',
       'Calendar, the last 180 days: 2 events with them. The latest:',
-      '- Tuesday, 2026-11-10 11:00: Lunch with Ada Lovelace',
-      '- Thursday, 2026-10-01 12:00: Kickoff',
+      '- id e2 | Tuesday, 2026-11-10 11:00: Lunch with Ada Lovelace',
+      '- id e1 | Thursday, 2026-10-01 12:00: Kickoff',
       'Calendar, the next 180 days: 1 event with them. The next:',
-      '- Tuesday, 2026-12-15 15:00: Review at Room 2',
+      '- id e3 | Tuesday, 2026-12-15 15:00: Review at Room 2',
       'Open tasks that mention them (2):',
       '- Send Ada Lovelace the contract, due 2026-12-10',
       '- Call back',
@@ -92,6 +92,16 @@ describe('about_person', () => {
     // The newest mail of both directions as a card.
     expect(widget).toMatchObject({ type: 'emails' });
     expect(widget.items.map((i) => i.id)).toEqual(['m3', 's1', 'm9', 'm2']);
+  });
+
+  it('counts a message to several of their addresses once, or says that the number is an upper limit', async () => {
+    const sentTo = (totals) => apiWith({ handlers: {
+      'email.query': async (q) => (q.recipient
+        ? { emails: [mail('s1', '2026-11-30T15:00:00Z', 'Re: Offer'), ...(q.recipient === 'ada@example.org' ? [mail('s2', '2026-11-29T15:00:00Z', 'Offer')] : [])], total: totals[q.recipient], position: 0, hasMore: false }
+        : { emails: [], total: 0, position: 0, hasMore: false }),
+    } });
+    expect((await about(sentTo({ 'ada@example.org': 2, 'ada@engines.example': 1 }), 'ada')).text).toContain('Mail the user sent them: 2 in all.');
+    expect((await about(sentTo({ 'ada@example.org': 80, 'ada@engines.example': 60 }), 'ada')).text).toContain('Mail the user sent them: up to 140 in all');
   });
 
   it('asks the mail for each address: the newest, how many, how many lately, the first, and what the user sent', async () => {

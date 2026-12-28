@@ -465,7 +465,9 @@ export function ListRow({ title, subtitle, meta, icon, fileName, folder = false,
     // As the kit: Enter and Space on a focused row click it.
     onKeyDown: onClick && !disabled ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined,
   },
-  checked !== undefined ? h(Checkbox, { checked, onChange: onCheck, disabled, ariaLabel: checkLabel ?? (typeof title === 'string' ? title : undefined) }) : null,
+  // As the kit: a click on the checkbox doesn't click the row.
+  checked !== undefined ? h('span', { onClick: (e) => e.stopPropagation() },
+    h(Checkbox, { checked, onChange: onCheck, disabled, ariaLabel: checkLabel ?? (typeof title === 'string' ? title : undefined) })) : null,
   // fileName: the Files app's icon for it; a string icon is an icon name (one with a
   // dot is still read as a file name, as kit 4 did); a node is drawn as given.
   fileName !== undefined ? h('span', { 'data-file-icon': fileName })

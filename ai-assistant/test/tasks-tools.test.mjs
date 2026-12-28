@@ -23,13 +23,15 @@ const TASKS = [
 
 function makeApi({ handlers = {}, hostFeatures } = {}) {
   let n = 0;
+  const tasks = TASKS.map((x) => ({ ...x }));
   return fakeApi({
     translations: allStrings(),
     ...(hostFeatures ? { hostFeatures } : {}),
     handlers: {
       'calendar.listCalendars': async () => LISTS,
-      'tasks.list': async (options) => TASKS.filter((x) => options?.includeCompleted || !x.isComplete),
-      'tasks.get': async (id) => TASKS.find((x) => x.id === id) ?? null,
+      'tasks.list': async (options) => tasks.filter((x) => options?.includeCompleted || !x.isComplete),
+      'tasks.get': async (id) => tasks.find((x) => x.id === id) ?? null,
+      'tasks.setComplete': async (id, done) => { tasks.find((x) => x.id === id).isComplete = done; },
       'tasks.create': async (input) => ({ id: `T${++n}`, ...input }),
       ...handlers,
     },
@@ -162,6 +164,26 @@ describe('add_tasks', () => {
     expect(api.calls('tasks.delete').map((c) => c.args[0])).toEqual(['T1', 'T2', 'T3']);
   });
 
+  it('undoes the rest when one of the tasks is gone, and fails only when a task that is there stays', async () => {
+    const left = new Set(['T1', 'T3']);
+    let locked = 'T3';
+    const change = async (id) => {
+      if (!left.has(id)) throw new Error(`tasks.delete: no task with id "${id}"`);
+      if (id === locked) throw new Error('server away');
+      left.delete(id);
+    };
+    const api = makeApi({ handlers: { 'tasks.delete': change, 'tasks.setComplete': change, 'tasks.get': async (id) => (left.has(id) ? { id } : null) } });
+    const undo = { action: 'add_tasks', ids: ['T1', 'T2', 'T3'] };
+    await expect(undoAction(api, undo)).rejects.toThrow('server away');
+    expect([...left]).toEqual(['T3']);
+    locked = '';
+    await undoAction(api, undo);
+    expect(left.size).toBe(0);
+    left.add('T3');
+    await undoAction(api, { action: 'complete_tasks', ids: ['T2', 'T3'], done: false });
+    expect(left.size).toBe(0);
+  });
+
   it('refuses more than one call takes, whole, and says how to go on', async () => {
     const api = makeApi();
     const tasks = Array.from({ length: MAX_TASKS_PER_CALL + 1 }, (_, i) => ({ title: `Task ${i}` }));
@@ -267,6 +289,20 @@ describe('complete_tasks and reopen_tasks', () => {
     expect(api.calls('tasks.setComplete').map((c) => c.args)).toEqual([['k1', true], ['k2', true]]);
     await undoAction(api, done.undo);
     expect(api.calls('tasks.setComplete').slice(2).map((c) => c.args)).toEqual([['k1', false], ['k2', false]]);
+  });
+
+  it('leaves a repeating task out of the undo: it stays open with its next date', async () => {
+    const series = { id: 'r1', title: 'Water plants', isComplete: false, dueDate: '2026-12-07', calendarId: 'cal-home' };
+    const once = { id: 'o1', title: 'Pay invoice', isComplete: false, dueDate: '2026-12-08', calendarId: 'cal-work' };
+    const api = makeApi({ handlers: {
+      'tasks.get': async (id) => (id === 'r1' ? series : once),
+      'tasks.setComplete': async (id, done) => { if (id === 'o1') once.isComplete = done; },
+    } });
+    const both = await performAction(api, (await describeAction(api, 'complete_tasks', { ids: ['r1', 'o1'] }, ctxFor(api))).plan);
+    expect(both.undo).toEqual({ action: 'complete_tasks', ids: ['o1'], done: false });
+    expect(both.text).toContain('"Water plants" repeats');
+    const alone = await performAction(api, (await describeAction(api, 'complete_tasks', { ids: ['r1'] }, ctxFor(api))).plan);
+    expect(alone.undo).toBeNull();
   });
 
   it('reopens a done task', async () => {
