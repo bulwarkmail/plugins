@@ -620,18 +620,27 @@ describe('writing in the composer of a draft that did not open', () => {
 
 describe('after the certificate is renewed', () => {
   it('opens a draft saved under the old certificate while its key is imported, and saves the next to the new one', async () => {
-    const { api, hooks } = plugin();
-    const old = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    const { api, blobs, hooks } = plugin();
+    const old = await hooks.onBeforeDraftAutoSave(draft());
     await saveKeyRecord(renewedRecord);
     await unlock(keyRecord);
     expect((await hooks.onBeforeEditDraft(fetched(old))).bodyValues.text.value).toBe(SECRET);
 
-    const next = await hooks.onBeforeDraftAutoSave(draft({ attachments: [] }));
+    const next = await hooks.onBeforeDraftAutoSave(draft());
     // The old key, unlocked, doesn't open it: it is encrypted to the new certificate only.
     expect(await hooks.onBeforeEditDraft(fetched(next))).toBeUndefined();
     expect(toasts(api)).toEqual([en['banner.locked']]);
+    // On another device with just the renewed key, the attachment from the
+    // earlier save has to open too, even though its upload id never changed.
+    globalThis.indexedDB = fakeIndexedDB();
+    await saveKeyRecord(renewedRecord);
     await unlock(renewedRecord);
-    expect((await hooks.onBeforeEditDraft(fetched(next))).bodyValues.text.value).toBe(SECRET);
+    const other = plugin();
+    const part = next.attachments[0].blobId;
+    other.blobs.set(part, blobs.get(part));
+    const opened = await other.hooks.onBeforeEditDraft(fetched(next));
+    expect(opened.bodyValues.text.value).toBe(SECRET);
+    expect(other.blobs.get(opened.attachments[0].blobId)).toEqual(FILE);
   });
 });
 
