@@ -121,6 +121,12 @@ async function frameWith(page, text) {
 }
 
 const pdf = makePdf([{ name: 'factur-x.xml', content: fixture('zugferd-cii.xml') }]);
+const longAddress = 'rechnungseingangundauftragsbearbeitungbuchhaltung@musterlieferant.example';
+const xml = fixture('xrechnung-ubl.xml').replace('erika@musterlieferant.example', longAddress)
+  .replace('<cac:PaymentMeans>', `<cac:Delivery>
+    <cac:DeliveryLocation><cac:Address><cbc:StreetName>Hafenstraße 4</cbc:StreetName></cac:Address></cac:DeliveryLocation>
+    <cac:DeliveryParty><cac:PartyName><cbc:Name>Warenannahme</cbc:Name></cac:PartyName></cac:DeliveryParty>
+  </cac:Delivery><cac:PaymentMeans>`);
 const SUBJECT_PDF = `Rechnung RE-2026-117 (${RUN})`;
 const SUBJECT_XML = `XRechnung RE-2026-117 (${RUN})`;
 
@@ -129,7 +135,7 @@ test.beforeAll(async () => {
   await installPlugin(admin, PLUGIN);
   await setPluginConfig(admin, PLUGIN, 'accountingAddress', ACCOUNTING);
   await deliver(SUBJECT_PDF, [{ name: 'Rechnung-RE-2026-117.pdf', type: 'application/pdf', data: pdf }]);
-  await deliver(SUBJECT_XML, [{ name: 'RE-2026-117.xml', type: 'application/xml', data: Buffer.from(fixture('xrechnung-ubl.xml')) }]);
+  await deliver(SUBJECT_XML, [{ name: 'RE-2026-117.xml', type: 'application/xml', data: Buffer.from(xml) }]);
 });
 
 test('shows a ZUGFeRD invoice, prints it and forwards it to accounting after one question', async ({ page }) => {
@@ -221,4 +227,30 @@ test('shows the invoice notice and the readable invoice on a phone', async ({ pa
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `test-results/e-invoice-phone-${RUN}.png` });
+});
+
+async function openXmlInvoice(page, width) {
+  await page.setViewportSize({ width, height: 844 });
+  await preparePage(page);
+  await signIn(page);
+  await waitForPlugin(page, PLUGIN);
+  await openMessage(page, SUBJECT_XML);
+  await notices(page, PLUGIN).first().getByRole('button', { name: 'Show invoice' }).click();
+  const view = page.frameLocator(SLOT).last();
+  await expect(view.getByText(longAddress)).toBeVisible({ timeout: 30_000 });
+  return view;
+}
+
+test('wraps a long email address inside the invoice on a phone', async ({ page }) => {
+  const view = await openXmlInvoice(page, 390);
+  const overflow = await view.locator('html').evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBe(0);
+});
+
+test('keeps Ship to below To on a wide screen without a payee', async ({ page }) => {
+  const view = await openXmlInvoice(page, 1440);
+  const left = text => view.getByText(text, { exact: true }).evaluate(el => el.getBoundingClientRect().left);
+  const buyer = await left('Beispielkunde AG');
+  expect(buyer).toBeGreaterThan(await left('Hauptstraße 1'));
+  expect(await left('Warenannahme')).toBe(buyer);
 });
