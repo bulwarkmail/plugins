@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { onAction, registerActions, slots } from '../src/index.js';
 import { PickerDialog } from '../src/ui/picker-dialog.js';
+import { NcError } from '../src/lib/errors.js';
 import { FILE_ICONS } from '../src/lib/pictures.js';
 import { NEXTCLOUD } from '../src/lib/theme.js';
 import manifest from '../manifest.json' with { type: 'json' };
@@ -116,6 +117,37 @@ describe('the Attach menu entry', () => {
     expect(within(row('a.pdf')).getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
     expect(within(row('b.png')).getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
     expect(api.calls('toast.success')[0].args[0]).toBe('Attached from Nextcloud: 1');
+  });
+
+  it('opens link options in place of the files and keeps the selection on return', async () => {
+    const api = fakeApi({ translations: manifest.locales });
+    render(h(PickerDialog, { api, client: fakeClient() }));
+    fireEvent.click(await screen.findByText('a.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Share as link…' }));
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(screen.getByText('Protect the link with a password')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'All files' }));
+    expect(within(row('a.pdf')).getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('shows the server refusal and lets the user retry with a password', async () => {
+    const api = fakeApi({ translations: manifest.locales });
+    const client = fakeClient();
+    const results = [];
+    client.share = async (path, { password }) => {
+      if (!password) throw new NcError('share_forbidden', { status: 403, detail: 'A password is required.' });
+      return { url: 'https://c.example/s/a' };
+    };
+    render(h(PickerDialog, { api, client, onResult: (result) => results.push(result) }));
+    fireEvent.click(await screen.findByText('a.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Share as link…' }));
+    const add = () => fireEvent.click(screen.getByRole('button', { name: 'Add links' }));
+    await act(async () => { add(); });
+    expect(screen.getByRole('alert').textContent).toBe('A password is required.');
+    expect(results).toEqual([]);
+    await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Protect the link with a password' })); });
+    await act(async () => { add(); });
+    expect(results).toMatchObject([{ action: 'links', links: [{ name: 'a.pdf', password: 'pw' }] }]);
   });
 
   it('puts "Share as link" links into the block of files at the end of the message', async () => {
