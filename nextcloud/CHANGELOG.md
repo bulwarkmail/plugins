@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.4.3 (2026-12-28)
+
+### Fixed
+- If Nextcloud refuses a share link, it tells you why, for example when it needs a password. The password and expiry date stay next to Add links (#88)
+
 ## 1.4.2 (2026-12-27)
 
 ### Changed

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.1.4 (2026-12-28)
+
+### Fixed
+- In a narrow window, the invoice shows the addresses one below the other (#116)
+
 ## 1.1.3 (2026-12-27)
 
 ### Security
