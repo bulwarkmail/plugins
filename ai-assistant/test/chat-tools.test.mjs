@@ -10,6 +10,7 @@ import { IDLE_MS, archiveChat, loadIndex } from '../src/lib/chat-history.js';
 import { loadNotes, removeNote } from '../src/lib/chat-memory.js';
 import { adminPrompts, matchCommands, slashName } from '../src/lib/chat-prompts.js';
 import chatArea, { fillTemplate } from '../src/lib/areas/chat.js';
+import { useInputMenu } from '../src/ui/panel/InputMenu.jsx';
 import { AssistantPanel } from '../src/ui/Panel.jsx';
 import { SettingsPanel } from '../src/ui/SettingsPanel.jsx';
 
@@ -192,6 +193,36 @@ describe('slash commands and saved prompts', () => {
       { id: 'admin-1', name: 'Weekly', text: 'What happened this week?', admin: true },
       { id: 'admin-2', name: 'No colon here', text: 'No colon here', admin: true },
     ]);
+  });
+
+  it('keeps the marked command on refresh but starts a new query or a different list at the top', async () => {
+    vi.useFakeTimers();
+    function Menu({ menus, input }) {
+      const inputRef = React.useRef(null);
+      const menu = useInputMenu({ menus, input, inputRef, t: () => '2 suggestions' });
+      return React.createElement('div', { onKeyDown: menu.onKeyDown }, menu.list);
+    }
+    const view = (input, ids = ['save', 'send']) => React.createElement(Menu, {
+      input, menus: [{ trigger: '/', label: 'Commands', items: () => ids.map((id) => ({ id, label: id })) }],
+    });
+    const load = () => act(async () => { await vi.runAllTimersAsync(); });
+    const marked = () => screen.getByRole('status').textContent;
+    const { rerender } = render(view('/'));
+    await load();
+    await key(screen.getByRole('list'), 'ArrowDown');
+    expect(marked()).toContain('send');
+
+    rerender(view('/'));
+    await load();
+    expect(marked()).toContain('send');
+
+    rerender(view('/s'));
+    await load();
+    expect(marked()).toContain('save');
+    await key(screen.getByRole('list'), 'ArrowDown');
+    rerender(view('/s', ['send', 'save']));
+    await load();
+    expect(marked()).toContain('send');
   });
 
   it('open with / at the start, filter as the user types, move with arrows, complete with Tab and run with Enter', async () => {

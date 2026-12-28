@@ -8,10 +8,11 @@
 // The list is the kit's List, in the panel's flow above the input (the kit
 // has no floating suggestion list for a text field).
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { List, ListRow } from '@plugin-host/ui';
 
 const MAX_ITEMS = 8;
+const EMPTY = { items: [], index: 0 };
 
 /** Which menu the text before the caret opens, and with what query. */
 export function activeMenu(menus, before) {
@@ -41,12 +42,10 @@ export function withoutTrigger(input, { start, end }) {
  */
 export function useInputMenu({ menus, input, setInput, inputRef, idBase = 'assistant-menu', t = null }) {
   const [state, setState] = useState(null); // { menu, query, start, end }
-  const [items, setItems] = useState([]);
-  const [index, setIndex] = useState(0);
+  const [{ items, index }, setList] = useState(EMPTY);
   const [closedFor, setClosedFor] = useState(null);
   // The entries for the current query arrived (so "no matches" can be said).
   const [settled, setSettled] = useState(false);
-  const seq = useRef(0);
 
   // Look at the text before the caret whenever the input changes.
   useEffect(() => {
@@ -61,15 +60,26 @@ export function useInputMenu({ menus, input, setInput, inputRef, idBase = 'assis
   // Ask the menu for its entries (newest answer wins).
   useEffect(() => {
     setSettled(false);
-    if (!state) { setItems([]); return undefined; }
-    const mine = ++seq.current;
+    if (!state) { setList(EMPTY); return undefined; }
+    const { menu, query } = state;
+    let cancelled = false;
     const timer = setTimeout(() => {
-      void Promise.resolve(state.menu.items(state.query)).then(
-        (found) => { if (seq.current === mine) { setItems((found ?? []).slice(0, MAX_ITEMS)); setIndex(0); setSettled(true); } },
-        () => { if (seq.current === mine) { setItems([]); setSettled(true); } },
+      void Promise.resolve(menu.items(query)).then(
+        (found) => {
+          if (cancelled) return;
+          const items = (found ?? []).slice(0, MAX_ITEMS);
+          setList((prev) => {
+            // A panel render can ask for the same entries while the user moves through them.
+            const same = prev.trigger === menu.trigger && prev.query === query
+              && prev.items.length === items.length && items.every((item, i) => item.id === prev.items[i].id);
+            return { trigger: menu.trigger, query, items, index: same ? prev.index : 0 };
+          });
+          setSettled(true);
+        },
+        () => { if (!cancelled) { setList(EMPTY); setSettled(true); } },
       );
-    }, state.menu.trigger === '/' ? 0 : 150);
-    return () => clearTimeout(timer);
+    }, menu.trigger === '/' ? 0 : 150);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [state]);
 
   const open = !!state && items.length > 0;
@@ -79,7 +89,7 @@ export function useInputMenu({ menus, input, setInput, inputRef, idBase = 'assis
     const rest = withoutTrigger(input, state);
     setInput(rest);
     setState(null);
-    setItems([]);
+    setList(EMPTY);
     state.menu.onPick(item, { rest });
     inputRef.current?.focus();
   }, [state, input, setInput, inputRef]);
@@ -88,7 +98,8 @@ export function useInputMenu({ menus, input, setInput, inputRef, idBase = 'assis
     if (!open) return false;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      setIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setList((prev) => ({ ...prev, index: (prev.index + step + prev.items.length) % prev.items.length }));
       return true;
     }
     if (e.key === 'Tab' && !e.shiftKey && typeof state.menu.complete === 'function') {
