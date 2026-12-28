@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.6.4 (2026-12-28)
+
+### Fixed
+- The assistant now asks before it saves a link you didn't type, and before it saves attachments to Files.
+- The arrow keys no longer jump back to the first entry in the list of commands and prompts.
+
 ## 2.6.3 (2026-12-27)
 
 ### Security
