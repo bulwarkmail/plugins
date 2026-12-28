@@ -13,6 +13,7 @@
 // characters and MAX_IMAGES images.
 
 import { areaAllowed, imagesAllowed, isOfficialOpenAI } from '../config.js';
+import { untypedLinks } from '../action-links.js';
 import { ownText } from '../draft.js';
 import { whenIn } from '../clock.js';
 import { noteMail } from '../spam.js';
@@ -493,7 +494,7 @@ const actions = [
       if (!body) throw new Error('body is empty');
       const recipients = to.slice(0, 50);
       const summary = api.i18n.t('action.draft_email', { to: recipients.join(', '), subject: subject || '…' });
-      return { summary, plan: { to: recipients, subject, body } };
+      return { summary: [summary, ...untypedLinks(ctx, body)].join('\n'), plan: { to: recipients, subject, body } };
     },
     perform: async (api, plan) => {
       const opened = await api.compose.open({ to: plan.to, subject: plan.subject, body: plan.body });

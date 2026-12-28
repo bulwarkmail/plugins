@@ -15,6 +15,7 @@
 // archiving any message other than the open one, and a new contact, a new
 // message or a reply whose address the user didn't name.
 
+import { hasUntypedLink, untypedLinks } from './action-links.js';
 import { areaAction, areaActions, offered } from './areas/index.js';
 import { typedByUser } from './areas/actions.js';
 import { foldersOf, inOtherAccount, isOpenMessage, otherAccountOf, parseMessageRef } from './accounts.js';
@@ -32,16 +33,6 @@ export function knownRecipient(address, ctx = {}) {
   const people = (ctx.participants ?? []).map((a) => String(a).toLowerCase());
   return typedAddresses(ctx).includes(wanted) || people.includes(wanted);
 }
-
-/** Web addresses in a text: with a scheme or www., or a host with a path. */
-const LINK_IN_TEXT = /(?:\bhttps?:\/\/|\bwww\.)[^\s<>"']+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s<>"']*/gi;
-const linksIn = (value) => (String(value ?? '').match(LINK_IN_TEXT) ?? []).map((a) => a.replace(/[.,;:!?)\]]+$/, '').toLowerCase());
-
-/** Whether one of the texts holds a web address the user didn't type in the chat. */
-const hasUntypedLink = (ctx, ...values) => {
-  const typed = new Set(linksIn(ctx?.userTyped));
-  return values.some((value) => linksIn(value).some((link) => !typed.has(link)));
-};
 
 /** A card's text: what is done, then every further value it saves, a line each. */
 const withDetails = (line, ...details) => [line, ...details.filter(Boolean)].join('\n');
@@ -343,8 +334,6 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
     return { summary, plan: { ...plan, name, area: area.area }, alwaysAsk };
   }
   const t = api.i18n.t;
-  // (archive, move, mark, contacts, events, draft_reply and draft_email set alwaysAsk
-  // where they need it; the other core actions follow the mode.)
   const locale = api.i18n?.getLocale?.() ?? 'en';
   switch (name) {
     case 'archive_message': {
@@ -432,7 +421,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       const summary = due
         ? t('action.create_task_due', { title, due: formatWhen(locale, due, null, DATE_RE.test(due)) })
         : t('action.create_task', { title });
-      return { summary: withDetails(summary, description), plan: { name, input } };
+      return { summary: withDetails(summary, description), plan: { name, input }, alwaysAsk: hasUntypedLink(ctx, title, description) };
     }
     case 'create_contact': {
       const fullName = text(args.name, 200);
@@ -459,7 +448,7 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       // message) asks first, and so does one without an address to check.
       // A participant's address saved under another name than the message
       // shows for it (ctx.people) asks too; one the user typed doesn't.
-      let alwaysAsk = !email || !knownRecipient(email, ctx);
+      let alwaysAsk = !email || !knownRecipient(email, ctx) || hasUntypedLink(ctx, fullName, phone, company);
       if (!alwaysAsk && !typedAddresses(ctx).includes(email.toLowerCase())) {
         const shown = (ctx.people ?? []).filter((p) => String(p?.email ?? '').toLowerCase() === email.toLowerCase()).map((p) => plainName(p.name)).filter(Boolean);
         if (shown.length && !shown.includes(plainName(fullName))) alwaysAsk = true;
@@ -481,11 +470,12 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       const recipients = await replyRecipients(api, email, all);
       const inMessage = ['from', 'to', 'cc'].flatMap((key) => (Array.isArray(email[key]) ? email[key] : []).map((p) => p?.email).filter(Boolean));
       const known = { ...ctx, participants: [...(ctx.participants ?? []), ...inMessage] };
-      const alwaysAsk = recipients === null || recipients.some((a) => !knownRecipient(a, known));
+      const links = untypedLinks(ctx, body);
+      const alwaysAsk = links.length > 0 || recipients === null || recipients.some((a) => !knownRecipient(a, known));
       const lines = [t(all ? 'action.draft_reply_all' : 'action.draft_reply', { subject: email.subject || '…' })];
       if (recipients === null) lines.push(t('action.reply_to_unknown'));
       else if (recipients.length) lines.push(t('action.reply_to', { to: recipients.join(', ') }));
-      return { summary: lines.join('\n'), plan: { name, email, text: body, all }, alwaysAsk };
+      return { summary: [...lines, ...links].join('\n'), plan: { name, email, text: body, all }, alwaysAsk };
     }
     case 'draft_email': {
       const to = (Array.isArray(args.to) ? args.to : String(args.to ?? '').split(/[,;]/)).map((a) => text(a, 200)).filter(Boolean).slice(0, 20);
@@ -497,8 +487,9 @@ export async function describeAction(api, name, args = {}, ctx = {}) {
       // Recipients the model chose ask first, whatever the mode: an address
       // counts as the user's only when they typed it in the chat or it is a
       // participant of the open message (never one found only in data).
-      const alwaysAsk = to.some((a) => !knownRecipient(a, ctx));
-      return { summary: t('action.draft_email', { to: to.join(', '), subject: subject || '…' }), plan: { name, message: { to, subject, body } }, alwaysAsk };
+      const links = untypedLinks(ctx, body);
+      const alwaysAsk = links.length > 0 || hasUntypedLink(ctx, subject) || to.some((a) => !knownRecipient(a, ctx));
+      return { summary: withDetails(t('action.draft_email', { to: to.join(', '), subject: subject || '…' }), ...links), plan: { name, message: { to, subject, body } }, alwaysAsk };
     }
     default:
       throw new Error(`unknown action ${name}`);

@@ -239,6 +239,12 @@ describe('one reply to all senders of a selection', () => {
     expect(offered(ctxWith({ selection }, { actions: 'off' }))).not.toContain('draft_reply_to_senders');
   });
 
+  it('shows the link in a reply to the selected senders', async () => {
+    const body = 'https://example.org/notes';
+    const { summary } = await describeAction(api(), 'draft_reply_to_senders', { subject: 'Friday', body }, ctxWith({ selection }));
+    expect(summary).toContain(body);
+  });
+
   it('always asks first, and writes to the senders but not the user', async () => {
     const a = api();
     const { summary, plan, alwaysAsk } = await describeAction(a, 'draft_reply_to_senders', { subject: 'Friday', body: 'See you.' }, ctxWith({ selection }, { actions: 'auto', ownEmails: ['me@example.org'] }));
