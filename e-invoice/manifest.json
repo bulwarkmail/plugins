@@ -102,6 +102,7 @@
       "badge.list": "E-invoice",
       "badge.list_title": "XRechnung or ZUGFeRD invoice",
       "badge.credit_note": "Credit note",
+      "auto.address": "Set an accounting address in E-Invoices settings to forward \"{subject}\".",
       "auto.done": "Forwarded the e-invoice \"{subject}\" to accounting",
 
       "forward.note": "For accounting: {summary}",
@@ -327,6 +328,7 @@
       "badge.list": "E-Rechnung",
       "badge.list_title": "XRechnung oder ZUGFeRD-Rechnung",
       "badge.credit_note": "Gutschrift",
+      "auto.address": "Geben Sie in den Einstellungen für E-Rechnungen eine Buchhaltungsadresse an, um „{subject}“ weiterzuleiten.",
       "auto.done": "E-Rechnung „{subject}“ an die Buchhaltung weitergeleitet",
 
       "forward.note": "Zur Buchung: {summary}",

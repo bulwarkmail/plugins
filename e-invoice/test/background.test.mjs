@@ -176,6 +176,18 @@ describe('background', () => {
       expect(api.calls('email.forward')).toHaveLength(0);
     });
 
+    it('waits without marking the invoice until an accounting address is set', async () => {
+      const api = await start({ settings: { autoForward: true, accountingAddress: '' } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('toast.error')[0]?.args[0]).toMatch(/accounting address/));
+      expect(waiting(api)).toHaveLength(1);
+      expect(api.calls('email.updateKeywords')).toHaveLength(0);
+      expect(api.calls('email.forward')).toHaveLength(0);
+      api.changeSettings({ accountingAddress: 'new@example.com' });
+      await vi.waitFor(() => expect(api.calls('email.forward')[0]?.args[1].to).toEqual(['new@example.com']));
+      expect(waiting(api)).toEqual([]);
+    });
+
     it('leaves a message another browser has taken', async () => {
       const api = await start({ settings: { autoForward: true }, handlers: { 'email.get': async () => ({ ...message, keywords: ['$einvoice-auto'] }) } });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });

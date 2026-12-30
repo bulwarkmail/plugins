@@ -106,10 +106,10 @@ export async function currentAddress(api) {
  * invoicesToSend found, when it was asked already.
  * Resolves to 'sent', 'declined', 'stopped', 'no-address' or 'failed'.
  */
-export async function forwardToAccounting(api, { email, invoice, source, invoices, quiet = false, onError }) {
+export async function forwardToAccounting(api, { email, invoice, source, invoices, address, quiet = false, onError }) {
   const t = (k, v) => api.i18n.t(k, v);
   const i18n = { t, has: (k) => api.i18n.has(k), locale: api.i18n.getLocale() };
-  let address = await currentAddress(api);
+  address ??= await currentAddress(api);
   if (!address && !quiet) address = await askAddress(api);
   if (!address) return 'no-address';
   try {

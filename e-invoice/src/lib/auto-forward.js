@@ -8,7 +8,7 @@
 // have gone out: its copy is looked for before another try, and when that
 // can't be told the user is, instead of accounting getting it twice.
 
-import { currentAddress, forwardToAccounting, forwardedInfo, invoicesToSend, recordForward } from './forward.js';
+import { ADDRESS_KEY, currentAddress, isAddress, forwardToAccounting, forwardedInfo, invoicesToSend, recordForward } from './forward.js';
 
 export const AUTO_KEYWORD = '$einvoice-auto';
 export const PENDING_PREFIX = 'auto:';
@@ -198,6 +198,14 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
         return 'done';
       }
     }
+    const address = await currentAddress(api);
+    if (switched()) return 'switched';
+    if (!isAddress(address)) {
+      if (!entry.needsAddress) api.toast.error(t('auto.address', { subject: entry.subject }));
+      entry.needsAddress = true;
+      return 'address';
+    }
+    delete entry.needsAddress;
     if (!await claim(email, entry, save, switched)) return 'done';
     if (switched() || (await api.storage.get(key))?.by !== me) return 'switched';
     // Noted before the send: without an answer it is not known to have failed.
@@ -207,7 +215,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
     let error = null;
     const outcome = await forwardToAccounting(api, {
-      email, invoice: result.invoice, source: result.source, invoices, quiet: true, onError: (err) => { error = err; },
+      email, invoice: result.invoice, source: result.source, invoices, address, quiet: true, onError: (err) => { error = err; },
     });
     if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
     if (outcome !== 'failed') return 'done';
@@ -245,6 +253,10 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     }
     // The entry waits in the other account's storage until its lease ends.
     if (started !== turn || outcome === 'switched') return undefined;
+    if (outcome === 'address') {
+      await api.storage.set(key, { ...entry, by: '', next: Date.now() + MAX_RETRY });
+      return outcome;
+    }
     if (outcome === 'later' || outcome === 'limit') {
       const wait = outcome === 'limit' ? TIMES.retry : Math.min(TIMES.retry * 2 ** (entry.tries - 1), MAX_RETRY);
       await api.storage.set(key, { ...entry, by: '', next: Date.now() + wait });
@@ -290,6 +302,24 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     timer = null;
     return enqueue(run);
   }
+
+  function addressChanged() {
+    const started = turn;
+    void enqueue(async () => {
+      let woke = false;
+      for (const { key, entry } of await pending()) {
+        if (started !== turn) return;
+        if (entry.needsAddress && !entry.by) {
+          await api.storage.set(key, { ...entry, next: 0 });
+          woke = true;
+        }
+      }
+      if (woke && started === turn) await run();
+    });
+  }
+  api.plugin.onSettingsChange(addressChanged);
+  api.config.onChange(addressChanged);
+  api.storage.onChange(ADDRESS_KEY, addressChanged);
 
   return { add, run, start };
 }
