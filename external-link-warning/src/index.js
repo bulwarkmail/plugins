@@ -37,8 +37,12 @@ import { EN } from './lib/strings.js';
 const READY_TTL_MS = 60 * 1000;
 
 export const CREDENTIALS = { google: 'safebrowsing', endpoint: 'linkcheck', endpointOpen: 'linkcheck-open' };
+const LOCAL_TRUSTED_KEY = 'localTrusted';
+const LOCAL_TRUSTED_FALLBACK_KEY = 'localTrustedLocal';
 
 let pluginApi = null;
+let syncedTrusted = [];
+let fallbackTrusted = [];
 let localTrusted = [];
 let config = { ...DEFAULT_CONFIG };
 let configRead = false;
@@ -130,18 +134,50 @@ async function trustedList(cfg) {
 
 const domainList = (stored) => (Array.isArray(stored) ? stored.slice() : []);
 
+function mergeTrusted() {
+  localTrusted = [...new Set([...syncedTrusted, ...fallbackTrusted])];
+  return localTrusted;
+}
+
 async function readLocalTrust() {
-  return domainList(await pluginApi.storage.get('localTrusted'));
+  const [synced, local] = await Promise.all([
+    Promise.resolve(pluginApi.storage.get(LOCAL_TRUSTED_KEY)).catch(() => null),
+    Promise.resolve(pluginApi.storage.get(LOCAL_TRUSTED_FALLBACK_KEY)).catch(() => null),
+  ]);
+  syncedTrusted = domainList(synced);
+  fallbackTrusted = domainList(local);
+  return mergeTrusted();
 }
 
 async function addLocalTrust(domain) {
   if (!domain) return;
   // Another tab or device may have added one since.
   const stored = await readLocalTrust();
-  localTrusted = stored.includes(domain) ? stored : [...stored, domain];
-  if (localTrusted === stored) return;
+  if (stored.includes(domain)) return;
+  const next = [...stored, domain];
+  localTrusted = next;
   // Kept with the account's settings, so it follows the user to other devices.
-  await pluginApi.storage.set('localTrusted', localTrusted, { sync: true });
+  // If the 16 KB synced quota is full, keep it under a separate local key and
+  // never block opening the link the user just allowed.
+  try {
+    await pluginApi.storage.set(LOCAL_TRUSTED_KEY, next, { sync: true });
+    syncedTrusted = next;
+    fallbackTrusted = [];
+    await Promise.resolve(pluginApi.storage.remove(LOCAL_TRUSTED_FALLBACK_KEY)).catch(() => {});
+  } catch (err) {
+    if (/full/i.test(String(err?.message ?? err))) {
+      const nextLocal = [...new Set([...fallbackTrusted, domain])];
+      fallbackTrusted = nextLocal;
+      try {
+        await pluginApi.storage.set(LOCAL_TRUSTED_FALLBACK_KEY, nextLocal);
+        return;
+      } catch (localErr) {
+        warn('Could not save trusted domain', localErr);
+        return;
+      }
+    }
+    warn('Could not save trusted domain', err);
+  }
 }
 
 /** What a click on `ctx` leads to (see decide.js). */
@@ -206,14 +242,18 @@ export async function activate(api) {
   };
   google = createSafeBrowsing({ request: proxyRequest(CREDENTIALS.google, 'json') });
 
-  localTrusted = await readLocalTrust();
-  api.storage.onChange('localTrusted', ({ value }) => { localTrusted = domainList(value); });
+  await readLocalTrust();
+  api.storage.onChange(LOCAL_TRUSTED_KEY, ({ value }) => { syncedTrusted = domainList(value); mergeTrusted(); });
+  api.storage.onChange(LOCAL_TRUSTED_FALLBACK_KEY, ({ value }) => { fallbackTrusted = domainList(value); mergeTrusted(); });
   api.config.onChange((raw) => { config = readConfig(raw); configRead = true; });
   // Turning "Offer to always trust" off forgets the domains chosen with it.
   api.plugin.onSettingsChange((settings) => {
     if (settings?.rememberLocalChoices === false && localTrusted.length) {
+      syncedTrusted = [];
+      fallbackTrusted = [];
       localTrusted = [];
-      void Promise.resolve(api.storage.remove('localTrusted')).catch(() => {});
+      void Promise.resolve(api.storage.remove(LOCAL_TRUSTED_KEY)).catch(() => {});
+      void Promise.resolve(api.storage.remove(LOCAL_TRUSTED_FALLBACK_KEY)).catch(() => {});
     }
   });
 
@@ -235,9 +275,18 @@ export const hooks = {
   async onAccountSwitch() {
     if (!pluginApi) return;
     const current = ++switches;
+    syncedTrusted = [];
+    fallbackTrusted = [];
     localTrusted = [];
-    const stored = await readLocalTrust();
-    if (current === switches) localTrusted = stored;
+    const [synced, local] = await Promise.all([
+      Promise.resolve(pluginApi.storage.get(LOCAL_TRUSTED_KEY)).catch(() => null),
+      Promise.resolve(pluginApi.storage.get(LOCAL_TRUSTED_FALLBACK_KEY)).catch(() => null),
+    ]);
+    if (current === switches) {
+      syncedTrusted = domainList(synced);
+      fallbackTrusted = domainList(local);
+      mergeTrusted();
+    }
   },
 
   async onBeforeExternalLink(raw) {

@@ -137,6 +137,23 @@ describe('without a lookup (the default)', () => {
     expect(await click(plugin, 'https://docs.unknown.test/b')).toBe(false);
   });
 
+  it('still opens the link and keeps the trusted domain locally when synced storage is full', async () => {
+    const { api, plugin } = await started({ confirm: { confirmed: true, checked: true }, settings: { rememberLocalChoices: true } });
+    const origSet = api.storage.set;
+    api.storage.set = async (key, value, opts) => {
+      if (key === 'localTrusted' || opts?.sync) throw new Error('Synced plugin storage is full (16 KB per account)');
+      return origSet(key, value);
+    };
+    expect(await click(plugin, 'https://unknown.example.org/a')).toBe(false);
+    await vi.waitFor(() => expect(api.calls('ui.openExternalUrl')).toHaveLength(1));
+    expect(api.calls('ui.openExternalUrl')[0].args[0]).toBe('https://unknown.example.org/a');
+    expect(await click(plugin, 'https://docs.unknown.example.org/b')).toBeUndefined();
+    // Turning the offer off clears the local fallback too.
+    api.changeSettings({ rememberLocalChoices: false });
+    await vi.waitFor(async () => expect(await api.storage.get('localTrustedLocal')).toBeNull());
+    expect(await click(plugin, 'https://docs.unknown.example.org/b')).toBe(false);
+  });
+
   it('keeps the domains trusted in another tab, and follows the account switched to', async () => {
     const { api, plugin } = await started({ confirm: { confirmed: true, checked: true }, settings: { rememberLocalChoices: true } });
     const get = api.storage.get;
