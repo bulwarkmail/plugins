@@ -238,6 +238,19 @@ describe('bringBack', () => {
     }
   });
 
+  it('keeps the due time and read state when the post-move read returns null', async () => {
+    let gets = 0;
+    const api = mailApi({
+      emails: { m1: { keywords: ['$seen', 'snooze-20261221t0700'], mailboxIds: ['snz'] } },
+      handlers: {
+        'email.move': async () => undefined,
+        'email.get': async (id) => (++gets === 1 ? { id, ...api.mail.get(id) } : null),
+      },
+    });
+    expect(await bringBack(api, cfg, { emailIds: ['m1'] })).toEqual({ done: 0, failed: 1 });
+    expect(api.mail.get('m1').keywords).toEqual(['$seen', 'snooze-20261221t0700']);
+  });
+
   it('counts what failed and goes on', async () => {
     const api = mailApi({ emails: { m1: { mailboxIds: ['snz'] }, m3: { mailboxIds: ['snz'] } } });
     const result = await bringBack(api, cfg, { emailIds: ['m1', 'gone', 'm3'] });
