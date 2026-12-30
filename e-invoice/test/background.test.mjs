@@ -230,6 +230,37 @@ describe('background', () => {
       await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
     });
 
+    it.each([1, 2])('keeps new mail when read %i of the original returns null', async (missing) => {
+      let reads = 0;
+      const api = await start({ settings: { autoForward: true }, handlers: {
+        'email.get': async () => (++reads === missing ? null : message),
+      } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
+      expect(waiting(api)).toEqual([]);
+    });
+
+    it('warns neutrally when it never manages to read the incoming message', async () => {
+      const api = await start({ settings: { autoForward: true }, handlers: { 'email.get': async () => null } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', subject: 'March invoice', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('toast.error')[0]?.args[0]).toBe('Could not check "March invoice" for an e-invoice.'));
+      expect(waiting(api)).toEqual([]);
+    });
+
+    it('checks an unreadable Sent copy again without resending the invoice', async () => {
+      let copies = 0;
+      const api = await start({ settings: { autoForward: true }, handlers: {
+        'email.forward': forwards(new Error('Failed to fetch')),
+        'mailboxes.list': mailboxes,
+        'email.list': async () => [SENT],
+        'email.get': async (id) => (id === 'm1' ? message : (++copies === 1 ? null
+          : { ...SENT, text: api.calls('email.forward')[0].args[1].text })),
+      } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.storageSnapshot().forwarded?.[':m1']).toBeTruthy());
+      expect(api.calls('email.forward')).toHaveLength(1);
+    });
+
     it('goes on trying while the attachments can not be read', async () => {
       let online = false;
       const api = await start({ settings: { autoForward: true }, handlers: { 'email.getAttachment': async () => {

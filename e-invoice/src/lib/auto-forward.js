@@ -148,7 +148,8 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
         const at = Date.parse(m.receivedAt);
         if (Number.isFinite(at) && at < entry.since - DAY) continue;
         const copy = await api.email.get(m.id, m.accountId);
-        if (copy?.text?.split(/\r?\n/).some((line) => line.trim() === entry.reference)
+        if (!copy) throw new Error('could not read the sent copy');
+        if (copy.text?.split(/\r?\n/).some((line) => line.trim() === entry.reference)
           && !(copy.keywords || []).some((k) => String(k).toLowerCase() === '$draft')) return true;
       }
     }
@@ -162,7 +163,11 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
     const first = await api.email.get(entry.id, entry.accountId);
     if (switched()) return 'switched';
-    if (!first) return 'done';
+    if (!first) {
+      entry.missing = true;
+      throw new Error('could not read the message');
+    }
+    delete entry.missing;
     const result = await findInvoice(first);
     if (!result) return 'done';
     entry.invoice = true;
@@ -182,7 +187,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     if (!entry.claim) await sleep(Math.random() * TIMES.spread);
     const email = await api.email.get(entry.id, entry.accountId);
     if (switched()) return 'switched';
-    if (!email) return 'done';
+    if (!email) throw new Error('could not read the message');
     const keywords = new Set((email.keywords || []).map((k) => String(k).toLowerCase()));
     // Forwarded already, or another browser has it.
     if (keywords.has('$forwarded') || (!entry.claim && keywords.has(AUTO_KEYWORD))) return 'done';
@@ -222,9 +227,9 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
   }
 
   function giveUp(entry) {
-    // Never known to be an invoice: nothing the user waits for.
     if (entry.since) api.toast.error(t('auto.unclear', { subject: entry.subject }));
     else if (entry.invoice) api.toast.error(t('forward.failed', { error: entry.subject }));
+    else api.toast.error(entry.subject ? t('auto.unread', { subject: entry.subject }) : t('auto.unread_unnamed'));
   }
 
   /** Take one message and deal with it. Resolves to 'limit' when the host sends no more for now. */
@@ -242,7 +247,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
       api.log.warn('e-invoice: the automatic forward failed', err);
       entry.tries += 1;
       // While its files can't be read, it may still be an invoice.
-      const unread = !entry.invoice && Date.now() - entry.at < DAY;
+      const unread = !entry.missing && !entry.invoice && Date.now() - entry.at < DAY;
       outcome = entry.tries >= MAX_TRIES && !unread ? 'unclear' : 'later';
     } finally {
       clearInterval(hold);

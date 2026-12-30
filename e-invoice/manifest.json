@@ -103,6 +103,8 @@
       "badge.list_title": "XRechnung or ZUGFeRD invoice",
       "badge.credit_note": "Credit note",
       "auto.unclear": "Check Sent before forwarding \"{subject}\" again. Delivery could not be confirmed.",
+      "auto.unread": "Could not check \"{subject}\" for an e-invoice.",
+      "auto.unread_unnamed": "Could not check a new message for an e-invoice.",
       "auto.address": "Set an accounting address in E-Invoices settings to forward \"{subject}\".",
       "auto.done": "Forwarded the e-invoice \"{subject}\" to accounting",
 
@@ -330,6 +332,8 @@
       "badge.list_title": "XRechnung oder ZUGFeRD-Rechnung",
       "badge.credit_note": "Gutschrift",
       "auto.unclear": "Die Weiterleitung von „{subject}“ konnte nicht bestätigt werden. Prüfen Sie vor dem erneuten Senden den Ordner Gesendet.",
+      "auto.unread": "„{subject}“ konnte nicht auf eine E-Rechnung geprüft werden.",
+      "auto.unread_unnamed": "Eine neue Nachricht konnte nicht auf eine E-Rechnung geprüft werden.",
       "auto.address": "Geben Sie in den Einstellungen für E-Rechnungen eine Buchhaltungsadresse an, um „{subject}“ weiterzuleiten.",
       "auto.done": "E-Rechnung „{subject}“ an die Buchhaltung weitergeleitet",
 
