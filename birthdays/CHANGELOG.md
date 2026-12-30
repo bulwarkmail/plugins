@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.2.3 (2026-12-30)
+
+### Fixed
+- Birthdays are no longer added twice in very full calendars
+- Reminders and the birthday calendar go on working when the storage for synced settings is full
+
 ## 1.2.2 (2026-12-26)
 
 ### Changed
