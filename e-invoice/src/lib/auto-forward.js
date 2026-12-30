@@ -134,30 +134,25 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     return keys.filter((k) => k.startsWith(CLAIM)).sort()[0] === mine;
   }
 
-  /**
-   * Whether an earlier send went out: 'sent', 'none', or 'unclear' when a
-   * draft of it is there or not everything could be looked through.
-   */
-  async function findCopy(email, source, since) {
-    const address = (await currentAddress(api)).toLowerCase();
-    const file = (email.attachments || []).find((a) => a.blobId === source.blobId);
-    const folders = (await api.mailboxes.list()).filter((f) => f.role === 'sent' || f.role === 'drafts' || f.role === 'scheduled');
-    if (!address || !file || !folders.some((f) => f.role === 'sent')) return 'unclear';
-    let unclear = false;
-    for (const folder of folders) {
+  // The host can lose its answer after accepting the forward. A matching
+  // subject and file size prove nothing, and a missing copy doesn't prove
+  // failure (undo delay, filing rules, or a full page of newer messages).
+  async function sentCopy(entry) {
+    if (!entry.reference || !entry.to) return false;
+    const target = entry.to.toLowerCase();
+    const folders = (await api.mailboxes.list()) || [];
+    for (const folder of folders.filter((f) => f.role === 'sent')) {
       const page = (await api.email.list({ mailboxId: folder.id, limit: COPY_PAGE })) || [];
-      if (page.length === COPY_PAGE && page.every((m) => Date.parse(m.receivedAt) > since)) unclear = true;
       for (const m of page) {
-        if (!(m.to || []).some((a) => String(a.email).toLowerCase() === address)) continue;
-        // A day of room for clocks that differ.
-        if (Date.parse(m.receivedAt) < since - DAY || !String(m.subject || '').includes(email.subject || '')) continue;
+        if (!(m.to || []).some((a) => String(a.email).toLowerCase() === target)) continue;
+        const at = Date.parse(m.receivedAt);
+        if (Number.isFinite(at) && at < entry.since - DAY) continue;
         const copy = await api.email.get(m.id, m.accountId);
-        if (!(copy?.attachments || []).some((a) => a.size === file.size && (a.name || '') === (file.name || 'attachment'))) continue;
-        if (folder.role === 'sent' && !(copy.keywords || []).includes('$draft')) return 'sent';
-        unclear = true;
+        if (copy?.text?.split(/\r?\n/).some((line) => line.trim() === entry.reference)
+          && !(copy.keywords || []).some((k) => String(k).toLowerCase() === '$draft')) return true;
       }
     }
-    return unclear ? 'unclear' : 'none';
+    return false;
   }
 
   /** Deal with one message this tab holds. Resolves to 'done', 'limit' or 'unclear'; throws to be tried again. */
@@ -177,6 +172,13 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     onInvoice(first);
     if (await forwardedInfo(api.storage, first)) return 'done';
 
+    if (entry.since) {
+      const sent = await sentCopy(entry);
+      if (switched()) return 'switched';
+      if (!sent) return 'unclear';
+      await recordForward(api.storage, first, { to: entry.to, at: new Date(entry.since).toISOString() });
+      return 'done';
+    }
     if (!entry.claim) await sleep(Math.random() * TIMES.spread);
     const email = await api.email.get(entry.id, entry.accountId);
     if (switched()) return 'switched';
@@ -189,15 +191,6 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     const invoices = await invoicesToSend(api, { email, invoice: result.invoice, source: result.source });
     if (switched()) return 'switched';
 
-    if (entry.since) {
-      const copy = await findCopy(email, result.source, entry.since);
-      if (switched()) return 'switched';
-      if (copy === 'unclear') return 'unclear';
-      if (copy === 'sent') {
-        await recordForward(api.storage, email, { to: await currentAddress(api), at: new Date(entry.since).toISOString() });
-        return 'done';
-      }
-    }
     const address = await currentAddress(api);
     if (switched()) return 'switched';
     if (!isAddress(address)) {
@@ -209,13 +202,15 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     if (!await claim(email, entry, save, switched)) return 'done';
     if (switched() || (await api.storage.get(key))?.by !== me) return 'switched';
     // Noted before the send: without an answer it is not known to have failed.
+    entry.to = address;
     entry.since = Date.now();
+    entry.reference = `[EI-${entry.since.toString(36)}-${Math.random().toString(36).slice(2)}]`;
     await save();
     if (switched()) return 'switched';
 
     let error = null;
     const outcome = await forwardToAccounting(api, {
-      email, invoice: result.invoice, source: result.source, invoices, address, quiet: true, onError: (err) => { error = err; },
+      email, invoice: result.invoice, source: result.source, invoices, address, reference: entry.reference, quiet: true, onError: (err) => { error = err; },
     });
     if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
     if (outcome !== 'failed') return 'done';
@@ -228,7 +223,8 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
   function giveUp(entry) {
     // Never known to be an invoice: nothing the user waits for.
-    if (entry.invoice) api.toast.error(t('forward.failed', { error: entry.subject }));
+    if (entry.since) api.toast.error(t('auto.unclear', { subject: entry.subject }));
+    else if (entry.invoice) api.toast.error(t('forward.failed', { error: entry.subject }));
   }
 
   /** Take one message and deal with it. Resolves to 'limit' when the host sends no more for now. */

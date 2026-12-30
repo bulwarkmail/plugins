@@ -106,7 +106,7 @@ export async function currentAddress(api) {
  * invoicesToSend found, when it was asked already.
  * Resolves to 'sent', 'declined', 'stopped', 'no-address' or 'failed'.
  */
-export async function forwardToAccounting(api, { email, invoice, source, invoices, address, quiet = false, onError }) {
+export async function forwardToAccounting(api, { email, invoice, source, invoices, address, reference, quiet = false, onError }) {
   const t = (k, v) => api.i18n.t(k, v);
   const i18n = { t, has: (k) => api.i18n.has(k), locale: api.i18n.getLocale() };
   address ??= await currentAddress(api);
@@ -116,7 +116,7 @@ export async function forwardToAccounting(api, { email, invoice, source, invoice
     const sending = invoices ?? await invoicesToSend(api, { email, invoice, source });
     const result = await api.email.forward(email.id, {
       to: [address],
-      text: sending.map((one) => forwardNote(one.invoice, i18n)).join('\n\n'),
+      text: sending.map((one) => forwardNote(one.invoice, i18n)).join('\n\n') + (reference ? `\n${reference}` : ''),
       ...(invoiceFilesOnly(api) && source?.blobId ? { attachments: sending.map((one) => one.source.blobId) } : {}),
       ...(email.accountId ? { accountId: email.accountId } : {}),
     });

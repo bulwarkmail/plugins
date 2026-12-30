@@ -254,13 +254,30 @@ describe('background', () => {
       expect(waiting(api)).toEqual([]);
     });
 
-    it('tries a send that failed again when no copy of it is in Sent', async () => {
+    it('warns instead of resending when the server lost the answer and Sent is still empty', async () => {
       const api = await start({
         settings: { autoForward: true },
         handlers: { 'email.forward': forwards(new Error('Failed to fetch'), ok), 'mailboxes.list': mailboxes, 'email.list': async () => [] },
       });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
-      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(2));
+      await vi.waitFor(() => expect(api.calls('toast.error')[0]?.args[0]).toMatch(/Check Sent/));
+      expect(api.calls('email.forward')).toHaveLength(1);
+    });
+
+    it('does not count another invoice with the same subject, file name and size as sent', async () => {
+      const api = await start({
+        settings: { autoForward: true },
+        handlers: {
+          'email.forward': forwards(new Error('Failed to fetch')),
+          'mailboxes.list': mailboxes,
+          'email.list': async () => [SENT],
+          'email.get': async (id) => (id === 'm1' ? message : { ...SENT, text: 'Invoice 118', attachments: message.attachments }),
+        },
+      });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('toast.error')).toHaveLength(1));
+      expect(api.storageSnapshot().forwarded).toBeUndefined();
+      expect(api.calls('email.forward')).toHaveLength(1);
     });
 
     it('does not send again when the copy is in Sent', async () => {
@@ -270,7 +287,7 @@ describe('background', () => {
           'email.forward': forwards(new Error('Failed to fetch')),
           'mailboxes.list': mailboxes,
           'email.list': async ({ mailboxId }) => (mailboxId === 'sent' ? [SENT] : []),
-          'email.get': async (id) => (id === 'm1' ? message : { ...SENT, keywords: ['$seen'], attachments: message.attachments }),
+          'email.get': async (id) => (id === 'm1' ? message : { ...SENT, text: api.calls('email.forward')[0].args[1].text, keywords: ['$seen'], attachments: message.attachments }),
         },
       });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
@@ -280,9 +297,9 @@ describe('background', () => {
     });
 
     it.each([
-      ['Rechnung RE-2026-117', 'The invoice could not be forwarded: Rechnung RE-2026-117'],
+      ['Rechnung RE-2026-117', 'Check Sent before forwarding "Rechnung RE-2026-117" again. Delivery could not be confirmed.'],
       // Without a subject by the invoice's number, not the message's id.
-      ['', 'The invoice could not be forwarded: RE-2026-117'],
+      ['', 'Check Sent before forwarding "RE-2026-117" again. Delivery could not be confirmed.'],
     ])('tells the user when it cannot know whether the forward went out (subject "%s")', async (subject, told) => {
       const api = await start({
         settings: { autoForward: true },
