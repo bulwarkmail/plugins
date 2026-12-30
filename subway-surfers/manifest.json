@@ -1,7 +1,7 @@
 {
   "id": "subway-surfers",
   "name": "Subway Surfers",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "Bulwark Mail Community",
   "description": "Writing emails is boring, it doesn't have to be. Plays Subway Surfers gameplay next to the message you write.",
   "type": "ui-extension",
