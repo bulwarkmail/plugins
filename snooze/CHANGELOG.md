@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.8 (2026-12-30)
+
+### Fixed
+- A snoozed message comes back on time when moving it to the Inbox failed at first
+
 ## 0.1.7 (2026-12-27)
 
 ### Changed
