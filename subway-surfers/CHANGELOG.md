@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (2026-12-30)
+## 2.0.1 (2026-12-30)
 
 ### Changed
 - The plugin works again. YouTube can't play inside Bulwark's plugin sandbox, so the video is streamed from GitHub now

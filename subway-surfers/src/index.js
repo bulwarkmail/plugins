@@ -21,6 +21,7 @@ export function Video() {
     const urls = ['', ''];
     const state = { part: Math.floor(Math.random() * COUNT), front: 0, live: true };
     setFailed(false);
+    setFront(0);
 
     const load = async (player) => {
       const url = await loadPart(host, state.part);
