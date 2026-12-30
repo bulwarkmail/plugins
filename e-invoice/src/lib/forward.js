@@ -23,7 +23,7 @@ export function isAddress(value) {
 export function resolveAddress({ config = {}, settings = {}, remembered = '' }) {
   const admin = (config.accountingAddress || '').trim();
   const own = (settings.accountingAddress || '').trim();
-  if (admin && config.lockAddress) return admin;
+  if (config.lockAddress) return isAddress(admin) ? admin : '';
   return [own, admin, remembered].find(isAddress) || '';
 }
 
@@ -93,10 +93,17 @@ async function askAddress(api) {
   }
 }
 
-export async function currentAddress(api) {
-  const config = await Promise.resolve(api.config.get()).catch(() => ({})) || {};
+async function resolveCurrent(api) {
+  const config = (await api.config.get()) || {};
   const remembered = await api.storage.get(ADDRESS_KEY).catch(() => '') || '';
-  return resolveAddress({ config, settings: api.plugin.settings || {}, remembered });
+  return {
+    config,
+    address: resolveAddress({ config, settings: api.plugin.settings || {}, remembered }),
+  };
+}
+
+export async function currentAddress(api) {
+  return (await resolveCurrent(api)).address;
 }
 
 /**
@@ -109,10 +116,18 @@ export async function currentAddress(api) {
 export async function forwardToAccounting(api, { email, invoice, source, invoices, address, reference, quiet = false, canRecord = () => true, onError }) {
   const t = (k, v) => api.i18n.t(k, v);
   const i18n = { t, has: (k) => api.i18n.has(k), locale: api.i18n.getLocale() };
-  address ??= await currentAddress(api);
-  if (!address && !quiet) address = await askAddress(api);
-  if (!address) return 'no-address';
   try {
+    let locked = false;
+    if (address === undefined) {
+      const current = await resolveCurrent(api);
+      address = current.address;
+      locked = !!current.config.lockAddress;
+    }
+    if (!address && !quiet && !locked) address = await askAddress(api);
+    if (!address) {
+      if (!quiet && locked) api.toast.error(t('forward.locked_empty'));
+      return 'no-address';
+    }
     const sending = invoices ?? await invoicesToSend(api, { email, invoice, source });
     const result = await api.email.forward(email.id, {
       to: [address],

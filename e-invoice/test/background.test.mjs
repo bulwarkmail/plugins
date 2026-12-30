@@ -286,6 +286,24 @@ describe('background', () => {
       expect(waiting(api)).toEqual([]);
     });
 
+    it('retries instead of falling back to the user address when admin config fails transiently', async () => {
+      let calls = 0;
+      const api = await start({
+        settings: { autoForward: true, accountingAddress: 'personal@example.org' },
+        handlers: {
+          'config.get': async () => {
+            if (++calls === 1) throw new Error('HTTP 502');
+            return { lockAddress: true, accountingAddress: 'company@example.org' };
+          },
+        },
+      });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
+      expect(api.calls('email.forward')[0].args[1].to).toEqual(['company@example.org']);
+      expect(api.calls('toast.error')).toEqual([]);
+      expect(waiting(api)).toEqual([]);
+    });
+
     it('leaves a message another browser has taken', async () => {
       const api = await start({ settings: { autoForward: true }, handlers: { 'email.get': async () => ({ ...message, keywords: ['$einvoice-auto'] }) } });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });

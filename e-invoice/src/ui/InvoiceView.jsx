@@ -72,7 +72,7 @@ export function InvoiceView({ invoice, source, email, onResult }) {
   useEffect(() => {
     if (!email) return;
     void forwardedInfo(api.storage, email).then(setForwarded);
-    void currentAddress(api).then(setAddress);
+    void currentAddress(api).then(setAddress, () => setAddress(''));
   }, [email?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const forward = async () => {
@@ -80,7 +80,7 @@ export function InvoiceView({ invoice, source, email, onResult }) {
     try {
       const outcome = await forwardToAccounting(api, { email, invoice, source });
       if (outcome === 'sent') setForwarded(await forwardedInfo(api.storage, email));
-      setAddress(await currentAddress(api));
+      setAddress(await currentAddress(api).catch(() => ''));
     } finally {
       setBusy(false);
     }

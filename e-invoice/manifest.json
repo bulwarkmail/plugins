@@ -112,6 +112,7 @@
       "forward.stopped": "The forward was stopped before sending.",
       "forward.done": "Forwarded to {address}",
       "forward.failed": "The invoice could not be forwarded: {error}",
+      "forward.locked_empty": "Your administrator locked the accounting address, but none is set.",
       "forward.already": "Forwarded to {address} on {date}",
       "forward.goes_to": "\"Forward to accounting\" sends it to {address}.",
 
@@ -341,6 +342,7 @@
       "forward.stopped": "Die Weiterleitung wurde vor dem Senden gestoppt.",
       "forward.done": "An {address} weitergeleitet",
       "forward.failed": "Die Rechnung konnte nicht weitergeleitet werden: {error}",
+      "forward.locked_empty": "Ihr Administrator hat die Buchhaltungsadresse gesperrt, aber keine eingetragen.",
       "forward.already": "Am {date} an {address} weitergeleitet",
       "forward.goes_to": "„An Buchhaltung weiterleiten“ schickt sie an {address}.",
 
