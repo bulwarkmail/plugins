@@ -17,6 +17,7 @@ export const LOOK_BACK_DAYS = 365;
 export const LOOK_AHEAD_DAYS = 366;
 /** calendar.getEvents returns at most 1000 events, so the range is read in slices. */
 export const SLICE_DAYS = 61;
+const MAX_EVENTS = 1000;
 
 const MARKER_RE = /\[birthdays:([^\]\s]+)\]/;
 
@@ -111,21 +112,48 @@ const inOtherAccount = (id) => String(id ?? '').includes(':');
 /** The webmail's calendar of the contacts' birthdays, which takes no events. */
 const VIRTUAL_CALENDAR_ID = '__birthday-calendar__';
 
+/** The user's own non-task, non-virtual calendars. */
+async function ownCalendars(api) {
+  return ((await api.calendar.listCalendars()) ?? [])
+    .filter((c) => !inOtherAccount(c.id) && !c.isTasksOnly && c.id !== VIRTUAL_CALENDAR_ID);
+}
+
 /** The user's own calendar new events go to: the default one, else the first; null without any. */
 export async function ownCalendarId(api) {
-  const own = ((await api.calendar.listCalendars()) ?? [])
-    .filter((c) => !inOtherAccount(c.id) && !c.isTasksOnly && c.id !== VIRTUAL_CALENDAR_ID);
+  const own = await ownCalendars(api);
   return (own.find((c) => c.isDefault) ?? own[0])?.id ?? null;
 }
 
 /** The plugin's events in the user's own calendars, from a year back to a year ahead. `stopped`: see syncCalendar. */
 export async function loadManagedEvents(api, today, stopped = () => false) {
   const found = new Map();
+  let calendars = null;
+  async function read(from, to, calendarIds) {
+    const query = { from: addDays(today, from), to: addDays(today, to), ...(calendarIds ? { calendarIds } : {}) };
+    const rows = await api.calendar.getEvents(query);
+    if (stopped() || rows.length < MAX_EVENTS) return rows;
+    if (to - from > 1) {
+      const mid = Math.floor((from + to) / 2);
+      const left = await read(from, mid, calendarIds);
+      return stopped() ? [] : left.concat(await read(mid, to, calendarIds));
+    }
+    if (!calendarIds) {
+      calendars ??= await ownCalendars(api);
+      if (calendars.length > 0) {
+        const out = [];
+        for (const c of calendars) {
+          if (stopped()) return [];
+          out.push(...await read(from, to, [c.id]));
+        }
+        return out;
+      }
+    }
+    throw new Error('Calendar results are incomplete');
+  }
   for (let from = -LOOK_BACK_DAYS; from < LOOK_AHEAD_DAYS; from += SLICE_DAYS) {
     const to = Math.min(from + SLICE_DAYS, LOOK_AHEAD_DAYS);
-    const events = await api.calendar.getEvents({ from: addDays(today, from), to: addDays(today, to) });
+    const events = await read(from, to);
     if (stopped()) return [];
-    if (events.length >= 1000) api.log.warn('more than 1000 events in a slice; some birthdays may be missed');
     for (const e of events) {
       const key = keyFromDescription(e.description);
       if (key === null || e.isRecurring || inOtherAccount(e.id)) continue;

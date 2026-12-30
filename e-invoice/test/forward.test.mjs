@@ -24,6 +24,8 @@ function api({ settings = {}, config = {}, forward = async () => ({ sent: true, 
 describe('resolveAddress', () => {
   it('takes the admin address for everyone, else the user’s, else the admin’s, else the one typed', () => {
     expect(resolveAddress({ config: { accountingAddress: 'a@x.example', lockAddress: true }, settings: { accountingAddress: 'u@x.example' } })).toBe('a@x.example');
+    expect(resolveAddress({ config: { accountingAddress: '', lockAddress: true }, settings: { accountingAddress: 'u@x.example' }, remembered: 'r@x.example' })).toBe('');
+    expect(resolveAddress({ config: { accountingAddress: 'not an address', lockAddress: true }, settings: { accountingAddress: 'u@x.example' } })).toBe('');
     expect(resolveAddress({ config: { accountingAddress: 'a@x.example' }, settings: { accountingAddress: 'u@x.example' } })).toBe('u@x.example');
     expect(resolveAddress({ config: { accountingAddress: 'a@x.example' }, settings: { accountingAddress: '' } })).toBe('a@x.example');
     expect(resolveAddress({ remembered: 'r@x.example', settings: { accountingAddress: 'not an address' } })).toBe('r@x.example');
@@ -125,5 +127,27 @@ describe('forwardToAccounting', () => {
     const a = api({ settings: { accountingAddress: 'books@example.com' }, forward: async () => { throw new Error('quota exceeded'); } });
     expect(await forwardToAccounting(a, { email, invoice, source })).toBe('failed');
     expect(a.calls('toast.error')[0].args[0]).toBe('The invoice could not be forwarded: quota exceeded');
+  });
+
+  it('refuses to fall back to the user address when admin config cannot be read or is locked without an address', async () => {
+    const prompt = vi.fn();
+    const broken = fakeApi({
+      settings: { forwardWhat: 'forward.all', accountingAddress: 'personal@example.org' },
+      translations: manifest.locales,
+      handlers: {
+        'config.get': async () => { throw new Error('HTTP 502'); },
+        'email.forward': async () => ({ sent: true, emailId: 's1', to: ['personal@example.org'] }),
+        'ui.prompt': prompt,
+      },
+    });
+    expect(await forwardToAccounting(broken, { email, invoice, source })).toBe('failed');
+    expect(broken.calls('email.forward')).toEqual([]);
+    expect(prompt).not.toHaveBeenCalled();
+
+    const lockedEmpty = api({ config: { lockAddress: true, accountingAddress: '' }, settings: { accountingAddress: 'personal@example.org' }, prompt });
+    expect(await forwardToAccounting(lockedEmpty, { email, invoice, source })).toBe('no-address');
+    expect(lockedEmpty.calls('email.forward')).toEqual([]);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(lockedEmpty.calls('toast.error')).toHaveLength(1);
   });
 });

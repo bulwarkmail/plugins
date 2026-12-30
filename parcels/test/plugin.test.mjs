@@ -91,6 +91,20 @@ describe('the bundle', () => {
     expect(api.storageSnapshot()['parcel:00340434161094042557']).toMatchObject({ emailId: 'm-ship', subject: 'Your order has shipped', carrier: 'dhl' });
   });
 
+  it('passes accountId when reading new shipping mail from a shared account', async () => {
+    const api = fakeApi({
+      id: 'parcels',
+      translations: manifest.locales,
+      handlers: {
+        'email.get': async (id, accountId) => (id === 'm-ship' && accountId === 'team' ? { ...SHIPPING, accountId: 'team' } : null),
+      },
+    });
+    const { hooks } = load(api);
+    await hooks.onNewEmailReceived({ ...SHIPPING, accountId: 'team', text: undefined });
+    expect(api.calls('email.get').map((c) => c.args)).toEqual([['m-ship', 'team']]);
+    expect(Object.keys(api.storageSnapshot()).sort()).toEqual(['parcel:00340434161094042557', 'parcel:1Z999AA10123456784']);
+  });
+
   it('leaves new mail alone when the user turned that off', async () => {
     const api = api17({ settings: { trackNewMail: false } });
     await load(api).hooks.onNewEmailReceived({ ...SHIPPING });

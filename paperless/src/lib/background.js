@@ -256,14 +256,16 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     return run;
   };
   const readRetries = async (own) => cleanRetries(await own.storage.get(RETRY_KEY).catch(() => null));
+  const entryKey = (emailId, accountId) => (accountId ? `${accountId}:${emailId}` : emailId);
 
   /**
    * Change a message's entry in the retry list, or take it out (null). An
    * entry that is gone stays gone.
    */
-  const changeRetry = (own, emailId, change) => inTurn(async () => {
+  const changeRetry = (own, emailId, accountId, change) => inTurn(async () => {
     const list = await readRetries(own);
-    const entry = list.find((e) => e.emailId === emailId);
+    const key = entryKey(emailId, accountId);
+    const entry = list.find((e) => entryKey(e.emailId, e.accountId) === key);
     if (!entry) return;
     const next = change(entry);
     if (next !== entry) await own.storage.set(RETRY_KEY, list.flatMap((e) => (e === entry ? next ?? [] : e)));
@@ -290,16 +292,17 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     let error = null;
     let again = false;
     let left = entry.items;
-    sending.add(entry.emailId);
+    const key = entryKey(entry.emailId, entry.accountId);
+    sending.add(key);
     try {
       const connection = await resolveConnection(own);
       clientFor(own, connection); // says why when there is no connection
       // The event's summary has no sender checks; the message itself does. It is read
       // at each try, since it can be marked or moved in between, and before
       // anything else of it is fetched.
-      const view = await own.email.get(entry.emailId);
+      const view = await own.email.get(entry.emailId, ...(entry.accountId ? [entry.accountId] : []));
       if (!view) throw new Error('email.get: no message with that id');
-      const group = await leftAlone(own, view) ? null : await collectMessage(own, entry.emailId);
+      const group = await leftAlone(own, view) ? null : await collectMessage(own, entry.emailId, entry.accountId);
       const items = (group?.items ?? [])
         .filter((i) => (rule.what === 'message' ? i.kind === 'eml' : i.kind === 'file' && i.support === 'yes'))
         .filter((i) => !entry.items || entry.items.includes(i.key));
@@ -314,13 +317,14 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
       }
     } catch (err) {
       error = err;
-      again = mayPass(err);
+      // api.email.get returns null on network failures too, not only deleted mail.
+      again = mayPass(err) || err?.message === 'email.get: no message with that id';
     } finally {
-      sending.delete(entry.emailId);
+      sending.delete(key);
     }
     if (error && !(await own.isActive())) return result;
     again &&= now() - entry.since < RETRY_MAX_AGE_MS;
-    await changeRetry(own, entry.emailId, (e) => (again ? { ...e, items: left } : null)).catch(() => {});
+    await changeRetry(own, entry.emailId, entry.accountId, (e) => (again ? { ...e, items: left } : null)).catch(() => {});
     if (error && (entry.tries === 1 || !again)) {
       const why = [errorText(t, error), again ? t('rules.retry') : ''].filter(Boolean).join(' ');
       await tell({ title: t('failed.title'), body: `${entry.name || t('send.no_subject')}: ${why}`, tag: 'rule-failed', error: true });
@@ -339,11 +343,12 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     // the retry list stays until it is sent.
     const entry = await inTurn(async () => {
       const processed = await own.storage.get(PROCESSED_KEY).catch(() => null);
-      const mark = markProcessed(processed, email.id);
+      const mark = markProcessed(processed, entryKey(email.id, email.accountId));
       if (!mark.added) return null;
       await own.storage.set(PROCESSED_KEY, mark.list);
       const added = {
-        emailId: email.id, ruleId: rule.id, name: String(email.subject || '').slice(0, 200), items: null,
+        emailId: email.id, ...(email.accountId ? { accountId: email.accountId } : {}),
+        ruleId: rule.id, name: String(email.subject || '').slice(0, 200), items: null,
         since: now(), tries: 1, nextAt: now() + retryDelay(1),
       };
       await own.storage.set(RETRY_KEY, [...await readRetries(own), added]).catch(() => {});
@@ -359,12 +364,12 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
     retrying = true;
     const own = ownApi(api);
     try {
-      const isDue = (e) => e.nextAt <= now() && !sending.has(e.emailId);
-      for (const { emailId } of (await readRetries(own)).filter(isDue)) {
+      const isDue = (e) => e.nextAt <= now() && !sending.has(entryKey(e.emailId, e.accountId));
+      for (const { emailId, accountId } of (await readRetries(own)).filter(isDue)) {
         const rules = normalizeRules(await own.storage.get(RULES_KEY).catch(() => null));
         let entry = null;
         let rule = null;
-        await changeRetry(own, emailId, (e) => {
+        await changeRetry(own, emailId, accountId, (e) => {
           if (!isDue(e)) return e;
           rule = rules.find((r) => r.enabled && r.id === e.ruleId) ?? null;
           // Switched off or deleted since: no longer wanted.

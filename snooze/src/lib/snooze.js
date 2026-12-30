@@ -61,9 +61,9 @@ async function moveTo(api, ids, mailboxId, accountId) {
   const stayed = [];
   for (const id of ids) {
     const email = await Promise.resolve(api.email.get(id, accountId)).catch(() => null);
-    if (email && !mailboxIdsOf(email).includes(mailboxId)) stayed.push(id);
+    if (!email || !mailboxIdsOf(email).includes(mailboxId)) stayed.push(id);
   }
-  if (stayed.length) api.log.warn('a plugin stopped the move of', stayed);
+  if (stayed.length) api.log.warn('could not confirm the move of', stayed);
   return stayed;
 }
 

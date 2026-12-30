@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import { allStrings } from '../src/lib/i18n.js';
-import { consentKey, ensureConsent, savePrefs, syncChoices } from '../src/lib/assistant.js';
+import { consentKey, ensureConsent, loadPrefs, savePrefs, syncChoices } from '../src/lib/assistant.js';
 import { createBackground } from '../src/lib/background.js';
 
 const ENDPOINT = { provider: 'openai', origin: 'https://llm.example', baseUrl: 'https://llm.example/v1', model: 'm' };
@@ -40,6 +40,42 @@ describe('choices that follow the account to other browsers (#27)', () => {
     await savePrefs(api, { model: 'x' });
     expect(synced).toEqual([]);
     expect((await api.storage.get('prefs')).model).toBe('x');
+  });
+
+  it('falls back to a separate local key when a previously synced key hits the synced quota', async () => {
+    const api = fakeApi({ translations: allStrings(), handlers: { 'ui.confirm': async () => true } });
+    const syncedKeys = new Set();
+    let full = false;
+    const localSet = api.storage.set;
+    api.storage.set = async (key, value, opts) => {
+      // Matches Bulwark host-api-storage.ts: a key marked synced stays subject to the synced quota.
+      if (opts?.sync || syncedKeys.has(key)) {
+        if (full) throw new Error('Synced plugin storage is full (16 KB per account)');
+        syncedKeys.add(key);
+      }
+      return localSet(key, value);
+    };
+
+    await savePrefs(api, { model: 'first' });
+    expect(syncedKeys.has('prefs')).toBe(true);
+
+    full = true;
+    await savePrefs(api, { model: 'second' });
+    expect((await loadPrefs(api)).model).toBe('second');
+
+    // Also works for consent keys when synced storage is full.
+    syncedKeys.add(consentKey(ENDPOINT));
+    expect(await ensureConsent(api, ENDPOINT)).toBe(true);
+    expect(await ensureConsent(api, ENDPOINT)).toBe(true);
+    expect(api.calls('ui.confirm')).toHaveLength(1);
+
+    // Once space frees up, syncChoices promotes the local fallback back to synced storage.
+    full = false;
+    await syncChoices(api);
+    expect((await api.storage.get('prefs')).model).toBe('second');
+    expect(await api.storage.get('local:prefs')).toBeNull();
+    expect(await api.storage.get(consentKey(ENDPOINT))).toBe(true);
+    expect(await api.storage.get(`local:${consentKey(ENDPOINT)}`)).toBeNull();
   });
 
   it('hands choices made before the sync to the account at start, and nothing else', async () => {

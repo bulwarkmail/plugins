@@ -13,7 +13,7 @@
 // panel is open already.
 
 import { registerGrammarChecker } from './underlines.js';
-import { PREFS_KEY, loadSetup, syncChoices } from './assistant.js';
+import { PREFS_KEY, loadSetup, localKey, syncChoices } from './assistant.js';
 import { withStrings } from './i18n.js';
 import { areaAllowed } from './config.js';
 import { subjectOf } from './draft.js';
@@ -272,6 +272,7 @@ export function createBackground(api, { now = () => Date.now() } = {}) {
       await refresh();
       api.config.onChange(() => { void refresh(); });
       api.storage.onChange(PREFS_KEY, () => { void refresh(); });
+      api.storage.onChange(localKey(PREFS_KEY), () => { void refresh(); });
       // The grammar check's suggestions can show as underlines in the
       // message. Only when the user runs the check.
       await registerGrammarChecker(api, t('composer.open'));

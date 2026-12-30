@@ -141,6 +141,45 @@ describe('loadManagedEvents', () => {
     expect(ranges.at(-1).to).toBe('2027-10-15');
     for (let i = 1; i < ranges.length; i++) expect(ranges[i].from).toBe(ranges[i - 1].to);
   });
+
+  it('splits slices that hit the 1000-event cap so birthdays in busy ranges are not duplicated', async () => {
+    const busy = Array.from({ length: 1200 }, (_, i) => ({
+      id: `busy-${i}`, title: 'Meeting', description: '', start: i < 600 ? '2026-10-15T09:00:00' : '2026-10-18T09:00:00',
+    }));
+    const cal = fakeCalendar([
+      ...busy,
+      { id: 'm1', title: title(ada), description: desc(ada), start: '2026-10-20' },
+    ]);
+    const api = fakeApi({
+      translations: manifest.locales,
+      handlers: {
+        ...cal.handlers,
+        'calendar.getEvents': async (opts) => (await cal.handlers['calendar.getEvents'](opts)).slice(0, 1000),
+      },
+    });
+    const result = await syncCalendar(api, { birthdays: [ada], today: TODAY, enabled: true });
+    expect(result).toMatchObject({ created: 0, updated: 0, removed: 0, failed: 0 });
+  });
+
+  it('fails before planning when a single day still hits the 1000-event cap, keeping CALENDAR_KEY', async () => {
+    const busy = Array.from({ length: 1000 }, (_, i) => ({
+      id: `busy-${i}`, title: 'Meeting', description: '', start: '2026-10-20T09:00:00',
+    }));
+    const cal = fakeCalendar([
+      ...busy,
+      { id: 'm1', title: title(ada), description: desc(ada), start: '2026-10-20' },
+    ]);
+    const api = fakeApi({
+      translations: manifest.locales,
+      handlers: {
+        ...cal.handlers,
+        'calendar.getEvents': async (opts) => (await cal.handlers['calendar.getEvents'](opts)).slice(0, 1000),
+      },
+    });
+    await expect(syncCalendar(api, { birthdays: [ada], today: TODAY, enabled: true })).rejects.toThrow(/incomplete/i);
+    expect(api.calls('calendar.createEvent')).toEqual([]);
+    expect(api.calls('calendar.deleteEvent')).toEqual([]);
+  });
 });
 
 describe('syncCalendar', () => {
