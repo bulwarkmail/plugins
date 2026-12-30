@@ -119,12 +119,15 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     }
     const joining = JOINING + entry.claim;
     const mine = CLAIM + entry.claim;
+    // Entries saved by v1.1.4 only set $einvoice-auto (entry.marked) without a claim id.
+    const taken = (ks) => ks.includes('$forwarded')
+      || (ks.includes(AUTO_KEYWORD) && (!entry.marked || ks.some((k) => k.startsWith(CLAIM))));
     let keys = await serverKeywords(email);
-    if (!keys.includes(AUTO_KEYWORD) && !keys.includes('$forwarded')) {
+    if (!taken(keys)) {
       await update({ [joining]: true });
       keys = await serverKeywords(email);
       if (!keys.includes(joining)) throw new Error('could not confirm the joining mark');
-      if (!keys.includes(AUTO_KEYWORD) && !keys.includes('$forwarded')) {
+      if (!taken(keys)) {
         await update({ [joining]: false, [mine]: true, [AUTO_KEYWORD]: true });
         keys = await serverKeywords(email);
         if (!keys.includes(mine) || !keys.includes(AUTO_KEYWORD)) throw new Error('could not confirm the claim');
@@ -196,7 +199,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     if (!email) throw new Error('could not read the message');
     const keywords = new Set((email.keywords || []).map((k) => String(k).toLowerCase()));
     // Forwarded already, or another browser has it.
-    if (keywords.has('$forwarded') || (!entry.claim && keywords.has(AUTO_KEYWORD))) return 'done';
+    if (keywords.has('$forwarded') || (!entry.claim && !entry.marked && keywords.has(AUTO_KEYWORD))) return 'done';
     if (await isUnwanted(email)) return 'done';
     // Before the send is noted: a file that can't be read is no failed send.
     const invoices = await invoicesToSend(api, { email, invoice: result.invoice, source: result.source });

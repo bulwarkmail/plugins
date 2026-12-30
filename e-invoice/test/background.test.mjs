@@ -346,6 +346,38 @@ describe('background', () => {
       await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
     });
 
+    it('forwards a pending entry saved by v1.1.4 (marked without a claim) instead of dropping it', async () => {
+      const server = mailbox();
+      await server['email.updateKeywords']('m1', { '$einvoice-auto': true });
+      const api = await start({
+        settings: { autoForward: true },
+        handlers: {
+          ...server,
+          'email.get': async () => ({ ...message, keywords: ['$einvoice-auto'] }),
+        },
+      });
+      const key = `${PENDING_PREFIX}:m1`;
+      await api.storage.set(key, { id: 'm1', subject: message.subject, at: Date.now(), next: 0, tries: 0, by: '', marked: true, invoice: true });
+      await plugin.hooks.onAccountSwitch({ accountId: 'a', previousAccountId: 'b' });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
+      expect(waiting(api)).toEqual([]);
+
+      // When another upgraded browser already holds a claim alongside $einvoice-auto, do not resend.
+      const claimedServer = mailbox();
+      await claimedServer['email.updateKeywords']('m1', { '$einvoice-auto': true, '$einvoice-auto-claim:other': true });
+      const second = await start({
+        settings: { autoForward: true },
+        handlers: {
+          ...claimedServer,
+          'email.get': async () => ({ ...message, keywords: ['$einvoice-auto', '$einvoice-auto-claim:other'] }),
+        },
+      });
+      await second.storage.set(key, { id: 'm1', subject: message.subject, at: Date.now(), next: 0, tries: 0, by: '', marked: true, invoice: true });
+      await plugin.hooks.onAccountSwitch({ accountId: 'a', previousAccountId: 'b' });
+      await vi.waitFor(() => expect(waiting(second)).toEqual([]));
+      expect(second.calls('email.forward')).toHaveLength(0);
+    });
+
     it.each([1, 2])('keeps new mail when read %i of the original returns null', async (missing) => {
       let reads = 0;
       const api = await start({ settings: { autoForward: true }, handlers: {
