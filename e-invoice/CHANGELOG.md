@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.1.5 (2026-12-30)
+
+### Fixed
+- An invoice is forwarded only once, also with Bulwark open in several tabs or browsers
+- When it is not clear whether an invoice went out, Bulwark says so instead of sending it twice
+- Automatic forwarding waits until an accounting address is set, and always uses the one your administrator has fixed
+- Invoices in shared mailboxes are forwarded, too
+- A new invoice that could not be read at first is tried again
+
 ## 1.1.4 (2026-12-28)
 
 ### Fixed
