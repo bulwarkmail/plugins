@@ -145,9 +145,10 @@ export function makeNoteEditor(React, api) {
         inFlight.current = running;
         try {
           const at = await job;
-          if (inFlight.current === running) inFlight.current = null;
+          const isLatest = inFlight.current === running;
+          if (isLatest) inFlight.current = null;
           const stillHere = current.current.emailId === item.emailId && current.current.account === item.account;
-          if (stillHere) {
+          if (stillHere && isLatest) {
             setSavedAt(at);
             setFailed(false);
           }
@@ -157,10 +158,11 @@ export function makeNoteEditor(React, api) {
           return true;
         } catch (err) {
           api.log.warn('quick-notes: save failed', err);
-          if (inFlight.current === running) inFlight.current = null;
+          const isLatest = inFlight.current === running;
+          if (isLatest) inFlight.current = null;
           const stillHere = current.current.emailId === item.emailId && current.current.account === item.account;
-          if (!pending.current && stillHere) pending.current = item;
-          if (stillHere) setFailed(true);
+          if (isLatest && !pending.current && stillHere) pending.current = item;
+          if (isLatest && stillHere) setFailed(true);
           return false;
         }
       }

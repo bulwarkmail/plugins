@@ -171,6 +171,36 @@ describe('the editor', () => {
     expect(notes.m2?.text).toBe('note for B');
   });
 
+  it('does not overwrite a newer edit when an earlier in-flight save fails', async () => {
+    const api = apiWith();
+    const realSet = api.storage.set;
+    let rejectFirst;
+    let writes = 0;
+    api.storage.set = async (key, value) => {
+      if (++writes === 1) {
+        return new Promise((_resolve, reject) => { rejectFirst = reject; });
+      }
+      return realSet(key, value);
+    };
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { emailId: 'm1', onResult: () => {} })); });
+    const box = screen.getByLabelText('Note for this email');
+    // First edit starts saving and stays in flight.
+    fireEvent.change(box, { target: { value: 'older draft' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(writes).toBe(1);
+    // User types a newer edit while the first save is still pending; flush queues it as inFlight.
+    fireEvent.change(box, { target: { value: 'newer draft' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    // First save now fails transiently; the queued second save succeeds.
+    await act(async () => {
+      rejectFirst(new Error('transient error'));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect((await api.storage.get('notes')).m1?.text).toBe('newer draft');
+    expect(screen.queryByText(/storage for plugins is full/)).toBeNull();
+  });
+
   it('keeps only the newest notes and drops emptied ones', () => {
     const map = { a: { text: 'x', updatedAt: '2026-01-01' }, b: { text: 'y', updatedAt: '2026-02-01' } };
     expect(Object.keys(withNote(map, 'c', 'z', 2, new Date('2026-03-01')))).toEqual(['b', 'c']);
