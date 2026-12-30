@@ -95,6 +95,82 @@ describe('the editor', () => {
     expect(document.body.textContent).not.toContain('1024 KB');
   });
 
+  it('keeps an unsaved note open on Done after a save failure and retries when clicked again', async () => {
+    const api = apiWith();
+    const realSet = api.storage.set;
+    let fail = true;
+    api.storage.set = async (key, value) => {
+      if (fail) throw new Error('Plugin storage is full (1024 KB per account)');
+      return realSet(key, value);
+    };
+    const onResult = vi.fn();
+    const Editor = makeNoteEditor(React, api);
+    await act(async () => { render(React.createElement(Editor, { emailId: 'm1', onResult })); });
+    const box = screen.getByLabelText('Note for this email');
+    fireEvent.change(box, { target: { value: 'keep this draft' } });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    // Another frame changing a different note must not wipe the failed draft.
+    box.blur();
+    await act(async () => { await realSet('notes', withNote({}, 'other', 'elsewhere', 100)); });
+    expect(box.value).toBe('keep this draft');
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
+    expect(onResult).not.toHaveBeenCalled();
+
+    fail = false;
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
+    expect(onResult).toHaveBeenCalledWith(null);
+    expect((await api.storage.get('notes')).m1.text).toBe('keep this draft');
+  });
+
+  it('does not write the previous message note under the next message on rapid switches', async () => {
+    const api = apiWith();
+    const realSet = api.storage.set;
+    const written = [];
+    let releaseFirst;
+    let writes = 0;
+    api.storage.set = async (key, value) => {
+      written.push(structuredClone(value));
+      if (++writes === 1) await new Promise((resolve) => { releaseFirst = resolve; });
+      return realSet(key, value);
+    };
+    const Editor = makeNoteEditor(React, api);
+    let view;
+    await act(async () => { view = render(React.createElement(Editor, { email: { id: 'm1' } })); });
+    fireEvent.change(screen.getByLabelText('Note for this email'), { target: { value: 'note for A' } });
+    // Switch A -> B -> C while A's save is still in flight, without typing on B.
+    await act(async () => { view.rerender(React.createElement(Editor, { email: { id: 'm2' } })); });
+    await act(async () => { view.rerender(React.createElement(Editor, { email: { id: 'm3' } })); });
+    await act(async () => { releaseFirst(); await new Promise((r) => setTimeout(r, 20)); });
+    expect(written.some((map) => 'm2' in map)).toBe(false);
+    const notes = await api.storage.get('notes');
+    expect(notes.m1?.text).toBe('note for A');
+    expect(notes.m2).toBeUndefined();
+    expect(notes.m3).toBeUndefined();
+  });
+
+  it('serializes saves across rapid edits on two messages so neither overwrites the other', async () => {
+    const api = apiWith();
+    const realSet = api.storage.set;
+    let releaseFirst;
+    let writes = 0;
+    api.storage.set = async (key, value) => {
+      if (++writes === 1) await new Promise((resolve) => { releaseFirst = resolve; });
+      return realSet(key, value);
+    };
+    const Editor = makeNoteEditor(React, api);
+    let view;
+    await act(async () => { view = render(React.createElement(Editor, { email: { id: 'm1' } })); });
+    fireEvent.change(screen.getByLabelText('Note for this email'), { target: { value: 'note for A' } });
+    await act(async () => { view.rerender(React.createElement(Editor, { email: { id: 'm2' } })); });
+    fireEvent.change(screen.getByLabelText('Note for this email'), { target: { value: 'note for B' } });
+    await act(async () => { view.rerender(React.createElement(Editor, { email: { id: 'm3' } })); });
+    await act(async () => { releaseFirst(); await new Promise((r) => setTimeout(r, 20)); });
+    const notes = await api.storage.get('notes');
+    expect(notes.m1?.text).toBe('note for A');
+    expect(notes.m2?.text).toBe('note for B');
+  });
+
   it('keeps only the newest notes and drops emptied ones', () => {
     const map = { a: { text: 'x', updatedAt: '2026-01-01' }, b: { text: 'y', updatedAt: '2026-02-01' } };
     expect(Object.keys(withNote(map, 'c', 'z', 2, new Date('2026-03-01')))).toEqual(['b', 'c']);

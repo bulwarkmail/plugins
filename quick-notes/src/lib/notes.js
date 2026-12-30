@@ -70,6 +70,7 @@ export function withNote(map, key, text, maxNotes, now = new Date()) {
 export function makeNoteEditor(React, api) {
   const { createElement: h, useCallback, useEffect, useMemo, useRef, useState } = React;
   const t = (key, vars) => api.i18n.t(key, vars);
+  let writes = Promise.resolve();
 
   async function save(emailId, accountId, text) {
     const stored = notesOf(await api.storage.get(NOTES_KEY));
@@ -98,7 +99,12 @@ export function makeNoteEditor(React, api) {
     const [failed, setFailed] = useState(false);
     const timer = useRef(null);
     const pending = useRef(null);
+    const inFlight = useRef(null);
+    const current = useRef({ emailId, account });
+    current.current = { emailId, account };
     const field = useRef(null);
+
+    const sameMessage = (entry) => !!entry && entry.emailId === emailId && entry.account === account;
 
     useEffect(() => {
       setLoaded(false);
@@ -115,7 +121,12 @@ export function makeNoteEditor(React, api) {
       // The note changed in another frame (the dialog, the panel, another tab).
       const off = api.storage.onChange(NOTES_KEY, async ({ value }) => {
         const accountId = await account;
-        if (cancelled || pending.current !== null || (field.current && field.current === field.current.ownerDocument?.activeElement)) return;
+        if (
+          cancelled
+          || sameMessage(pending.current)
+          || sameMessage(inFlight.current?.item)
+          || (field.current && field.current === field.current.ownerDocument?.activeElement)
+        ) return;
         const entry = noteOf(notesOf(value), emailId, accountId);
         setText(entry?.text || '');
         setSavedAt(entry?.updatedAt || null);
@@ -125,17 +136,47 @@ export function makeNoteEditor(React, api) {
 
     const flush = useCallback(async () => {
       if (timer.current) { clearTimeout(timer.current); timer.current = null; }
-      if (pending.current === null || !emailId) return;
-      const value = pending.current;
-      try {
-        setSavedAt(await save(emailId, await account, value));
-        setFailed(false);
-      } catch (err) {
-        api.log.warn('quick-notes: save failed', err);
-        setFailed(true);
-      } finally {
-        if (pending.current === value) pending.current = null;
+      const item = pending.current;
+      if (item && item.emailId === emailId && item.account === account) {
+        pending.current = null;
+        const job = writes.then(async () => save(item.emailId, await item.account, item.text));
+        writes = job.then(() => {}, () => {});
+        const running = { item, promise: job };
+        inFlight.current = running;
+        try {
+          const at = await job;
+          if (inFlight.current === running) inFlight.current = null;
+          const stillHere = current.current.emailId === item.emailId && current.current.account === item.account;
+          if (stillHere) {
+            setSavedAt(at);
+            setFailed(false);
+          }
+          if (pending.current && pending.current.emailId === emailId && pending.current.account === account) {
+            return flush();
+          }
+          return true;
+        } catch (err) {
+          api.log.warn('quick-notes: save failed', err);
+          if (inFlight.current === running) inFlight.current = null;
+          const stillHere = current.current.emailId === item.emailId && current.current.account === item.account;
+          if (!pending.current && stillHere) pending.current = item;
+          if (stillHere) setFailed(true);
+          return false;
+        }
       }
+      const running = inFlight.current;
+      if (running && running.item.emailId === emailId && running.item.account === account) {
+        try {
+          await running.promise;
+          if (pending.current && pending.current.emailId === emailId && pending.current.account === account) {
+            return flush();
+          }
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      return true;
     }, [emailId, account]);
 
     // Typing in one message and switching to another saves the first.
@@ -144,12 +185,12 @@ export function makeNoteEditor(React, api) {
     const onChange = useCallback((ev) => {
       const next = ev.target.value;
       setText(next);
-      pending.current = next;
+      pending.current = emailId ? { emailId, account, text: next } : null;
       if (timer.current) clearTimeout(timer.current);
       // A dialog or the phone's view can close any moment (Escape, a tap
       // outside, Back): they save at once.
       timer.current = setTimeout(() => { void flush(); }, saveAtOnce ? 0 : SAVE_DELAY_MS);
-    }, [flush, saveAtOnce]);
+    }, [flush, saveAtOnce, emailId, account]);
 
     if (!emailId) {
       return h(EmptyState, { compact: true, icon: 'note', title: t('panel.empty') });
@@ -177,7 +218,7 @@ export function makeNoteEditor(React, api) {
       editor,
       h(DialogButtons, {
         buttons: [{ id: 'done', label: t('dialog.done'), variant: 'primary' }],
-        onClick: async () => { await flush(); props.onResult(null); },
+        onClick: async () => { if (await flush()) props.onResult(null); },
       }));
   };
 }
