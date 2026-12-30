@@ -399,6 +399,24 @@ describe('rules on new mail', () => {
     expect(uploads).toHaveLength(0);
     expect(a.calls('email.getRaw')).toHaveLength(0);
   });
+
+  it('passes accountId and keeps shared-account messages distinct from primary ids in rules', async () => {
+    const { api: a, uploads } = api({ extra: {
+      'email.get': async (id, accountId) => (id === 'e1' && accountId === 'team' ? { ...view, accountId: 'team' } : (id === 'e1' && !accountId ? view : null)),
+      'email.getRaw': async (id, accountId) => {
+        if (accountId === 'team') return rawMail;
+        if (!accountId) return rawMail;
+        throw new Error('wrong account');
+      },
+    } });
+    await a.storage.set(RULES_KEY, [rule]);
+    const bg = createBackground(a, { setTimer: noTimer });
+    expect(await bg.onNewEmail({ ...view, hasAttachment: true })).toEqual({ sent: 1, failed: 0 });
+    expect(await bg.onNewEmail({ ...view, accountId: 'team', hasAttachment: true })).toEqual({ sent: 1, failed: 0 });
+    expect(uploads).toHaveLength(2);
+    expect(a.calls('email.get').map((c) => c.args)).toEqual([['e1'], ['e1'], ['e1', 'team'], ['e1', 'team']]);
+    expect(a.calls('email.getRaw').map((c) => c.args)).toEqual([['e1'], ['e1', 'team']]);
+  });
 });
 
 describe('plugin exports', () => {
