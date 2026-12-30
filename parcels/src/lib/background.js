@@ -81,7 +81,7 @@ export function createBackground(api, { tracker = createTracker(api), now = () =
     if (!setting('trackNewMail', true) || !summary?.id || !mightContainParcel(summary)) return [];
     let mail;
     try {
-      mail = await api.email.get(summary.id);
+      mail = await api.email.get(summary.id, ...(summary.accountId ? [summary.accountId] : []));
     } catch {
       return [];
     }
