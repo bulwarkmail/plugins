@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.3.3 (2026-12-30)
+
+### Fixed
+- Parcels in the mail of shared mailboxes are found
+
 ## 1.3.2 (2026-12-26)
 
 ### Changed
