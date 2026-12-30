@@ -14,8 +14,10 @@ import { birthdayForTag, dueReminders, markSent, notificationsFor } from './remi
 import { MORE_ROW, RETRY_ACTION, rowId, sectionFor } from './section.js';
 import { readSettings } from './settings.js';
 
-/** Storage key of the record of sent reminders. */
+/** Storage key of the record of sent reminders (synced across devices). */
 export const SENT_KEY = 'sent';
+/** Account-local fallback when the synced record no longer fits its 16 KB quota. */
+export const LOCAL_SENT_KEY = 'sentLocal';
 /** Contacts are read again after this long even when nothing happened. */
 export const RECHECK_MS = 60 * 60 * 1000;
 /** Wait after a contact change, so an import of many runs once. */
@@ -70,14 +72,43 @@ export function createBackground(api, { now = () => new Date() } = {}) {
     laterRun = setTimeout(() => { void run(); }, time - now().getTime() + 1000);
   }
 
+  function mergeSent(synced, local) {
+    const out = {};
+    for (const src of [synced, local]) {
+      for (const [key, rec] of Object.entries(src ?? {})) {
+        if (!rec || typeof rec !== 'object') continue;
+        const cur = out[key] ?? {};
+        for (const field of ['last', 'soon', 'today']) {
+          if (typeof rec[field] === 'string' && (!cur[field] || rec[field] > cur[field])) cur[field] = rec[field];
+        }
+        out[key] = cur;
+      }
+    }
+    return out;
+  }
+
   async function remind(today, stopped) {
     const settings = readSettings(api.plugin.settings);
-    const sent = (await api.storage.get(SENT_KEY)) ?? {};
+    const [syncedSent, localSent] = await Promise.all([
+      api.storage.get(SENT_KEY),
+      api.storage.get(LOCAL_SENT_KEY),
+    ]);
     if (stopped()) return;
+    const sent = mergeSent(syncedSent, localSent);
     const due = dueReminders(birthdays, today, settings, sent);
+    const next = markSent(sent, due, today, birthdays);
     // Recorded before they are shown: a second open tab reads the record
-    // and stays quiet. Synced, so the account's other browsers do too.
-    await api.storage.set(SENT_KEY, markSent(sent, due, today, birthdays), { sync: true });
+    // and stays quiet. Synced, so the account's other browsers do too; falls
+    // back to a separate local-only key when the synced key hits its quota.
+    try {
+      await api.storage.set(SENT_KEY, next, { sync: true });
+      if (localSent && !stopped()) await api.storage.remove(LOCAL_SENT_KEY).catch(() => {});
+    } catch (err) {
+      api.log.warn('could not sync the sent reminders; keeping a local copy', err);
+      if (stopped()) return;
+      await api.storage.set(LOCAL_SENT_KEY, next);
+    }
+    if (stopped()) return;
     for (const notification of notificationsFor(due, api.i18n)) {
       try {
         await api.notifications.show(notification);
@@ -153,7 +184,11 @@ export function createBackground(api, { now = () => new Date() } = {}) {
       runAfter(settledAt);
       return;
     }
-    await remind(today, stopped);
+    try {
+      await remind(today, stopped);
+    } catch (err) {
+      api.log.warn('could not update birthday reminders', err);
+    }
     if (!stopped()) await calendar(today, stopped);
   }
 

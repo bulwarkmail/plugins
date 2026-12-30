@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { CHANGE_DELAY_MS, SENT_KEY, SWITCH_WAIT_MS, createBackground } from '../src/lib/background.js';
+import { CHANGE_DELAY_MS, LOCAL_SENT_KEY, SENT_KEY, SWITCH_WAIT_MS, createBackground } from '../src/lib/background.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
 
@@ -165,5 +165,50 @@ describe('background reminders', () => {
     await Promise.all([bg.run(), bg.run(), bg.run()]);
     expect(api.calls('contacts.list').length).toBeLessThanOrEqual(2);
     expect(shown(api)).toHaveLength(1);
+  });
+
+  it('falls back to a separate local key when synced reminder storage is full and still syncs the calendar', async () => {
+    const created = [];
+    const { api, bg } = setup({
+      contacts: [person('1', 'Ada', { month: 10, day: 14 })],
+      settings: { notify: true, addToCalendar: true },
+      handlers: {
+        'calendar.listCalendars': async () => [{ id: 'own', name: 'Calendar', isDefault: true, isTasksOnly: false }],
+        'calendar.getEvents': async () => created,
+        'calendar.createEvent': async (ev) => { const item = { id: `e${created.length + 1}`, isRecurring: false, ...ev }; created.push(item); return item; },
+      },
+    });
+    const realSet = api.storage.set;
+    // The host keeps a synced key synced even without { sync: true }, so every write to SENT_KEY fails past 16 KB.
+    api.storage.set = async (key, value, options) => {
+      if (key === SENT_KEY) throw new Error('Synced plugin storage is full (16 KB)');
+      return realSet(key, value, options);
+    };
+    await bg.run();
+    await bg.run();
+    expect(shown(api)).toEqual(['It’s Ada’s birthday today']);
+    expect(Object.keys(api.storageSnapshot()[LOCAL_SENT_KEY] ?? {})).toEqual(['1']);
+    expect(created).toHaveLength(1);
+  });
+
+  it('still syncs the calendar when every reminder storage write fails', async () => {
+    const created = [];
+    const { api, bg } = setup({
+      contacts: [person('1', 'Ada', { month: 10, day: 14 })],
+      settings: { notify: true, addToCalendar: true },
+      handlers: {
+        'calendar.listCalendars': async () => [{ id: 'own', name: 'Calendar', isDefault: true, isTasksOnly: false }],
+        'calendar.getEvents': async () => created,
+        'calendar.createEvent': async (ev) => { const item = { id: `e${created.length + 1}`, isRecurring: false, ...ev }; created.push(item); return item; },
+      },
+    });
+    const realSet = api.storage.set;
+    api.storage.set = async (key, value, options) => {
+      if (key === SENT_KEY || key === LOCAL_SENT_KEY) throw new Error('Plugin storage is full');
+      return realSet(key, value, options);
+    };
+    await bg.run();
+    expect(shown(api)).toEqual([]);
+    expect(created).toHaveLength(1);
   });
 });
