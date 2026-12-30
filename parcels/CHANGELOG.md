@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.4 (2026-12-30)
+
 ### Fixed
 - When the carrier of a parcel is corrected in 17TRACK, the plugin shows the new one with the next update. Before, it kept the first guess for good
 - The button says Track online when it opens 17TRACK. Before, it named the carrier, as if it opened the carrier's own site
