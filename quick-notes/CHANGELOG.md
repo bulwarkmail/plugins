@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.4.3 (2026-12-30)
+
+### Fixed
+- A note that could not be saved stays in the window, so you can try again
+- A note no longer ends up at another message when you switch quickly
+
 ## 1.4.2 (2026-12-26)
 
 ### Changed
