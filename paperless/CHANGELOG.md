@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.4.4 (2026-12-30)
+
+### Fixed
+- Automatic rules work for messages in shared mailboxes
+- A message that could not be read is tried again instead of being left out
+
 ## 1.4.3 (2026-12-27)
 
 ### Security

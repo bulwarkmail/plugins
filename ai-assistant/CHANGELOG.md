@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.6.5 (2026-12-30)
+
+### Fixed
+- Your settings and your permission for an AI service are kept in this browser when the storage for synced settings is full
+
 ## 2.6.4 (2026-12-28)
 
 ### Fixed

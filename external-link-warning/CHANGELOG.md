@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.1.3 (2026-12-30)
+
+### Fixed
+- A link you allow always opens, and "Always trust" is remembered in this browser when the storage for synced settings is full
+
 ## 2.1.2 (2026-12-26)
 
 ### Changed
