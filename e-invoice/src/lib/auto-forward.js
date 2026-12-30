@@ -28,6 +28,8 @@ const MAX_RETRY = 30 * 60_000;
 const MAX_TRIES = 6;
 /** Messages looked through per folder for a copy that went out. */
 const COPY_PAGE = 100;
+const JOINING = `${AUTO_KEYWORD}-joining:`;
+const CLAIM = `${AUTO_KEYWORD}-claim:`;
 const DAY = 24 * 60 * 60_000;
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -68,6 +70,68 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     await sleep(TIMES.settle);
     const now = await api.storage.get(key);
     return now?.by === me ? now : null;
+  }
+
+  // email.get can return the open message from memory in the signed-in account.
+  // Search goes to the server, even when the user has just opened this invoice.
+  async function serverKeywords(email) {
+    const at = Date.parse(email.receivedAt);
+    const query = Number.isFinite(at)
+      ? { after: new Date(at - 1000).toISOString(), before: new Date(at + 1000).toISOString(), limit: 50 }
+      : { hasAttachment: true, limit: 50 };
+    let otherAccount = false;
+    for (let position = 0; position < 1000; position += query.limit) {
+      const page = await api.email.search({ ...query, position });
+      if (!Array.isArray(page)) break;
+      const row = page.find((m) => m.id === email.id && (!email.accountId || !m.accountId || m.accountId === email.accountId));
+      if (row) return (row.keywords || []).map((k) => String(k).toLowerCase());
+      if (email.accountId && page.some((m) => m.accountId && m.accountId !== email.accountId)) otherAccount = true;
+      if (page.length < query.limit) break;
+    }
+    if (email.accountId && !otherAccount) {
+      const sample = await Promise.resolve(api.email.list({ limit: 1 })).catch(() => null);
+      if (Array.isArray(sample) && sample.some((m) => m.accountId && m.accountId !== email.accountId)) otherAccount = true;
+    }
+    // For a shared or team account, email.search without a folder only scans the
+    // signed-in account, while email.get(id, accountId) reads from the server.
+    if (otherAccount && email.accountId) {
+      const fresh = await api.email.get(email.id, email.accountId);
+      if (fresh) return (fresh.keywords || []).map((k) => String(k).toLowerCase());
+    }
+    throw new Error('could not check the invoice on the server');
+  }
+
+  // Register before checking whether entry is still open. The first claim
+  // closes entry in the same Email/set. Anyone who saw it open must now
+  // have either a joining mark or a claim. Wait for joining marks to clear,
+  // then every browser sees the same set of claims and picks the same winner.
+  async function claim(email, entry, save, switched) {
+    const update = async (changes) => {
+      if (switched() || await api.email.updateKeywords(email.id, changes, email.accountId) !== true) {
+        throw new Error('could not mark the invoice');
+      }
+    };
+    if (!entry.claim) {
+      entry.claim = me;
+      await save();
+    }
+    const joining = JOINING + entry.claim;
+    const mine = CLAIM + entry.claim;
+    let keys = await serverKeywords(email);
+    if (!keys.includes(AUTO_KEYWORD) && !keys.includes('$forwarded')) {
+      await update({ [joining]: true });
+      keys = await serverKeywords(email);
+      if (!keys.includes(joining)) throw new Error('could not confirm the joining mark');
+      if (!keys.includes(AUTO_KEYWORD) && !keys.includes('$forwarded')) {
+        await update({ [joining]: false, [mine]: true, [AUTO_KEYWORD]: true });
+        keys = await serverKeywords(email);
+        if (!keys.includes(mine) || !keys.includes(AUTO_KEYWORD)) throw new Error('could not confirm the claim');
+      }
+    }
+    if (keys.includes(joining)) await update({ [joining]: false });
+    if (keys.includes('$forwarded') || !keys.includes(mine)) return false;
+    if (keys.some((k) => k.startsWith(JOINING))) throw new Error('another browser is joining');
+    return keys.filter((k) => k.startsWith(CLAIM)).sort()[0] === mine;
   }
 
   /**
@@ -113,13 +177,13 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     onInvoice(first);
     if (await forwardedInfo(api.storage, first)) return 'done';
 
-    if (!entry.marked) await sleep(Math.random() * TIMES.spread);
+    if (!entry.claim) await sleep(Math.random() * TIMES.spread);
     const email = await api.email.get(entry.id, entry.accountId);
     if (switched()) return 'switched';
     if (!email) return 'done';
     const keywords = new Set((email.keywords || []).map((k) => String(k).toLowerCase()));
     // Forwarded already, or another browser has it.
-    if (keywords.has('$forwarded') || (!entry.marked && keywords.has(AUTO_KEYWORD))) return 'done';
+    if (keywords.has('$forwarded') || (!entry.claim && keywords.has(AUTO_KEYWORD))) return 'done';
     if (await isUnwanted(email)) return 'done';
     // Before the send is noted: a file that can't be read is no failed send.
     const invoices = await invoicesToSend(api, { email, invoice: result.invoice, source: result.source });
@@ -134,18 +198,8 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
         return 'done';
       }
     }
-    if (!entry.marked) {
-      // Noted first: a mark this entry doesn't know of counts as another browser's.
-      entry.marked = true;
-      await save();
-      if (switched()) return 'switched';
-      try {
-        await api.email.updateKeywords(entry.id, { [AUTO_KEYWORD]: true }, entry.accountId);
-      } catch (err) {
-        // A shared mailbox the user may only read.
-        api.log.warn('e-invoice: could not mark the message', err);
-      }
-    }
+    if (!await claim(email, entry, save, switched)) return 'done';
+    if (switched() || (await api.storage.get(key))?.by !== me) return 'switched';
     // Noted before the send: without an answer it is not known to have failed.
     entry.since = Date.now();
     await save();
@@ -190,7 +244,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
       clearInterval(hold);
     }
     // The entry waits in the other account's storage until its lease ends.
-    if (started !== turn) return undefined;
+    if (started !== turn || outcome === 'switched') return undefined;
     if (outcome === 'later' || outcome === 'limit') {
       const wait = outcome === 'limit' ? TIMES.retry : Math.min(TIMES.retry * 2 ** (entry.tries - 1), MAX_RETRY);
       await api.storage.set(key, { ...entry, by: '', next: Date.now() + wait });

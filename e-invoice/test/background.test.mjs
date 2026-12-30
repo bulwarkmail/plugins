@@ -10,20 +10,38 @@ Object.assign(TIMES, { settle: 5, spread: 0, retry: 5 });
 const enc = (s) => new TextEncoder().encode(s);
 const xml = enc(fixture('xrechnung-ubl.xml'));
 const message = {
-  id: 'm1', subject: 'Rechnung RE-2026-117', keywords: [],
+  id: 'm1', receivedAt: '2026-12-01T10:00:00Z', subject: 'Rechnung RE-2026-117', keywords: [],
   attachments: [{ blobId: 'x1', name: 'RE-2026-117.xml', type: 'application/xml', size: xml.length, inline: false }],
 };
 
+// The open message can be stale. Search reads the server's keywords.
+function mailbox() {
+  const marks = new Map();
+  return {
+    'email.updateKeywords': async (id, changes) => {
+      const keys = marks.get(id) ?? new Set();
+      for (const [k, on] of Object.entries(changes)) on ? keys.add(k) : keys.delete(k);
+      marks.set(id, keys);
+      return true;
+    },
+    'email.search': async () => [...marks].map(([id, keys]) => ({ id, keywords: [...keys] })),
+    seen: (id) => { if (!marks.has(id)) marks.set(id, new Set()); },
+  };
+}
+
 async function start({ settings = {}, handlers = {} } = {}) {
+  const server = mailbox();
+  const get = handlers['email.get'] ?? (async (id) => (id === 'm1' ? message : null));
   const api = fakeApi({
     translations: manifest.locales,
     settings: { forwardWhat: 'forward.all', tagMessages: true, autoForward: false, accountingAddress: 'books@example.com', ...settings },
     handlers: {
+      ...server,
       'config.get': async () => ({}),
-      'email.get': async (id) => (id === 'm1' ? message : null),
       'email.getAttachment': async () => ({ name: 'RE-2026-117.xml', type: 'application/xml', size: xml.length, data: xml.buffer }),
       'email.forward': async () => ({ sent: true, emailId: 's1', to: ['books@example.com'] }),
       ...handlers,
+      'email.get': async (id, account) => { server.seen(id); return get(id, account); },
     },
   });
   await plugin.activate(api);
@@ -110,7 +128,10 @@ describe('background', () => {
     it('sends a message once when the webmail is open in two tabs', async () => {
       const { createBackground } = await import('../src/lib/background.js');
       const settings = { forwardWhat: 'forward.all', tagMessages: false, autoForward: true, accountingAddress: 'books@example.com' };
+      const server = mailbox();
+      server.seen('m1');
       const handlers = {
+        ...server,
         'config.get': async () => ({}),
         'email.get': async () => message,
         'email.getAttachment': async () => ({ data: xml.buffer }),
@@ -121,6 +142,38 @@ describe('background', () => {
       await Promise.all(tabs.map((api) => createBackground(api, { tag() {} }).onNewEmail({ id: 'm1', hasAttachment: true })));
       expect(tabs.flatMap((api) => api.calls('email.forward'))).toHaveLength(1);
       expect(waiting(tabs[0])).toEqual([]);
+    });
+
+    it('elects one sender across browsers even when email.get returns a stale open message', async () => {
+      const { createBackground } = await import('../src/lib/background.js');
+      const server = mailbox();
+      server.seen('m1');
+      let release;
+      const both = new Promise((resolve) => { release = resolve; });
+      let writers = 0;
+      const handlers = {
+        ...server,
+        'email.get': async () => message,
+        'email.getAttachment': async () => ({ data: xml.buffer }),
+        'email.updateKeywords': async (...args) => {
+          if (++writers === 2) release();
+          await both;
+          return server['email.updateKeywords'](...args);
+        },
+        'email.forward': async () => ok,
+      };
+      const settings = { autoForward: true, accountingAddress: 'books@example.com' };
+      const browsers = [0, 1].map(() => fakeApi({ translations: manifest.locales, settings, handlers }));
+      await Promise.all(browsers.map((api) => createBackground(api, { tag() {} }).onNewEmail({ id: 'm1', hasAttachment: true })));
+      await vi.waitFor(() => expect(browsers.flatMap(waiting)).toEqual([]));
+      expect(browsers.flatMap((api) => api.calls('email.forward'))).toHaveLength(1);
+    });
+
+    it.each([false, new Error('offline')])('does not send without a confirmed claim (%s)', async (result) => {
+      const api = await start({ settings: { autoForward: true }, handlers: { 'email.updateKeywords': forwards(result) } });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('toast.error')).toHaveLength(1));
+      expect(api.calls('email.forward')).toHaveLength(0);
     });
 
     it('leaves a message another browser has taken', async () => {
@@ -142,14 +195,23 @@ describe('background', () => {
     it('knows its own mark again when the page closes right after it was set', async () => {
       let marked = false;
       const settings = { autoForward: true };
-      const get = async () => ({ ...message, keywords: marked ? ['$einvoice-auto'] : [] });
-      const closed = await start({ settings, handlers: { 'email.get': get, 'email.updateKeywords': () => { marked = true; return new Promise(() => {}); } } });
+      const server = mailbox();
+      server.seen('m1');
+      const closed = await start({ settings, handlers: {
+        ...server,
+        'email.updateKeywords': async (id, changes) => {
+          await server['email.updateKeywords'](id, changes);
+          if (!changes['$einvoice-auto']) return true;
+          marked = true;
+          return new Promise(() => {});
+        },
+      } });
       await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
       await vi.waitFor(() => expect(marked).toBe(true));
       const [key] = waiting(closed);
       const entry = await closed.storage.get(key);
 
-      const api = await start({ handlers: { 'email.get': get } });
+      const api = await start({ handlers: server });
       await api.storage.set(key, { ...entry, next: 0 });
       api.changeSettings(settings);
       await plugin.hooks.onAccountSwitch({ accountId: 'a', previousAccountId: 'b' });
