@@ -106,7 +106,7 @@ export async function currentAddress(api) {
  * invoicesToSend found, when it was asked already.
  * Resolves to 'sent', 'declined', 'stopped', 'no-address' or 'failed'.
  */
-export async function forwardToAccounting(api, { email, invoice, source, invoices, address, reference, quiet = false, onError }) {
+export async function forwardToAccounting(api, { email, invoice, source, invoices, address, reference, quiet = false, canRecord = () => true, onError }) {
   const t = (k, v) => api.i18n.t(k, v);
   const i18n = { t, has: (k) => api.i18n.has(k), locale: api.i18n.getLocale() };
   address ??= await currentAddress(api);
@@ -124,7 +124,7 @@ export async function forwardToAccounting(api, { email, invoice, source, invoice
       if (!quiet && result?.reason === 'stopped') api.toast.info(t('forward.stopped'));
       return result?.reason === 'stopped' ? 'stopped' : 'declined';
     }
-    await recordForward(api.storage, email, { to: address, at: new Date().toISOString() }).catch(() => {});
+    if (canRecord()) await recordForward(api.storage, email, { to: address, at: new Date().toISOString() }).catch(() => {});
     if (!quiet) api.toast.success(t('forward.done', { address }));
     return 'sent';
   } catch (err) {

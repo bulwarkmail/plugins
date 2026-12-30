@@ -221,6 +221,27 @@ describe('background', () => {
       }
     });
 
+    it('does not copy a pending invoice into the next account when switching accounts during take', async () => {
+      const api = await start({ settings: { autoForward: true } });
+      const origGet = api.storage.get.bind(api.storage);
+      let switched = false;
+      let reads = 0;
+      api.storage.get = async (key) => {
+        const value = await origGet(key);
+        // 1st read: add(), 2nd read: pending(), 3rd read: take()
+        if (!switched && key === `${PENDING_PREFIX}:m1` && ++reads === 3) {
+          switched = true;
+          api.switchAccount('b');
+          plugin.hooks.onAccountSwitch({ accountId: 'b', previousAccountId: 'a' });
+        }
+        return value;
+      };
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', hasAttachment: true });
+      await new Promise((r) => setTimeout(r, 30));
+      expect(Object.keys(api.storageOf('b')).filter((k) => k.startsWith(PENDING_PREFIX))).toEqual([]);
+      expect(api.calls('email.forward')).toEqual([]);
+    });
+
     it('elects one sender across browsers even when email.get returns a stale open message', async () => {
       const { createBackground } = await import('../src/lib/background.js');
       const server = mailbox();

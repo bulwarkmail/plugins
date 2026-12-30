@@ -53,8 +53,9 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
   /** Note a new message; another tab may have done so already. */
   async function add(summary) {
+    const started = turn;
     const key = keyFor(summary);
-    if (await api.storage.get(key)) return;
+    if (await api.storage.get(key) || started !== turn) return;
     const now = Date.now();
     await api.storage.set(key, {
       id: summary.id, ...(summary.accountId ? { accountId: summary.accountId } : {}),
@@ -63,13 +64,14 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
   }
 
   /** The entry, when this tab holds it now. */
-  async function take(key) {
+  async function take(key, started) {
     const entry = await api.storage.get(key);
-    if (!entry || entry.next > Date.now()) return null;
+    if (!entry || entry.next > Date.now() || started !== turn) return null;
     await api.storage.set(key, { ...entry, by: me, next: Date.now() + TIMES.lease });
     await sleep(TIMES.settle);
+    if (started !== turn) return null;
     const now = await api.storage.get(key);
-    return now?.by === me ? now : null;
+    return started === turn && now?.by === me ? now : null;
   }
 
   // email.get can return the open message from memory in the signed-in account.
@@ -219,8 +221,11 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
     let error = null;
     const outcome = await forwardToAccounting(api, {
-      email, invoice: result.invoice, source: result.source, invoices, address, reference: entry.reference, quiet: true, onError: (err) => { error = err; },
+      email, invoice: result.invoice, source: result.source, invoices, address, reference: entry.reference, quiet: true,
+      canRecord: () => !switched(),
+      onError: (err) => { error = err; },
     });
+    if (switched()) return 'switched';
     if (outcome === 'sent') api.toast.info(t('auto.done', { subject: email.subject || '' }));
     if (outcome !== 'failed') return 'done';
     if (isRateLimit(error)) {
@@ -238,7 +243,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
 
   /** Take one message and deal with it. Resolves to 'limit' when the host sends no more for now. */
   async function attempt(key, started) {
-    const entry = await take(key);
+    const entry = await take(key, started);
     if (!entry || started !== turn) return undefined;
     // The question before the first forward can stay open for long.
     let active = true;
