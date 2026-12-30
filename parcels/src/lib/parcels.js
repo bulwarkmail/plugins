@@ -46,6 +46,8 @@ export function newParcel(found, { emailId = null, subject = '', now = Date.now(
     carrier: found.carrier,
     carrierName: found.carrierName || '',
     trackingUrl: found.trackingUrl || '',
+    // The message named the carrier itself; any other name is 17TRACK's guess.
+    carrierFromMail: !!found.carrierFromMail || (found.source === 'schema' && !!found.carrierName),
     emailId,
     subject: String(subject || '').slice(0, 200),
     addedAt: now,
@@ -144,7 +146,8 @@ export function applyOutcome(p, outcome, now) {
   next.time = r.time || '';
   next.eta = r.eta || null;
   next.events = Array.isArray(r.events) ? r.events.slice(0, 20) : [];
-  if (!next.carrierName && r.carrierName) next.carrierName = r.carrierName;
+  // 17TRACK guesses the carrier of a number we don't know, and the guess can be corrected there.
+  if (r.carrierName && (!p.carrierName || (p.carrier === 'other' && !p.carrierFromMail))) next.carrierName = r.carrierName;
   const changed = previous != null && previous !== r.status && !QUIET.has(r.status);
   if (previous !== r.status) next.lastChangeAt = now;
   return { parcel: next, changed };

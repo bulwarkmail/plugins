@@ -191,6 +191,17 @@ export function createClient(api, conn) {
       await ocs(api, origin, `/ocs/v2.php/apps/files_sharing/api/v1/shares/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
+    /** Whether the server's administrator wants a password on public links, required or suggested. */
+    async wantsLinkPassword() {
+      try {
+        const data = await ocs(api, origin, '/ocs/v2.php/cloud/capabilities');
+        const rule = data?.capabilities?.files_sharing?.public?.password;
+        return rule?.enforced === true || rule?.askForOptionalPassword === true;
+      } catch {
+        return false;
+      }
+    },
+
     /** A password that meets the server's password rules. */
     async generatePassword() {
       try {

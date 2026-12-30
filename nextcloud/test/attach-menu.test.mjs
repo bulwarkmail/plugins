@@ -31,6 +31,7 @@ function fakeClient() {
     download: async (entry) => new Uint8Array(entry.size),
     share: async (path) => ({ url: `https://c.example/s${path}` }),
     generatePassword: async () => 'pw',
+    wantsLinkPassword: async () => false,
   };
 }
 
@@ -128,6 +129,20 @@ describe('the Attach menu entry', () => {
     expect(screen.getByText('Protect the link with a password')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'All files' }));
     expect(within(row('a.pdf')).getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('starts with a password when Nextcloud wants one, and keeps the choice to leave it out', async () => {
+    const box = () => screen.getByRole('checkbox', { name: 'Protect the link with a password' });
+    const client = { ...fakeClient(), wantsLinkPassword: async () => true };
+    render(h(PickerDialog, { api: fakeApi({ translations: manifest.locales }), client }));
+    fireEvent.click(await screen.findByText('a.pdf'));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share as link…' })); });
+    expect(box().getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByLabelText('Password').value).toBe('pw');
+    fireEvent.click(box());
+    fireEvent.click(screen.getByRole('button', { name: 'All files' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share as link…' })); });
+    expect(box().getAttribute('aria-checked')).toBe('false');
   });
 
   it('shows the server refusal and lets the user retry with a password', async () => {

@@ -44,7 +44,8 @@ by name, and pick one or more files. Then:
   like any other attachment.
 - **Share as link…** creates a public, read-only Nextcloud link for each file.
   You can protect the links with a password (the plugin suggests one that
-  meets your server's password rules) and set an expiry date. The files go to
+  meets your server's password rules) and set an expiry date. Links start with
+  a password when your Nextcloud asks for one on public links. The files go to
   the end of the message, above a quoted mail, as a list that looks like your
   Nextcloud: a bar with its name, colour and logo (the ones your administrator
   set), Nextcloud's icon for each file, its size and a **Download** button.

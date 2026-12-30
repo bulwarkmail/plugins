@@ -89,6 +89,14 @@ describe('the Nextcloud client', () => {
     ]);
   });
 
+  it('knows whether the server wants a password on links', async () => {
+    const wants = (password) => createClient(api(async () => proxyResponse(JSON.stringify({ ocs: { data: { capabilities: { files_sharing: { public: { password } } } } } }))), conn).wantsLinkPassword();
+    expect(await wants({ enforced: true, askForOptionalPassword: false })).toBe(true);
+    expect(await wants({ enforced: false, askForOptionalPassword: true })).toBe(true);
+    expect(await wants({ enforced: false, askForOptionalPassword: false })).toBe(false);
+    expect(await createClient(api(async () => proxyResponse('', { status: 500 })), conn).wantsLinkPassword()).toBe(false);
+  });
+
   it('uses the server password generator, or makes a strong one itself', async () => {
     const a = api(async () => proxyResponse(JSON.stringify({ ocs: { data: { password: 'Server-Made-1!' } } })));
     expect(await createClient(a, conn).generatePassword()).toBe('Server-Made-1!');

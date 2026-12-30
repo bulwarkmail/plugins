@@ -10,6 +10,14 @@ export function ShareOptions({ api, client, value, onChange }) {
   const set = (patch) => onChange({ ...value, ...patch });
   const latest = useRef(value);
   latest.current = value;
+  // The server's administrator may want a password on every link; the user's own choice here wins.
+  useEffect(() => {
+    let live = true;
+    client.wantsLinkPassword().then((wanted) => {
+      if (live && wanted && !latest.current.passwordChosen) onChange({ ...latest.current, usePassword: true });
+    });
+    return () => { live = false; };
+  }, []);
   // A password that fits the server's rules, made when the box is ticked.
   useEffect(() => {
     if (!value.usePassword || value.password) return undefined;
@@ -20,7 +28,7 @@ export function ShareOptions({ api, client, value, onChange }) {
     return () => { live = false; };
   }, [value.usePassword]);
   return h(Stack, { gap: 4 },
-    h(Checkbox, { checked: value.usePassword, onChange: (on) => set({ usePassword: on }), label: t('share.usePassword') }),
+    h(Checkbox, { checked: value.usePassword, onChange: (on) => set({ usePassword: on, passwordChosen: true }), label: t('share.usePassword') }),
     value.usePassword ? h(Field, { label: t('share.password') },
       h(Input, { type: 'text', autoComplete: 'off', spellCheck: false, value: value.password, onChange: (e) => set({ password: e.target.value }) })) : null,
     value.usePassword ? h(Checkbox, {

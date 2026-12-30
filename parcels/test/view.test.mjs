@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import manifest from '../manifest.json' with { type: 'json' };
 import { detectParcels } from '../src/lib/detect.js';
-import { errorText, formatDate, formatTime, notificationFor, shortNumber, statusLabel, trackLabel } from '../src/lib/view.js';
+import { errorText, formatDate, formatTime, notificationFor, publicTrackingUrl, shortNumber, statusLabel, trackLabel } from '../src/lib/view.js';
 
 const api = fakeApi({ translations: manifest.locales });
 const t = api.i18n.t;
@@ -37,6 +37,13 @@ describe('view text', () => {
     const long = label(`https://www.dhl.com.${'a'.repeat(50)}.shop.example/`);
     expect(long).toHaveLength(40);
     expect(long).toMatch(/^Track at ….*\.shop\.example$/);
+  });
+
+  it('says Track online when the link opens 17TRACK, even with a carrier name', () => {
+    const number = '800000000000000012';
+    const other = { number, carrier: 'other', carrierName: 'Swiss Post', trackingUrl: publicTrackingUrl(number) };
+    expect(trackLabel(t, other)).toBe('Track online');
+    expect(trackLabel(t, detectParcels({ text: 'Your parcel RR123456785CH is on its way' })[0])).toBe('Track online');
   });
 
   it('gives the delivery day as the carrier says it, whatever the time zones', () => {

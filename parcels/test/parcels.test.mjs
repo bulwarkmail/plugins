@@ -27,6 +27,34 @@ function scriptedTracker(script) {
   };
 }
 
+describe('the carrier of a number we do not know', () => {
+  const answer = (carrierName) => ({ result: { status: 'in_transit', text: '', location: '', time: '', events: [], eta: null, carrierName } });
+  const typed = { number: '800000000000000012', carrier: 'other', carrierName: '', trackingUrl: '', source: 'manual' };
+
+  it("follows 17TRACK's correction of its first guess, also after a pending answer", () => {
+    let p = applyOutcome(newParcel(typed, { now: T0 }), answer('Swiss Post'), T0).parcel;
+    expect(p.carrierName).toBe('Swiss Post');
+    p = applyOutcome(p, answer(undefined), T0 + MIN).parcel;
+    expect(p.carrierName).toBe('Swiss Post');
+    p = applyOutcome(p, answer('UPS Mail Innovations'), T0 + 2 * MIN).parcel;
+    expect(p.carrierName).toBe('UPS Mail Innovations');
+  });
+
+  it('corrects a parcel followed before the plugin kept track of who named the carrier', () => {
+    const { carrierFromMail, ...stored } = { ...newParcel(typed, { now: T0 }), carrierName: 'Swiss Post' };
+    expect(applyOutcome(stored, answer('UPS Mail Innovations'), T0).parcel.carrierName).toBe('UPS Mail Innovations');
+  });
+
+  it('keeps the carrier the message names and the one the number itself tells', () => {
+    const named = newParcel({ ...typed, carrierName: 'Tuffnells', source: 'schema' }, { now: T0 });
+    expect(applyOutcome(named, answer('Swiss Post'), T0).parcel.carrierName).toBe('Tuffnells');
+    expect(applyOutcome(newParcel(dhl(), { now: T0 }), answer('Swiss Post'), T0).parcel.carrierName).toBe('DHL');
+    // Also once the parcel is cut down and followed again.
+    const again = followedAgain({ ...named, archived: true }, T0);
+    expect(applyOutcome(again, answer('Swiss Post'), T0).parcel.carrierName).toBe('Tuffnells');
+  });
+});
+
 describe('when a parcel is polled', () => {
   const p = (extra) => ({ ...newParcel(dhl(), { now: T0 }), ...extra });
 

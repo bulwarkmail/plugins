@@ -8,7 +8,7 @@ Finds tracking numbers in your mail and shows where each parcel is.
   the parcel center, Hannover, DE"), when it happened and the expected
   delivery day when the carrier gives one, then *Track at <carrier>* (the
   carrier's own tracking page, or *Track at <site>* when the mail brings its
-  own tracking link) and *Mark received*. The notice shows what is
+  own tracking link, or *Track online* at 17TRACK for other carriers) and *Mark received*. The notice shows what is
   stored at once and updates itself when a fresh lookup comes back.
 - **Deliveries** section in the mail sidebar, below the folders and tags,
   drawn by Bulwark like the folder rows: every parcel you follow that you

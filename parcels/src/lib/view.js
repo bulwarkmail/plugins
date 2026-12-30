@@ -83,9 +83,9 @@ function linkedSite(parcel) {
 }
 
 /**
- * "Track at DHL"; "Track online" when we don't know the carrier. A link
- * from the message is named by its site ("Track at shop.example"); a long
- * site name keeps its end, which says whose it is.
+ * "Track at DHL"; "Track online" when the link opens 17TRACK, whoever the
+ * carrier is. A link from the message is named by its site ("Track at
+ * shop.example"); a long site name keeps its end, which says whose it is.
  */
 export function trackLabel(t, parcel) {
   const site = linkedSite(parcel);
@@ -93,7 +93,8 @@ export function trackLabel(t, parcel) {
     const room = MAX_LABEL - t('card.track', { carrier: '' }).length;
     return t('card.track', { carrier: site.length > room ? `…${site.slice(1 - room)}` : site });
   }
-  return parcel.carrierName ? t('card.track', { carrier: parcel.carrierName }) : t('card.trackOnline');
+  const own = carrierById(parcel.carrier)?.trackingUrl(parcel.number);
+  return own && own !== publicTrackingUrl(parcel.number) ? t('card.track', { carrier: carrierLabel(t, parcel) }) : t('card.trackOnline');
 }
 
 /** "0034…2557" for long numbers, the number itself for short ones. */
