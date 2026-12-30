@@ -144,6 +144,83 @@ describe('background', () => {
       expect(waiting(tabs[0])).toEqual([]);
     });
 
+    it('does not send twice or revive the queue when a tab loses its lease to another tab', async () => {
+      const { createBackground } = await import('../src/lib/background.js');
+      const savedLease = TIMES.lease;
+      TIMES.lease = 300;
+      try {
+        const settings = { forwardWhat: 'forward.all', tagMessages: false, autoForward: true, accountingAddress: 'books@example.com' };
+        const server = mailbox();
+        server.seen('m1');
+        let tab1Waiting;
+        let releaseTab1;
+        let tab2Sending;
+        let releaseTab2;
+        const tab1Paused = new Promise((resolve) => { tab1Waiting = resolve; });
+        const tab1Resume = new Promise((resolve) => { releaseTab1 = resolve; });
+        const tab2StartedForward = new Promise((resolve) => { tab2Sending = resolve; });
+        const tab2FinishForward = new Promise((resolve) => { releaseTab2 = resolve; });
+        let tab1Searches = 0;
+        const baseHandlers = {
+          ...server,
+          'config.get': async () => ({}),
+          'email.get': async () => message,
+          'email.getAttachment': async () => ({ data: xml.buffer }),
+          'email.forward': async () => ok,
+        };
+        const tab1 = fakeApi({
+          translations: manifest.locales,
+          settings,
+          handlers: {
+            ...baseHandlers,
+            // Tab 1's confirmation read after setting its claim answers late (after lease expires).
+            'email.search': async (...args) => {
+              if (++tab1Searches === 3) {
+                tab1Waiting();
+                await tab1Resume;
+              }
+              return server['email.search'](...args);
+            },
+          },
+        });
+        const tab2 = fakeApi({
+          translations: manifest.locales,
+          settings,
+          handlers: {
+            ...baseHandlers,
+            'email.forward': async () => {
+              tab2Sending();
+              await tab2FinishForward;
+              return ok;
+            },
+          },
+        });
+        Object.defineProperty(tab2, 'storage', { value: tab1.storage });
+
+        const run1 = createBackground(tab1, { tag() {} }).onNewEmail({ id: 'm1', hasAttachment: true });
+        await tab1Paused;
+
+        // Tab 1's lease expires while its server call is still in flight; Tab 2 takes over and starts forwarding.
+        const [key] = waiting(tab1);
+        await tab1.storage.set(key, { ...(await tab1.storage.get(key)), next: 0 });
+        const run2 = createBackground(tab2, { tag() {} }).onNewEmail({ id: 'm1', hasAttachment: true });
+        await tab2StartedForward;
+
+        // Wait for Tab 1's lease-renewal interval (TIMES.lease / 5 = 60ms) to tick while Tab 2 owns the entry.
+        await new Promise((r) => setTimeout(r, 90));
+
+        releaseTab1();
+        await run1;
+        releaseTab2();
+        await run2;
+
+        expect([...tab1.calls('email.forward'), ...tab2.calls('email.forward')]).toHaveLength(1);
+        expect(waiting(tab1)).toEqual([]);
+      } finally {
+        TIMES.lease = savedLease;
+      }
+    });
+
     it('elects one sender across browsers even when email.get returns a stale open message', async () => {
       const { createBackground } = await import('../src/lib/background.js');
       const server = mailbox();

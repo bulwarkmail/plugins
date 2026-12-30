@@ -113,7 +113,7 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     };
     if (!entry.claim) {
       entry.claim = me;
-      await save();
+      if (!await save()) return null;
     }
     const joining = JOINING + entry.claim;
     const mine = CLAIM + entry.claim;
@@ -159,7 +159,11 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
   /** Deal with one message this tab holds. Resolves to 'done', 'limit' or 'unclear'; throws to be tried again. */
   async function deal(key, entry, started) {
     const switched = () => started !== turn;
-    const save = async () => { if (!switched()) await api.storage.set(key, entry); };
+    const save = async () => {
+      if (switched() || (await api.storage.get(key))?.by !== me) return false;
+      await api.storage.set(key, { ...entry, next: Date.now() + TIMES.lease });
+      return true;
+    };
 
     const first = await api.email.get(entry.id, entry.accountId);
     if (switched()) return 'switched';
@@ -204,14 +208,14 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
       return 'address';
     }
     delete entry.needsAddress;
-    if (!await claim(email, entry, save, switched)) return 'done';
-    if (switched() || (await api.storage.get(key))?.by !== me) return 'switched';
+    const claimed = await claim(email, entry, save, switched);
+    if (claimed === null) return 'switched';
+    if (!claimed) return 'done';
     // Noted before the send: without an answer it is not known to have failed.
     entry.to = address;
     entry.since = Date.now();
     entry.reference = `[EI-${entry.since.toString(36)}-${Math.random().toString(36).slice(2)}]`;
-    await save();
-    if (switched()) return 'switched';
+    if (!await save()) return 'switched';
 
     let error = null;
     const outcome = await forwardToAccounting(api, {
@@ -237,8 +241,20 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
     const entry = await take(key);
     if (!entry || started !== turn) return undefined;
     // The question before the first forward can stay open for long.
+    let active = true;
+    let holding = false;
     const hold = setInterval(() => {
-      if (started === turn) void Promise.resolve(api.storage.set(key, { ...entry, next: Date.now() + TIMES.lease })).catch(() => {});
+      if (!active || holding || started !== turn) return;
+      holding = true;
+      void (async () => {
+        try {
+          const cur = await api.storage.get(key);
+          if (active && started === turn && cur?.by === me) {
+            await api.storage.set(key, { ...entry, next: Date.now() + TIMES.lease });
+          }
+        } catch { /* lease expires if storage is unreachable */ }
+        finally { holding = false; }
+      })();
     }, TIMES.lease / 5);
     let outcome;
     try {
@@ -250,10 +266,11 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
       const unread = !entry.missing && !entry.invoice && Date.now() - entry.at < DAY;
       outcome = entry.tries >= MAX_TRIES && !unread ? 'unclear' : 'later';
     } finally {
+      active = false;
       clearInterval(hold);
     }
-    // The entry waits in the other account's storage until its lease ends.
-    if (started !== turn || outcome === 'switched') return undefined;
+    // The entry waits in the other account's storage until its lease ends, or another tab took it.
+    if (started !== turn || outcome === 'switched' || (await api.storage.get(key))?.by !== me) return undefined;
     if (outcome === 'address') {
       await api.storage.set(key, { ...entry, by: '', next: Date.now() + MAX_RETRY });
       return outcome;
