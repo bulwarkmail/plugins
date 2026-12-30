@@ -317,7 +317,8 @@ export function createBackground(api, { setTimer = setTimeout, now = () => Date.
       }
     } catch (err) {
       error = err;
-      again = mayPass(err);
+      // api.email.get returns null on network failures too, not only deleted mail.
+      again = mayPass(err) || err?.message === 'email.get: no message with that id';
     } finally {
       sending.delete(key);
     }

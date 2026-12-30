@@ -417,6 +417,25 @@ describe('rules on new mail', () => {
     expect(a.calls('email.get').map((c) => c.args)).toEqual([['e1'], ['e1'], ['e1', 'team'], ['e1', 'team']]);
     expect(a.calls('email.getRaw').map((c) => c.args)).toEqual([['e1'], ['e1', 'team']]);
   });
+
+  it('retries a rule when email.get transiently returns null', async () => {
+    let time = Date.parse('2026-10-14T10:00:00Z');
+    let reads = 0;
+    const { api: a, uploads } = api({ extra: {
+      'email.get': async () => (++reads === 1 ? null : view),
+    } });
+    await a.storage.set(RULES_KEY, [rule]);
+    const bg = createBackground(a, { setTimer: noTimer, now: () => time });
+
+    expect(await bg.onNewEmail({ ...view, hasAttachment: true })).toBeNull();
+    expect(uploads).toHaveLength(0);
+    expect((await a.storage.get(RETRY_KEY)).map((e) => e.emailId)).toEqual(['e1']);
+
+    time += 6 * 60_000;
+    await bg.retryRules();
+    expect(uploads).toHaveLength(1);
+    expect(await a.storage.get(RETRY_KEY)).toEqual([]);
+  });
 });
 
 describe('plugin exports', () => {
