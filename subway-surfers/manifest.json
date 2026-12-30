@@ -1,0 +1,130 @@
+{
+  "id": "subway-surfers",
+  "name": "Subway Runner",
+  "version": "2.0.0",
+  "author": "Bulwark Mail Community",
+  "description": "A little runner next to the message you write. It plays by itself, or you steer with the arrow keys or a click.",
+  "type": "ui-extension",
+  "permissions": [
+    "ui:composer-sidebar"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.22.0",
+  "license": "AGPL-3.0",
+  "icon": "media/icon.svg",
+  "banner": "media/banner.webp",
+  "screenshots": [
+    "media/screenshots/1-composer.webp",
+    "media/screenshots/2-composer-dark.webp"
+  ],
+  "locales": {
+    "en": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "A little runner next to the message you write. It plays by itself, or you steer with the arrow keys or a click."
+    },
+    "ar": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "عدّاء صغير بجانب الرسالة التي تكتبها. يلعب وحده، أو توجّهه بمفاتيح الأسهم أو بنقرة."
+    },
+    "ca": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Un petit corredor al costat del missatge que escrius. Juga sol, o el guies amb les fletxes o amb un clic."
+    },
+    "cs": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Malý běžec vedle zprávy, kterou píšete. Hraje sám, nebo ho řídíte šipkami či kliknutím."
+    },
+    "da": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "En lille løber ved siden af den besked, du skriver. Den spiller af sig selv, eller du styrer med piletasterne eller et klik."
+    },
+    "de": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Ein kleiner Läufer neben der Nachricht, die du schreibst. Er spielt von allein, oder du steuerst mit den Pfeiltasten oder per Klick."
+    },
+    "es": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Un pequeño corredor junto al mensaje que escribes. Juega solo, o lo diriges con las flechas o con un clic."
+    },
+    "fa": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "دونده‌ای کوچک کنار پیامی که می‌نویسید. خودش بازی می‌کند، یا با کلیدهای جهت‌نما یا کلیک هدایتش می‌کنید."
+    },
+    "fr": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Un petit coureur à côté du message que vous écrivez. Il joue tout seul, ou vous le dirigez avec les flèches du clavier ou d'un clic."
+    },
+    "he": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "רץ קטן לצד ההודעה שאתם כותבים. הוא משחק לבד, או שאתם מנווטים אותו במקשי החצים או בלחיצה."
+    },
+    "hu": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Egy kis futó az üzenet mellett, amelyet ír. Magától játszik, vagy a nyílbillentyűkkel, illetve kattintással irányíthatja."
+    },
+    "it": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Un piccolo corridore accanto al messaggio che scrivi. Gioca da solo, oppure lo guidi con le frecce o con un clic."
+    },
+    "ja": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "書いているメッセージの横を走る小さなランナー。自動で進み、矢印キーやクリックで操作することもできます。"
+    },
+    "ko": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "작성 중인 메시지 옆을 달리는 작은 러너입니다. 스스로 플레이하며, 화살표 키나 클릭으로 직접 조종할 수도 있습니다."
+    },
+    "lv": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Mazs skrējējs blakus ziņojumam, ko rakstāt. Tas spēlē pats, vai arī jūs to vadāt ar bulttaustiņiem vai klikšķi."
+    },
+    "mn": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Таны бичиж буй захидлын хажууд гүйх жижигхэн гүйгч. Өөрөө тоглоно, эсвэл та сумтай товч юм уу товшилтоор удирдана."
+    },
+    "nb": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "En liten løper ved siden av meldingen du skriver. Den spiller av seg selv, eller du styrer med piltastene eller et klikk."
+    },
+    "nl": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Een kleine renner naast het bericht dat je schrijft. Hij speelt vanzelf, of je stuurt met de pijltjestoetsen of een klik."
+    },
+    "pl": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Mały biegacz obok wiadomości, którą piszesz. Gra sam albo sterujesz nim strzałkami lub kliknięciem."
+    },
+    "pt": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Um pequeno corredor ao lado da mensagem que escreve. Joga sozinho, ou pode guiá-lo com as setas ou com um clique."
+    },
+    "ro": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Un mic alergător lângă mesajul pe care îl scrieți. Se joacă singur sau îl conduceți cu tastele săgeți ori cu un clic."
+    },
+    "ru": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Маленький бегун рядом с письмом, которое вы пишете. Он играет сам, или вы управляете им стрелками либо щелчком."
+    },
+    "sk": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Malý bežec vedľa správy, ktorú píšete. Hrá sám, alebo ho riadite šípkami či kliknutím."
+    },
+    "tr": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Yazdığınız iletinin yanında küçük bir koşucu. Kendi kendine oynar ya da ok tuşlarıyla veya tıklayarak siz yönlendirirsiniz."
+    },
+    "uk": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "Маленький бігун поруч із листом, який ви пишете. Він грає сам, або ви керуєте ним стрілками чи клацанням."
+    },
+    "zh": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "在您撰写的邮件旁奔跑的小人。它会自动游戏，您也可以用方向键或点击来操控。"
+    },
+    "zh-TW": {
+      "plugin.name": "Subway Runner",
+      "plugin.description": "在您撰寫的郵件旁奔跑的小人。它會自動遊玩，您也可以用方向鍵或點擊來操控。"
+    }
+  }
+}

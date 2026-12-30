@@ -44,6 +44,7 @@ with the tools to build and test them:
 | [smime](smime/) | S/MIME signing and encryption, verifying and decrypting, with keys kept in the browser (privileged tier); can save drafts encrypted | `crypto:full` `email:blob-read` `email:blob-write` `email:raw-send` `email:render-takeover` `email:read` `email:send` `smime:read` `ui:composer-toolbar` `ui:email-banner` `ui:settings-section` `app:lifecycle` `account:read` |
 | [snooze](snooze/) | Put a message aside until a date and time; a job on the mail server brings it back | `email:read` `email:write` `ui:message-list` `ui:toolbar` `ui:observe` |
 | [spam-score](spam-score/) | The spam verdict (clean, suspicious, spam) as a row in the message details, from the spam filter's headers and the sender checks | `email:read` `ui:email-details` |
+| [subway-surfers](subway-surfers/) | Subway Runner: a little runner next to the message you write, which plays by itself | `ui:composer-sidebar` |
 | [team-inbox](team-inbox/) | Assign messages in team mailboxes to a member and mark them done, with "Assigned to me" and "Open" filters | `email:read` `email:write` `account:read` `directory:read` `ui:message-list` `ui:toolbar` |
 | [translate](translate/) | Offers to translate mail in other languages through the translation service the administrator set up, and shows the translation in place of the message | `email:read` `ui:email-banner` `email:render-takeover` `translate` |
 
