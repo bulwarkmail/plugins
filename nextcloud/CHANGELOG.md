@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- When your Nextcloud asks for a password on public links or requires one, new links start with a password, whatever the plugin's own setting says. You can still untick it, unless Nextcloud requires it
+
 ## 1.4.3 (2026-12-28)
 
 ### Fixed

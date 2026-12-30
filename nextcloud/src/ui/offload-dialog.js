@@ -13,7 +13,7 @@ import { ShareOptions, defaultShareOptions, passwordMissing } from './share-opti
 export function OffloadDialog({ api, client, onResult, files, limit, problem, share: chosen }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale();
-  const [share, setShare] = useState(() => chosen ?? defaultShareOptions(api.plugin.settings));
+  const [share, setShare] = useState(() => (chosen ? { ...chosen, passwordChosen: true } : defaultShareOptions(api.plugin.settings)));
   const attachable = limit === null || limit === undefined;
   const buttons = [
     attachable
