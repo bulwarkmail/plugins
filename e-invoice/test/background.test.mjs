@@ -378,6 +378,31 @@ describe('background', () => {
       expect(second.calls('email.forward')).toHaveLength(0);
     });
 
+    it('forwards shared-account invoices even when the primary mailbox is empty', async () => {
+      const server = mailbox();
+      const api = await start({
+        settings: { autoForward: true },
+        handlers: {
+          'email.updateKeywords': (id, changes, accountId) => (accountId === 'team' ? server['email.updateKeywords'](id, changes) : false),
+          // Primary account is empty: search and list without a shared folder return nothing.
+          'email.search': async () => [],
+          'email.list': async () => [],
+          'mailboxes.list': async () => [{ id: 'inbox', role: 'inbox' }, { id: 'team:inbox', role: 'inbox' }],
+          'email.get': async (id, accountId) => {
+            if (id !== 'm1' || accountId !== 'team') return null;
+            const rows = await server['email.search']();
+            const keywords = rows.find((r) => r.id === id)?.keywords ?? [];
+            return { ...message, accountId: 'team', mailboxIds: ['team:inbox'], keywords };
+          },
+        },
+      });
+      await plugin.hooks.onNewEmailReceived({ id: 'm1', accountId: 'team', hasAttachment: true });
+      await vi.waitFor(() => expect(api.calls('email.forward')).toHaveLength(1));
+      expect(api.calls('email.forward')[0].args[1].accountId).toBe('team');
+      expect(api.calls('toast.error')).toEqual([]);
+      expect(waiting(api)).toEqual([]);
+    });
+
     it.each([1, 2])('keeps new mail when read %i of the original returns null', async (missing) => {
       let reads = 0;
       const api = await start({ settings: { autoForward: true }, handlers: {

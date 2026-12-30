@@ -91,8 +91,17 @@ export function createAutoForward(api, { findInvoice, onInvoice, isUnwanted, enq
       if (page.length < query.limit) break;
     }
     if (email.accountId && !otherAccount) {
+      const prefix = `${email.accountId}:`;
+      if ((email.mailboxIds || []).some((id) => String(id).startsWith(prefix))) otherAccount = true;
+    }
+    if (email.accountId && !otherAccount) {
       const sample = await Promise.resolve(api.email.list({ limit: 1 })).catch(() => null);
       if (Array.isArray(sample) && sample.some((m) => m.accountId && m.accountId !== email.accountId)) otherAccount = true;
+    }
+    if (email.accountId && !otherAccount) {
+      const prefix = `${email.accountId}:`;
+      const folders = await Promise.resolve(api.mailboxes.list()).catch(() => null);
+      if (Array.isArray(folders) && folders.some((f) => String(f.id || '').startsWith(prefix))) otherAccount = true;
     }
     // For a shared or team account, email.search without a folder only scans the
     // signed-in account, while email.get(id, accountId) reads from the server.
