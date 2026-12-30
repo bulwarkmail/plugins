@@ -1,0 +1,215 @@
+{
+  "id": "subway-surfers",
+  "name": "Subway Surfers",
+  "version": "2.0.0",
+  "author": "Bulwark Mail Community",
+  "description": "Writing emails is boring, it doesn't have to be. Plays Subway Surfers gameplay next to the message you write.",
+  "type": "ui-extension",
+  "permissions": [
+    "ui:composer-sidebar",
+    "http:fetch"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.22.0",
+  "license": "AGPL-3.0",
+  "icon": "media/icon.svg",
+  "banner": "media/banner.webp",
+  "screenshots": [
+    "media/screenshots/1-composer.webp",
+    "media/screenshots/2-composer-dark.webp"
+  ],
+  "locales": {
+    "en": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Writing emails is boring, it doesn't have to be. Plays Subway Surfers gameplay next to the message you write.",
+      "video.failed": "The video could not be loaded.",
+      "video.retry": "Try again",
+      "video.toggle": "Play or pause"
+    },
+    "ar": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "كتابة الرسائل مملة، لكن لا يجب أن تكون كذلك. يعرض لعب Subway Surfers بجانب الرسالة التي تكتبها.",
+      "video.failed": "تعذّر تحميل الفيديو.",
+      "video.retry": "إعادة المحاولة",
+      "video.toggle": "تشغيل أو إيقاف مؤقت"
+    },
+    "ca": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Escriure correus és avorrit, però no cal que ho sigui. Mostra una partida de Subway Surfers al costat del missatge que escrius.",
+      "video.failed": "No s'ha pogut carregar el vídeo.",
+      "video.retry": "Torna-ho a provar",
+      "video.toggle": "Reprodueix o posa en pausa"
+    },
+    "cs": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Psaní e-mailů je nuda, ale nemusí být. Přehrává záznam hry Subway Surfers vedle zprávy, kterou píšete.",
+      "video.failed": "Video se nepodařilo načíst.",
+      "video.retry": "Zkusit znovu",
+      "video.toggle": "Přehrát nebo pozastavit"
+    },
+    "da": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Det er kedeligt at skrive e-mails, men det behøver det ikke at være. Viser Subway Surfers-gameplay ved siden af den besked, du skriver.",
+      "video.failed": "Videoen kunne ikke indlæses.",
+      "video.retry": "Prøv igen",
+      "video.toggle": "Afspil eller sæt på pause"
+    },
+    "de": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "E-Mails schreiben ist langweilig, muss es aber nicht sein. Zeigt Subway-Surfers-Gameplay neben der Nachricht, die du schreibst.",
+      "video.failed": "Das Video konnte nicht geladen werden.",
+      "video.retry": "Erneut versuchen",
+      "video.toggle": "Abspielen oder anhalten"
+    },
+    "es": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Escribir correos es aburrido, pero no tiene por qué serlo. Muestra una partida de Subway Surfers junto al mensaje que escribes.",
+      "video.failed": "No se pudo cargar el vídeo.",
+      "video.retry": "Reintentar",
+      "video.toggle": "Reproducir o pausar"
+    },
+    "fa": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "نوشتن ایمیل خسته‌کننده است، اما لازم نیست این‌طور باشد. بازی Subway Surfers را کنار پیامی که می‌نویسید پخش می‌کند.",
+      "video.failed": "ویدیو بارگیری نشد.",
+      "video.retry": "تلاش دوباره",
+      "video.toggle": "پخش یا مکث"
+    },
+    "fr": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Écrire des e-mails est ennuyeux, mais pas forcément. Affiche une partie de Subway Surfers à côté du message que vous écrivez.",
+      "video.failed": "La vidéo n'a pas pu être chargée.",
+      "video.retry": "Réessayer",
+      "video.toggle": "Lire ou mettre en pause"
+    },
+    "he": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "כתיבת דוא\"ל היא משעממת, אבל היא לא חייבת להיות. מציג משחק ב-Subway Surfers לצד ההודעה שאתם כותבים.",
+      "video.failed": "לא ניתן היה לטעון את הסרטון.",
+      "video.retry": "ניסיון נוסף",
+      "video.toggle": "הפעלה או השהיה"
+    },
+    "hu": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "E-mailt írni unalmas, de nem muszáj annak lennie. Subway Surfers-játékmenetet mutat az üzenet mellett, amelyet ír.",
+      "video.failed": "A videót nem sikerült betölteni.",
+      "video.retry": "Újra",
+      "video.toggle": "Lejátszás vagy szünet"
+    },
+    "it": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Scrivere e-mail è noioso, ma non deve esserlo. Mostra una partita di Subway Surfers accanto al messaggio che scrivi.",
+      "video.failed": "Impossibile caricare il video.",
+      "video.retry": "Riprova",
+      "video.toggle": "Riproduci o metti in pausa"
+    },
+    "ja": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "メールを書くのは退屈ですが、そうでなくてもいいのです。書いているメッセージの横で Subway Surfers のプレイ動画を再生します。",
+      "video.failed": "動画を読み込めませんでした。",
+      "video.retry": "再試行",
+      "video.toggle": "再生または一時停止"
+    },
+    "ko": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "이메일 쓰기는 지루하지만 꼭 그럴 필요는 없습니다. 작성 중인 메시지 옆에 Subway Surfers 플레이 영상을 보여 줍니다.",
+      "video.failed": "동영상을 불러오지 못했습니다.",
+      "video.retry": "다시 시도",
+      "video.toggle": "재생 또는 일시정지"
+    },
+    "lv": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Rakstīt e-pastus ir garlaicīgi, bet tā nav jābūt. Rāda Subway Surfers spēli blakus ziņojumam, ko rakstāt.",
+      "video.failed": "Video neizdevās ielādēt.",
+      "video.retry": "Mēģināt vēlreiz",
+      "video.toggle": "Atskaņot vai pauzēt"
+    },
+    "mn": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "И-мэйл бичих уйтгартай ч заавал тийм байх албагүй. Таны бичиж буй захидлын хажууд Subway Surfers тоглоомын бичлэг үзүүлнэ.",
+      "video.failed": "Видеог ачаалж чадсангүй.",
+      "video.retry": "Дахин оролдох",
+      "video.toggle": "Тоглуулах эсвэл түр зогсоох"
+    },
+    "nb": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Det er kjedelig å skrive e-post, men det trenger det ikke å være. Viser Subway Surfers-spilling ved siden av meldingen du skriver.",
+      "video.failed": "Videoen kunne ikke lastes inn.",
+      "video.retry": "Prøv igjen",
+      "video.toggle": "Spill av eller sett på pause"
+    },
+    "nl": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "E-mails schrijven is saai, maar dat hoeft niet. Toont Subway Surfers-gameplay naast het bericht dat je schrijft.",
+      "video.failed": "De video kon niet worden geladen.",
+      "video.retry": "Opnieuw proberen",
+      "video.toggle": "Afspelen of pauzeren"
+    },
+    "pl": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Pisanie e-maili jest nudne, ale nie musi takie być. Pokazuje rozgrywkę z Subway Surfers obok wiadomości, którą piszesz.",
+      "video.failed": "Nie udało się wczytać filmu.",
+      "video.retry": "Spróbuj ponownie",
+      "video.toggle": "Odtwórz lub wstrzymaj"
+    },
+    "pt": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Escrever e-mails é aborrecido, mas não tem de ser. Mostra uma partida de Subway Surfers ao lado da mensagem que escreve.",
+      "video.failed": "Não foi possível carregar o vídeo.",
+      "video.retry": "Tentar novamente",
+      "video.toggle": "Reproduzir ou pausar"
+    },
+    "ro": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Scrisul e-mailurilor este plictisitor, dar nu trebuie să fie. Redă o partidă de Subway Surfers lângă mesajul pe care îl scrieți.",
+      "video.failed": "Videoclipul nu a putut fi încărcat.",
+      "video.retry": "Încercați din nou",
+      "video.toggle": "Redare sau pauză"
+    },
+    "ru": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Писать письма скучно, но так быть не должно. Показывает игру в Subway Surfers рядом с письмом, которое вы пишете.",
+      "video.failed": "Не удалось загрузить видео.",
+      "video.retry": "Повторить",
+      "video.toggle": "Воспроизвести или приостановить"
+    },
+    "sk": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Písanie e-mailov je nuda, ale nemusí byť. Prehráva záznam hry Subway Surfers vedľa správy, ktorú píšete.",
+      "video.failed": "Video sa nepodarilo načítať.",
+      "video.retry": "Skúsiť znova",
+      "video.toggle": "Prehrať alebo pozastaviť"
+    },
+    "tr": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "E-posta yazmak sıkıcıdır ama öyle olmak zorunda değil. Yazdığınız iletinin yanında Subway Surfers oynanışı gösterir.",
+      "video.failed": "Video yüklenemedi.",
+      "video.retry": "Yeniden dene",
+      "video.toggle": "Oynat veya duraklat"
+    },
+    "uk": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "Писати листи нудно, але так не має бути. Показує гру в Subway Surfers поруч із листом, який ви пишете.",
+      "video.failed": "Не вдалося завантажити відео.",
+      "video.retry": "Спробувати ще раз",
+      "video.toggle": "Відтворити або призупинити"
+    },
+    "zh": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "写邮件很无聊，但不必如此。在您撰写的邮件旁播放 Subway Surfers 游戏画面。",
+      "video.failed": "无法加载视频。",
+      "video.retry": "重试",
+      "video.toggle": "播放或暂停"
+    },
+    "zh-TW": {
+      "plugin.name": "Subway Surfers",
+      "plugin.description": "寫郵件很無聊，但不必如此。在您撰寫的郵件旁播放 Subway Surfers 遊戲畫面。",
+      "video.failed": "無法載入影片。",
+      "video.retry": "重試",
+      "video.toggle": "播放或暫停"
+    }
+  },
+  "httpOrigins": [
+    "https://bulwarkmail.github.io"
+  ]
+}
