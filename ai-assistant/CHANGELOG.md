@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.6.6 (2026-12-31)
+
 ### Fixed
 - A question you just asked, and an answer that has just come, stay in the chat when you switch to another view
 
