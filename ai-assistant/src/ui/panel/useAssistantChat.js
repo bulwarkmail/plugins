@@ -26,7 +26,7 @@ import { READER_CHAT_KEY, chatKey, composerContextKey, pendingKey } from '../../
 import { viewOf } from '../../lib/areas/everywhere.js';
 import { newRound } from '../../lib/areas/context.js';
 import { areaAllowed, toolRounds } from '../../lib/config.js';
-import { archiveRunning, openRunning, saveRunning, withForeign } from '../../lib/chat-history.js';
+import { archiveRunning, openRunning, saveQuestion, saveRunning, withForeign } from '../../lib/chat-history.js';
 import { mailSeen, takeSpam } from '../../lib/spam.js';
 import { shownAccount } from '../../lib/accounts.js';
 import {
@@ -179,29 +179,45 @@ export function useAssistantChat(props) {
     return () => window.removeEventListener('focus', onFocus);
   }, [mode, refreshBody]);
 
-  // Save the transcript as it changes (not while an answer streams). When
-  // the plugin's storage is full the user hears it once, not on every turn.
+  // Save the transcript as it changes: a question right when it is asked and
+  // its answer right when it is there, because the panel goes when the user
+  // changes the view. Not while an answer streams, and not when the panel
+  // goes: the storage can be another account's by then. When the plugin's
+  // storage is full the user hears it once, not on every turn.
   const storageWarned = useRef(false);
-  useEffect(() => {
-    if (!loaded || !key || running || turns === loadedTurns.current) return;
-    const timer = setTimeout(() => {
+  const save = useCallback((list) => {
+    const kept = storedTurns(list, mode);
+    const saving = mode !== 'reader' ? api.storage.set(key, { turns: kept, at: Date.now() })
       // The reader's chat may be open in two frames: keep the turns the other one added.
-      const saving = mode === 'reader' ? saveRunning(api, key, storedTurns(turns, mode)) : api.storage.set(key, { turns: storedTurns(turns, mode), at: Date.now() });
-      void Promise.resolve(saving).then(
-        (merged) => {
-          storageWarned.current = false;
-          if (merged?.foreign?.length || merged?.dropped?.size) setTurns((prev) => (prev.some((x) => x.status === 'running') ? prev : withForeign(prev, merged)));
-        },
-        (err) => {
-          api.log?.warn?.('could not save the chat', err?.message ?? err);
-          if (storageWarned.current) return;
-          storageWarned.current = true;
-          api.toast?.error?.(t('panel.storage_full'));
-        },
-      );
-    }, 300);
+      : list.some((turn) => turn.status === 'running') ? saveQuestion(api, key, kept) : saveRunning(api, key, kept);
+    void Promise.resolve(saving).then(
+      (merged) => {
+        storageWarned.current = false;
+        if (merged?.foreign?.length || merged?.dropped?.size) setTurns((prev) => (prev.some((x) => x.status === 'running') ? prev : withForeign(prev, merged)));
+      },
+      (err) => {
+        api.log?.warn?.('could not save the chat', err?.message ?? err);
+        if (storageWarned.current) return;
+        storageWarned.current = true;
+        api.toast?.error?.(t('panel.storage_full'));
+      },
+    );
+  }, [api, key, mode, t]);
+  // The answer that runs, once its question is saved.
+  const asked = useRef(null);
+  useEffect(() => {
+    if (!loaded || !key || turns === loadedTurns.current) return undefined;
+    const answer = turns.find((turn) => turn.status === 'running')?.id ?? null;
+    if (answer && answer === asked.current) return undefined;
+    const atOnce = answer !== asked.current;
+    asked.current = answer;
+    if (atOnce) {
+      save(turns);
+      return undefined;
+    }
+    const timer = setTimeout(() => save(turns), 300);
     return () => clearTimeout(timer);
-  }, [api, key, turns, loaded, running, mode, t]);
+  }, [key, turns, loaded, save]);
 
   // ─── The transcript ───
   const patchTurn = useCallback((turnId, patch) => {

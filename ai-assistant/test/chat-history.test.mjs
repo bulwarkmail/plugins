@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
 import {
   IDLE_MS, INDEX_KEY, MAX_HISTORY, MAX_HISTORY_CHARS, archiveChat, archiveRunning, chatState, chatTitle, deleteHistoryChat,
-  filterIndex, historyKey, isIdle, loadHistoryChat, loadIndex, mergeRunning, openRunning, renameHistoryChat, saveRunning, startChat, withForeign,
+  filterIndex, historyKey, isIdle, loadHistoryChat, loadIndex, mergeRunning, openRunning, renameHistoryChat, saveQuestion, saveRunning, startChat, withForeign,
 } from '../src/lib/chat-history.js';
 
 const KEY = 'chat:reader';
@@ -131,6 +131,50 @@ describe('the history', () => {
 });
 
 describe('two frames with the same running chat', () => {
+  /** Two frames on one storage, with the exchange `a` in it. */
+  async function twoFrames() {
+    const [one, two] = [fakeApi(), fakeApi()];
+    two.storage.get = one.storage.get;
+    two.storage.set = one.storage.set;
+    await one.storage.set(KEY, { id: 'c1', started: 1, turns: exchange('a', 'First', 10), at: 10 });
+    for (const api of [one, two]) await openRunning(api, KEY, { now: 20 });
+    return { one, two, base: exchange('a', 'First', 10), ids: async () => (await one.storage.get(KEY)).turns.map((turn) => turn.id) };
+  }
+  const asked = (id, at) => exchange(id, 'Asked', at, '').map((turn) => (turn.role === 'assistant' ? { ...turn, status: 'running' } : turn));
+
+  it('keep a question that is still being answered, and take the answer over when it is there', async () => {
+    const { one, two, base, ids } = await twoFrames();
+    await saveQuestion(one, KEY, [...base, ...asked('b', 30)], 30);
+    const during = await saveRunning(two, KEY, [...base, ...exchange('c', 'From two', 35)], 36);
+    expect(during.foreign.map((turn) => turn.id)).toEqual(['bu']);
+    expect(await ids()).toEqual(['au', 'aa', 'bu', 'ba', 'cu', 'ca']);
+    const first = await saveRunning(one, KEY, [...base, ...exchange('b', 'Asked', 30)], 40);
+    expect(first.foreign.map((turn) => turn.id)).toEqual(['cu', 'ca']);
+    const after = await saveRunning(two, KEY, [...withForeign([...base, ...exchange('c', 'From two', 35)], during), ...exchange('d', 'Next', 45)], 50);
+    expect(after.foreign.map((turn) => turn.id)).toEqual(['ba']);
+    expect((await one.storage.get(KEY)).turns.find((turn) => turn.id === 'ba')).toMatchObject({ status: 'done', content: 'Sure.' });
+  });
+
+  it('lose nothing the other one added while a question is asked', async () => {
+    const { one, two, base, ids } = await twoFrames();
+    await saveRunning(two, KEY, [...base, ...exchange('c', 'From two', 25)], 26);
+    await saveQuestion(one, KEY, [...base, ...asked('b', 30)], 30);
+    const merged = await saveRunning(one, KEY, [...base, ...exchange('b', 'Asked', 30)], 40);
+    expect(merged.foreign.map((turn) => turn.id)).toEqual(['cu', 'ca']);
+    expect(await ids()).toEqual(['au', 'aa', 'cu', 'ca', 'bu', 'ba']);
+  });
+
+  it('do not put a stopped answer in the place of the finished one', async () => {
+    const { one, two, base } = await twoFrames();
+    await saveQuestion(one, KEY, [...base, ...asked('b', 30)], 30);
+    // Opened while it ran: shown as stopped here.
+    await openRunning(two, KEY, { now: 31 });
+    await saveRunning(one, KEY, [...base, ...exchange('b', 'Asked', 30)], 40);
+    const stopped = asked('b', 30).map((turn) => (turn.role === 'assistant' ? { ...turn, status: 'error', error: { code: 'cancelled' } } : turn));
+    await saveRunning(two, KEY, [...base, ...stopped, ...exchange('c', 'From two', 45)], 50);
+    expect((await one.storage.get(KEY)).turns.find((turn) => turn.id === 'ba')).toMatchObject({ status: 'done', content: 'Sure.' });
+  });
+
   it('keep each other\'s turns when they save', async () => {
     const one = fakeApi();
     // Two frames share the storage: give the second the first one's.
