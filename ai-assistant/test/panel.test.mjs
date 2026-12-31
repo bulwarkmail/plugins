@@ -449,6 +449,44 @@ describe('actions in the reader panel', () => {
   });
 });
 
+describe('the panel goes while it works, because the user changes the view', () => {
+  const texts = () => screen.getAllByText(/./).map((el) => el.textContent).join(' ');
+
+  it('keeps the question whose answer still runs', async () => {
+    const api = makeApi({ handlers: { 'proxy.fetch': () => new Promise(() => {}) } });
+    const view = await mount(api, { mode: 'reader', email: EMAIL });
+    await type('What is left to do?');
+    await pressEnter();
+    await waitFor(async () => expect((await api.storage.get('chat:reader'))?.turns).toHaveLength(2));
+    view.unmount();
+    await mount(api, { mode: 'reader', view: 'settings' });
+    expect(await screen.findByText('What is left to do?')).toBeTruthy();
+    expect(texts()).not.toContain('Thinking');
+  });
+
+  it('keeps an answer that has just come', async () => {
+    const api = makeApi({ answers: ['Two things are left.'] });
+    const view = await mount(api, { mode: 'reader', email: EMAIL });
+    await type('What is left to do?');
+    await pressEnter();
+    await screen.findByText('Two things are left.');
+    view.unmount();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    await mount(api, { mode: 'reader', view: 'settings' });
+    expect(await screen.findByText('Two things are left.')).toBeTruthy();
+  });
+
+  it('leaves no question behind that the user did not want to send', async () => {
+    const api = makeApi({ consent: false });
+    await mount(api, { mode: 'reader', email: EMAIL });
+    await type('What is left to do?');
+    await pressEnter();
+    await click(await screen.findByRole('button', { name: 'Cancel' }));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
+    expect((await api.storage.get('chat:reader'))?.turns ?? []).toEqual([]);
+  });
+});
+
 describe('an account switch with the panel open', () => {
   const chatOf = (text) => ({ turns: [
     { id: `${text}-u`, role: 'user', content: text, label: text, emailId: null, at: Date.now() },

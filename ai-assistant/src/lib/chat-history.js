@@ -319,7 +319,9 @@ const byTime = (list) => list
  * Turns this frame had and dropped stay dropped. When the stored chat is a
  * newer one (another frame started it), this frame's own new turns join it.
  * Returns { record, foreign, dropped }: `foreign` the turns this frame
- * doesn't show yet, `dropped` the ids it should stop showing.
+ * doesn't show yet, `dropped` the ids it should stop showing. An answer that
+ * still runs in another frame stays in the record and is taken over once it
+ * is there.
  */
 export function mergeRunning(local, stored, state, now = Date.now()) {
   const storedTurns = Array.isArray(stored?.turns) ? stored.turns : [];
@@ -349,14 +351,17 @@ export function mergeRunning(local, stored, state, now = Date.now()) {
     for (const turn of base) if (removed.has(turn.id)) dropped.add(turn.id);
     base = base.filter((turn) => !removed.has(turn.id));
   }
+  // This frame may show an answer as stopped that the other one has finished since.
+  const finished = new Map(storedTurns.filter((turn) => turn?.status === 'done').map((turn) => [turn.id, turn]));
+  base = base.map((turn) => (turn.status === 'stopped' || turn.status === 'error' ? finished.get(turn.id) ?? turn : turn));
   const mine = new Set(base.map((turn) => turn.id));
   const foreign = storedTurns.filter((turn) => turn && !mine.has(turn.id) && !state.known.has(turn.id) && !removed.has(turn.id));
   const turns = foreign.length ? byTime([...base, ...foreign]) : base;
-  for (const turn of turns) state.known.add(turn.id);
+  for (const turn of turns) if (turn.status !== 'running' || mine.has(turn.id)) state.known.add(turn.id);
   const at = Math.max(turnsActivity(turns), state.touched) || now;
   const record = { id: state.chatId, started: state.started, turns, at };
   if (removed.size) record.removed = [...removed].slice(-MAX_REMOVED);
-  return { record, foreign, dropped };
+  return { record, foreign: foreign.filter((turn) => turn.status !== 'running'), dropped };
 }
 
 /** The frame's transcript with another frame's turns added and the dropped ones gone. */
@@ -378,4 +383,23 @@ export async function saveRunning(api, key, turns, now = Date.now()) {
   const { record, foreign, dropped } = mergeRunning(turns, stored, state, now);
   await api.storage.set(key, record);
   return { foreign, dropped };
+}
+
+/**
+ * Save the chat while its answer still runs: the frame goes when the user
+ * changes the view, and the question must not go with it. What another frame
+ * added meanwhile is stored too, and taken over by the save after the answer.
+ */
+export async function saveQuestion(api, key, turns, now = Date.now()) {
+  const state = chatState(api, key);
+  let stored = null;
+  try { stored = await api.storage.get(key); } catch { stored = null; }
+  const seen = { ...state, known: new Set(state.known) };
+  const { record, dropped } = mergeRunning(turns, stored, seen, now);
+  if (!dropped.size) {
+    state.chatId = seen.chatId;
+    state.started = seen.started;
+    for (const turn of turns) state.known.add(turn.id);
+  }
+  await api.storage.set(key, record);
 }
