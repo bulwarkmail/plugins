@@ -32,10 +32,12 @@ describe('translations', () => {
     }
   });
 
-  it('settings labels, help lines and choices are translation keys', () => {
+  it('settings and admin config labels, help lines and choices are translation keys', () => {
     const keys = [];
-    for (const field of Object.values(manifest.settingsSchema)) {
+    for (const field of [...Object.values(manifest.settingsSchema), ...Object.values(manifest.configSchema)]) {
       keys.push(field.label, field.description, ...(field.options ?? []));
+      if (field.error) keys.push(field.error);
+      if (typeof field.help === 'string') keys.push(field.help);
     }
     expect(keys.length).toBeGreaterThan(10);
     for (const key of keys) expect(en[key], key).toBeTypeOf('string');

@@ -13,7 +13,7 @@ import { hostOf } from '../lib/format.js';
 /**
  * status: loading | disconnected | approving | waiting | connected | expired | error
  */
-export function useConnection(api) {
+export function useConnection(api, { expired = false } = {}) {
   const [state, setState] = useState({ status: 'loading' });
   const flowRef = useRef(null);
   const mounted = useRef(true);
@@ -21,16 +21,18 @@ export function useConnection(api) {
   // The state seen last draws at once; refresh() below replaces it.
   useEffect(() => {
     let live = true;
-    void rememberedConnection(api).then((seen) => {
-      if (!live || !seen) return;
-      setState((now) => (now.status !== 'loading' ? now : seen.connected ? { status: 'connected', conn: seen.conn } : { status: 'disconnected' }));
-    });
+    if (!expired) {
+      void rememberedConnection(api).then((seen) => {
+        if (!live || !seen) return;
+        setState((now) => (now.status !== 'loading' ? now : seen.connected ? { status: 'connected', conn: seen.conn } : { status: 'disconnected' }));
+      });
+    }
     // Disconnected elsewhere (Settings, another frame): follow.
     const off = api.storage.onChange?.(CONNECTION_KEY, ({ value }) => {
       if (live && value?.connected === false) setState((now) => (now.status === 'connected' ? { status: 'disconnected', fixed: now.fixed } : now));
     });
     return () => { live = false; if (typeof off === 'function') off(); };
-  }, [api]);
+  }, [api, expired]);
 
   const set = (next) => { if (mounted.current) setState(next); };
 
@@ -52,12 +54,16 @@ export function useConnection(api) {
 
   useEffect(() => {
     mounted.current = true;
-    void refresh();
+    if (expired) {
+      void adminServer(api).then((fixed) => set({ status: 'expired', fixed }));
+    } else {
+      void refresh();
+    }
     return () => {
       mounted.current = false;
       flowRef.current?.abort();
     };
-  }, [refresh]);
+  }, [api, expired, refresh]);
 
   const connect = useCallback(async ({ suggestedServer } = {}) => {
     const fixed = await adminServer(api);
@@ -65,9 +71,13 @@ export function useConnection(api) {
     const controller = new AbortController();
     flowRef.current?.abort();
     flowRef.current = controller;
+    const restore = async () => {
+      if (expired) set({ status: 'expired', fixed });
+      else await refresh();
+    };
     try {
       const origin = await approveServer(api, { fixedServer: fixed, suggestedServer: suggestedServer ?? state.conn?.origin });
-      if (!origin) { await refresh(); return null; }
+      if (!origin) { await restore(); return null; }
       const flow = await startLoginFlow(api, origin);
       set({ status: 'waiting', fixed, origin, loginUrl: flow.loginUrl });
       await api.ui.openExternalUrl(flow.loginUrl).catch(() => {});
@@ -76,13 +86,13 @@ export function useConnection(api) {
       if (conn) api.toast.success(api.i18n.t('connect.done', { host: hostOf(conn.origin) }));
       return conn;
     } catch (err) {
-      if (err instanceof NcError && err.code === 'cancelled') { await refresh(); return null; }
+      if (err instanceof NcError && err.code === 'cancelled') { await restore(); return null; }
       set({ status: 'error', fixed, error: err });
       return null;
     } finally {
       if (flowRef.current === controller) flowRef.current = null;
     }
-  }, [api, refresh, state.conn]);
+  }, [api, expired, refresh, state.conn]);
 
   const cancel = useCallback(() => { flowRef.current?.abort(); }, []);
 

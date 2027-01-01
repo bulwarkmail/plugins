@@ -134,7 +134,7 @@
   "setting.folderLayout": "Folder layout",
   "setting.folderLayout.help": "How uploads are sorted in the upload folder.",
   "setting.talkButton": "Talk meeting button",
-  "setting.talkButton.help": "Shows a button in the event form that creates a public Nextcloud Talk conversation and adds its link to the event.",
+  "setting.talkButton.help": "Shows a button in the event form that creates a public Nextcloud Talk conversation and adds its link to the event. If your administrator turned it on for everyone, the button is shown even when this is off.",
   "talk.add": "Add Talk meeting",
   "talk.added": "Talk meeting created",
   "talk.error": "Couldn't create the Talk meeting: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud server URL",
   "config.server_url_help": "When set, users can only connect to this server and don't have to type it. Leave it empty to let users choose.",
   "config.server_url_error": "Enter the full address, for example https://cloud.example.com",
-  "config.server_url_private": "A server on a private address (a LAN IP, a .lan or Docker host name) must be listed in the webmail's PLUGIN_PROXY_PRIVATE_ORIGINS."
+  "config.server_url_private": "A server on a private address (a LAN IP, a .lan or Docker host name) must be listed in the webmail's PLUGIN_PROXY_PRIVATE_ORIGINS.",
+  "config.talk_button": "Show the Talk meeting button for everyone",
+  "config.talk_button_help": "Shows \"Add Talk meeting\" in the event form for all users, even when their own setting is off. When off, each user's own setting decides."
 }

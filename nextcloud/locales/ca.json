@@ -134,7 +134,7 @@
   "setting.folderLayout": "Organització de carpetes",
   "setting.folderLayout.help": "Com s'ordenen els fitxers pujats a la carpeta de pujada.",
   "setting.talkButton": "Botó de reunió de Talk",
-  "setting.talkButton.help": "Mostra un botó al formulari de l'esdeveniment que crea una conversa pública de Nextcloud Talk i n'afegeix l'enllaç a l'esdeveniment.",
+  "setting.talkButton.help": "Mostra un botó al formulari de l'esdeveniment que crea una conversa pública de Nextcloud Talk i n'afegeix l'enllaç a l'esdeveniment. Si l'administrador l'ha activat per a tothom, el botó es mostra encara que aquesta opció estigui desactivada.",
   "talk.add": "Afegeix una reunió de Talk",
   "talk.added": "S'ha creat la reunió de Talk",
   "talk.error": "No s'ha pogut crear la reunió de Talk: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "URL del servidor de Nextcloud",
   "config.server_url_help": "Si s'indica, els usuaris només es poden connectar a aquest servidor i no l'han d'escriure. Deixa-ho buit perquè cadascú triï.",
   "config.server_url_error": "Escriu l'adreça completa, per exemple https://cloud.example.com",
-  "config.server_url_private": "Un servidor amb adreça privada (una IP de la xarxa local, un nom .lan o de Docker) ha de figurar a PLUGIN_PROXY_PRIVATE_ORIGINS del webmail."
+  "config.server_url_private": "Un servidor amb adreça privada (una IP de la xarxa local, un nom .lan o de Docker) ha de figurar a PLUGIN_PROXY_PRIVATE_ORIGINS del webmail.",
+  "config.talk_button": "Mostra el botó de reunió de Talk per a tothom",
+  "config.talk_button_help": "Mostra «Afegeix una reunió de Talk» al formulari de l'esdeveniment per a tots els usuaris, encara que la seva pròpia opció estigui desactivada. Si està desactivat, decideix la configuració de cada usuari."
 }

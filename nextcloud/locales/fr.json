@@ -134,7 +134,7 @@
   "setting.folderLayout": "Organisation des dossiers",
   "setting.folderLayout.help": "Comment les fichiers envoyés sont rangés dans le dossier d'envoi.",
   "setting.talkButton": "Bouton de réunion Talk",
-  "setting.talkButton.help": "Affiche dans le formulaire de l'événement un bouton qui crée une conversation Nextcloud Talk publique et ajoute son lien à l'événement.",
+  "setting.talkButton.help": "Affiche dans le formulaire de l'événement un bouton qui crée une conversation Nextcloud Talk publique et ajoute son lien à l'événement. Si votre administrateur l'a activé pour tout le monde, le bouton s'affiche même lorsque cette option est désactivée.",
   "talk.add": "Ajouter une réunion Talk",
   "talk.added": "Réunion Talk créée",
   "talk.error": "Impossible de créer la réunion Talk : {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Adresse du serveur Nextcloud",
   "config.server_url_help": "Une fois renseignée, les utilisateurs ne peuvent se connecter qu'à ce serveur et n'ont pas à la saisir. Laissez vide pour les laisser choisir.",
   "config.server_url_error": "Saisissez l'adresse complète, par exemple https://cloud.example.com",
-  "config.server_url_private": "Un serveur à une adresse privée (IP du réseau local, nom .lan ou Docker) doit figurer dans PLUGIN_PROXY_PRIVATE_ORIGINS du webmail."
+  "config.server_url_private": "Un serveur à une adresse privée (IP du réseau local, nom .lan ou Docker) doit figurer dans PLUGIN_PROXY_PRIVATE_ORIGINS du webmail.",
+  "config.talk_button": "Afficher le bouton de réunion Talk pour tout le monde",
+  "config.talk_button_help": "Affiche « Ajouter une réunion Talk » dans le formulaire de l'événement pour tous les utilisateurs, même si leur propre option est désactivée. Lorsqu'elle est désactivée, le réglage de chaque utilisateur décide."
 }

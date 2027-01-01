@@ -134,7 +134,7 @@
   "setting.folderLayout": "Usporiadanie priečinkov",
   "setting.folderLayout.help": "Ako sa nahrané súbory triedia v priečinku na nahrávanie.",
   "setting.talkButton": "Tlačidlo stretnutia Talk",
-  "setting.talkButton.help": "Zobrazí vo formulári udalosti tlačidlo, ktoré vytvorí verejnú konverzáciu Nextcloud Talk a vloží jej odkaz do udalosti.",
+  "setting.talkButton.help": "Zobrazí vo formulári udalosti tlačidlo, ktoré vytvorí verejnú konverzáciu Nextcloud Talk a vloží jej odkaz do udalosti. Ak správca tlačidlo zapol pre všetkých, zobrazí sa aj pri vypnutom nastavení.",
   "talk.add": "Pridať stretnutie Talk",
   "talk.added": "Stretnutie Talk bolo vytvorené",
   "talk.error": "Stretnutie Talk sa nepodarilo vytvoriť: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Adresa servera Nextcloud",
   "config.server_url_help": "Ak je nastavený, používatelia sa môžu pripojiť len k tomuto serveru a nemusia ho písať. Nechajte prázdne, aby si každý vybral sám.",
   "config.server_url_error": "Zadajte celú adresu, napríklad https://cloud.example.com",
-  "config.server_url_private": "Server na súkromnej adrese (IP v LAN, názov .lan alebo Docker) musí byť uvedený v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu."
+  "config.server_url_private": "Server na súkromnej adrese (IP v LAN, názov .lan alebo Docker) musí byť uvedený v PLUGIN_PROXY_PRIVATE_ORIGINS webmailu.",
+  "config.talk_button": "Zobrazovať tlačidlo stretnutia Talk všetkým",
+  "config.talk_button_help": "Zobrazí „Pridať stretnutie Talk“ vo formulári udalosti všetkým používateľom, aj keď majú vlastné nastavenie vypnuté. Pri vypnutí rozhoduje nastavenie každého používateľa."
 }

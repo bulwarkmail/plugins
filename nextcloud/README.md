@@ -118,13 +118,17 @@ so "Attach to new message" does that job.
 
 ## Talk meetings
 
-With **Talk meeting button** turned on in the settings, the event form shows
-**Add Talk meeting** under the meeting link, drawn by the webmail like its
-own buttons. It creates a public Nextcloud Talk conversation named after the
-event and puts its link into the event's meeting link, so everyone invited
-can join with it. It isn't offered while the event already has a meeting
-link, nor at all while the setting is off. Nextcloud needs the Talk app; the
-message says so when it is missing.
+With **Talk meeting button** turned on in the user's settings, or turned on
+for everyone by the administrator, the event form shows **Add Talk meeting**
+under the meeting link, drawn by the webmail like its own buttons. It creates
+a public Nextcloud Talk conversation named after the event and puts its link
+into the event's meeting link, so everyone invited can join with it. It isn't
+offered while the event already has a meeting link, nor while both settings
+are off. If Nextcloud isn't connected yet (or the sign-in expired), clicking
+the button opens the sign-in dialog first. When signing in takes longer than
+half a minute, click the button once more afterwards.
+Nextcloud needs the Talk app; the message says so when it is missing or when
+the account isn't allowed to create conversations.
 
 ## Settings
 
@@ -145,6 +149,7 @@ User settings (Settings > Add-ons > Nextcloud):
 | Setting | What it does |
 | --- | --- |
 | Nextcloud server (`serverUrl`) | Your organisation's Nextcloud, e.g. `https://cloud.example.com`. Users don't have to type it and can only connect to this server. Leave empty to let each user choose. |
+| Show the Talk meeting button for everyone (`talkButton`) | Shows **Add Talk meeting** in the event form for all users, even when their own setting is off. Off by default, so each user's own setting decides. |
 
 The webmail server must be able to reach Nextcloud. A Nextcloud on a private
 network has to be listed in `PLUGIN_PROXY_PRIVATE_ORIGINS`, by exact origin.
@@ -168,8 +173,8 @@ Nextcloud needs no CORS setup.
 | `ui:calendar-action` | "Add Talk meeting" in the event form (`calendar-event-actions`). |
 | `calendar:read` | The event's title, description and meeting link, which the Talk button reads. |
 
-The server address the administrator set is read with `api.config.get()`,
-which needs no permission.
+The administrator settings are read with `api.config.get()` and kept current
+with `api.config.onChange()`, neither of which needs a permission.
 
 `email:blob-write` also covers the `onBeforeBlobUpload` hook, which is how the
 large-attachment offer gets in before the file is uploaded to the mail

@@ -134,7 +134,7 @@
   "setting.folderLayout": "Mapindeling",
   "setting.folderLayout.help": "Hoe uploads in de uploadmap worden geordend.",
   "setting.talkButton": "Knop voor Talk-vergadering",
-  "setting.talkButton.help": "Toont in het afspraakformulier een knop die een openbaar Nextcloud Talk-gesprek aanmaakt en de link ervan aan de afspraak toevoegt.",
+  "setting.talkButton.help": "Toont in het afspraakformulier een knop die een openbaar Nextcloud Talk-gesprek aanmaakt en de link ervan aan de afspraak toevoegt. Als je beheerder dit voor iedereen heeft aangezet, wordt de knop ook getoond wanneer deze optie uit staat.",
   "talk.add": "Talk-vergadering toevoegen",
   "talk.added": "Talk-vergadering aangemaakt",
   "talk.error": "Kon de Talk-vergadering niet aanmaken: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "URL van de Nextcloud-server",
   "config.server_url_help": "Indien ingevuld kunnen gebruikers alleen met deze server verbinden en hoeven ze hem niet te typen. Laat leeg om gebruikers te laten kiezen.",
   "config.server_url_error": "Vul het volledige adres in, bijvoorbeeld https://cloud.example.com",
-  "config.server_url_private": "Een server op een privéadres (een LAN-IP, een .lan- of Docker-hostnaam) moet in PLUGIN_PROXY_PRIVATE_ORIGINS van de webmail staan."
+  "config.server_url_private": "Een server op een privéadres (een LAN-IP, een .lan- of Docker-hostnaam) moet in PLUGIN_PROXY_PRIVATE_ORIGINS van de webmail staan.",
+  "config.talk_button": "Knop voor Talk-vergadering voor iedereen tonen",
+  "config.talk_button_help": "Toont \"Talk-vergadering toevoegen\" in het afspraakformulier voor alle gebruikers, ook als hun eigen instelling uit staat. Wanneer uit, bepaalt de eigen instelling van elke gebruiker dit."
 }

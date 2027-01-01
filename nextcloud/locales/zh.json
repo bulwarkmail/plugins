@@ -134,7 +134,7 @@
   "setting.folderLayout": "文件夹结构",
   "setting.folderLayout.help": "上传的文件在上传文件夹中的整理方式。",
   "setting.talkButton": "Talk 会议按钮",
-  "setting.talkButton.help": "在日程表单中显示一个按钮，用于创建公开的 Nextcloud Talk 对话并把链接加到日程中。",
+  "setting.talkButton.help": "在日程表单中显示一个按钮，用于创建公开的 Nextcloud Talk 对话并把链接加到日程中。如果管理员已为所有人开启，即使此处关闭也会显示该按钮。",
   "talk.add": "添加 Talk 会议",
   "talk.added": "已创建 Talk 会议",
   "talk.error": "无法创建 Talk 会议：{message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud 服务器地址",
   "config.server_url_help": "设置后，用户只能连接到此服务器，无需自己输入。留空则由用户自行选择。",
   "config.server_url_error": "请输入完整地址，例如 https://cloud.example.com",
-  "config.server_url_private": "私有地址上的服务器（局域网 IP、.lan 或 Docker 主机名）必须列在网页邮箱的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。"
+  "config.server_url_private": "私有地址上的服务器（局域网 IP、.lan 或 Docker 主机名）必须列在网页邮箱的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。",
+  "config.talk_button": "为所有人显示 Talk 会议按钮",
+  "config.talk_button_help": "在日程表单中为所有用户显示“添加 Talk 会议”，即使用户自己的设置是关闭的。关闭时由各用户自己的设置决定。"
 }

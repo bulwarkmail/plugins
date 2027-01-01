@@ -134,7 +134,7 @@
   "setting.folderLayout": "تنظيم المجلدات",
   "setting.folderLayout.help": "كيف تُرتّب الملفات المرفوعة في مجلد الرفع.",
   "setting.talkButton": "زر اجتماع Talk",
-  "setting.talkButton.help": "يعرض زرًا في نموذج الحدث ينشئ محادثة Nextcloud Talk عامة ويضيف رابطها إلى الحدث.",
+  "setting.talkButton.help": "يعرض زرًا في نموذج الحدث ينشئ محادثة Nextcloud Talk عامة ويضيف رابطها إلى الحدث. إذا فعّله المسؤول للجميع، يظهر الزر حتى عندما يكون هذا الخيار متوقفًا.",
   "talk.add": "إضافة اجتماع Talk",
   "talk.added": "تم إنشاء اجتماع Talk",
   "talk.error": "تعذّر إنشاء اجتماع Talk: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "عنوان خادم Nextcloud",
   "config.server_url_help": "عند تعيينه لا يمكن للمستخدمين الاتصال إلا بهذا الخادم ولا يحتاجون إلى كتابته. اتركه فارغًا ليختار المستخدمون.",
   "config.server_url_error": "أدخل العنوان كاملًا، مثل https://cloud.example.com",
-  "config.server_url_private": "يجب إدراج الخادم ذي العنوان الخاص (عنوان IP محلي أو اسم ‎.lan أو اسم Docker) في PLUGIN_PROXY_PRIVATE_ORIGINS الخاص بالبريد."
+  "config.server_url_private": "يجب إدراج الخادم ذي العنوان الخاص (عنوان IP محلي أو اسم ‎.lan أو اسم Docker) في PLUGIN_PROXY_PRIVATE_ORIGINS الخاص بالبريد.",
+  "config.talk_button": "إظهار زر اجتماع Talk للجميع",
+  "config.talk_button_help": "يعرض «إضافة اجتماع Talk» في نموذج الحدث لجميع المستخدمين، حتى عندما يكون إعدادهم متوقفًا. عند إيقافه يقرّر إعداد كل مستخدم."
 }

@@ -14,11 +14,22 @@ import { OffloadDialog } from './offload-dialog.js';
 import { SaveDialog } from './save-dialog.js';
 import { ShareDialog } from './share-dialog.js';
 
+function ConnectDone({ onResult }) {
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current) return;
+    sent.current = true;
+    onResult?.({ connected: true });
+  }, [onResult]);
+  return null;
+}
+
 const VIEWS = {
   picker: PickerDialog,
   offload: OffloadDialog,
   save: SaveDialog,
   share: ShareDialog,
+  connect: ConnectDone,
 };
 
 export function registerView(name, component) {
@@ -35,7 +46,7 @@ export function PluginDialog(props) {
     if (props.view !== 'offload') api.toast.error(errorText(api.i18n.t, switchedError()));
     latest.current.onResult?.(null);
   }), [api]); // eslint-disable-line react-hooks/exhaustive-deps
-  const connection = useConnection(api);
+  const connection = useConnection(api, { expired: props.expired === true });
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn) : null), [connection.conn]);
   if (props.view === 'account') return h(AccountDialog, { api, connection, onResult: props.onResult });
   const View = VIEWS[props.view];

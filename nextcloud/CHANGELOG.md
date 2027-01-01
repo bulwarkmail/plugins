@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.5.0 (2027-01-01)
+
+### Added
+- Administrators can turn on **Show the Talk meeting button for everyone** in the plugin's admin settings so every user sees **Add Talk meeting** in the event form without turning it on themselves (#138)
+- Clicking **Add Talk meeting** before connecting Nextcloud (or after the sign-in expired) opens the connect dialog over the event form instead of an error
+
 ## 1.4.4 (2026-12-30)
 
 ### Changed

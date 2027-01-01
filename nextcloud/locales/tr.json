@@ -134,7 +134,7 @@
   "setting.folderLayout": "Klasör düzeni",
   "setting.folderLayout.help": "Yüklemelerin yükleme klasöründe nasıl sıralandığı.",
   "setting.talkButton": "Talk toplantısı düğmesi",
-  "setting.talkButton.help": "Etkinlik formunda, herkese açık bir Nextcloud Talk sohbeti oluşturup bağlantısını etkinliğe ekleyen bir düğme gösterir.",
+  "setting.talkButton.help": "Etkinlik formunda, herkese açık bir Nextcloud Talk sohbeti oluşturup bağlantısını etkinliğe ekleyen bir düğme gösterir. Yöneticiniz bunu herkes için açtıysa bu ayar kapalı olsa bile düğme gösterilir.",
   "talk.add": "Talk toplantısı ekle",
   "talk.added": "Talk toplantısı oluşturuldu",
   "talk.error": "Talk toplantısı oluşturulamadı: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud sunucu adresi",
   "config.server_url_help": "Ayarlanırsa kullanıcılar yalnızca bu sunucuya bağlanabilir ve yazmaları gerekmez. Kullanıcıların seçmesi için boş bırakın.",
   "config.server_url_error": "Adresin tamamını girin, örneğin https://cloud.example.com",
-  "config.server_url_private": "Özel bir adresteki sunucu (yerel ağ IP’si, .lan veya Docker ana makine adı) web postasının PLUGIN_PROXY_PRIVATE_ORIGINS listesinde olmalıdır."
+  "config.server_url_private": "Özel bir adresteki sunucu (yerel ağ IP’si, .lan veya Docker ana makine adı) web postasının PLUGIN_PROXY_PRIVATE_ORIGINS listesinde olmalıdır.",
+  "config.talk_button": "Talk toplantısı düğmesini herkese göster",
+  "config.talk_button_help": "Kendi ayarları kapalı olsa bile tüm kullanıcıların etkinlik formunda \"Talk toplantısı ekle\" düğmesini gösterir. Kapalıyken her kullanıcının kendi ayarı geçerlidir."
 }
