@@ -134,7 +134,7 @@
   "setting.folderLayout": "Organizarea dosarelor",
   "setting.folderLayout.help": "Cum sunt ordonate fișierele încărcate în dosarul de încărcare.",
   "setting.talkButton": "Buton pentru întâlnire Talk",
-  "setting.talkButton.help": "Afișează în formularul evenimentului un buton care creează o conversație publică Nextcloud Talk și adaugă linkul acesteia la eveniment.",
+  "setting.talkButton.help": "Afișează în formularul evenimentului un buton care creează o conversație publică Nextcloud Talk și adaugă linkul acesteia la eveniment. Dacă administratorul l-a activat pentru toată lumea, butonul apare chiar și când această opțiune este oprită.",
   "talk.add": "Adaugă întâlnire Talk",
   "talk.added": "Întâlnirea Talk a fost creată",
   "talk.error": "Întâlnirea Talk nu a putut fi creată: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Adresa serverului Nextcloud",
   "config.server_url_help": "Când este setată, utilizatorii se pot conecta doar la acest server și nu trebuie să o scrie. Lăsați gol ca fiecare să aleagă.",
   "config.server_url_error": "Introduceți adresa completă, de exemplu https://cloud.example.com",
-  "config.server_url_private": "Un server cu adresă privată (IP din LAN, nume .lan sau Docker) trebuie trecut în PLUGIN_PROXY_PRIVATE_ORIGINS al webmailului."
+  "config.server_url_private": "Un server cu adresă privată (IP din LAN, nume .lan sau Docker) trebuie trecut în PLUGIN_PROXY_PRIVATE_ORIGINS al webmailului.",
+  "config.talk_button": "Afișează butonul pentru întâlnire Talk pentru toată lumea",
+  "config.talk_button_help": "Afișează „Adaugă întâlnire Talk” în formularul evenimentului pentru toți utilizatorii, chiar dacă propria lor setare este oprită. Când este oprit, decide setarea fiecărui utilizator."
 }

@@ -134,7 +134,7 @@
   "setting.folderLayout": "Mapju struktūra",
   "setting.folderLayout.help": "Kā augšupielādes tiek kārtotas augšupielādes mapē.",
   "setting.talkButton": "Talk sapulces poga",
-  "setting.talkButton.help": "Notikuma veidlapā rāda pogu, kas izveido publisku Nextcloud Talk sarunu un pievieno tās saiti notikumam.",
+  "setting.talkButton.help": "Notikuma veidlapā rāda pogu, kas izveido publisku Nextcloud Talk sarunu un pievieno tās saiti notikumam. Ja administrators šo pogu ieslēdzis visiem, tā tiek rādīta arī tad, ja šī opcija ir izslēgta.",
   "talk.add": "Pievienot Talk sapulci",
   "talk.added": "Talk sapulce izveidota",
   "talk.error": "Neizdevās izveidot Talk sapulci: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud servera adrese",
   "config.server_url_help": "Ja norādīts, lietotāji var pievienoties tikai šim serverim un tas nav jāievada. Atstājiet tukšu, lai lietotāji izvēlas paši.",
   "config.server_url_error": "Ievadiet pilnu adresi, piemēram, https://cloud.example.com",
-  "config.server_url_private": "Serverim privātā adresē (LAN IP, .lan vai Docker resursdatora nosaukums) jābūt norādītam tīmekļa pasta PLUGIN_PROXY_PRIVATE_ORIGINS."
+  "config.server_url_private": "Serverim privātā adresē (LAN IP, .lan vai Docker resursdatora nosaukums) jābūt norādītam tīmekļa pasta PLUGIN_PROXY_PRIVATE_ORIGINS.",
+  "config.talk_button": "Rādīt Talk sapulces pogu visiem",
+  "config.talk_button_help": "Rāda \"Pievienot Talk sapulci\" notikuma veidlapā visiem lietotājiem, pat ja viņu pašu iestatījums ir izslēgts. Kad izslēgts, nosaka katra lietotāja iestatījums."
 }

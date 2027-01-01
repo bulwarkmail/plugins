@@ -134,7 +134,7 @@
   "setting.folderLayout": "Układ folderów",
   "setting.folderLayout.help": "Jak przesłane pliki są układane w folderze przesyłania.",
   "setting.talkButton": "Przycisk spotkania Talk",
-  "setting.talkButton.help": "Pokazuje w formularzu wydarzenia przycisk, który tworzy publiczną rozmowę Nextcloud Talk i dodaje jej link do wydarzenia.",
+  "setting.talkButton.help": "Pokazuje w formularzu wydarzenia przycisk, który tworzy publiczną rozmowę Nextcloud Talk i dodaje jej link do wydarzenia. Jeśli administrator włączył przycisk dla wszystkich, wyświetla się on także wtedy, gdy ta opcja jest wyłączona.",
   "talk.add": "Dodaj spotkanie Talk",
   "talk.added": "Utworzono spotkanie Talk",
   "talk.error": "Nie udało się utworzyć spotkania Talk: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Adres serwera Nextcloud",
   "config.server_url_help": "Gdy jest ustawiony, użytkownicy mogą łączyć się tylko z tym serwerem i nie muszą go wpisywać. Zostaw puste, aby każdy wybrał sam.",
   "config.server_url_error": "Wpisz pełny adres, na przykład https://cloud.example.com",
-  "config.server_url_private": "Serwer pod adresem prywatnym (IP w sieci LAN, nazwa .lan lub Docker) musi być wpisany w PLUGIN_PROXY_PRIVATE_ORIGINS poczty."
+  "config.server_url_private": "Serwer pod adresem prywatnym (IP w sieci LAN, nazwa .lan lub Docker) musi być wpisany w PLUGIN_PROXY_PRIVATE_ORIGINS poczty.",
+  "config.talk_button": "Pokazuj przycisk spotkania Talk wszystkim",
+  "config.talk_button_help": "Pokazuje „Dodaj spotkanie Talk” w formularzu wydarzenia wszystkim użytkownikom, nawet gdy ich własne ustawienie jest wyłączone. Gdy wyłączone, decyduje ustawienie każdego użytkownika."
 }

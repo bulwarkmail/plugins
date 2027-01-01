@@ -134,7 +134,7 @@
   "setting.folderLayout": "Mappeoppsett",
   "setting.folderLayout.help": "Hvordan opplastinger sorteres i opplastingsmappen.",
   "setting.talkButton": "Knapp for Talk-møte",
-  "setting.talkButton.help": "Viser en knapp i hendelsesskjemaet som oppretter en offentlig Nextcloud Talk-samtale og legger lenken til i hendelsen.",
+  "setting.talkButton.help": "Viser en knapp i hendelsesskjemaet som oppretter en offentlig Nextcloud Talk-samtale og legger lenken til i hendelsen. Hvis administratoren har slått knappen på for alle, vises den selv om denne er av.",
   "talk.add": "Legg til Talk-møte",
   "talk.added": "Talk-møte opprettet",
   "talk.error": "Kunne ikke opprette Talk-møtet: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud-serverens adresse",
   "config.server_url_help": "Når den er satt, kan brukerne bare koble til denne serveren og slipper å skrive den. La feltet stå tomt for å la brukerne velge.",
   "config.server_url_error": "Skriv hele adressen, for eksempel https://cloud.example.com",
-  "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-vertsnavn) må stå i webpostens PLUGIN_PROXY_PRIVATE_ORIGINS."
+  "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-vertsnavn) må stå i webpostens PLUGIN_PROXY_PRIVATE_ORIGINS.",
+  "config.talk_button": "Vis knappen for Talk-møte for alle",
+  "config.talk_button_help": "Viser «Legg til Talk-møte» i hendelsesskjemaet for alle brukere, selv når deres egen innstilling er av. Når den er av, avgjør hver brukers egen innstilling."
 }

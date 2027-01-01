@@ -134,7 +134,7 @@
   "setting.folderLayout": "資料夾結構",
   "setting.folderLayout.help": "上傳的檔案在上傳資料夾中的整理方式。",
   "setting.talkButton": "Talk 會議按鈕",
-  "setting.talkButton.help": "在活動表單中顯示一個按鈕，用來建立公開的 Nextcloud Talk 對話並把連結加到活動中。",
+  "setting.talkButton.help": "在活動表單中顯示一個按鈕，用來建立公開的 Nextcloud Talk 對話並把連結加到活動中。如果管理員已為所有人開啟，即使這裡關閉仍會顯示該按鈕。",
   "talk.add": "新增 Talk 會議",
   "talk.added": "已建立 Talk 會議",
   "talk.error": "無法建立 Talk 會議：{message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud 伺服器網址",
   "config.server_url_help": "設定後，使用者只能連線到此伺服器，不必自己輸入。留空則由使用者自行選擇。",
   "config.server_url_error": "請輸入完整網址，例如 https://cloud.example.com",
-  "config.server_url_private": "私有位址上的伺服器（區域網路 IP、.lan 或 Docker 主機名稱）必須列在網頁郵件的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。"
+  "config.server_url_private": "私有位址上的伺服器（區域網路 IP、.lan 或 Docker 主機名稱）必須列在網頁郵件的 PLUGIN_PROXY_PRIVATE_ORIGINS 中。",
+  "config.talk_button": "為所有人顯示 Talk 會議按鈕",
+  "config.talk_button_help": "在活動表單中為所有使用者顯示「新增 Talk 會議」，即使使用者自己的設定是關閉的。關閉時由各使用者自己的設定決定。"
 }

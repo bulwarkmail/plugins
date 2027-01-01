@@ -134,7 +134,7 @@
   "setting.folderLayout": "Mappestruktur",
   "setting.folderLayout.help": "Hvordan uploads sorteres i uploadmappen.",
   "setting.talkButton": "Knap til Talk-møde",
-  "setting.talkButton.help": "Viser en knap i begivenhedsformularen, der opretter en offentlig Nextcloud Talk-samtale og tilføjer dens link til begivenheden.",
+  "setting.talkButton.help": "Viser en knap i begivenhedsformularen, der opretter en offentlig Nextcloud Talk-samtale og tilføjer dens link til begivenheden. Hvis din administrator har slået knappen til for alle, vises den også, når denne er slået fra.",
   "talk.add": "Tilføj Talk-møde",
   "talk.added": "Talk-møde oprettet",
   "talk.error": "Talk-mødet kunne ikke oprettes: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud-serverens adresse",
   "config.server_url_help": "Når den er sat, kan brugerne kun forbinde til denne server og skal ikke skrive den. Lad feltet stå tomt for at lade brugerne vælge.",
   "config.server_url_error": "Skriv hele adressen, for eksempel https://cloud.example.com",
-  "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-værtsnavn) skal stå i webmailens PLUGIN_PROXY_PRIVATE_ORIGINS."
+  "config.server_url_private": "En server på en privat adresse (en LAN-IP, et .lan- eller Docker-værtsnavn) skal stå i webmailens PLUGIN_PROXY_PRIVATE_ORIGINS.",
+  "config.talk_button": "Vis knappen til Talk-møde for alle",
+  "config.talk_button_help": "Viser \"Tilføj Talk-møde\" i begivenhedsformularen for alle brugere, også når deres egen indstilling er slået fra. Når den er slået fra, afgør hver brugers egen indstilling det."
 }

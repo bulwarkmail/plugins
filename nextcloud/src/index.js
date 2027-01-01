@@ -10,7 +10,7 @@ import {
   CONNECTION_KEY, getConnection, onDisconnect as cleanUpAccount, rememberedConnection,
 } from './lib/connection.js';
 import { createClient } from './lib/client.js';
-import { NcError, errorText, isSwitched } from './lib/errors.js';
+import { NcError, errorText, isSwitched, needsSignIn } from './lib/errors.js';
 import { noteLogin, ownApi } from './lib/login.js';
 import { offerLargeUpload } from './lib/offload.js';
 import { emlName } from './lib/save.js';
@@ -21,22 +21,36 @@ import { FilesPage } from './ui/files-page.js';
 
 let bg = null;
 
+/** How long the host still waits for a meeting link after the click (30 s timeout). */
+const TALK_CONNECT_WINDOW_MS = 28_000;
+
+async function fetchAdminConfig(api) {
+  try {
+    const config = await api.config?.get?.();
+    return config && typeof config === 'object' ? config : {};
+  } catch {
+    return null;
+  }
+}
+
 /** The buttons and menu entries the host draws for the plugin. */
-export async function registerActions(api) {
+export async function registerActions(api, config) {
   const t = api.i18n.t;
   await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('save.attachmentAction'), icon: 'cloud-upload', static: true }]);
   await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('save.messageAction'), icon: 'cloud-upload', order: 200, static: true }]);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-nextcloud', label: t('composer.attachMenu'), icon: 'cloud', static: true }]);
   await api.ui.setPages([{ id: 'files', title: t('page.title'), icon: 'cloud' }]);
-  await registerTalk(api);
+  await registerTalk(api, api.plugin.settings, config);
 }
 
 /**
- * "Add Talk meeting" in the event form, only while the setting is on and
- * only on events without a meeting link (the host checks that itself).
+ * "Add Talk meeting" in the event form: shown when the administrator turned
+ * it on for everyone or when the user's own setting is on, and only on events
+ * without a meeting link (the host checks that itself).
  */
-export async function registerTalk(api, settings = api.plugin.settings) {
-  const on = settings?.talkButton === true;
+export async function registerTalk(api, settings = api.plugin.settings, config) {
+  const admin = config === undefined ? (await fetchAdminConfig(api)) ?? {} : config;
+  const on = admin?.talkButton === true || settings?.talkButton === true;
   await api.ui.setActions('calendar-event-actions', on
     ? [{ id: 'talk', label: api.i18n.t('talk.add'), icon: 'video', notMeetingLink: '*' }]
     : []);
@@ -67,31 +81,72 @@ export async function activate(api) {
   await noteLogin(api);
   bg = api;
   setApi(api);
-  await registerActions(api).catch((err) => api.log.warn('setActions failed', err));
-  api.i18n.onLocaleChange(() => { void registerActions(api).catch(() => {}); });
-  api.plugin.onSettingsChange?.((settings) => { void registerTalk(api, settings).catch(() => {}); });
+  let config;
+  api.config?.onChange?.((next) => {
+    config = next && typeof next === 'object' ? next : {};
+    void registerTalk(api, api.plugin.settings, config).catch(() => {});
+  });
+  const initial = await fetchAdminConfig(api);
+  if (config === undefined && initial !== null) config = initial;
+  await registerActions(api, config ?? {}).catch((err) => api.log.warn('setActions failed', err));
+  api.i18n.onLocaleChange(() => { void registerActions(api, config).catch(() => {}); });
+  api.plugin.onSettingsChange?.((settings) => { void registerTalk(api, settings, config).catch(() => {}); });
   api.storage.onChange?.(CONNECTION_KEY, ({ value }) => { void offerSlots(api, value?.connected === true); });
   await offerForLogin(api).catch(() => {});
 }
 
+function reportTalkError(api, err) {
+  const t = api.i18n.t;
+  // Talk answers 404 when the app isn't installed on the server.
+  const message = err instanceof NcError && err.code === 'not_found' ? t('talk.unavailable') : errorText(t, err);
+  api.toast.error(t('talk.error', { message }));
+  return undefined;
+}
+
 /**
  * The event form's "Add Talk meeting": a public Talk conversation named
- * after the event; its link goes into the meeting link field.
+ * after the event; its link goes into the meeting link field. Without a
+ * working connection, open the connect dialog and add the meeting once
+ * connected.
  */
 export async function addTalkMeeting(api, eventData = {}) {
   const t = api.i18n.t;
-  try {
-    const conn = await getConnection(api);
-    if (!conn) throw new NcError('not_connected');
+  const started = Date.now();
+  const create = async (conn) => {
     const name = String(eventData?.title ?? '').trim() || t('talk.untitled');
     const url = await createClient(api, conn).createTalkRoom(name, String(eventData?.description ?? '').trim());
     api.toast.success(t('talk.added'));
     return { virtualLocation: url };
+  };
+  let conn = null;
+  let expired = false;
+  try {
+    conn = await getConnection(api);
   } catch (err) {
-    // Talk answers 404 when the app isn't installed on the server.
-    const message = err instanceof NcError && err.code === 'not_found' ? t('talk.unavailable') : errorText(t, err);
-    api.toast.error(t('talk.error', { message }));
-    return undefined;
+    if (!needsSignIn(err)) return reportTalkError(api, err);
+    expired = err.code === 'auth';
+  }
+  if (conn) {
+    try {
+      return await create(conn);
+    } catch (err) {
+      if (!needsSignIn(err)) return reportTalkError(api, err);
+      expired = err.code === 'auth';
+    }
+  }
+  try {
+    const result = await api.ui.openDialog({
+      title: t('talk.add'),
+      slot: 'plugin-dialog',
+      extraProps: { view: 'connect', ...(expired ? { expired: true } : {}) },
+      width: 480,
+    });
+    if (!result?.connected || Date.now() - started >= TALK_CONNECT_WINDOW_MS) return undefined;
+    const next = await getConnection(api);
+    if (!next) return undefined;
+    return await create(next);
+  } catch (err) {
+    return reportTalkError(api, err);
   }
 }
 

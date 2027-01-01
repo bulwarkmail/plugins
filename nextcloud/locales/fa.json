@@ -134,7 +134,7 @@
   "setting.folderLayout": "چیدمان پوشه‌ها",
   "setting.folderLayout.help": "نحوه مرتب شدن فایل‌های بارگذاری‌شده در پوشه بارگذاری.",
   "setting.talkButton": "دکمه جلسه Talk",
-  "setting.talkButton.help": "دکمه‌ای در فرم رویداد نشان می‌دهد که یک گفتگوی عمومی Nextcloud Talk می‌سازد و پیوند آن را به رویداد اضافه می‌کند.",
+  "setting.talkButton.help": "دکمه‌ای در فرم رویداد نشان می‌دهد که یک گفتگوی عمومی Nextcloud Talk می‌سازد و پیوند آن را به رویداد اضافه می‌کند. اگر مدیر شما این دکمه را برای همه روشن کرده باشد، حتی وقتی این گزینه خاموش است نمایش داده می‌شود.",
   "talk.add": "افزودن جلسه Talk",
   "talk.added": "جلسه Talk ساخته شد",
   "talk.error": "ساخت جلسه Talk ممکن نشد: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "نشانی سرور Nextcloud",
   "config.server_url_help": "اگر تنظیم شود، کاربران فقط به این سرور وصل می‌شوند و لازم نیست آن را تایپ کنند. خالی بگذارید تا کاربران خودشان انتخاب کنند.",
   "config.server_url_error": "نشانی کامل را وارد کنید، مثلاً https://cloud.example.com",
-  "config.server_url_private": "سروری با نشانی خصوصی (IP شبکهٔ محلی، نام ‎.lan یا Docker) باید در PLUGIN_PROXY_PRIVATE_ORIGINS وب‌میل فهرست شود."
+  "config.server_url_private": "سروری با نشانی خصوصی (IP شبکهٔ محلی، نام ‎.lan یا Docker) باید در PLUGIN_PROXY_PRIVATE_ORIGINS وب‌میل فهرست شود.",
+  "config.talk_button": "نمایش دکمه جلسه Talk برای همه",
+  "config.talk_button_help": "«افزودن جلسه Talk» را در فرم رویداد برای همه کاربران نشان می‌دهد، حتی وقتی تنظیم خودشان خاموش باشد. وقتی خاموش است، تنظیم هر کاربر تصمیم می‌گیرد."
 }

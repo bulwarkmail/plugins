@@ -134,7 +134,7 @@
   "setting.folderLayout": "Mappaszerkezet",
   "setting.folderLayout.help": "Hogyan rendeződnek a feltöltések a feltöltési mappában.",
   "setting.talkButton": "Talk-értekezlet gomb",
-  "setting.talkButton.help": "Gombot jelenít meg az eseményűrlapon, amely nyilvános Nextcloud Talk-beszélgetést hoz létre, és a hivatkozását hozzáadja az eseményhez.",
+  "setting.talkButton.help": "Gombot jelenít meg az eseményűrlapon, amely nyilvános Nextcloud Talk-beszélgetést hoz létre, és a hivatkozását hozzáadja az eseményhez. Ha a rendszergazda mindenki számára bekapcsolta, a gomb akkor is megjelenik, ha ez ki van kapcsolva.",
   "talk.add": "Talk-értekezlet hozzáadása",
   "talk.added": "A Talk-értekezlet létrejött",
   "talk.error": "Nem sikerült létrehozni a Talk-értekezletet: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud-szerver címe",
   "config.server_url_help": "Ha meg van adva, a felhasználók csak ehhez a szerverhez csatlakozhatnak, és nem kell beírniuk. Hagyd üresen, ha mindenki maga választ.",
   "config.server_url_error": "Add meg a teljes címet, például: https://cloud.example.com",
-  "config.server_url_private": "Privát címen futó szervert (LAN-IP, .lan vagy Docker-gépnév) fel kell venni a webmail PLUGIN_PROXY_PRIVATE_ORIGINS beállításába."
+  "config.server_url_private": "Privát címen futó szervert (LAN-IP, .lan vagy Docker-gépnév) fel kell venni a webmail PLUGIN_PROXY_PRIVATE_ORIGINS beállításába.",
+  "config.talk_button": "Talk-értekezlet gomb megjelenítése mindenkinek",
+  "config.talk_button_help": "Minden felhasználónál megjeleníti a „Talk-értekezlet hozzáadása” gombot az eseményűrlapon, akkor is, ha a saját beállításuk ki van kapcsolva. Kikapcsolva az egyes felhasználók saját beállítása dönt."
 }

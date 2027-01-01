@@ -134,7 +134,7 @@
   "setting.folderLayout": "מבנה תיקיות",
   "setting.folderLayout.help": "איך ההעלאות מסודרות בתיקיית ההעלאות.",
   "setting.talkButton": "כפתור פגישת Talk",
-  "setting.talkButton.help": "מציג בטופס האירוע כפתור שיוצר שיחת Nextcloud Talk ציבורית ומוסיף את הקישור שלה לאירוע.",
+  "setting.talkButton.help": "מציג בטופס האירוע כפתור שיוצר שיחת Nextcloud Talk ציבורית ומוסיף את הקישור שלה לאירוע. אם מנהל המערכת הפעיל את הכפתור לכולם, הוא יוצג גם כשהאפשרות הזו כבויה.",
   "talk.add": "הוספת פגישת Talk",
   "talk.added": "פגישת Talk נוצרה",
   "talk.error": "לא ניתן ליצור את פגישת Talk: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "כתובת שרת Nextcloud",
   "config.server_url_help": "כשהיא מוגדרת, המשתמשים יכולים להתחבר רק לשרת הזה ולא צריכים להקליד אותו. השאירו ריק כדי שהמשתמשים יבחרו.",
   "config.server_url_error": "הזינו את הכתובת המלאה, לדוגמה https://cloud.example.com",
-  "config.server_url_private": "שרת בכתובת פרטית (IP ברשת המקומית, שם ‎.lan או שם Docker) חייב להופיע ב-PLUGIN_PROXY_PRIVATE_ORIGINS של ה-webmail."
+  "config.server_url_private": "שרת בכתובת פרטית (IP ברשת המקומית, שם ‎.lan או שם Docker) חייב להופיע ב-PLUGIN_PROXY_PRIVATE_ORIGINS של ה-webmail.",
+  "config.talk_button": "הצגת כפתור פגישת Talk לכולם",
+  "config.talk_button_help": "מציג את \"הוספת פגישת Talk\" בטופס האירוע לכל המשתמשים, גם כשההגדרה שלהם כבויה. כשהאפשרות כבויה, ההגדרה האישית של כל משתמש קובעת."
 }

@@ -134,7 +134,7 @@
   "setting.folderLayout": "폴더 구성",
   "setting.folderLayout.help": "업로드 폴더 안에서 업로드한 파일을 정리하는 방식입니다.",
   "setting.talkButton": "Talk 회의 버튼",
-  "setting.talkButton.help": "일정 양식에 공개 Nextcloud Talk 대화를 만들고 그 링크를 일정에 추가하는 버튼을 표시합니다.",
+  "setting.talkButton.help": "일정 양식에 공개 Nextcloud Talk 대화를 만들고 그 링크를 일정에 추가하는 버튼을 표시합니다. 관리자가 모든 사용자에게 켠 경우, 이 설정이 꺼져 있어도 버튼이 표시됩니다.",
   "talk.add": "Talk 회의 추가",
   "talk.added": "Talk 회의를 만들었습니다",
   "talk.error": "Talk 회의를 만들 수 없습니다: {message}",
@@ -148,5 +148,7 @@
   "config.server_url": "Nextcloud 서버 URL",
   "config.server_url_help": "설정하면 사용자는 이 서버에만 연결할 수 있고 직접 입력하지 않아도 됩니다. 비워 두면 사용자가 고릅니다.",
   "config.server_url_error": "전체 주소를 입력하세요(예: https://cloud.example.com)",
-  "config.server_url_private": "사설 주소(LAN IP, .lan 또는 Docker 호스트 이름)의 서버는 웹메일의 PLUGIN_PROXY_PRIVATE_ORIGINS에 등록해야 합니다."
+  "config.server_url_private": "사설 주소(LAN IP, .lan 또는 Docker 호스트 이름)의 서버는 웹메일의 PLUGIN_PROXY_PRIVATE_ORIGINS에 등록해야 합니다.",
+  "config.talk_button": "모든 사용자에게 Talk 회의 버튼 표시",
+  "config.talk_button_help": "개인 설정이 꺼져 있어도 모든 사용자의 일정 양식에 \"Talk 회의 추가\"를 표시합니다. 끄면 각 사용자의 설정을 따릅니다."
 }

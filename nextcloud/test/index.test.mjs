@@ -25,6 +25,7 @@ describe('manifest', () => {
     const fields = JSON.stringify({ ...manifest.settingsSchema, ...manifest.configSchema }).toLowerCase();
     expect(fields).not.toMatch(/password"\s*:\s*\{\s*"type"\s*:\s*"string"/);
     expect(Object.keys(manifest.configSchema)).toContain('serverUrl');
+    expect(manifest.configSchema.talkButton).toMatchObject({ type: 'boolean', default: false });
   });
 
   it('offers a settings section', () => {
