@@ -11,7 +11,7 @@
   "dependencies": {
     "@noble/ciphers": "^2.5.0",
     "asn1js": "^3.0.10",
-    "pkijs": "^3.4.0",
+    "pkijs": "^4.0.1",
     "pvtsutils": "^1.3.6",
     "webcrypto-liner": "^1.4.3"
   },
